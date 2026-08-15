@@ -179,14 +179,17 @@ asserts `verdict.passed` is `false` and `shouldTriggerAxis.passed` is
 the assertion that gives the discrimination control its actual enforcement
 in every ordinary run of the suite.
 
-A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:325-438`)),
+A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:325-454`)),
 gated `it.skipIf(!process.env["MUSTER_BASE_URL"])` — it does not run in
-ordinary CI and only executes when a real endpoint is configured. It repeats
-the same `passed:false` assertion (`verdict.passed` (`tests/cts/skills-suite.test.ts:422-425`))
-against a live model as an addition on top of the static-mode analog, not as
-the primary enforcement.
+ordinary CI and only executes when a real endpoint is configured. For the
+control case it asserts the live run discriminated rather than errored:
+`runsErrored` summed across both axes is 0 (`errored`
+(`tests/cts/skills-suite.test.ts:431-437`)) and the should-trigger
+`triggerRate` sits below its threshold
+(`tests/cts/skills-suite.test.ts:438-441`) — against a live model as an
+addition on top of the static-mode analog, not as the primary enforcement.
 
-The literal string `SC-004` appears seven times in the test file's own
+The literal string `SC-004` appears eight times in the test file's own
 comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:10`), `SC-004`
 (`tests/cts/skills-suite.test.ts:242`), `SC-004`
@@ -194,7 +197,8 @@ comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:247`), `SC-004`
 (`tests/cts/skills-suite.test.ts:312`), `SC-004`
 (`tests/cts/skills-suite.test.ts:421`), `SC-004`
-(`tests/cts/skills-suite.test.ts:424`)). That label is **legacy
+(`tests/cts/skills-suite.test.ts:436`), `SC-004`
+(`tests/cts/skills-suite.test.ts:440`)). That label is **legacy
 numbering carried over from the earlier `skills-adapter-01KTYKNX` mission**,
 whose `spec.md` defines `SC-004` as "the trigger grader demonstrably fails
 its rigged-impossible control." In *this* mission's `spec.md`, `SC-004`

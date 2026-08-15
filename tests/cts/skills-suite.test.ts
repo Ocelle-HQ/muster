@@ -418,11 +418,27 @@ describe("Skills CTS — behavioral suite (require MUSTER_ENDPOINT)", () => {
         const verdict = await runTriggerConformance(triggerCase, client);
 
         if (c.isControl) {
-          // SC-004: discrimination control must fail (cap-of-zero).
+          // SC-004: discrimination control must fail (cap-of-zero) — and the
+          // failure must be a real discrimination, not endpoint error.
+          // `verdict.passed === false` alone is equally true when every HTTP
+          // call to the endpoint errored (muster#76), so the gate asserts the
+          // discriminator instead:
+          //   1. runsErrored summed across both axes' queryBreakdown is 0 —
+          //      every run reached the endpoint and was actually graded;
+          //   2. the should-trigger rate is below its threshold — the rigged
+          //      tool was correctly declined, so the should-trigger axis
+          //      fails and verdict.passed is false (cap-of-zero preserved).
+          const errored = [...verdict.shouldTriggerAxis.queryBreakdown,
+                           ...verdict.nearMissAxis.queryBreakdown]
+            .reduce((s, q) => s + q.runsErrored, 0);
           expect(
-            verdict.passed,
-            `SC-004: behavioral discrimination control "${c.id}" must produce passed: false`
-          ).toBe(false);
+            errored,
+            `SC-004: behavioral discrimination control "${c.id}" must fail by discriminating, not by erroring (runsErrored=${errored})`
+          ).toBe(0);
+          expect(
+            verdict.shouldTriggerAxis.triggerRate,
+            `SC-004: behavioral discrimination control "${c.id}" shouldTrigger rate=${verdict.shouldTriggerAxis.triggerRate} must be below threshold=${verdict.shouldTriggerAxis.threshold}`
+          ).toBeLessThan(verdict.shouldTriggerAxis.threshold);
         } else {
           expect(
             verdict.passed,
