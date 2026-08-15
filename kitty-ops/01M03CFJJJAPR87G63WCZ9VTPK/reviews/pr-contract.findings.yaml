@@ -1,0 +1,60 @@
+# review-findings/v1 — canonical format for lens-session and fresh-sweep output.
+schema: review-findings/v1
+complete: true             # flip to true ONLY at the very end, after the yaml self-check passes
+phase: pr
+lens_group: contract
+mission: 01M03CFJJJAPR87G63WCZ9VTPK
+findings:
+  - id: PR-CONTRACT-001
+    lens: Release impact
+    severity: 4
+    title: "PR title/commit type `fix:` cuts a patch release for a diff that touches zero shipped files"
+    evidence:
+      - artifact: "AGENTS.md § Commits and releases (\"fix: and perf: cut a patch release\"; \"Scope changes to the site and blog so they do not release\": \"semantic-release decides from the commit message, not from which files changed... Anything else you want to keep out of a release can use the no-release scope\")"
+      - code: "package.json:49-59 (\"files\": [\"dist\", \"src\", \"cts\", \"souls\", \"behave/voice-frontdesk.yaml\", \"examples\", \"README.md\", \"LICENSE\", \"NOTICE\"])"
+      - code: "git diff origin/main...HEAD --name-only: .kittify/evidence/.../evidence.md, .kittify/evidence/.../record.json, docs/rubric/skills-trigger-taxonomy.md, kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK.jsonl, kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK.review.yaml, tests/cts/skills-suite.test.ts"
+      - artifact: "PR #109 title (garrison-hq/muster): \"fix: make live-model discrimination control fail by discriminating, not erroring\" — this is what semantic-release reads after squash-merge per AGENTS.md (\"Pull requests are squash-merged, so the PR title becomes the commit on main\")"
+    claim: >
+      Every file this diff touches is outside package.json's `files` whitelist: it changes
+      only tests/cts/skills-suite.test.ts (tests/ is not shipped — distinct from the shipped
+      top-level cts/ directory), docs/rubric/skills-trigger-taxonomy.md (docs/ is not
+      shipped), and Op/governance metadata (.kittify/, kitty-ops/). No file under dist, src,
+      cts, souls, behave/voice-frontdesk.yaml, examples, README.md, LICENSE, or NOTICE
+      changes. Because the PR/commit type is the unscoped `fix:`, semantic-release (per
+      .releaserc.json's commit-analyzer, which only exempts scope=site/blog/no-release) will
+      still cut a patch release and publish an npm package byte-identical in shipped content
+      to the previous release — exactly the anti-pattern AGENTS.md's "Scope changes... so
+      they do not release" section exists to prevent. AGENTS.md's own type table lists
+      `test:` as a type that "does not release," which is the semantically correct type for a
+      change confined to a test file plus its docs annotation.
+    remediation: >
+      Retitle the PR (and, if re-committing, the commit) from `fix: make live-model
+      discrimination control fail by discriminating, not erroring` to a non-releasing type —
+      `test: make live-model discrimination control fail by discriminating, not erroring`, or
+      keep `fix:` but scope it `fix(no-release):` per AGENTS.md's documented pattern for
+      non-shipping changes — so semantic-release does not cut a no-op patch version.
+  - id: PR-CONTRACT-002
+    lens: Coverage honesty
+    severity: 2
+    title: "New discriminator assertions live entirely inside a test that never runs in CI, so the fix has no automated regression protection"
+    evidence:
+      - code: "tests/cts/skills-suite.test.ts:344 (it.skipIf(!process.env[\"MUSTER_ENDPOINT\"] && !process.env[\"MUSTER_BASE_URL\"])(...))"
+      - code: ".github/workflows/ci.yml (build-test and sonar jobs run `pnpm test`/`pnpm test:coverage` with no MUSTER_ENDPOINT or MUSTER_BASE_URL env set anywhere in the workflow)"
+      - artifact: "issue #76 § Why it matters (\"It was never lifted into the test itself, no script, and no CI job.\")"
+    claim: >
+      The new lines (tests/cts/skills-suite.test.ts:431-441) are only ever executed when a
+      human sets MUSTER_ENDPOINT/MUSTER_BASE_URL locally; CI never sets either, so the whole
+      behavioral describe block — including this fix — is skipped on every PR and push. The
+      commit's own message concedes this ("No live model endpoint exists in this environment,
+      so a true live run was not executed"). The issue's root complaint was that the correct
+      discriminator existed only as prose/bash-snippet, "never lifted into the test itself, no
+      script, and no CI job" — this diff lifts it into the test file (real progress, and it
+      does close the exact false-green reproduced in the issue when manually invoked) but the
+      "no CI job" half of that complaint is still true after the fix: nothing in this repo's
+      automated pipeline will ever notice if this assertion is later weakened or reverted back
+      to `expect(verdict.passed).toBe(false)`.
+    remediation: >
+      Out of scope for this diff to fully solve, but worth a follow-up issue/Op: add a
+      manually-dispatched or nightly-scheduled CI job that sets MUSTER_ENDPOINT to a real (or
+      deliberately dead, for a meta-test) endpoint and runs this suite, so the live gate is an
+      enforced CI artifact rather than a developer-invoked-only check.

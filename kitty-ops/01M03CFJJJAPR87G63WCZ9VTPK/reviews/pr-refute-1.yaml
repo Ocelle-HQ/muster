@@ -1,0 +1,74 @@
+# review-refute/v1 — canonical format for refuter-batch verdicts.
+schema: review-refute/v1
+complete: true
+phase: pr
+batch: 1
+verdicts:
+  - id: PR-BOUNDARY-001
+    verdict: confirmed
+    reason: >
+      Verified live: trigger.ts exports assertRunErredInvariant (203-211) and gradeAxis (237-259, exact
+      match), types.ts's AxisVerdict (177-186) exposes only queryBreakdown with no aggregate errored
+      field, `grep -rn "runsErrored" src/` shows no exported helper anywhere in src/ that sums it, and
+      the diff (git diff origin/main...HEAD -- tests/cts/skills-suite.test.ts) adds a fresh inline
+      `.reduce((s,q)=>s+q.runsErrored,0)` at line 431-433 summing BOTH shouldTriggerAxis and nearMissAxis
+      queryBreakdowns, while tests/skills/cli.test.ts:464-467 already has a pre-existing, syntactically
+      different inline reduce that sums only the single shouldTriggerAxis breakdown — a real, unabstracted
+      duplication the new code adds to rather than centralizes; severity 3 (moderate/drift-risk, test-only
+      code) is defensible as stated.
+  - id: PR-CONTRACT-001
+    verdict: confirmed
+    reason: >
+      Verified: PR #109 title via `gh pr view 109` is the unscoped `fix: make live-model discrimination
+      control fail by discriminating, not erroring`; AGENTS.md:26-56 confirms squash-merge-title-becomes-commit,
+      unscoped fix: cuts a patch release, and the documented no-release-scope pattern (site/blog/no-release);
+      package.json:49-59 `files` is exactly [dist, src, cts, souls, behave/voice-frontdesk.yaml, examples,
+      README.md, LICENSE, NOTICE]; .releaserc.json's commit-analyzer releaseRules only exempt scope
+      site/blog/no-release (angular-preset default otherwise, matching AGENTS.md's type table exactly);
+      `git diff origin/main...HEAD --name-only` touches only .kittify/, docs/rubric/, kitty-ops/, and
+      tests/cts/skills-suite.test.ts — the last is under tests/cts/, verified via `ls` to be a directory
+      distinct from the shipped top-level cts/ (which holds manifest.yaml/fixtures), so it does not match
+      the "cts" files-whitelist entry; zero touched files are shipped, yet the PR type is unscoped fix:.
+      Severity note: the rubric's tier-4 language ("contradicts existing code", "untestable AC") fits an
+      implementation defect more than a release-process violation; this is a real contract breach but the
+      rubric more precisely supports tier 3 (moderate — causes rework: retitle/rescope before merge) than
+      the stated tier 4, though it is not unreasonable to round up given the concrete external consequence
+      (a real npm version bump with byte-identical shipped content).
+  - id: PR-CONTRACT-002
+    verdict: confirmed
+    reason: >
+      Verified: tests/cts/skills-suite.test.ts:344 has `it.skipIf(!process.env["MUSTER_ENDPOINT"] &&
+      !process.env["MUSTER_BASE_URL"])` gating the whole behavioral loop including the new assertions
+      at 420-441; `grep -n MUSTER .github/workflows/*.yml` returns zero matches, confirming neither env
+      var is ever set in CI; commit 76f83a3's message literally contains "No live model endpoint exists
+      in this environment, so a true live run was not executed" as quoted. This duplicates PR-TESTS-002's
+      core claim (same skipIf line, same ci.yml absence-of-MUSTER_ENDPOINT evidence) from a "coverage
+      honesty" framing rather than "CI reachability" framing — both are accurate and non-contradictory,
+      genuinely the same underlying gap viewed from two review lenses. The finding itself correctly scopes
+      the CI-wiring ask as a follow-up, not a blocking defect of this diff, consistent with severity 2 (minor).
+  - id: PR-TESTS-001
+    verdict: confirmed
+    reason: >
+      Verified: no assertion in tests/cts/skills-suite.test.ts anywhere checks behavioralCases.length or
+      an isControl-filtered subset's length (grep for "toBeGreaterThan"/".length" near isControl/behavioralCases
+      turns up nothing but the type declaration and the filter/loop themselves); fixtures/skills/skills-manifest.yaml
+      has exactly one isControl: true case (line 228) and one isControl: false (line 214), matching the
+      finding's characterization; the `if (c.isControl) { ... }` block (420-441) would simply never execute
+      if that single control case were removed/reclassified, and since the guard would be silently absent
+      rather than erroring, vitest would still report full green — a genuine vacuity-by-empty-set gap the
+      issue's own reproduction section explicitly warns about ("or any future manifest that only contains
+      control cases") but whose proposed fix in the issue did not include a count guard, so this diff
+      inherits but does not close that residual risk. Severity 3 (moderate) is defensible for an unaddressed,
+      explicitly-foreseen fragility in the exact gate the issue is about.
+  - id: PR-TESTS-002
+    verdict: confirmed
+    reason: >
+      Verified independently: tests/cts/skills-suite.test.ts:344's skipIf and .github/workflows/ci.yml's
+      three test-running steps (pnpm build/test line 36/39, pnpm test:coverage line 65) with zero MUSTER_ENDPOINT/MUSTER_BASE_URL
+      references anywhere in .github/workflows/*.yml (grep confirmed) mean the corrected discriminator is
+      dead code from CI's perspective on every push/PR. docs/rubric/skills-trigger-taxonomy.md:184 does say
+      "ordinary CI and only executes when a real endpoint is configured", confirming the finding's claim
+      that this is accurately disclosed rather than misrepresented. This is substantively the same underlying
+      fact (skipIf + no CI env wiring) as PR-CONTRACT-002, framed as CI-reachability instead of coverage-honesty
+      — a genuine duplicate pair, both accurate, both appropriately non-blocking (severity 2) since the gap
+      is pre-existing skipIf infrastructure the issue's own proposed fix did not ask this diff to wire into CI.

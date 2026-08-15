@@ -1,0 +1,169 @@
+schema: review-findings/v1
+complete: true
+phase: pr
+lens_group: merged
+mission: 01M03CFJJJAPR87G63WCZ9VTPK
+findings:
+- id: PR-BOUNDARY-001
+  lens: seams — abstraction invented here, ignored elsewhere
+  severity: 3
+  title: runsErrored-across-both-axes discriminator is hand-rolled inline instead of being a shared trigger.ts
+    helper, and is already duplicated by a near-identical inline reduce in tests/skills/cli.test.ts
+  evidence:
+  - artifact: 'issue #76 § Proposed fix'
+  - artifact: 'issue #76 § The recurring class ("a gate that passes for the wrong reason"; recommends
+      independently confirming failure reason, not just the boolean outcome)'
+  - code: tests/cts/skills-suite.test.ts:431-433
+  - code: src/adapters/skills/trigger.ts:237-259
+  - code: src/adapters/skills/types.ts:165-186
+  - code: tests/skills/cli.test.ts:451-468
+  claim: 'The fix correctly closes #76 by summing QueryRunResult.runsErrored across both axes'' queryBreakdown
+    and asserting it is 0 (tests/cts/skills-suite.test.ts:431-437). But this "the discriminator that actually
+    distinguishes correctly-failed from merely-errored" logic — the exact thing the issue says was never
+    lifted out of a bash snippet into real code (issue #76 body, "It was never lifted into the test itself")
+    — is still not lifted into src/adapters/skills/trigger.ts, which already owns and exports the sibling
+    invariant helper assertRunErredInvariant (trigger.ts:203-211) and the axis grader gradeAxis (trigger.ts:237-259).
+    AxisVerdict (types.ts:177-186) exposes only queryBreakdown, not an aggregate errored count, so every
+    consumer that needs "how many runs errored on this axis/case" must re-derive it by hand. This PR adds
+    a second, independent inline `.reduce((s,q)=>s+q.runsErrored,0)` (tests/cts/skills-suite.test.ts:433)
+    that duplicates the pattern already hand-rolled in tests/skills/cli.test.ts:464-467 (`totalErrored
+    = ...queryBreakdown ?? [] .reduce((sum,q)=>sum+q.runsErrored,0)`). Two independent, syntactically
+    different reimplementations of "sum runsErrored across a queryBreakdown" now exist in test files with
+    no single source of truth in the adapter. If a third caller needs this (or one of the two drifts,
+    e.g. someone forgets to include nearMissAxis the way the original #76 bug forgot to check runsErrored
+    at all), the same failure class the issue calls "recurring" recurs a fourth time, undetected until
+    another P0 report.
+
+    '
+  remediation: 'Add a small exported helper in src/adapters/skills/trigger.ts, e.g. `export function totalErrored(...axes:
+    AxisVerdict[]): number` (or a `runsErrored` aggregate field computed once inside gradeAxis and stored
+    on AxisVerdict), and have tests/cts/skills-suite.test.ts:431-433 call it instead of reducing queryBreakdown
+    inline. Leave tests/skills/cli.test.ts''s existing single-axis reduce as a follow-up cleanup (out
+    of this PR''s diff) but note it in the mission''s recurring-gaps register so the duplication doesn''t
+    silently re-diverge.
+
+    '
+- id: PR-CONTRACT-001
+  lens: Release impact
+  severity: 4
+  title: PR title/commit type `fix:` cuts a patch release for a diff that touches zero shipped files
+  evidence:
+  - artifact: 'AGENTS.md § Commits and releases ("fix: and perf: cut a patch release"; "Scope changes
+      to the site and blog so they do not release": "semantic-release decides from the commit message,
+      not from which files changed... Anything else you want to keep out of a release can use the no-release
+      scope")'
+  - code: 'package.json:49-59 ("files": ["dist", "src", "cts", "souls", "behave/voice-frontdesk.yaml",
+      "examples", "README.md", "LICENSE", "NOTICE"])'
+  - code: 'git diff origin/main...HEAD --name-only: .kittify/evidence/.../evidence.md, .kittify/evidence/.../record.json,
+      docs/rubric/skills-trigger-taxonomy.md, kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK.jsonl, kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK.review.yaml,
+      tests/cts/skills-suite.test.ts'
+  - artifact: 'PR #109 title (garrison-hq/muster): "fix: make live-model discrimination control fail by
+      discriminating, not erroring" — this is what semantic-release reads after squash-merge per AGENTS.md
+      ("Pull requests are squash-merged, so the PR title becomes the commit on main")'
+  claim: 'Every file this diff touches is outside package.json''s `files` whitelist: it changes only tests/cts/skills-suite.test.ts
+    (tests/ is not shipped — distinct from the shipped top-level cts/ directory), docs/rubric/skills-trigger-taxonomy.md
+    (docs/ is not shipped), and Op/governance metadata (.kittify/, kitty-ops/). No file under dist, src,
+    cts, souls, behave/voice-frontdesk.yaml, examples, README.md, LICENSE, or NOTICE changes. Because
+    the PR/commit type is the unscoped `fix:`, semantic-release (per .releaserc.json''s commit-analyzer,
+    which only exempts scope=site/blog/no-release) will still cut a patch release and publish an npm package
+    byte-identical in shipped content to the previous release — exactly the anti-pattern AGENTS.md''s
+    "Scope changes... so they do not release" section exists to prevent. AGENTS.md''s own type table lists
+    `test:` as a type that "does not release," which is the semantically correct type for a change confined
+    to a test file plus its docs annotation.
+
+    '
+  remediation: 'Retitle the PR (and, if re-committing, the commit) from `fix: make live-model discrimination
+    control fail by discriminating, not erroring` to a non-releasing type — `test: make live-model discrimination
+    control fail by discriminating, not erroring`, or keep `fix:` but scope it `fix(no-release):` per
+    AGENTS.md''s documented pattern for non-shipping changes — so semantic-release does not cut a no-op
+    patch version.
+
+    '
+- id: PR-CONTRACT-002
+  lens: Coverage honesty
+  severity: 2
+  title: New discriminator assertions live entirely inside a test that never runs in CI, so the fix has
+    no automated regression protection
+  evidence:
+  - code: tests/cts/skills-suite.test.ts:344 (it.skipIf(!process.env["MUSTER_ENDPOINT"] && !process.env["MUSTER_BASE_URL"])(...))
+  - code: .github/workflows/ci.yml (build-test and sonar jobs run `pnpm test`/`pnpm test:coverage` with
+      no MUSTER_ENDPOINT or MUSTER_BASE_URL env set anywhere in the workflow)
+  - artifact: 'issue #76 § Why it matters ("It was never lifted into the test itself, no script, and no
+      CI job.")'
+  claim: 'The new lines (tests/cts/skills-suite.test.ts:431-441) are only ever executed when a human sets
+    MUSTER_ENDPOINT/MUSTER_BASE_URL locally; CI never sets either, so the whole behavioral describe block
+    — including this fix — is skipped on every PR and push. The commit''s own message concedes this ("No
+    live model endpoint exists in this environment, so a true live run was not executed"). The issue''s
+    root complaint was that the correct discriminator existed only as prose/bash-snippet, "never lifted
+    into the test itself, no script, and no CI job" — this diff lifts it into the test file (real progress,
+    and it does close the exact false-green reproduced in the issue when manually invoked) but the "no
+    CI job" half of that complaint is still true after the fix: nothing in this repo''s automated pipeline
+    will ever notice if this assertion is later weakened or reverted back to `expect(verdict.passed).toBe(false)`.
+
+    '
+  remediation: 'Out of scope for this diff to fully solve, but worth a follow-up issue/Op: add a manually-dispatched
+    or nightly-scheduled CI job that sets MUSTER_ENDPOINT to a real (or deliberately dead, for a meta-test)
+    endpoint and runs this suite, so the live gate is an enforced CI artifact rather than a developer-invoked-only
+    check.
+
+    '
+- id: PR-TESTS-001
+  lens: vacuity-by-empty-set
+  severity: 3
+  title: No guard on the count of isControl behavioral manifest cases — the SC-004 discriminator assertion
+    is unreachable if the control case is ever dropped
+  evidence:
+  - artifact: 'issue #76 § Why it matters / recurring class'
+  - code: tests/cts/skills-suite.test.ts:343
+  - code: tests/cts/skills-suite.test.ts:420-441
+  - code: fixtures/skills/skills-manifest.yaml:216-228
+  claim: 'The fixed discriminator (errored==0 + shouldTriggerAxis.triggerRate < threshold) only runs inside
+    `for (const c of behavioralCases) { ... if (c.isControl) { ... } }` (tests/cts/skills-suite.test.ts:343-441).
+    There is no assertion anywhere in the file that behavioralCases (or its isControl subset) is non-empty.
+    Today the manifest has exactly one isControl:true case (behavioral-rigged-control, fixtures/skills/skills-manifest.yaml:216-228),
+    so the gate happens to run — but nothing in the test file enforces that invariant. If that single
+    control case is ever removed, commented out, or reclassified (isControl: false) — by accident during
+    an unrelated manifest edit — the `if (c.isControl)` branch simply never executes for any case, vitest
+    reports full green, and the SC-004 live discrimination-control gate silently stops existing. This
+    is exactly the "gate that passes for the wrong reason" failure class the issue names as the recurring
+    problem in this repo (issue #76 § The recurring class), and the issue explicitly warns about manifest-shape
+    fragility of this same block ("or any future manifest that only contains control cases", issue #76
+    § Reproduction) — the fix in this diff closes the specific dead-endpoint hole but does not add the
+    defensive count guard that would catch the sibling failure mode of the control case itself disappearing.
+
+    '
+  remediation: 'Add a guard before or inside the behavioral describe block, e.g. `const controlCases =
+    behavioralCases.filter(c => c.isControl); expect(controlCases.length, "SC-004 requires at least one
+    isControl manifest case").toBeGreaterThan(0);` — asserted once, unconditionally (not itself gated
+    on MUSTER_ENDPOINT), so a manifest edit that drops every control case fails even in offline CI, not
+    only when a live endpoint happens to be configured.
+
+    '
+- id: PR-TESTS-002
+  lens: would-these-tests-catch-it (CI reachability)
+  severity: 2
+  title: The corrected SC-004 discriminator never executes in CI — it is gated behind MUSTER_ENDPOINT/MUSTER_BASE_URL,
+    which no workflow sets
+  evidence:
+  - artifact: 'issue #76 (P0 framing) / charter § Quality Gates'
+  - code: tests/cts/skills-suite.test.ts:344
+  - code: .github/workflows/ci.yml:36-46 (pnpm test, no MUSTER_ENDPOINT/MUSTER_BASE_URL)
+  claim: '`it.skipIf(!process.env["MUSTER_ENDPOINT"] && !process.env["MUSTER_BASE_URL"])` at tests/cts/skills-suite.test.ts:344
+    gates the entire behavioral loop, including the fixed control assertion. `.github/workflows/ci.yml`
+    runs `pnpm build`, `pnpm test`, and `pnpm test:coverage` (lines 36, 39, 65) and never sets MUSTER_ENDPOINT
+    or MUSTER_BASE_URL anywhere in the workflow file (grep found zero matches). So on every GitHub Actions
+    run — build-test and coverage jobs alike — this test is skipped, and the corrected discriminator this
+    PR introduces is dead code from CI''s perspective; it only ever runs when a human or a separate process
+    manually exports MUSTER_ENDPOINT and invokes vitest by hand, exactly as the issue''s own reproduction
+    did. The docs change in this diff (docs/rubric/skills-trigger-taxonomy.md) does say the block "does
+    not run in ordinary CI", so this is accurately disclosed, not misrepresented — but it means the P0
+    "gate" this PR fixes still provides zero automated regression protection today.
+
+    '
+  remediation: 'Out of scope to fix inside this diff (no CI secret/endpoint wiring was requested by the
+    issue), but worth an explicit tracking note: link this residual gap to #59 (M5 tracking, already cross-referenced
+    by the issue) so the eventual CI wiring work is not lost, and consider a docs note in skills-trigger-taxonomy.md
+    stating plainly that SC-004''s live backstop currently has no CI execution path at all (not even opt-in),
+    rather than only "not ordinary CI".
+
+    '
