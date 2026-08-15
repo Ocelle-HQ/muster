@@ -24,7 +24,7 @@ should be deleted; see the Edge Cases in `spec.md`).
 
 - **id**: RG-001
 - **title**: Live control gate satisfiable by a dead endpoint
-- **evidence**: `verdict.passed` (`tests/cts/skills-suite.test.ts:422-425`) — the live-model discrimination-control assertion only checks `passed === false`; garrison-hq/muster#76.
+- **evidence**: `verdict.passed` (`tests/cts/skills-suite.test.ts:425-428`) — the live-model discrimination-control assertion only checks `passed === false`; garrison-hq/muster#76.
 - **what-was-tried**: none yet — filed as an issue, not fixed.
 - **why-left**: fixing it is a code change to a test file, out of this docs-only mission's `write_scope`.
 - **closes-when**: the assertion additionally requires `runsErrored === 0` — the field already exists (`runsErrored` (`src/adapters/skills/types.ts:170`)) and is asserted elsewhere (e.g. `tests/unit/skills-trigger.test.ts`), just not in this file.

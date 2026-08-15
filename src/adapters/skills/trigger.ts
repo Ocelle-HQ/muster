@@ -461,3 +461,32 @@ export async function runTriggerConformance(
   };
 }
 
+// ─── Cross-axis aggregates ──────────────────────────────────────────────────
+
+/**
+ * Sum `runsErrored` across every axis's `queryBreakdown`.
+ *
+ * The live discrimination-control gate (tests/cts/skills-suite.test.ts,
+ * muster#76) needs "total errored runs across both axes" as a single
+ * number; this is the canonical implementation of that sum, owned here next
+ * to the grader that produces the verdicts it aggregates (FR-011).
+ *
+ * Defensive in the same style as `gradeAxis`: an empty axis list, or an
+ * axis whose `queryBreakdown`/`runsErrored` data is absent, contributes 0
+ * rather than throwing.
+ *
+ * @param axes One or more axis verdicts (e.g. shouldTrigger + nearMiss).
+ * @returns Total errored runs across all axes' per-query breakdowns.
+ */
+export function totalErrored(...axes: AxisVerdict[]): number {
+  return axes.reduce(
+    (sum, axis) =>
+      sum +
+      (axis.queryBreakdown ?? []).reduce(
+        (axisTotal, query) => axisTotal + (query.runsErrored ?? 0),
+        0
+      ),
+    0
+  );
+}
+

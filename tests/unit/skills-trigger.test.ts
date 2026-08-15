@@ -28,9 +28,11 @@ import {
   createDiscriminationControl,
   makeToolClient,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
+  totalErrored,
 } from "../../src/adapters/skills/trigger.js";
 import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type {
+  AxisVerdict,
   QueryRunResult,
   ToolDefinition,
   TriggerCase,
@@ -727,5 +729,31 @@ describe("makeToolClient — wraps core chatWithTools (Option B, NI-003)", () =>
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+// ─── totalErrored — cross-axis errored-run sum ─────────────────────────────
+
+describe("totalErrored — sums runsErrored across axes' queryBreakdowns", () => {
+  it("sums runsErrored across both axes' queryBreakdowns", () => {
+    const shouldTriggerAxis: AxisVerdict = {
+      axis: "should-trigger",
+      triggerRate: 0,
+      threshold: 0.5,
+      passed: false,
+      queryBreakdown: [makeResult("q1", 0, 3, 2), makeResult("q2", 1, 3, 1)],
+    };
+    const nearMissAxis: AxisVerdict = {
+      axis: "near-miss",
+      triggerRate: 0,
+      threshold: 0.5,
+      passed: true,
+      queryBreakdown: [makeResult("q3", 0, 4, 5)],
+    };
+    expect(totalErrored(shouldTriggerAxis, nearMissAxis)).toBe(8);
+  });
+
+  it("returns 0 for the empty-axes case", () => {
+    expect(totalErrored()).toBe(0);
   });
 });

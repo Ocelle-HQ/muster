@@ -33,6 +33,7 @@ import { checkLayout } from "../../src/adapters/skills/layout.js";
 import {
   runTriggerConformance,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
+  totalErrored,
 } from "../../src/adapters/skills/trigger.js";
 import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type { SkillDocument, SkillProfile } from "../../src/adapters/skills/types.js";
@@ -329,9 +330,11 @@ describe("Skills CTS — behavioral suite (require MUSTER_ENDPOINT)", () => {
    *   Switching between endpoints only requires changing MUSTER_BASE_URL /
    *   MUSTER_API_KEY / MUSTER_MODEL. The suite itself is never modified.
    *
-   * These tests are skipped in offline CI (MUSTER_ENDPOINT not set).
-   * Set MUSTER_ENDPOINT (canonical; MUSTER_BASE_URL is a deprecated alias,
-   * FR-002) to an OpenAI-compatible endpoint to run them.
+   * These per-case tests are skipped in offline CI (MUSTER_ENDPOINT not
+   * set); the unconditional manifest-precondition guard at the end of this
+   * describe always runs. Set MUSTER_ENDPOINT (canonical; MUSTER_BASE_URL
+   * is a deprecated alias, FR-002) to an OpenAI-compatible endpoint to run
+   * them.
    */
 
   // Each behavioral case drives 24-30 live chat-completion calls against the
@@ -428,9 +431,10 @@ describe("Skills CTS — behavioral suite (require MUSTER_ENDPOINT)", () => {
           //   2. the should-trigger rate is below its threshold — the rigged
           //      tool was correctly declined, so the should-trigger axis
           //      fails and verdict.passed is false (cap-of-zero preserved).
-          const errored = [...verdict.shouldTriggerAxis.queryBreakdown,
-                           ...verdict.nearMissAxis.queryBreakdown]
-            .reduce((s, q) => s + q.runsErrored, 0);
+          const errored = totalErrored(
+            verdict.shouldTriggerAxis,
+            verdict.nearMissAxis
+          );
           expect(
             errored,
             `SC-004: behavioral discrimination control "${c.id}" must fail by discriminating, not by erroring (runsErrored=${errored})`
@@ -451,4 +455,12 @@ describe("Skills CTS — behavioral suite (require MUSTER_ENDPOINT)", () => {
       BEHAVIORAL_CASE_TIMEOUT_MS
     );
   }
+
+  it("manifest declares at least one isControl behavioral case", () => {
+    const controlCases = behavioralCases.filter((c) => c.isControl);
+    expect(
+      controlCases.length,
+      "SC-004 requires at least one isControl manifest case"
+    ).toBeGreaterThan(0);
+  });
 });
