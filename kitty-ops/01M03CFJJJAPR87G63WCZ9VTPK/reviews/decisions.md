@@ -41,3 +41,28 @@ Orchestrator: Orry (Claude harness). Times are local (CEST).
   comment on the issue. Posted to garrison-hq/muster#76 (cross-linked to #109):
   https://github.com/garrison-hq/muster/issues/76#issuecomment-5304039649
   Still HALTed; awaiting the operator's choice among fix-session / ruling / accept.
+- 2026-08-16 — Operator: "redo the review, the other agent finished its work". Ground truth
+  re-checked: tip is now `3d196d4` (local == remote == PR head), CI green on it, tree
+  clean. Commits since round 1: `1f2ba93` (totalErrored helper in trigger.ts +
+  unconditional isControl guard + unit tests), `fb970bd` (committed round-1 squad
+  artifacts + a single-reviewer `rereview.yaml`, findings: []), `3d196d4` (loop-form
+  totalErrored for SonarCloud new-code coverage). PR retitled `test:`. Diff now touches
+  `src/` — release-type must be re-judged against the NEW diff. Staleness rule → full
+  R1–R3 re-run on `3d196d4`; round-2 files overwrite round-1 names in place (round 1 is
+  preserved in commit `fb970bd`). Lenses told to review the whole current diff fresh AND
+  state resolved/unresolved for each round-1 finding in their remit.
+- 2026-08-16 — Round-2 R1 complete on `3d196d4`. Round-1 blockers: BOUNDARY-001 RESOLVED
+  (helper in trigger.ts, unit-tested); TESTS-001 RESOLVED (unconditional guard, verified
+  passing offline); CONTRACT-001 NOT cleanly resolved — retitled `test:` but the fix added an
+  export to shipped `src/`, so the type is now wrong in the opposite direction (re-filed sev 3).
+  Debbie: dead-endpoint repro still RED (`runsErrored=48`); unit-test fixture math genuinely
+  discriminates. Fresh: TESTS-002 sev 3 (totalErrored call site never exercised by any test
+  that runs in CI); BOUNDARY-001 sev 1 (recorded-gaps note never added); CONTRACT-002 /
+  TESTS-001 sev 2 (live gate still CI-dark, duplicate pair). R2 merged 5 → `pr.merged.yaml`
+  (round 2). R3 refuter dispatched with a mutation experiment for TESTS-002.
+- 2026-08-16 — Round-2 R3 complete: 4/5 confirmed; CONTRACT-002 refuted as a duplicate of
+  TESTS-001. Refuter's mutation experiment for TESTS-002: swapped the call site to pass
+  shouldTriggerAxis twice → tsc clean, `pnpm test` 198/198 files green offline — the wiring
+  regression is invisible to CI. `pr.confirmed.yaml` (round 2) written. Gate: CONTRACT-001
+  (sev 3) + TESTS-002 (sev 3) → **HALT** again; BOUNDARY-001 (1) and TESTS-001 (2) recorded.
+  Round-2 artifacts left uncommitted pending the operator's ruling (round 1 is in fb970bd).
