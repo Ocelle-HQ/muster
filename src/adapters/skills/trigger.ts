@@ -518,7 +518,7 @@ export function checkControlDiscriminated(
       reason: `must fail by discriminating, not by erroring (runsErrored=${runsErrored})`,
     };
   }
-  if (!(triggerRate < threshold)) {
+  if (triggerRate >= threshold) {
     return {
       discriminated: false, runsErrored, triggerRate, threshold,
       reason: `shouldTrigger rate=${triggerRate} must be below threshold=${threshold}`,
