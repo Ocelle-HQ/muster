@@ -184,17 +184,19 @@ exists in the manifest — so the live control assertion cannot silently
 disappear by an empty case set if that case is ever dropped or
 reclassified.
 
-A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:326-466`)),
+A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:326-461`)),
 gated `it.skipIf(!process.env["MUSTER_BASE_URL"])` — it does not run in
 ordinary CI and only executes when a real endpoint is configured. For the
 control case it asserts the live run discriminated rather than errored:
-`runsErrored` summed across both axes is 0 (`totalErrored`
-(`tests/cts/skills-suite.test.ts:434-440`)) and the should-trigger
-`triggerRate` sits below its threshold
-(`tests/cts/skills-suite.test.ts:443-446`) — against a live model as an
-addition on top of the static-mode analog, not as the primary enforcement.
+the check is performed by `checkControlDiscriminated`
+(`src/adapters/skills/trigger.ts:536`) — every run on both axes reached the
+endpoint (`runsErrored` is 0) and the should-trigger `triggerRate` sits
+below its threshold — and the live suite calls it once
+(`checkControlDiscriminated` (`tests/cts/skills-suite.test.ts:436`)),
+against a live model as an addition on top of the static-mode analog,
+not as the primary enforcement.
 
-The literal string `SC-004` appears nine times in the test file's own
+The literal string `SC-004` appears eight times in the test file's own
 comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:10`), `SC-004`
 (`tests/cts/skills-suite.test.ts:243`), `SC-004`
@@ -202,9 +204,8 @@ comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:248`), `SC-004`
 (`tests/cts/skills-suite.test.ts:313`), `SC-004`
 (`tests/cts/skills-suite.test.ts:424`), `SC-004`
-(`tests/cts/skills-suite.test.ts:440`), `SC-004`
-(`tests/cts/skills-suite.test.ts:444`), `SC-004`
-(`tests/cts/skills-suite.test.ts:463`)). That label is **legacy
+(`tests/cts/skills-suite.test.ts:439`), `SC-004`
+(`tests/cts/skills-suite.test.ts:458`)). That label is **legacy
 numbering carried over from the earlier `skills-adapter-01KTYKNX` mission**,
 whose `spec.md` defines `SC-004` as "the trigger grader demonstrably fails
 its rigged-impossible control." In *this* mission's `spec.md`, `SC-004`

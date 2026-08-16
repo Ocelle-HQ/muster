@@ -486,3 +486,44 @@ export function totalErrored(...axes: AxisVerdict[]): number {
   return total;
 }
 
+/** Result of the SC-004 discrimination-control check (muster#76). */
+export interface ControlDiscriminationResult {
+  /** true only when runsErrored === 0 across BOTH axes AND triggerRate < threshold. */
+  discriminated: boolean;
+  /** totalErrored(shouldTriggerAxis, nearMissAxis). */
+  runsErrored: number;
+  /** verdict.shouldTriggerAxis.triggerRate */
+  triggerRate: number;
+  /** verdict.shouldTriggerAxis.threshold */
+  threshold: number;
+  /** Human-readable explanation of the verdict, for assertion messages. */
+  reason: string;
+}
+
+/**
+ * SC-004: a discrimination control must fail BY DISCRIMINATING, not by
+ * erroring (muster#76). Both conditions are checked here, next to the
+ * grader, so the axis wiring is unit-testable offline:
+ *   1. every run on BOTH axes reached the endpoint (runsErrored === 0);
+ *   2. the rigged tool was declined (should-trigger rate < threshold).
+ */
+export function checkControlDiscriminated(
+  verdict: TriggerVerdict
+): ControlDiscriminationResult {
+  const runsErrored = totalErrored(verdict.shouldTriggerAxis, verdict.nearMissAxis);
+  const { triggerRate, threshold } = verdict.shouldTriggerAxis;
+  if (runsErrored > 0) {
+    return {
+      discriminated: false, runsErrored, triggerRate, threshold,
+      reason: `must fail by discriminating, not by erroring (runsErrored=${runsErrored})`,
+    };
+  }
+  if (!(triggerRate < threshold)) {
+    return {
+      discriminated: false, runsErrored, triggerRate, threshold,
+      reason: `shouldTrigger rate=${triggerRate} must be below threshold=${threshold}`,
+    };
+  }
+  return { discriminated: true, runsErrored, triggerRate, threshold, reason: "discriminated" };
+}
+

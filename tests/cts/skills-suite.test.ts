@@ -33,7 +33,7 @@ import { checkLayout } from "../../src/adapters/skills/layout.js";
 import {
   runTriggerConformance,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
-  totalErrored,
+  checkControlDiscriminated,
 } from "../../src/adapters/skills/trigger.js";
 import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type { SkillDocument, SkillProfile } from "../../src/adapters/skills/types.js";
@@ -431,18 +431,13 @@ describe("Skills CTS — behavioral suite (require MUSTER_ENDPOINT)", () => {
           //   2. the should-trigger rate is below its threshold — the rigged
           //      tool was correctly declined, so the should-trigger axis
           //      fails and verdict.passed is false (cap-of-zero preserved).
-          const errored = totalErrored(
-            verdict.shouldTriggerAxis,
-            verdict.nearMissAxis
-          );
+          // Both checks live in checkControlDiscriminated
+          // (src/adapters/skills/trigger.ts), which is unit-tested offline.
+          const control = checkControlDiscriminated(verdict);
           expect(
-            errored,
-            `SC-004: behavioral discrimination control "${c.id}" must fail by discriminating, not by erroring (runsErrored=${errored})`
-          ).toBe(0);
-          expect(
-            verdict.shouldTriggerAxis.triggerRate,
-            `SC-004: behavioral discrimination control "${c.id}" shouldTrigger rate=${verdict.shouldTriggerAxis.triggerRate} must be below threshold=${verdict.shouldTriggerAxis.threshold}`
-          ).toBeLessThan(verdict.shouldTriggerAxis.threshold);
+            control.discriminated,
+            `SC-004: behavioral discrimination control "${c.id}" ${control.reason}`
+          ).toBe(true);
         } else {
           expect(
             verdict.passed,

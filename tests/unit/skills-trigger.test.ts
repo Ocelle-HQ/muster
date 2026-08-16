@@ -29,6 +29,7 @@ import {
   makeToolClient,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   totalErrored,
+  checkControlDiscriminated,
 } from "../../src/adapters/skills/trigger.js";
 import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type {
@@ -37,6 +38,7 @@ import type {
   ToolDefinition,
   TriggerCase,
   TriggerQuerySet,
+  TriggerVerdict,
 } from "../../src/adapters/skills/types.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -755,5 +757,57 @@ describe("totalErrored — sums runsErrored across axes' queryBreakdowns", () =>
 
   it("returns 0 for the empty-axes case", () => {
     expect(totalErrored()).toBe(0);
+  });
+});
+
+// ─── checkControlDiscriminated — SC-004 control gate (muster#76) ────────────
+
+function makeControlVerdict(
+  shouldTriggerErrored: number,
+  nearMissErrored: number,
+  triggerRate = 0,
+  threshold = 0.5
+): TriggerVerdict {
+  const shouldTriggerAxis: AxisVerdict = {
+    axis: "should-trigger",
+    triggerRate,
+    threshold,
+    passed: triggerRate >= threshold,
+    queryBreakdown: [makeResult("q1", 0, 3, shouldTriggerErrored)],
+  };
+  const nearMissAxis: AxisVerdict = {
+    axis: "near-miss",
+    triggerRate: 0,
+    threshold,
+    passed: true,
+    queryBreakdown: [makeResult("q2", 0, 3, nearMissErrored)],
+  };
+  return { id: "control", passed: false, shouldTriggerAxis, nearMissAxis, isControl: true };
+}
+
+describe("checkControlDiscriminated — SC-004 control must fail by discriminating", () => {
+  it("passes when no run errored on either axis and the rigged tool was declined", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 0));
+    expect(r.discriminated).toBe(true);
+    expect(r.runsErrored).toBe(0);
+  });
+
+  it("fails when only the near-miss axis errored (dead endpoint on one axis)", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 2));
+    expect(r.discriminated).toBe(false);
+    expect(r.runsErrored).toBe(2);
+    expect(r.reason).toContain("not by erroring");
+  });
+
+  it("fails when only the should-trigger axis errored", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(3, 0));
+    expect(r.discriminated).toBe(false);
+    expect(r.runsErrored).toBe(3);
+  });
+
+  it("fails when nothing errored but the rigged tool was NOT declined (rate >= threshold)", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 0, 0.5, 0.5));
+    expect(r.discriminated).toBe(false);
+    expect(r.reason).toContain("below threshold");
   });
 });
