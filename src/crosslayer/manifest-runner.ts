@@ -19,7 +19,7 @@
  */
 
 import { promises as fs } from "node:fs";
-import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
+import { resolve as pathResolve, dirname, relative, sep, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext } from "./composition.js";
 import { lintComposition } from "./contradiction-lint.js";
@@ -125,12 +125,13 @@ interface RawManifest {
  *
  * This guard applies to both `$ref` case paths and layer `fixturePath` values.
  *
- * Pure string comparison — no I/O (NFR-001). `normalize` is called inside
- * `pathResolve` already; we compare the canonical prefix here.
+ * Pure path arithmetic — no I/O (NFR-001). The test is on the route from the
+ * manifest directory to the target, not on a string prefix, so it does not
+ * depend on the platform's separator or on whether the directory is a root.
  *
  * @throws Error when a relative path resolves outside the manifest directory.
  */
-function assertWithinManifestDir(
+export function assertWithinManifestDir(
   originalPath: string,
   resolvedPath: string,
   manifestDir: string,
@@ -140,9 +141,11 @@ function assertWithinManifestDir(
   if (isAbsolute(originalPath)) {
     return;
   }
-  const normalizedDir = normalize(manifestDir) + "/";
-  const normalizedPath = normalize(resolvedPath);
-  if (!normalizedPath.startsWith(normalizedDir) && normalizedPath !== normalize(manifestDir)) {
+  const route = relative(manifestDir, resolvedPath);
+  // Outside means the route starts by going up, or there is no relative route
+  // at all (another Windows drive), in which case `relative` returns the
+  // absolute target. A name that merely begins with ".." is inside.
+  if (route === ".." || route.startsWith(`..${sep}`) || isAbsolute(route)) {
     throw new Error(
       `Path traversal rejected: ${field} resolves outside the manifest directory. ` +
         `Resolved: "${resolvedPath}", manifest dir: "${manifestDir}". ` +
