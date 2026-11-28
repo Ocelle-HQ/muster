@@ -34,7 +34,7 @@ should be deleted; see the Edge Cases in `spec.md`).
 
 - **id**: RG-002
 - **title**: `isControl` exit-code semantics diverge between `skills` and `a2a`
-- **evidence**: `applyControlInversion` (`src/adapters/a2a/index.ts:356-371`) flips a firing control to `passed: true` so a healthy `a2a` run exits 0; `skills`' healthy run exits 1 instead (the control is designed to fail and is never inverted); garrison-hq/muster#77.
+- **evidence**: `applyControlInversion` (`src/adapters/a2a/index.ts:333-348`) flips a firing control to `passed: true` so a healthy `a2a` run exits 0; `skills`' healthy run exits 1 instead (the control is designed to fail and is never inverted); garrison-hq/muster#77.
 - **what-was-tried**: none — this is a by-design difference between the two adapters, not yet reconciled.
 - **why-left**: reconciling requires a behavior decision (which adapter's convention is canonical) that is out of this docs-only mission's scope.
 - **closes-when**: a muster FR picks one convention and the other adapter is migrated to match it.

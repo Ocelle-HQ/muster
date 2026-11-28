@@ -86,6 +86,12 @@ export interface CaseResult {
   passed: boolean;
   skipped: boolean;
   skipReason?: string;
+  /**
+   * Set when the grader could not reach a verdict (unreadable fixture, live
+   * error, incomplete case). Such a result is failed, and a control case is
+   * never inverted on it (FR-010, FR-011).
+   */
+  errored?: true;
   detail?: Record<string, unknown>;
 }
 

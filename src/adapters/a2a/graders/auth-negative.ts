@@ -51,6 +51,8 @@ export interface AuthCheck {
   acceptedAuthorized: boolean;
   passed: boolean;
   schemeTypeUnsupported?: string;
+  /** Set when a transport error left the outcome undecided. */
+  errored?: true;
   detail?: Record<string, unknown>;
 }
 
@@ -125,6 +127,7 @@ export async function checkAuthEnforcement(
       rejectedUnauthorized: false,
       acceptedAuthorized: false,
       passed: false,
+      errored: true,
       detail: {
         unauthProbeError: String(err),
         schemeId: scheme.id,
@@ -163,6 +166,9 @@ export async function checkAuthEnforcement(
         rejectedUnauthorized,
         acceptedAuthorized: false,
         passed: false,
+        // An accepted unauthenticated request has already decided the outcome;
+        // otherwise it depended on this leg.
+        ...(rejectedUnauthorized && { errored: true as const }),
         detail: {
           ...detail,
           authProbeError: String(err),
