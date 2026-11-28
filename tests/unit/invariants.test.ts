@@ -26,19 +26,34 @@
  * binary-classification failure mode, and runs inside every `pnpm test`
  * instead of being a manual verification step.
  *
- * Walking strategy (plan decision R3): recursive `readdirSync` with an
- * exclusion set — no `git ls-files` subprocess (subprocesses in tests add
- * flake surface). Symlinks are never followed (`.worktrees` lane workspaces
- * may reappear during parallel execution).
+ * Walking strategy (plan decision R3): NI-002..004 and the size lint use a
+ * recursive `readdirSync` with an exclusion set. NI-001 alone asks git which
+ * files to scan (`listSecretScanFiles`). R3 had ruled out that subprocess as
+ * flake surface, but a plain walk cannot tell a committable file from an
+ * ignored one, so a local `.env` failed the suite (muster#67). Symlinks are
+ * never followed (`.worktrees` lane workspaces may reappear during parallel
+ * execution).
  *
  * Performance budget (NFR-002 parent / NFR-007 this mission): all four
  * guards plus the size lint combined complete in under two seconds; the scan
  * work runs once at module load and is timed.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { join, relative, sep } from "node:path";
-import { describe, expect, it } from "vitest";
+import { dirname, join, relative, sep } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /** Repo root resolved from this file's location — never from cwd. */
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -70,6 +85,28 @@ function walk(dir: string, opts: { exclude: ReadonlySet<string> }): string[] {
     }
   }
   return files;
+}
+
+/**
+ * The files NI-001 scans under `root`: everything git tracks, plus new files
+ * git does not ignore (the next `git add` could commit them). Ignored files
+ * such as a local `.env` cannot be committed by accident and are skipped; one
+ * that was force-added is tracked, so it is still scanned. A path with an
+ * excluded name anywhere in it is skipped, as are symlinks and files deleted
+ * from the working tree. Throws outside a git work tree rather than returning
+ * an empty list that would pass vacuously.
+ */
+function listSecretScanFiles(root: string, exclude: ReadonlySet<string>): string[] {
+  const listed = execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }
+  );
+  // A Set because an unmerged path is listed once per index stage.
+  return [...new Set(listed.split("\0"))]
+    .filter((path) => path !== "" && !path.split("/").some((part) => exclude.has(part)))
+    .map((path) => join(root, path))
+    .filter((file) => lstatSync(file, { throwIfNoEntry: false })?.isFile() === true);
 }
 
 /** Repo-relative path with forward slashes, for stable assertion messages. */
@@ -256,9 +293,10 @@ const secretPatterns: ReadonlyArray<{ name: string; re: RegExp }> = [
 
 /** Location of a hit: repo-relative file + character index. NEVER the text. */
 const secretHits: Array<{ file: string; index: number; pattern: string }> = [];
+const secretScanExcludes = new Set([...BASE_EXCLUDES, "kitty-specs"]);
+const secretScanFiles = listSecretScanFiles(repoRoot, secretScanExcludes);
 {
-  const exclude = new Set([...BASE_EXCLUDES, "kitty-specs"]);
-  for (const file of walk(repoRoot, { exclude })) {
+  for (const file of secretScanFiles) {
     const content = readFileSync(file, "utf8");
     for (const { name, re } of secretPatterns) {
       const match = re.exec(content);
@@ -376,6 +414,68 @@ describe("NI-001 no committed secrets", () => {
       (h) => `${h.file} @ index ${h.index} (${h.pattern})`
     );
     expect(locations, "secret-shaped content at (location only)").toEqual([]);
+  });
+});
+
+describe("NI-001 scan set (muster#67)", () => {
+  // A throwaway repository holding one file of each kind that matters. The
+  // contents are irrelevant: these tests are about which files get scanned.
+  let root: string;
+  let scanned: string[];
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), "muster-ni001-"));
+    const put = (name: string, content = "x\n"): void => {
+      mkdirSync(dirname(join(root, name)), { recursive: true });
+      writeFileSync(join(root, name), content);
+    };
+    const git = (...args: string[]): void => {
+      execFileSync("git", args, { cwd: root, stdio: "ignore" });
+    };
+    git("init", "--quiet");
+    put(".gitignore", ".env\nforced.env\nlocal/\n");
+    put("tracked.txt");
+    put("nested/tracked.txt");
+    put("deleted.txt");
+    put("forced.env");
+    put("kitty-specs/planning.md");
+    git("add", ".gitignore", "tracked.txt", "nested/tracked.txt", "deleted.txt", "kitty-specs");
+    git("add", "--force", "forced.env");
+    unlinkSync(join(root, "deleted.txt"));
+    put("new-file.txt");
+    put(".env");
+    put("local/notes.txt");
+    scanned = listSecretScanFiles(root, new Set([...BASE_EXCLUDES, "kitty-specs"]))
+      .map((file) => relative(root, file).split(sep).join("/"));
+  });
+
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it("skips files git ignores, such as a local .env", () => {
+    expect(scanned).not.toContain(".env");
+    expect(scanned).not.toContain("local/notes.txt");
+  });
+
+  it("scans tracked files, including one force-added despite being ignored", () => {
+    expect(scanned).toEqual(expect.arrayContaining(["tracked.txt", "nested/tracked.txt", "forced.env"]));
+  });
+
+  it("scans a new file that is not ignored, before it is ever staged", () => {
+    expect(scanned).toContain("new-file.txt");
+  });
+
+  it("copes with a tracked file that was deleted, and keeps the name exclusions", () => {
+    expect(scanned).not.toContain("deleted.txt");
+    expect(scanned).not.toContain("kitty-specs/planning.md");
+  });
+
+  it("actually scanned this repository (guard the guard)", () => {
+    // An empty or truncated list would let the secret check pass vacuously.
+    const files = secretScanFiles.map(rel);
+    expect(files).toEqual(expect.arrayContaining(["package.json", ".env.example", "src/core/pipeline.ts"]));
+    expect(files.length).toBeGreaterThan(200);
   });
 });
 
