@@ -94,7 +94,7 @@ should be deleted; see the Edge Cases in `spec.md`).
 
 - **id**: RG-008
 - **title**: Judge OR-of-two-positions leniency
-- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:264-266`) — a k-of-n run passes if *either* the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
+- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:271-273`) — a k-of-n run passes if *either* the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
 - **what-was-tried**: none — this is the judge's current, shipped design, not a bug being actively worked.
 - **why-left**: requiring both swap positions to agree would materially change the judge's leniency/strictness balance, a grading-semantics decision out of this docs-only mission's scope.
 - **closes-when**: a muster FR revisits the order-swap aggregation rule and either affirms OR-of-two as intentional (converting this entry to `accepted-tradeoff`) or requires both positions to agree (AND-of-two) and migrates the implementation.
@@ -136,7 +136,7 @@ should be deleted; see the Edge Cases in `spec.md`).
 
 - **id**: RG-012
 - **title**: SOP static-drift findings are always `severity: "warning"`, never `"error"`
-- **evidence**: `checkRuleTextPresence` (`src/adapters/openclaw-sop/manifest.ts:422-441`) hard-codes `severity: "warning"` for every `RULE_DRIFT`/`TOOL_DRIFT` finding; `f.severity !== "error"` (`src/adapters/openclaw-sop/index.ts:156`) means static drift can never by itself make `ok: false` for a manifest run.
+- **evidence**: `checkRuleTextPresence` (`src/adapters/openclaw-sop/manifest.ts:428-447`) hard-codes `severity: "warning"` for every `RULE_DRIFT`/`TOOL_DRIFT` finding; `f.severity !== "error"` (`src/adapters/openclaw-sop/index.ts:156`) means static drift can never by itself make `ok: false` for a manifest run.
 - **what-was-tried**: none — this is the current, shipped severity classification, not a bug being actively worked.
 - **why-left**: promoting static drift to `error` (making it manifest-run-blocking) is a severity-policy decision out of this docs-only mission's scope, and would need its own discrimination-control-style justification per the charter.
 - **closes-when**: a muster FR either affirms `warning`-only as intentional (converting this entry to `accepted-tradeoff`) or promotes drift findings to `error` severity and updates `checkRuleTextPresence`/`checkToolDrift` accordingly.

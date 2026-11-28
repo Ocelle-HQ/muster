@@ -933,7 +933,7 @@ describe("FR-013: rubricVersion consistency", () => {
 //     describes order-swap only as a bias mitigation ("Both votes are counted;
 //     a flip ... is logged as a position-bias audit signal"), not as a consumer
 //     of the rule's passThreshold. The shipped inner rule is OR-of-two
-//     (judge.ts:264-266), recorded as RG-008 in docs/rubric/recorded-gaps.md and
+//     (judge.ts:271-273), recorded as RG-008 in docs/rubric/recorded-gaps.md and
 //     deliberately unchanged here.
 //
 // #88: the runner passed the OUTER threshold into the INNER decision, whose
@@ -1084,6 +1084,25 @@ describe("muster#88: judge passThreshold applies to k runs, not to one run's ord
     expect(verdict.passCount).toBe(4);
     expect(verdict.totalRuns).toBe(5);
     expect(verdict.passed).toBe(false);
+  });
+
+  it("muster#97: the judge's reply survives into the serialised suite report", async () => {
+    const manifestPath = await writeTempManifest(
+      judgeManifestYaml({ ruleId: "R-JUDGE-REASON", aggregation: "pass-k", k: 1 }),
+      "-judge-reason"
+    );
+    const client = makeJudgeAwareClient({
+      agentReply: PROFESSIONAL_REPLY,
+      judgeVerdict: "FAIL",
+    });
+
+    const report = await runManifestSuite(manifestPath, { client, model: TEST_MODEL, baseUrl: TEST_BASE_URL });
+    const serialised = JSON.parse(JSON.stringify(report)) as typeof report;
+
+    expect(serialised.verdicts[0].runs[0].grades.map((g) => g.reason)).toEqual([
+      "FAIL - judged against the rubric.",
+      "FAIL - judged against the rubric.",
+    ]);
   });
 
   it("k-of-n threshold still discriminates at its boundary: 4 of 5 meets passThreshold 4", async () => {

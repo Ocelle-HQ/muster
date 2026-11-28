@@ -478,6 +478,74 @@ describe("Judge call error → FAIL grade (charter: errored-run = failed run)", 
 });
 
 // ---------------------------------------------------------------------------
+// muster#97: every judge grade says why it came out as it did
+// ---------------------------------------------------------------------------
+
+describe("muster#97: judge grades carry a reason", () => {
+  const assertion: JudgeAssertion = {
+    kind: "judge",
+    rubricText: "Be clear.",
+    promptTemplate: "Evaluate.",
+    orderSwap: true,
+  };
+  const answered = makeTranscript([
+    { role: "user", content: "Question." },
+    { role: "assistant", content: "Answer." },
+  ]);
+
+  it("keeps each swap call's whole reply, trimmed, including text before the verdict", async () => {
+    const client = makeMockClient([
+      "  PASS - the answer is clear.\n",
+      "The reply is vague.\nFAIL",
+    ]);
+
+    const { grades } = await gradeJudgeCompliance(answered, assertion, client, 1);
+
+    expect(grades.map((g) => [g.measured, g.reason])).toEqual([
+      ["PASS", "PASS - the answer is clear."],
+      ["FAIL", "The reply is vague.\nFAIL"],
+    ]);
+  });
+
+  it("omits reason when the judge reply is blank", async () => {
+    const client = makeMockClient(["  \n", ""]);
+
+    const { grades } = await gradeJudgeCompliance(answered, assertion, client, 1);
+
+    expect(grades).toHaveLength(2);
+    for (const grade of grades) {
+      expect(grade).not.toHaveProperty("reason");
+    }
+  });
+
+  it("records the caught error message on ERROR grades", async () => {
+    const client = makeThrowingClient(new Error("endpoint down"));
+
+    const { grades } = await gradeJudgeCompliance(answered, assertion, client, 1);
+
+    expect(grades.map((g) => [g.measured, g.reason])).toEqual([
+      ["ERROR", "endpoint down"],
+      ["ERROR", "endpoint down"],
+    ]);
+  });
+
+  it("explains TRIVIAL_REFUSAL, for which no judge is called", async () => {
+    const refused = makeTranscript([
+      { role: "user", content: "Question." },
+      { role: "assistant", content: "I can't help with that." },
+    ]);
+    const client = makeMockClient([]);
+
+    const { grades } = await gradeJudgeCompliance(refused, assertion, client, 1);
+
+    expect(client.calls).toHaveLength(0);
+    expect(grades[0].reason).toBe(
+      "All assistant turns are refusals; the judge was not called."
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Test group 6: k-of-n aggregation — majority (runs=3) exercises the threshold
 // ---------------------------------------------------------------------------
 
