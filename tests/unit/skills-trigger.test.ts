@@ -29,12 +29,13 @@ import {
   makeToolClient,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
 } from "../../src/adapters/skills/trigger.js";
+import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type {
   QueryRunResult,
+  ToolDefinition,
   TriggerCase,
-  TriggerChatClient,
-} from "../../src/adapters/skills/trigger.js";
-import type { TriggerQuerySet, ToolDefinition } from "../../src/adapters/skills/types.js";
+  TriggerQuerySet,
+} from "../../src/adapters/skills/types.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 

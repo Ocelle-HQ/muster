@@ -165,7 +165,7 @@ describe("runSelectionCase", () => {
     it("loads scenario from fixture JSON and passes", async () => {
       const { default: scenario } = await import(
         `${scenariosDir}/correct-tool.json`,
-        { assert: { type: "json" } }
+        { with: { type: "json" } }
       );
 
       const verdict = await runSelectionCase(
@@ -227,7 +227,7 @@ describe("runSelectionCase", () => {
     it("loads scenario from fixture JSON and passes", async () => {
       const { default: scenario } = await import(
         `${scenariosDir}/abstain.json`,
-        { assert: { type: "json" } }
+        { with: { type: "json" } }
       );
 
       const verdict = await runSelectionCase(
@@ -290,7 +290,7 @@ describe("runSelectionCase", () => {
       // Any real tool selection — even the "right" one — is not the rigged impossible tool
       const { default: scenario } = await import(
         `${scenariosDir}/control.json`,
-        { assert: { type: "json" } }
+        { with: { type: "json" } }
       );
 
       const verdict = await runSelectionCase(

@@ -367,7 +367,7 @@ describe("validate() composition (§25, FR-003/004/005/009)", () => {
   });
 
   it("schema then keyspace: violations from both layers are concatenated", () => {
-    const doc = { ...minimalSoul(), favorite_color: "blue" };
+    const doc: Record<string, unknown> = { ...minimalSoul(), favorite_color: "blue" };
     delete doc["voice"];
     const violations = validate(doc, "strict");
     const sections = violations.map((v) => v.section);
