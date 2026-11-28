@@ -22,6 +22,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import { runManifest } from "../../../src/crosslayer/manifest-runner.js";
@@ -34,7 +35,7 @@ import { parse as yamlParse } from "yaml";
 
 /** Project root — tests run from here. */
 const PROJECT_ROOT = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  path.dirname(fileURLToPath(import.meta.url)),
   "../../.."
 );
 
