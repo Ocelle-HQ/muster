@@ -86,7 +86,7 @@ pin `threshold: 0.5` — the numeric value matches upstream's own default.
 **[MUSTER-OWN] divergence: the denominator, not just the number.** Upstream's
 0.5 is applied *per query*: each query gets its own trigger rate (that
 query's triggers / that query's runs) and its own pass/fail verdict against
-0.5. Muster's `gradeAxis` (`trigger.ts:237`) pools every query's runs
+0.5. Muster's `gradeAxis` (`trigger.ts:211`) pools every query's runs
 into a single axis-level rate (`sum(runsTriggered) / sum(runsTotal)` across
 *all* queries in the axis) before comparing to 0.5 — there is no per-query
 verdict anywhere in this codebase (`QueryRunResult`, `types.ts:165-171`,
@@ -121,7 +121,7 @@ That is a **per-query** pass rule — every individual query gets its own
 trigger rate and its own verdict.
 
 **[MUSTER-OWN] divergence: axis-level pooling instead of per-query
-verdicts.** `gradeAxis` (`trigger.ts:237`) does not compute a verdict per
+verdicts.** `gradeAxis` (`trigger.ts:211`) does not compute a verdict per
 query. It sums `runsTriggered` and `runsTotal` across *every* query in the
 axis first, then compares one pooled rate to the threshold.
 `QueryRunResult` (`types.ts:165-171`) has no `passed` field to hold a
@@ -160,9 +160,9 @@ against a correctly functioning model and correctly functioning grader.
 
 **Where this is actually enforced**: `runTriggerConformance` itself
 (`trigger.ts`) does not block on an unexpectedly-passing control — it only
-emits a `console.warn` (`trigger.ts:472-473`) and still returns
+emits a `console.warn` (`trigger.ts:446-447`) and still returns
 `passed: true` on the resulting `TriggerVerdict` (the `passed` value is
-returned unmutated — `return` (`trigger.ts:481-482`)). The mechanical enforcement lives
+returned unmutated — `return` (`trigger.ts:455-456`)). The mechanical enforcement lives
 one layer up, in `tests/cts/skills-suite.test.ts` — a file owned by WP01, not
 WP04, and whose discrimination-control assertions predate this mission
 entirely (`git log` on that file shows three commits, `a46148b96`,

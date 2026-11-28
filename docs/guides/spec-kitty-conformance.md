@@ -142,14 +142,14 @@ intentional, exit codes. §3 explains why.
 ## 2. The environment-variable matrix
 
 `MUSTER_ENDPOINT` is the **canonical** base-URL variable; `MUSTER_BASE_URL` is
-a **deprecated alias supported through v1.2.x** for the one adapter that ever
-accepted it. This is not a uniform, repo-wide fallback — read the "Who reads
-it" column below before assuming a variable applies to a suite it doesn't.
+a **deprecated alias supported through v1.2.x**, honored wherever
+`MUSTER_ENDPOINT` is read. Not every command reads either, so check the "Who
+reads it" column below before assuming a variable applies to a suite.
 
 | Variable | Purpose | Who reads it |
 |---|---|---|
-| `MUSTER_ENDPOINT` | Canonical OpenAI-compatible base URL | `skills`, `sop`, `crosslayer`, `tools`, `heartbeat` (all read it directly from `process.env`); `memory-utilization run` (not one of this guide's 11 suites, see §4) |
-| `MUSTER_BASE_URL` | **Deprecated alias** for `MUSTER_ENDPOINT`, honored only when `MUSTER_ENDPOINT` is unset | **`skills` only** — resolved by the shared `resolveEndpointBaseUrl` helper (`src/adapters/skills/trigger.ts:91-101`), called from `resolveSkillsBehavioralEndpoint` (`src/cli/index.ts:1531-1554`). When `MUSTER_BASE_URL` is the variable that actually supplies the value, `skills run` prints a one-line stderr deprecation notice (`src/cli/index.ts:1541-1544`, observed verbatim above in the deprecated-alias test run); when both are set, `MUSTER_ENDPOINT` wins **silently**, no warning. `sop`, `crosslayer`, `tools`, `heartbeat`, and `behave` do **not** honor `MUSTER_BASE_URL` at all — confirmed by direct source read, not inferred |
+| `MUSTER_ENDPOINT` | Canonical OpenAI-compatible base URL | `skills`, `sop`, `crosslayer`, `tools`, `heartbeat` (from the environment); `memory-utilization run` (not one of this guide's 11 suites, see §4) |
+| `MUSTER_BASE_URL` | **Deprecated alias** for `MUSTER_ENDPOINT`, honored only when `MUSTER_ENDPOINT` is unset | Same set as `MUSTER_ENDPOINT` readers, all through one shared rule (`resolveEndpointBaseUrl`, `src/core/endpoint-env.ts`). A command that takes the value from the alias prints a one-line stderr deprecation notice; when both are set, `MUSTER_ENDPOINT` wins **silently**. `behave`, `memory` and `a2a` read neither |
 | `MUSTER_MODEL` | Model name override | Same set as `MUSTER_ENDPOINT` readers, default `gpt-4o-mini` unless noted |
 | `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) | Bearer credential, read at call time only, never logged | All behavioral/live paths across every adapter, including `behave` (flag-based endpoint, env-based key only) |
 | `--base-url` / `--model` (flags, `behave run` and `memory run` only) | Per-invocation override, takes precedence over the manifest/env default | `behave run` overrides the **manifest's own** `endpoint.base_url`/`endpoint.model` (`examples/behave/manifest.yaml:16-17` ships `http://localhost:11434/v1` / `qwen2.5:7b-instruct` as its own default) — `behave` never reads `MUSTER_ENDPOINT` itself, only `--base-url`/`--model` or the manifest. `memory run --behavioral` reads only `--base-url`/`--model` (default `http://localhost:11434/v1` / `llama3.2`) — it does **not** read `MUSTER_ENDPOINT` either |
@@ -166,9 +166,9 @@ is what your automation should branch on.
 |---|---|---|
 | All cases pass (or all skipped, no endpoint configured) | **0** | **0** |
 | At least one case fails, endpoint reachable | **1** | **1** |
-| **Endpoint unreachable for every run of every case** | **1** — counted as an ordinary set of failed cases, no special case (`doSkillsRun`, `src/cli/index.ts:1748`, `return ok ? 0 : 1;`; `doSopRun`, `:1873`, `return report.passed ? 0 : 1;`) | **2** — treated as an execution fault, not a grading failure (`doBehaveRun`, `:634-653`; `doA2aBehavioralRun`, `:1321-1325`, both with a comment citing `contracts/cli.md`'s exit-code contract) |
+| **Endpoint unreachable for every run of every case** | **1** — counted as an ordinary set of failed cases, no special case (`doSkillsRun`, `src/cli/index.ts:1768`, `return ok ? 0 : 1;`; `doSopRun`, `:1873`, `return report.passed ? 0 : 1;`) | **2** — treated as an execution fault, not a grading failure (`doBehaveRun`, `:634-653`; `doA2aBehavioralRun`, `:1321-1325`, both with a comment citing `contracts/cli.md`'s exit-code contract) |
 | Manifest cannot be read or fails structural validation | **2**, universally | **2**, universally |
-| Unexpected internal exception | **2**, universally (`runCli`'s top-level catch, `src/cli/index.ts:2530-2544`, maps every `ExecutionError` and every uncaught error to exit 2) | **2**, universally |
+| Unexpected internal exception | **2**, universally (`runCli`'s top-level catch, `src/cli/index.ts:2551-2565`, maps every `ExecutionError` and every uncaught error to exit 2) | **2**, universally |
 | **`behave run --cassette ... --replay`: every run of every case is a cassette miss/stale entry (no endpoint contacted)** | n/a — `--replay` is `behave`-only | **1**, never **2** — a documented carve-out, not the row above. Replay never touches a live endpoint at all (NFR-003), so `doBehaveRun`'s exit-2 heuristic is gated off entirely for it (`opts.replay !== true`, `src/cli/index.ts:644`, inside the same `:634-653` block) and an all-stale replay falls through to the normal pass/fail path (FR-013: "never 0, never a skip code" — and, for this one mode, never exit 2 either) |
 
 `contracts/cli.md` itself describes the endpoint-unreachable-for-an-entire-run

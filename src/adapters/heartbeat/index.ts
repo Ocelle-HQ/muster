@@ -34,6 +34,7 @@ import {
 } from "./lint.js";
 import type { LintReport, RecurrenceManifest } from "./lint.js";
 export { serializeLintReport } from "./lint.js";
+import { resolveEndpointBaseUrl } from "../../core/endpoint-env.js";
 import { loadTickState, buildScenarioFraming } from "./tick.js";
 import { loadIntervalConfig } from "./graders/quiet-ack.js";
 import * as ActionDiffGrader from "./graders/action-diff.js";
@@ -494,8 +495,8 @@ export async function runManifest(
   const root = projectRoot ?? dirname(absManifest);
 
   const manifest = loadManifestFile(absManifest);
-  const endpointUrl = process.env["MUSTER_ENDPOINT"];
-  const hasMusterEndpoint = Boolean(endpointUrl);
+  const { baseUrl: endpointUrl } = resolveEndpointBaseUrl();
+  const hasMusterEndpoint = endpointUrl !== undefined;
 
   const results: CaseResult[] = [];
 

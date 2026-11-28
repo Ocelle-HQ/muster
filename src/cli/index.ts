@@ -103,7 +103,6 @@ import { validateManifest as validateSkillsManifest } from "../adapters/skills/s
 import type { SkillProfile, AxisVerdict, TriggerCase } from "../adapters/skills/types.js";
 import {
   makeToolClient,
-  resolveEndpointBaseUrl,
   runTriggerConformance,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   type TriggerChatClient,
@@ -137,6 +136,7 @@ import {
   RUBRIC_DOC_PATH as MEMORY_UTILIZATION_RUBRIC_DOC_PATH,
 } from "../adapters/memory-utilization/rubric.js";
 import { evaluateLiftVerdict as evaluateMemoryUtilizationLiftVerdict } from "../core/behavioral/stats/power.js";
+import { resolveEndpointBaseUrl } from "../core/endpoint-env.js";
 // Spec-kitty-profile adapter imports (C-001: only the adapter boundary +
 // its manifest/rubric-path helpers are imported here).
 import {
@@ -946,6 +946,22 @@ interface MemoryUtilizationRunOpts extends GlobalOpts {
 }
 
 /**
+ * Take the behavioral-endpoint base URL from the environment, printing the
+ * deprecation notice when `MUSTER_BASE_URL` is what supplied it (FR-002). Call
+ * it at most once per command run.
+ */
+function endpointBaseUrlFromEnv(io: Io): string | undefined {
+  const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
+  if (usedDeprecatedAlias) {
+    io.errLine(
+      "muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead " +
+        "(MUSTER_BASE_URL remains supported through v1.2.x; see FR-002)."
+    );
+  }
+  return baseUrl;
+}
+
+/**
  * Resolve the behavioral endpoint for `memory-utilization run` (NFR-003/
  * NFR-005: BYOM, credentials from the environment only). Precedence:
  * `--base-url`/`--model` flags, then `MUSTER_ENDPOINT`/`MUSTER_MODEL`, then
@@ -956,8 +972,11 @@ interface MemoryUtilizationRunOpts extends GlobalOpts {
  * from; a genuinely unreachable endpoint surfaces as per-run errors (FR-009:
  * an errored run counts as a failed run), not a silent skip.
  */
-function resolveMemoryUtilizationEndpoint(opts: MemoryUtilizationRunOpts): EndpointConfig {
-  const baseUrl = opts.baseUrl ?? process.env["MUSTER_ENDPOINT"] ?? "http://localhost:11434/v1";
+function resolveMemoryUtilizationEndpoint(
+  opts: MemoryUtilizationRunOpts,
+  io: Io
+): EndpointConfig {
+  const baseUrl = opts.baseUrl ?? endpointBaseUrlFromEnv(io) ?? "http://localhost:11434/v1";
   const model = opts.model ?? process.env["MUSTER_MODEL"] ?? "llama3.2";
   return { baseUrl, model, apiKeyEnv: effectiveApiKeyEnv("MUSTER_API_KEY") };
 }
@@ -981,7 +1000,7 @@ async function doMemoryUtilizationRun(
   const rawManifest = await loadMemoryUtilizationManifest(absManifestPath);
   const manifest = resolveMemoryUtilizationManifestPaths(rawManifest, dirname(absManifestPath));
 
-  const client = clientFactory(resolveMemoryUtilizationEndpoint(opts));
+  const client = clientFactory(resolveMemoryUtilizationEndpoint(opts, io));
   const adapter = createMemoryUtilizationAdapter();
 
   let result: MemoryUtilizationAdapterResult;
@@ -1048,9 +1067,9 @@ function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport): st
  * NFR-005: never stores the key value — only the env-var name is captured so
  * the manifest-runner can resolve it from process.env at call time.
  */
-function endpointFromEnv(): EndpointManifestConfig | undefined {
-  const baseUrl = process.env["MUSTER_ENDPOINT"];
-  if (baseUrl === undefined || baseUrl === "") {
+function endpointFromEnv(io: Io): EndpointManifestConfig | undefined {
+  const baseUrl = endpointBaseUrlFromEnv(io);
+  if (baseUrl === undefined) {
     return undefined;
   }
   const model = process.env["MUSTER_MODEL"] ?? "gpt-4o-mini";
@@ -1154,7 +1173,7 @@ async function doCrossLayerRun(
   }
 
   // Behavioral run: source endpoint from env (priority) or manifest.
-  const envEndpoint = endpointFromEnv();
+  const envEndpoint = endpointFromEnv(io);
 
   if (envEndpoint === undefined) {
     return doCrossLayerNoEnvEndpoint(absManifestPath, opts, io);
@@ -1197,6 +1216,13 @@ async function doHeartbeatRun(
     throw new ExecutionError(
       `heartbeat manifest run failed: ${errorMessage(error)}`
     );
+  }
+
+  // The adapter resolves the endpoint itself. Report the alias only when a
+  // behavioral case was there to use it.
+  const staticClasses = new Set(["static-lint", "interval-config"]);
+  if (summary.results.some((r) => !staticClasses.has(r.gradingClass))) {
+    endpointBaseUrlFromEnv(io);
   }
 
   io.outLine(
@@ -1546,13 +1572,7 @@ function resolveSkillsBehavioralEndpoint(
   if (!hasBehavioralCase) {
     return undefined;
   }
-  const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
-  if (usedDeprecatedAlias) {
-    io.errLine(
-      "muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead " +
-        "(MUSTER_BASE_URL remains supported through v1.2.x; see FR-002)."
-    );
-  }
+  const baseUrl = endpointBaseUrlFromEnv(io);
   if (baseUrl === undefined) {
     return undefined;
   }
@@ -1801,10 +1821,11 @@ interface SopClientBundle {
  * NFR-005: API key read from process.env at call time; never stored.
  */
 function buildSopClient(
-  clientFactory: (endpoint: EndpointConfig) => ChatClient
+  clientFactory: (endpoint: EndpointConfig) => ChatClient,
+  io: Io
 ): SopClientBundle | undefined {
-  const baseUrl = process.env["MUSTER_ENDPOINT"];
-  if (baseUrl === undefined || baseUrl === "") {
+  const baseUrl = endpointBaseUrlFromEnv(io);
+  if (baseUrl === undefined) {
     return undefined;
   }
   const model = process.env["MUSTER_MODEL"] ?? "gpt-4o-mini";
@@ -1867,7 +1888,7 @@ async function doSopRun(
   // ONLY when no endpoint is configured (SOP_NOOP_CLIENT path below) — never
   // unconditionally. When an endpoint IS configured, its real model/baseUrl
   // are threaded through so Transcript provenance reflects it.
-  const sopClient = buildSopClient(clientFactory);
+  const sopClient = buildSopClient(clientFactory, io);
   const client = sopClient?.client ?? SOP_NOOP_CLIENT;
   const model = sopClient?.model ?? "unconfigured";
   const baseUrl = sopClient?.baseUrl ?? "unconfigured://no-endpoint";
@@ -1973,9 +1994,9 @@ async function doToolsRun(
     throw new ExecutionError(`tools manifest read/parse error: ${errorMessage(error)}`);
   }
 
-  const endpointUrl = process.env["MUSTER_ENDPOINT"];
+  const endpointUrl = endpointBaseUrlFromEnv(io);
   const manifestOpts =
-    endpointUrl !== undefined && endpointUrl !== ""
+    endpointUrl !== undefined
       ? {
           endpoint: endpointUrl,
           model: process.env["MUSTER_MODEL"] ?? "gpt-4o",
