@@ -95,6 +95,11 @@ variable is set, and are skipped (not failed) otherwise. See
 Lints `SKILL.md` front matter, layout, and bundled-file safety; runs
 trigger-routing conformance when `MUSTER_ENDPOINT` is set.
 
+A static case passes when the lint outcome matches `expectations.ok` and each
+entry in `expectations.violations` matches the path and severity of one actual
+finding. Extra findings are allowed. Omit the list or use an empty list to
+check only `expectations.ok`.
+
 ```sh
 muster skills run examples/skills/manifest.yaml
 ```
