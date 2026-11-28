@@ -145,12 +145,24 @@ describe("checkReferences — doctrineRoot itself must exist", () => {
 });
 
 describe("checkReferences — LOW-C: an unreadable doctrine subtree must error, not degrade to zero findings", () => {
+  // Portable cover for the same "only ENOENT means empty" branch: listing a
+  // regular file fails with a different error on every platform.
+  it("rethrows when a doctrine subtree cannot be listed for a reason other than being absent", async () => {
+    const root = await makeTmpDir();
+    await buildDoctrineTree(root);
+    const directivesSubtree = join(root, "directives");
+    await rm(directivesSubtree, { recursive: true });
+    await writeFile(directivesSubtree, "not a directory\n");
+    const p = profile({ profileId: "architect-alphonso", directiveRefs: ["001"] });
+    await expect(checkReferences([p], root)).rejects.toThrow(/ENOTDIR/);
+  });
+
   it("rethrows when a doctrine subtree exists but is unreadable (EACCES), rather than silently walking as empty", async ({
     skip,
   }) => {
-    if (process.getuid?.() === 0) {
-      // Running as root defeats chmod-based permission denial entirely —
-      // there is no meaningful assertion to make in that environment.
+    if (process.platform === "win32" || process.getuid?.() === 0) {
+      // chmod cannot deny reading on Windows, and root ignores it, so the
+      // unreadable state cannot be set up in either environment.
       skip();
     }
     const root = await makeTmpDir();
