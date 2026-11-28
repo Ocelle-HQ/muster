@@ -1412,7 +1412,7 @@ interface SkillsManifestStaticCase {
   type: "static";
   skillDir: string;
   profile: SkillProfile;
-  expectations: { ok: boolean; violations: unknown[] };
+  expectations: { ok: boolean; violations?: unknown[] };
 }
 
 interface SkillsManifestBehavioralCase {
@@ -1483,8 +1483,18 @@ function runStaticSkillCase(
     const allViolations = [...semanticViolations, ...layoutViolations];
     const hasError = allViolations.some((v) => v.severity === "error");
     const ok = !hasError;
-    // A case "passes" when the actual lint outcome matches the expectation.
-    const passed = ok === c.expectations.ok;
+    const passed = ok === c.expectations.ok &&
+      (c.expectations.violations ?? []).every((expected) => {
+        if (
+          typeof expected !== "object" || expected === null ||
+          !("path" in expected) || !("severity" in expected)
+        ) {
+          return false;
+        }
+        return allViolations.some(
+          (actual) => actual.path === expected.path && actual.severity === expected.severity
+        );
+      });
     return {
       id: c.id,
       type: "static",

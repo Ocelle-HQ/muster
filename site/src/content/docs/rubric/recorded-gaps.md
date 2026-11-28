@@ -107,6 +107,8 @@ should be deleted).
 - **closes-when**: `runStaticSkillCase` additionally compares `c.expectations.violations` (when present) and fails the case on a mismatch.
 - **status**: tracked-defect
 
+**Resolved (2026-11-28).** Static skills cases now require the declared `ok` value and an exact path and severity match on one actual finding for each declared pair. Extra findings are allowed. An omitted or empty list requires no pairs. See the [public CLI regression for expected static findings](https://github.com/Ocelle-HQ/muster/blob/main/tests/skills/cli.test.ts#L633).
+
 ### RG-011 — `MUSTER_BASE_URL` deprecation is skills-only
 
 - **id**: RG-011
