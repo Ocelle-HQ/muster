@@ -1,0 +1,109 @@
+{
+  "mission_slug": "ci-test-typecheck-01M8J491",
+  "mission_number": 5,
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Strict compiler includes every test and nested helper.",
+      "proof_type": "automated_test",
+      "evidence": "All 100 baseline-tracked TypeScript tests and the added cassette helper entered the program. The unimported helper produced TS2322.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Required build job propagates test compiler failure on pull requests and pushes to main.",
+      "proof_type": "code_review",
+      "evidence": "Workflow inspection found the unconditional command immediately after frozen installation in build-test, with existing triggers and no status masking. Local probes exited 2. Hosted build step and event-appropriate Sonar conclusion await the ordinary clean PR.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata (GPT-6.2 Astra)",
+      "verified_at": "2026-11-28T22:45:00Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "All pre-existing test diagnostics are corrected while preserving assertions.",
+      "proof_type": "automated_test",
+      "evidence": "45 diagnostics across 12 files and two newly exposed union-access diagnostics were triaged. The restored compiler exited 0. The WP01 Activity Log maps each group to its correction and preserved assertions. Focused baseline and candidate each passed 267 tests.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Frozen-install check runs offline on Node 22, emits nothing and reports located diagnostics.",
+      "proof_type": "automated_test",
+      "evidence": "Node 22.23.5 and pnpm 10.27.0; frozen install succeeded. Linux seccomp denied IPv4/IPv6 socket creation, the exact command exited 0 and the before/after emission manifest diff was empty. Negative probes reported file, location and code.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Preserve production build outputs and package surface.",
+      "proof_type": "automated_test",
+      "evidence": "Production typecheck, build and both CLI smokes passed. All 298 dist paths and 100 declaration/schema digests matched the baseline. Both dry packs listed 497 identical paths and excluded tests.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "C-002",
+      "description": "Preserve existing CI consumers and runtime coverage.",
+      "proof_type": "code_review",
+      "evidence": "The workflow diff adds only the type-check step. Review preserved CI names and triggers, both smoke commands, Sonar dependency and fork predicate, release subscription and quality-gate wiring. Local coverage generated 186857 LCOV bytes. Hosted execution evidence is tracked in FR-002 and SC-004.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "C-003",
+      "description": "Limit edit scope and retain strictness and meaningful assertions.",
+      "proof_type": "code_review",
+      "evidence": "WP01 reports 20 owned product edits with no scope exceptions. The cassette Pick stayed intact, production types remained unchanged, and script typing is specific to two modules.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "Expose the original test-check false green with a controlled assignment.",
+      "proof_type": "automated_test",
+      "evidence": "On b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3 production typecheck exited 0 and focused Vitest exited 0 after a local Wasm workaround. The inclusive compiler exited 2 with TS2322 at discrimination-control.test.ts(153,7); restoration removed the planted diagnostic.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "Diagnose an unimported nested helper and pass after restoration.",
+      "proof_type": "automated_test",
+      "evidence": "Zero missing tracked files. The exact command reported TS2322 at tests/typecheck-probe/nested/unimported.ts(1,7), exit 2. Restoration exited 0.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Production type drift trips the original discrimination-control Pick.",
+      "proof_type": "automated_test",
+      "evidence": "Renaming CaseVerdict.stale produced exit 2 and TS2344 at tests/cassette/discrimination-control.test.ts(59,40). Restoring the field returned exit 0.",
+      "pass_fail": "pass",
+      "verified_by": "node-norris",
+      "verified_at": "2026-11-28T22:43:07Z",
+      "notes": "Local evidence: tasks/WP01-test-typecheck.md, Activity Log (2026-11-28)."
+    }
+  ],
+  "negative_invariants": []
+}
