@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { canonicalJson } from "../../src/core/canonical-json.js";
-import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
+import { renderJUnit, validateReport, type ReportV1 } from "../../src/core/report/index.js";
 import { runCli } from "../../src/cli/index.js";
 
 const hooks = vi.hoisted(() => ({
@@ -25,6 +25,10 @@ vi.mock("node:fs/promises", async importOriginal => {
       const handle = await real.open(hooks.nativePath(String(args[0])) ?? args[0], args[1], args[2]);
       if (String(args[0]).endsWith(".tmp")) await hooks.write(String(args[0]));
       return handle;
+    },
+    link: async (...args: Parameters<typeof real.link>) => {
+      await hooks.publish(String(args[1]));
+      return real.link(...args);
     },
     rename: async (...args: Parameters<typeof real.rename>) => {
       await hooks.publish(String(args[1]));
@@ -207,4 +211,85 @@ it.each([".tmp",".lock"])("preserves a published failing report's exit after %s 
   expect(result.stderr).toMatch(/published.*cleanup/i);
   expect(result.stderr).not.toContain("synthetic-private-marker");
   expect(JSON.parse(await fs.readFile(join(dir,"stack.json"),"utf8")).exitCode).toBe(1);
+});
+
+
+it("projects the merged report through stdout, named XML and the deterministic --report side file", async () => {
+  await fs.copyFile(golden, join(dir, "input.json"));
+  const native = JSON.parse((await command(dir)).stdout) as ReportV1;
+  const xml = renderJUnit(native);
+  expect(await command(dir, "--report-format", "junit")).toEqual({status:0, stdout:xml, stderr:""});
+  const reports = join(root, "junit");
+  expect(await command(dir, "--report", reports, "--report-format", "junit")).toEqual({status:0, stdout:"", stderr:""});
+  const filename = native.inputId.replace("merge:", "report-merge-") + ".junit.xml";
+  expect(await fs.readdir(reports)).toEqual([filename]);
+  expect(await fs.readFile(join(reports, filename), "utf8")).toBe(xml);
+  expect(await command(dir, "--report-format", "junit", "--output", "named.junit.xml")).toEqual({status:0, stdout:"", stderr:""});
+  expect(await fs.readFile(join(dir, "named.junit.xml"), "utf8")).toBe(xml);
+  expect(await command(dir, "--report-format", "junit", "--output", "named.junit.xml")).toMatchObject({status:2, stdout:""});
+  expect(await fs.readFile(join(dir, "named.junit.xml"), "utf8")).toBe(xml);
+  const rerun = await command(dir);
+  expect(rerun.stdout).toBe(canonicalJson(native));
+  expect(rerun.stderr).toContain("ignored");
+});
+
+
+it("rejects incompatible JUnit path options before reading merge inputs", async () => {
+  await fs.copyFile(golden, join(dir, "a.json"));
+  await fs.symlink(dir, join(root, "linked"));
+  for (const options of [
+    ["--report", root],
+    ["--report-format", "junit", "--report", root, "--output", "named.junit.xml"],
+    ["--report-format", "junit", "--report", " "],
+    ["--report-format", "junit", "--report", join(root, "linked", "nested")],
+    ["--report-format", "junit", "--output", "../outside.junit.xml"],
+    ["--report-format", "junit", "--output", "named.json"],
+  ]) {
+    const result = await command(dir, ...options);
+    expect(result).toMatchObject({status:2, stdout:""});
+    expect(result.stderr).toMatch(/--report|--output|real directory/u);
+    expect(hooks.open).not.toHaveBeenCalled();
+  }
+  expect(await fs.readdir(dir)).toEqual(["a.json"]);
+});
+
+it("leaves no XML or temporary after a pre-publication JUnit destination fault", async () => {
+  await fs.copyFile(golden, join(dir, "input.json"));
+  const output = join(root, "results");
+  hooks.publish.mockRejectedValueOnce(Object.assign(new Error("synthetic-private-marker"), {code:"EACCES"}));
+  const result = await command(dir, "--report", output, "--report-format", "junit");
+  expect(result).toMatchObject({status:2, stdout:""});
+  expect(result.stderr).toContain("EACCES");
+  expect(result.stderr).not.toContain("synthetic-private-marker");
+  expect(await fs.readdir(output)).toEqual([]);
+});
+
+it.each([0, 1, 2] as const)("preserves native JUnit exit %s and exact XML after a cleanup fault", async exitCode => {
+  const source = exitCode === 1 ? new URL("../../fixtures/report/check.json", import.meta.url) : golden;
+  const native = JSON.parse(await fs.readFile(source, "utf8")) as ReportV1;
+  if (exitCode === 2) {
+    native.exitCode = 2;
+    native.ok = false;
+    native.suites = [];
+    native.counts = {total:0, passed:0, failed:0, skipped:0, errored:0};
+  }
+  await fs.writeFile(join(dir,"input.json"), canonicalJson(native));
+  const expected = await command(dir, "--report-format", "junit");
+  expect(expected).toMatchObject({status:exitCode, stderr:""});
+  if (exitCode === 2) {
+    expect(expected.stdout).toContain('tests="0"');
+    expect(expected.stdout).not.toContain("<testcase");
+  }
+
+  const output = join(root, "xml");
+  hooks.cleanup.mockImplementation(path => {
+    if (path.endsWith(exitCode === 1 ? ".lock" : ".tmp")) throw new Error("synthetic-private-marker");
+  });
+  const result = await command(dir, "--report", output, "--report-format", "junit");
+  expect(result).toMatchObject({status:exitCode, stdout:""});
+  expect(result.stderr).toMatch(/published.*cleanup/u);
+  expect(result.stderr).not.toContain("synthetic-private-marker");
+  const [file] = (await fs.readdir(output)).filter(name => name.endsWith(".junit.xml"));
+  expect(file).toBeDefined();
+  expect(await fs.readFile(join(output,file!), "utf8")).toBe(expected.stdout);
 });

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 32d311f06bc64b0f49206e684a26deb4fc780b110ceae4bac3de647841045da2 4a88c196c58f211cbe94d8357851893f38fa55094b20662244c211612ae525d0 -->
+<testsuites name="memory run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="memory" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="memory" classname="muster.memory">
+    </testcase>
+  </testsuite>
+</testsuites>

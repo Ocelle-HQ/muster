@@ -27,8 +27,8 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 ## Save a report
 
 Use `--report <dir>` to save a versioned report alongside the usual CLI output.
-JSON is the default. Select Markdown alone with `--report-format md`, or use
-`--report-format json,md` or `--report-format md,json` to write both files with
+JSON is the default. Select Markdown or JUnit with `--report-format md` or
+`--report-format junit`. Combine unique formats in any order to write siblings with
 the same basename.
 
 ```sh
@@ -45,9 +45,10 @@ output on stdout while saving separate files.
 | --- | --- |
 | `--report-format json` | Writes a JSON report. This is the default. |
 | `--report-format md` | Writes a Markdown report. |
-| `--report-format json,md` or `--report-format md,json` | Writes both formats, publishing JSON first. |
-| `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. |
-| `--report-include-timing` | Includes available timing in the JSON `nondeterministic` field and the Markdown timing section. |
+| `--report-format junit` | Writes a `.junit.xml` test status projection for CI viewers. The JSON envelope retains the full evidence. |
+| `--report-format json,md,junit` | Writes the selected siblings, publishing JSON first, then Markdown, then JUnit. |
+| `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. JUnit includes plain diagnostic text. |
+| `--report-include-timing` | Includes available timing in the JSON `nondeterministic` field and the Markdown timing section. JUnit includes recorded suite timing when available. |
 
 Markdown starts with the verdict, exit code and outcome counts. Within a
 suite, errors and failures appear first. A case counts once even if it has
@@ -56,10 +57,12 @@ original suites and cases. Missing native evidence stays absent. The layer,
 command and input identity determine the filename.
 
 A write failure adds a diagnostic on stderr and preserves the command's stdout
-and exit code. When both formats are selected, muster checks both destinations
-before publishing either. If the second publication fails, an already
-published file can remain. Reruns can replace intact reports for the same input
+and exit code. Muster checks all selected destinations before publishing any
+file. If a later publication fails, an earlier published file can remain. Reruns can replace intact reports for the same input
 and command. Unrelated or edited files stay in place.
+
+The [JUnit guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/report-junit.md)
+describes how trial runs, warnings and grouped evidence appear in the XML.
 
 ### Add Markdown to a GitHub Actions job summary
 
@@ -107,11 +110,31 @@ and combines their cases, rule definitions and verdicts into one report-v1 file.
 muster report merge ./reports --report-format json > ./combined.json
 ```
 
-JSON is the default and only merge format. Redirect stdout outside the input
+JSON is the default merge format. Redirect stdout outside the input
 directory. To keep the result alongside its inputs, use
 `muster report merge ./reports --output stack.json`. This leaves stdout empty.
 Use the same output name on reruns so the previous result is excluded. An
 existing destination must be a valid prior merge with a single filesystem link.
+
+For CI viewers, select the write-only JUnit status projection. It preserves case
+outcomes and suite counters and carries selected diagnostics as text. Use the
+JSON envelope for the full evidence.
+
+```sh
+muster report merge ./reports --report-format junit > ./combined.junit.xml
+muster report merge ./reports --report-format junit --report ./ci-artifacts
+muster report merge ./reports --report-format junit --output stack.junit.xml
+```
+
+With `--report`, Muster derives the filename from the merged input digest.
+The directory can be separate from the input directory. Use `--output` for a
+specific direct-child filename in the input directory instead. Both file modes
+leave stdout empty and refuse to replace an existing XML file. Choose one file
+mode per invocation. Without either flag, JUnit goes to stdout. The merge
+command reads only JSON input reports.
+
+From a source checkout, regenerate the JUnit fixtures with
+`pnpm exec tsx scripts/generate-report-junit.mts`.
 
 Use a trusted directory with stable ancestors and completed inputs. Discovery
 skips symlinks and subdirectories. The result carries forward evidence already
@@ -120,8 +143,9 @@ and sharing controls to the combined report as to its inputs.
 
 Exit 0 indicates a passing result, and exit 1 indicates a conformance failure.
 Exit 2 can also accompany a valid report when a source recorded an execution
-error, even with zero cases. If input validation or publication fails, the
-command returns 2, writes a diagnostic to stderr and emits no new report.
+error, even with zero cases. Input validation or a publication failure before output returns 2 and writes a
+diagnostic to stderr. If cleanup fails after publication, Muster reports the
+cleanup warning and preserves the published output and merged verdict.
 
 ## Persona (Soul.md)
 

@@ -1,6 +1,6 @@
 import { InvalidArgumentError, type Command } from "commander";
 
-import { writeReport, type ReportFormat, type ReportWriteRequest } from "./writer.js";
+import { reportFormats, writeReport, type ReportFormat, type ReportWriteRequest } from "./writer.js";
 
 export interface ReportOptions {
   directory: string;
@@ -15,10 +15,13 @@ export function registerReportOptions(command: Command): Command {
       if (value.trim() === "") throw new InvalidArgumentError("must specify a nonempty directory");
       return value;
     })
-    .option("--report-format <list>", "report formats: json, md, or both (default: json)", (value: string): readonly ReportFormat[] => {
-      if (value === "json" || value === "md") return [value];
-      if (value === "json,md" || value === "md,json") return ["json", "md"];
-      throw new InvalidArgumentError("use json, md, or both without duplicates");
+    .option("--report-format <list>", "report formats: json, md, junit (status projection); default: json", (value: string): readonly ReportFormat[] => {
+      const tokens = value.split(",");
+      const selected = reportFormats.filter(format => tokens.includes(format));
+      if (selected.length !== tokens.length) {
+        throw new InvalidArgumentError("use json, md, or both without duplicates; junit can be selected alone or combined");
+      }
+      return selected;
     })
     .option("--report-include-transcripts", "include sanitized transcripts in the report")
     .option("--report-include-timing", "include timing metadata in the report");

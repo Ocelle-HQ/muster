@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 a69fac7c6b3eb7771c3a9dad14d4524295205b94cea18c3afc803df3aad5b153 edd0b83a2e837942e54128af2f54a7d79e8ec44118c8fb7db95473a8bba72d8a -->
+<testsuites name="memory-utilization run" tests="1" failures="1" errors="0" skipped="0">
+  <testsuite name="memory-utilization" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="memory-utilization-example-halcyon" classname="muster.memory-utilization">
+      <failure>error [memory-utilization/all-refuse-guard]: all-refuse: every arm scored zero passes — indeterminate (the model may have refused every probe rather than the memory genuinely producing no lift). FR-010.</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

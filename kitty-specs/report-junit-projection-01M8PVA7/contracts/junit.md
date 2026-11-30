@@ -1,0 +1,20 @@
+# JUnit contract
+
+## One Case, Text Evidence
+
+A UTF-8 XML 1.0 document uses `testsuites` → `testsuite` → `testcase`. Preserve input suite/case order. Root name is envelope command, suite name is suite ID, case name is case ID, and testcase classname is `muster.<evidence.layer>` including in merged reports. A mixed-case suite remains a single suite. Empty suites still render with native counters. Preserve supplied IDs including merged namespaced IDs and repeated IDs. No synthetic suite, testcase or ordinal renaming.
+
+Root and suites use `tests=total`, `failures=failed`, `errors=errored` and `skipped=skipped` from their own counts. Passed is implicit in JUnit. Testcases map exactly from native status: passed has no outcome child; failed uses one `failure`; errored uses one `error`; skipped uses one `skipped`. Root exit, report-level errors without a case and failed reports with zero cases have no synthetic testcase; CLI and v1 JSON retain the run verdict. Consumers can see zero cases even when the command exits with an error.
+
+| Envelope evidence | JUnit carrier and loss |
+| --- | --- |
+| D5, direct trials and observed grouped trials | Ordered, identified run/status/error/finding lines in case `system-out`; a k-of-n case remains one testcase. Trial items do not affect JUnit counters. |
+| D15, labeled groups | Readable group label/kind/rates/thresholds in case `system-out`. Companion suite-level standard `properties` carry supplied case-owned group rates/thresholds as strings. Names `muster.case.<1-based occurrence>.group.<label>.passRate` and `muster.case.<1-based occurrence>.group.<label>.threshold`; property threshold value is the reported threshold measurement value, even zero. Missing values stay absent and unavailable is rendered distinctly from aggregate or observed. |
+| D4, violations and contradictions | One `failure` for a failed case contains every error-level finding from case/trials in evidence order, including readable contradictory clauses when supplied. Error outcome carries supplied case error and error-level findings. No finding/violation becomes a node or test. |
+| Normalized warning and note | Record severity and message as case or suite `system-out` (including trial-owned text). Passing warnings stay passing. Error-level findings recorded on a passing/skipped case appear in that case's diagnostic text; suite-owned findings remain suite-owned and cannot invent case status. |
+| D14, discriminated-union evidence | The union, typed measurements/evidence, structured locations, rule metadata and links do not serialize as structured evidence. Retain only the documented text subset and string properties. |
+| D6, transcripts | Existing sanitized, opted-in role/content strings are appended in their observed turn order as plain escaped text. No transcript/turn elements, raw transport, environment or host details. Values absent from the envelope stay absent. |
+
+Timing attributes are absent without `nondeterministic`. An explicit observation with subject exactly equal to a unique suite ID can supply a timestamp and/or `durationMs / 1000` seconds; the existing reserved subject `suite` is accepted for single-suite layer reports. If a suite matches several observations (including both aliases), omit both rather than guessing. Timestamp uses the supplied value, and duration uses locale-independent decimal formatting. Root and testcase timing are omitted. Merged report observations carry source-token namespaces and lack a stable source-suite address; omit timing where unmatched. Per-run durations, clock reads, inferred totals and placeholders cannot populate suite timings.
+
+All user-derived strings go through the same XML 1.0 code-point sanitizer and context escaper. Replace forbidden code points/unpaired surrogates with U+FFFD, escape the five predefined characters, and encode attribute tab/LF/CR and text CR with numeric references so parsers preserve them. Markup names are implementation constants. UTF-8 LF, fixed indentation and field order, plus one final LF. No DTD, CDATA, or envelope-derived XML directives.

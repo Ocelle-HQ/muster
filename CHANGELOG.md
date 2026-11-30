@@ -12,6 +12,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Publish conformance status as JUnit XML (#160).** Add
+  `--report <dir> --report-format junit` to a conformance command or
+  `muster report merge` to write XML for CI test viewers. JUnit preserves case
+  outcomes and suite counts. Keep the JSON envelope for the full evidence.
+
 - **Replay memory checks offline (#159).** Record recall, privacy, and
   memory-utilization exchanges with `--cassette <dir> --record`. Replay them
   with `--replay` to reproduce the measured results without provider credentials.

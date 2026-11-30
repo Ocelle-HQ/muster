@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 0f217cdcd9d0376f462e335aec1a1cc40a126e8d080fd58a5939e2f2acc2480a 9fdc8071166aa4aa0a3e5d7eb8b4d39ced2b7aefaec30777b53e890df692bb35 -->
+<testsuites name="a2a run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="a2a" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="static-discovery-ok" classname="muster.a2a">
+    </testcase>
+  </testsuite>
+</testsuites>

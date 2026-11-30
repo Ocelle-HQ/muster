@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 f667441d437e6e349e1c9176f8c7a51bbd0ed02b3976fc960a072430292fa5b1 4ade4b522aba9038242fa45124b00cced34aba069ac57da0309f322a236f289c -->
+<testsuites name="sop run" tests="1" failures="0" errors="1" skipped="0">
+  <testsuite name="sop" tests="1" failures="0" errors="1" skipped="0">
+    <testcase name="c1" classname="muster.sop">
+      <error/>
+      <system-out>Run 1: errored
+Error: Controlled offline endpoint failure</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>
