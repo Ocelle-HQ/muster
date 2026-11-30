@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,12 +17,14 @@ export interface LegacyCapture {
   stdout: Buffer;
   stderr: Buffer;
   status: number;
+  artifacts?: ReadonlyMap<string, Buffer>;
 }
 
 export interface CaptureOptions {
   dependencyRoot?: string;
   /** Select only complete emitters while the report workspace is in progress. */
   report?: (row: LegacyRow) => boolean;
+  format?: string | ((mode: "human" | "json") => string);
 }
 
 interface Matrix {
@@ -56,7 +58,8 @@ function captureCommand(
   row: LegacyRow,
   mode: "human" | "json",
   env: NodeJS.ProcessEnv,
-  report: boolean
+  reportDirectory?: string,
+  format?: string
 ): LegacyCapture {
   const invocation = [
     "--disable-warning=ExperimentalWarning",
@@ -68,7 +71,10 @@ function captureCommand(
     ...row.args.map((word) => word.replaceAll("OUTPUT", mode)),
   ];
   if (mode === "json") invocation.push("--json");
-  if (report) invocation.push("--report", join("..", "reports", `${row.id}.${mode}`));
+  if (reportDirectory !== undefined) {
+    invocation.push("--report", reportDirectory);
+    if (format !== undefined) invocation.push("--report-format", format);
+  }
   const child = spawnSync(process.execPath, invocation, {
     cwd: sourceRoot, env, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024,
   });
@@ -120,9 +126,18 @@ export async function captureLegacy(
     const observations = new Map<string, LegacyCapture>();
     for (const row of matrix.rows) {
       for (const mode of ["human", "json"] as const) {
-        observations.set(`${row.id}.${mode}`, captureCommand(
-          sourceRoot, row, mode, env, !row.excluded && (options.report?.(row) ?? false)
-        ));
+        const id = `${row.id}.${mode}`;
+        const directory = !row.excluded && options.report?.(row) ? join("..", "reports", id) : undefined;
+        const format = typeof options.format === "function" ? options.format(mode) : options.format;
+        const captured = captureCommand(sourceRoot, row, mode, env, directory, format);
+        if (directory !== undefined) {
+          const artifactRoot = resolve(sourceRoot, directory);
+          const names = (await readdir(artifactRoot)).sort();
+          captured.artifacts = new Map(await Promise.all(names.map(async name =>
+            [name, await readFile(join(artifactRoot, name))] as const
+          )));
+        }
+        observations.set(id, captured);
       }
     }
     return observations;

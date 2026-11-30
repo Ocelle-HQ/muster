@@ -31,8 +31,31 @@ it("preserves original process bytes and exit status with and without a report",
     expect(expected.size).toBe(76);
     expect(Object.keys(corpus.cases).length).toBe(expected.size);
     assertLegacyParity(expected, await captureLegacy(repo, execution));
-    assertLegacyParity(expected, await captureLegacy(repo, execution, {report: () => true}));
+    const onlyJson = await captureLegacy(repo, execution, { report: () => true });
+    assertLegacyParity(expected, onlyJson);
+    const onlyMarkdown = await captureLegacy(repo, execution, { report: () => true, format: "md" });
+    assertLegacyParity(expected, onlyMarkdown);
+    const both = await captureLegacy(repo, execution, {
+      report: () => true, format: mode => mode === "human" ? "json,md" : "md,json",
+    });
+    assertLegacyParity(expected, both);
+    for (const [id, original] of onlyJson) {
+      const markdown = onlyMarkdown.get(id)?.artifacts;
+      const siblings = both.get(id)?.artifacts;
+      if (original.artifacts === undefined) {
+        expect(markdown, id).toBeUndefined();
+        expect(siblings, id).toBeUndefined();
+        continue;
+      }
+      const [jsonName] = [...original.artifacts.keys()];
+      expect([...original.artifacts.keys()], id).toEqual([expect.stringMatching(/\.json$/)]);
+      const mdName = jsonName.slice(0, -5) + ".md";
+      expect(markdown && [...markdown.keys()], id).toEqual([mdName]);
+      expect(siblings && [...siblings.keys()], id).toEqual([jsonName, mdName]);
+      expect(siblings?.get(jsonName), id).toEqual(original.artifacts.get(jsonName));
+      expect(siblings?.get(mdName), id).toEqual(markdown?.get(mdName));
+    }
   } finally {
     await rm(execution, {recursive: true, force: true});
   }
-}, 300_000);
+}, 420_000);

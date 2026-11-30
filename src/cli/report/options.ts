@@ -1,9 +1,10 @@
 import { InvalidArgumentError, type Command } from "commander";
 
-import { writeReport, type ReportWriteRequest } from "./writer.js";
+import { writeReport, type ReportFormat, type ReportWriteRequest } from "./writer.js";
 
 export interface ReportOptions {
   directory: string;
+  formats: readonly ReportFormat[];
   includeTranscripts: boolean;
   includeTiming: boolean;
 }
@@ -14,9 +15,10 @@ export function registerReportOptions(command: Command): Command {
       if (value.trim() === "") throw new InvalidArgumentError("must specify a nonempty directory");
       return value;
     })
-    .option("--report-format <list>", "report formats (default: json)", (value: string) => {
-      if (value !== "json") throw new InvalidArgumentError("only json is supported");
-      return value;
+    .option("--report-format <list>", "report formats: json, md, or both (default: json)", (value: string): readonly ReportFormat[] => {
+      if (value === "json" || value === "md") return [value];
+      if (value === "json,md" || value === "md,json") return ["json", "md"];
+      throw new InvalidArgumentError("use json, md, or both without duplicates");
     })
     .option("--report-include-transcripts", "include sanitized transcripts in the report")
     .option("--report-include-timing", "include timing metadata in the report");
@@ -25,12 +27,14 @@ export function registerReportOptions(command: Command): Command {
 export function readReportOptions(command: Command): ReportOptions | undefined {
   const options = command.opts<{
     report?: string;
+    reportFormat?: readonly ReportFormat[];
     reportIncludeTranscripts?: boolean;
     reportIncludeTiming?: boolean;
   }>();
   if (options.report === undefined) return undefined;
   return {
     directory: options.report,
+    formats: options.reportFormat ?? ["json"],
     includeTranscripts: options.reportIncludeTranscripts === true,
     includeTiming: options.reportIncludeTiming === true,
   };

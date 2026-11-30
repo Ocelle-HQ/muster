@@ -337,7 +337,7 @@ function captureReport(
     const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate);
     const location = safeLocation(identity.sourcePath);
     return {
-      directory: options.directory,
+      directory: options.directory, formats: options.formats,
       identity,
       report: assembleReport({
         ...scrubProjection(portableStaticProjection(build(safeLocation, options), safeLocation), scrub),

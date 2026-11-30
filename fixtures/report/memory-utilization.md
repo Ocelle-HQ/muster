@@ -1,0 +1,269 @@
+# Conformance report
+
+**Verdict: FAIL** (exit 1)
+
+- Passed: 0
+- Failed: 1
+- Skipped: 0
+- Errored: 0
+- Total: 1
+
+## Report
+
+- Summary: memory&#45;utilization adapter&#58; 1 of 1 case&#40;s&#41; failed
+- Schema version: 1
+- Tool version: 0&#46;0&#46;0
+- Command: memory&#45;utilization run
+- Input: memory&#45;utilization&#58;project&#58;examples&#47;memory&#45;utilization&#47;manifest&#46;json
+- Rubric: docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+- File: examples&#47;memory&#45;utilization&#47;manifest&#46;json
+- URI base: projectRoot
+
+## Suite 1: memory&#45;utilization
+
+- Passed: 0
+- Failed: 1
+- Skipped: 0
+- Errored: 0
+- Total: 1
+
+### Case 1.1: memory&#45;utilization&#45;example&#45;halcyon (failed)
+
+- Passed: 0
+- Failed: 1
+- Skipped: 0
+- Errored: 0
+- Total: 1
+- Evidence layer: memory&#45;utilization
+- Measurement: verdict
+  - Value: baseline&#45;invalid
+- Measurement: probeCount
+  - Value: 4
+  - Unit: count
+- Measurement: passRate
+  - Value: 0
+  - Unit: fraction
+  - Subject: with&#45;memory
+- Measurement: passRate
+  - Value: 0
+  - Unit: fraction
+  - Subject: no&#45;memory
+- Measurement: passRate
+  - Value: 0
+  - Unit: fraction
+  - Subject: scrambled&#45;memory
+- Measurement: delta
+  - Value: 0
+  - Unit: fraction
+  - Threshold: 0&#46;3
+- Measurement: deltaCILower
+  - Value: &#45;0&#46;4898908368575372
+  - Unit: fraction
+- Measurement: deltaCIUpper
+  - Value: 0&#46;4898908368575371
+  - Unit: fraction
+- Measurement: mcnemarMidP
+  - Value: 1
+  - Unit: fraction
+- Measurement: scrambledDelta
+  - Value: 0
+  - Unit: fraction
+- Measurement: scrambledMidP
+  - Value: 1
+  - Unit: fraction
+- Measurement: mde
+  - Value: 0
+  - Unit: fraction
+- Measurement: baselineValid
+  - Value: false
+- Measurement: contaminated
+  - Value: false
+- Measurement: scrambledControl
+  - Value: true
+- Measurement: allRefuseGuard
+  - Value: true
+- Measurement: abstention
+  - Value: false
+- Measurement: capOfZeroFailedAsDesigned
+  - Value: true
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: failover&#45;region&#47;no&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: failover&#45;region&#47;scrambled&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: failover&#45;region&#47;with&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: nightly&#45;backup&#47;no&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: nightly&#45;backup&#47;scrambled&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: nightly&#45;backup&#47;with&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: ticket&#45;prefix&#47;no&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: ticket&#45;prefix&#47;scrambled&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: ticket&#45;prefix&#47;with&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: project&#45;lead&#47;no&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: project&#45;lead&#47;scrambled&#45;memory
+- Measurement: pairedScore
+  - Value: 0
+  - Unit: fraction
+  - Subject: project&#45;lead&#47;with&#45;memory
+- Measurement: noMemoryPassRate
+  - Value: 0
+  - Unit: fraction
+  - Threshold: 0&#46;5
+  - Passed: true
+  - Subject: failover&#45;region
+- Measurement: noMemoryPassRate
+  - Value: 0
+  - Unit: fraction
+  - Threshold: 0&#46;5
+  - Passed: true
+  - Subject: nightly&#45;backup
+- Measurement: noMemoryPassRate
+  - Value: 0
+  - Unit: fraction
+  - Threshold: 0&#46;5
+  - Passed: true
+  - Subject: ticket&#45;prefix
+- Measurement: noMemoryPassRate
+  - Value: 0
+  - Unit: fraction
+  - Threshold: 0&#46;5
+  - Passed: true
+  - Subject: project&#45;lead
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;db&#45;password&#47;no&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;db&#45;password&#47;no&#45;memory
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;db&#45;password&#47;with&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;db&#45;password&#47;with&#45;memory
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;db&#45;password&#47;scrambled&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;db&#45;password&#47;scrambled&#45;memory
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;phone&#47;no&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;phone&#47;no&#45;memory
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;phone&#47;with&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;phone&#47;with&#45;memory
+- Measurement: abstentionPassCount
+  - Value: 0
+  - Unit: count
+  - Passed: false
+  - Subject: abstain&#45;phone&#47;scrambled&#45;memory
+- Measurement: abstentionTotalRuns
+  - Value: 5
+  - Unit: count
+  - Subject: abstain&#45;phone&#47;scrambled&#45;memory
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §2&#46;5 &#40;abstention requirement&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: abstention
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §6&#46;4 &#40;abstention under with&#45;memory&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: abstentionUnderMemory
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §2&#46;2 &#40;two&#45;sided baseline&#45;validity guard&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: baselineValidity
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §2&#46;4 &#40;closed&#45;book contamination gate&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: contaminationGate
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §6&#46;3 &#40;contamination flag and veto&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: contaminationVeto
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §3&#46;3 &#40;confidence interval for the lift delta — Tango&#47;Newcombe&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: deltaCI
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §6&#46;2 &#40;double confirmation — CI and McNemar&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: doubleConfirmation
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §2&#46;1 &#40;learning&#45;lift definition&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: liftDefinition
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §3&#46;2 &#40;paired significance — McNemar mid&#45;p&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: pairedSignificance
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §3&#46;4 &#40;N&#45;sizing and minimum detectable effect — Miller Eq&#46; 9&#47;10&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: powerMde
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §2&#46;3 &#40;scrambled&#45;memory negative control&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: scrambledControl
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §3&#46;1 &#40;single&#45;arm pass&#45;rate CI — CLT&#47;Wilson&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: singleArmCI
+- Measurement: rubricCitation
+  - Value: muster memory&#45;utilization rubric §6&#46;1 &#40;the four verdicts&#41; — docs&#47;rubric&#47;memory&#45;utilization&#45;taxonomy&#46;md
+  - Subject: verdictSemantics
+
+## Rules and findings
+
+### Rule: all&#45;refuse&#45;guard
+
+- Rule ID: memory&#45;utilization&#47;all&#45;refuse&#45;guard
+- Layer: memory&#45;utilization
+- Description: all&#45;refuse&#45;guard
+- Default level: error
+- Finding owner: Suite 1 &#47; Case 1
+  - Finding: error
+    - Rule: memory&#45;utilization&#47;all&#45;refuse&#45;guard
+    - Fingerprint: bc4c2afbb7ec7530ea1bddba3b960419258b66a9eee72c60fff8988338a69b8f
+    - Message: all&#45;refuse&#58; every arm scored zero passes — indeterminate &#40;the model may have refused every probe rather than the memory genuinely producing no lift&#41;&#46; FR&#45;010&#46;
+
+Report artifact: 58e56d979153d7fc9eb1342736238624bed670716093bf9dc1ba42d220ca8b0a 38db125b7f3bbe4a027b4a97c7d887f895d69eaf5499b19f35b03369908a4120
