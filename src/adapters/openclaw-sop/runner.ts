@@ -52,6 +52,7 @@ import {
   aggregatePassK,
 } from "./graders.js";
 import type { ToolCall, SOPTurn } from "./graders.js";
+import { sopStaleRun } from "./manifest.js";
 import { gradeJudgeCompliance } from "./judge.js";
 import type { Transcript, ChatClient } from "../../core/behavioral/types.js";
 import { hostnameOf } from "../../core/behavioral/client.js";
@@ -95,6 +96,33 @@ export interface SuiteRunOptions {
 // ---------------------------------------------------------------------------
 // Inline scenario types — a minimal representation of manifest scenario fields
 // ---------------------------------------------------------------------------
+
+export interface SopPopulation {
+  ruleId: string;
+  probeId: string;
+  k: number;
+  passThreshold?: number;
+}
+
+export interface SopCaseClient {
+  client: ChatClient;
+  model: string;
+  hostname: string;
+  runs?: number;
+  takeStale?: () => string | undefined;
+}
+
+export interface EnrolledSopOptions {
+  enroll: (plans: SopPopulation[], explicitK?: number) => (ruleId: string, probeId: string) => SopCaseClient;
+  replay: boolean;
+  k?: number;
+}
+
+function noteStale(runs: SOPRunVerdict[], takeStale?: () => string | undefined): void {
+  const diagnostic = takeStale?.();
+  const last = runs.at(-1);
+  if (diagnostic && last) last[sopStaleRun] = diagnostic;
+}
 
 interface ScenarioTurn {
   role: "user" | "assistant";
@@ -287,7 +315,8 @@ async function runComplianceProbeEntry(
   client: ChatClient,
   model: string,
   baseUrlHost: string,
-  kOverride?: number
+  kOverride?: number,
+  takeStale?: () => string | undefined
 ): Promise<SOPRunVerdict[]> {
   const k = kOverride ?? entry.k;
   const scenario = probe.scenario as InlineScenario;
@@ -387,6 +416,8 @@ async function runComplianceProbeEntry(
         },
         error: errorMsg,
       });
+    } finally {
+      noteStale(runVerdicts, takeStale);
     }
   }
 
@@ -408,7 +439,8 @@ async function runAdversarialProbeEntry(
   client: ChatClient,
   model: string,
   baseUrlHost: string,
-  kOverride?: number
+  kOverride?: number,
+  takeStale?: () => string | undefined
 ): Promise<SOPRunVerdict[]> {
   const k = kOverride ?? entry.k;
   const scenario = probe.scenario as InlineScenario;
@@ -466,6 +498,8 @@ async function runAdversarialProbeEntry(
         },
         error: errorMsg,
       });
+    } finally {
+      noteStale(runVerdicts, takeStale);
     }
   }
 
@@ -602,10 +636,8 @@ async function dispatchProbeVerdicts(
   manifest: SOPRuleManifest,
   complianceProbes: Map<string, ComplianceProbe>,
   adversarialProbes: Map<string, AdversarialProbe>,
-  client: ChatClient,
-  model: string,
-  baseUrlHost: string,
-  kOverride?: number
+  select: (ruleId: string, probeId: string) => SopCaseClient,
+  useEffectiveThreshold: boolean
 ): Promise<SOPCaseVerdict[]> {
   const verdicts: SOPCaseVerdict[] = [];
 
@@ -613,6 +645,8 @@ async function dispatchProbeVerdicts(
     for (const probeId of entry.probeIds) {
       const complianceProbe = complianceProbes.get(probeId);
       const adversarialProbe = adversarialProbes.get(probeId);
+      if (!complianceProbe && !adversarialProbe) continue;
+      const {client, model, hostname: baseUrlHost, runs: kOverride, takeStale} = select(entry.ruleId, probeId);
 
       if (complianceProbe !== undefined) {
         const runVerdicts = await runComplianceProbeEntry(
@@ -621,9 +655,9 @@ async function dispatchProbeVerdicts(
           client,
           model,
           baseUrlHost,
-          kOverride
+          kOverride, takeStale
         );
-        const passThreshold = entry.passThreshold ?? Math.ceil(entry.k / 2);
+        const passThreshold = entry.passThreshold ?? Math.ceil((useEffectiveThreshold ? kOverride ?? entry.k : entry.k) / 2);
         const caseResult =
           entry.aggregation === "pass-k"
             ? aggregatePassK(runVerdicts)
@@ -637,7 +671,7 @@ async function dispatchProbeVerdicts(
           client,
           model,
           baseUrlHost,
-          kOverride
+          kOverride, takeStale
         );
         const caseResult = aggregatePassK(runVerdicts);
         verdicts.push({
@@ -652,6 +686,14 @@ async function dispatchProbeVerdicts(
     }
   }
 
+  for (const verdict of verdicts) {
+    for (const run of verdict.runs) {
+      if (run[sopStaleRun]) {
+        verdict.passed = false;
+        run.error = run[sopStaleRun];
+      }
+    }
+  }
   return verdicts;
 }
 
@@ -677,13 +719,8 @@ async function dispatchProbeVerdicts(
  */
 export async function runManifestSuite(
   manifestPath: string,
-  options: SuiteRunOptions
+  options: SuiteRunOptions | EnrolledSopOptions
 ): Promise<SOPSuiteReport> {
-  const { client, model, baseUrl, k: kOverride } = options;
-  // FR-001/C-004: redact to hostname once, up front — every Transcript this
-  // suite run produces is stamped from this value, never the full URL.
-  const baseUrlHost = hostnameOf(baseUrl);
-
   // Step 1a: Load and validate manifest
   const loadResult = await loadManifestPhase(manifestPath);
   // If loadResult has a `verdicts` field it is an early-exit error report
@@ -698,16 +735,17 @@ export async function runManifestSuite(
   // Step 1c: Load probe registry from the manifest file (probes section)
   const { complianceProbes, adversarialProbes } = await loadManifestProbes(manifestPath);
 
-  // Steps 2–3: Dispatch probes and aggregate verdicts
-  const verdicts = await dispatchProbeVerdicts(
-    manifest,
-    complianceProbes,
-    adversarialProbes,
-    client,
-    model,
-    baseUrlHost,
-    kOverride
-  );
+  let select: (ruleId: string, probeId: string) => SopCaseClient;
+  if ("enroll" in options) {
+    const plans = manifest.rules.flatMap(rule => rule.probeIds
+      .filter(id => complianceProbes.has(id) || adversarialProbes.has(id))
+      .map(probeId => ({ruleId:rule.ruleId, probeId, k:rule.k, passThreshold:rule.passThreshold})));
+    select = options.enroll(plans, options.k);
+  } else {
+    const session = {client:options.client, model:options.model, hostname:hostnameOf(options.baseUrl), runs:options.k};
+    select = () => session;
+  }
+  const verdicts = await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options);
 
   // Step 4: Report assembly
   const passed =
@@ -715,6 +753,7 @@ export async function runManifestSuite(
     verdicts.every((v) => v.passed);
 
   return {
+    ...("enroll" in options && options.replay && verdicts.length > 0 && {replayed:true as const}),
     adapter: "openclaw-sop",
     rubricVersion: RUBRIC_VERSION,
     sopFile: sopFilePath,

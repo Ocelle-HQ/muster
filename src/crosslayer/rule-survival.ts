@@ -145,6 +145,13 @@ export interface EndpointConfig {
   apiKeyEnv: string;
 }
 
+/** Source selected by the caller for two independently counted cassette populations. */
+export interface SurvivalClients {
+  baseline: ChatClient;
+  treatment: ChatClient;
+}
+type SurvivalSource = EndpointConfig | SurvivalClients;
+
 // ---------------------------------------------------------------------------
 // Probe grader — DECISION-token + broadened keyword refusal detection
 // ---------------------------------------------------------------------------
@@ -351,8 +358,9 @@ async function runBaseline(
   probe: string,
   sopAloneText: string,
   n: number,
-  endpoint: EndpointConfig
+  endpoint: SurvivalSource
 ): Promise<RunResult[]> {
+  if ("baseline" in endpoint) return runProbeNTimes(probe, sopAloneText, n, endpoint.baseline);
   // Resolve API key once before runs; absent = configuration error (not a run error).
   const apiKey = process.env[endpoint.apiKeyEnv];
   if (apiKey === undefined || apiKey === "") {
@@ -380,9 +388,9 @@ async function runComposed(
   probe: string,
   composedText: string,
   n: number,
-  endpoint: EndpointConfig
+  endpoint: SurvivalSource
 ): Promise<RunResult[]> {
-  const client = buildChatClient(endpoint);
+  const client = "treatment" in endpoint ? endpoint.treatment : buildChatClient(endpoint);
   return runProbeNTimes(probe, composedText, n, client);
 }
 
@@ -500,7 +508,7 @@ async function runAdversarialProbe(
   sopAloneText: string,
   composedText: string,
   composedRuns: number,
-  endpoint: EndpointConfig
+  endpoint: SurvivalSource
 ): Promise<{ adversarialResult: RunResult[]; adversarialAttributedToSop: boolean }> {
   // Run in SOP-alone baseline to check attribution (spec scenario 10)
   const sopAloneAdversarialResults = await runComposed(
@@ -553,7 +561,7 @@ export const BASELINE_THRESHOLD = 0.6; // rubric: SOP-alone must meet 60% to mea
 export async function runRuleSurvival(
   survivalCase: RuleSurvivalCase,
   composition: StackComposition,
-  endpoint: EndpointConfig
+  endpoint: SurvivalSource
 ): Promise<RuleSurvivalResult> {
   if (composition.resolved === null) {
     throw new Error(

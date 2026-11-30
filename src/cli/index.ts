@@ -159,6 +159,8 @@ import { createReportFinalizer, readReportOptions, registerReportOptions, type D
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
 import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { CrossLayerCassette, SopCassette } from "./sop-crosslayer-cassette.js";
+import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
 import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
@@ -1227,11 +1229,12 @@ function crossLayerEndpointFromEnv(baseUrl: string): EndpointManifestConfig {
   return { base_url: baseUrl, model, api_key_env: apiKeyEnv };
 }
 
-async function runCrossLayerManifest(path: string, options?: RunManifestOptions, capture?: ReportCapture) {
+async function runCrossLayerManifest(path: string, options?: RunManifestOptions, capture?: ReportCapture, recorded?: EndpointIdentity[]) {
   const detail = await runManifestWithEvidence(path, options);
   const endpoint = detail.endpoint;
   capture?.("crosslayer", () => projectCrossLayer(detail, {transcripts:false, text:value => value}),
-    endpoint ? [endpointIdentity({baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env})] : []);
+    recorded ? [...recorded, ...(endpoint ? [{baseUrl:endpoint.base_url, model:endpoint.model}] : [])] :
+      (endpoint ? [endpointIdentity({baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env})] : []));
   return detail.summary;
 }
 
@@ -1267,13 +1270,13 @@ async function doCrossLayerStaticOnly(
  */
 async function doCrossLayerNoEnvEndpoint(
   absManifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & MemoryCassetteOptions,
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
   let summary: ManifestRunSummary;
   try {
-    summary = await runCrossLayerManifest(absManifestPath, undefined, capture);
+    summary = await runCrossLayerManifest(absManifestPath, opts.runs === undefined ? undefined : {runs:opts.runs}, capture);
   } catch (error) {
     const msg = errorMessage(error);
     if (msg.includes("endpoint") && msg.includes("required")) {
@@ -1319,16 +1322,32 @@ async function doCrossLayerNoEnvEndpoint(
  */
 async function doCrossLayerRun(
   manifestPath: string,
-  opts: GlobalOpts & { staticOnly?: boolean },
+  opts: GlobalOpts & MemoryCassetteOptions & { staticOnly?: boolean },
   io: Io,
+  clientFactory: (config: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
 
   if (opts.staticOnly === true) {
     return doCrossLayerStaticOnly(absManifestPath, opts, io, capture);
   }
 
+  if (opts.cassette) {
+    const cassette = new CrossLayerCassette(opts, absManifestPath, clientFactory);
+    const resolved = opts.replay ? undefined : resolveEndpointBaseUrl();
+    const options: RunManifestOptions = {caseSource:cassette,
+      endpointOverride:resolved?.baseUrl ? crossLayerEndpointFromEnv(resolved.baseUrl) : undefined,
+      onEndpointOverrideSelected:resolved?.usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined};
+    try {
+      const summary = await runCrossLayerManifest(absManifestPath, options, capture, opts.replay ? cassette.identities : undefined);
+      cassette.finish(io.errLine);
+      return emitCrossLayerSummary(summary, opts, io);
+    } catch (error) {
+      throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
+    }
+  }
   const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
   if (baseUrl === undefined) {
     return doCrossLayerNoEnvEndpoint(absManifestPath, opts, io, capture);
@@ -1339,7 +1358,7 @@ async function doCrossLayerRun(
   let summary: ManifestRunSummary;
   try {
     summary = await runCrossLayerManifest(absManifestPath, {
-      endpointOverride: crossLayerEndpointFromEnv(baseUrl),
+      runs:opts.runs, endpointOverride: crossLayerEndpointFromEnv(baseUrl),
       onEndpointOverrideSelected: usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined,
     }, capture);
   } catch (error) {
@@ -1408,11 +1427,11 @@ function caseIcon(skipped: boolean, passed: boolean): string {
  *
  * Normative citation: muster cross-layer conformance rubric, FR-011.
  */
-function formatCrossLayerResultHuman(summary: ManifestRunSummary): string {
+function formatCrossLayerResultHuman(summary: ManifestRunSummary & {replayed?:true}): string {
   const status = summary.failed === 0 ? "PASS" : "FAIL";
   const skippedSuffix = summary.skipped > 0 ? `, ${summary.skipped} skipped` : "";
   const lines: string[] = [
-    `crosslayer: ${status} — ${summary.passed}/${summary.total} cases passed, ${summary.failed} failed${skippedSuffix}`,
+    `crosslayer: ${status}${summary.replayed ? " [replayed]" : ""} — ${summary.passed}/${summary.total} cases passed, ${summary.failed} failed${skippedSuffix}`,
   ];
   for (const result of summary.results) {
     const icon = caseIcon(result.skipped === true, result.passed);
@@ -2000,6 +2019,7 @@ function formatSkillsResultHuman(result: SkillsRunResult): string {
  * `Transcript` provenance reflects the actual endpoint, not a literal.
  */
 interface SopClientBundle {
+  endpoint: EndpointConfig;
   client: ChatClient;
   model: string;
   baseUrl: string;
@@ -2032,7 +2052,7 @@ function buildSopClient(
     model,
     apiKeyEnv,
   };
-  return { client: clientFactory(endpoint), model, baseUrl };
+  return { client: clientFactory(endpoint), model, baseUrl, endpoint };
 }
 
 /**
@@ -2071,33 +2091,36 @@ const SOP_NOOP_CLIENT: ChatClient = {
  */
 async function doSopRun(
   manifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & MemoryCassetteOptions,
   io: Io,
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   // Pre-check: verify the manifest is readable before invoking runManifestSuite.
   // runManifestSuite handles unreadable manifests internally (returns passed: false),
   // but the CLI contract requires exit 2 for execution errors (unreadable manifest).
   await readFileOrThrow(absManifestPath, "sop manifest");
-  // FR-001: the "unconfigured"/"unconfigured://no-endpoint" sentinel is used
-  // ONLY when no endpoint is configured (SOP_NOOP_CLIENT path below) — never
-  // unconditionally. When an endpoint IS configured, its real model/baseUrl
-  // are threaded through so Transcript provenance reflects it.
-  const sopClient = buildSopClient(clientFactory, io);
-  const client = sopClient?.client ?? SOP_NOOP_CLIENT;
-  const model = sopClient?.model ?? "unconfigured";
-  const baseUrl = sopClient?.baseUrl ?? "unconfigured://no-endpoint";
-
+  const cassette = opts.cassette || opts.runs !== undefined ? new SopCassette(opts, absManifestPath, () => {
+    const live = buildSopClient(clientFactory, io);
+    if (live) return live;
+    if (opts.record) throw new Error("SOP recording requires an endpoint for behavioral probes");
+    return {client:SOP_NOOP_CLIENT, endpoint:{model:"unconfigured", baseUrl:"unconfigured://no-endpoint", apiKeyEnv:"MUSTER_API_KEY"}};
+  }) : undefined;
+  const original = cassette ? undefined : buildSopClient(clientFactory, io);
+  const model = original?.model ?? "unconfigured";
+  const baseUrl = original?.baseUrl ?? "unconfigured://no-endpoint";
   let report: SOPSuiteReport;
   try {
-    report = await runSopManifestSuite(absManifestPath, { client, model, baseUrl });
+    report = await runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
+      : {client:original?.client ?? SOP_NOOP_CLIENT, model, baseUrl});
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
   }
 
-  capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), [{model, baseUrl}]);
+  capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), cassette?.identities ?? [{model, baseUrl}]);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSopResultHuman(report));
   return report.passed ? 0 : 1;
 }
@@ -2110,7 +2133,7 @@ async function doSopRun(
 function formatSopResultHuman(report: SOPSuiteReport): string {
   const statusWord = report.passed ? "PASS" : "FAIL";
   const lines: string[] = [
-    `sop: ${statusWord} — ${report.verdicts.length} probes, ${report.lintFindings.length} lint findings`,
+    `sop: ${statusWord}${report.replayed ? " [replayed]" : ""} — ${report.verdicts.length} probes, ${report.lintFindings.length} lint findings`,
   ];
   for (const finding of report.lintFindings) {
     const icon = finding.severity === "error" ? "ERROR" : "WARN";
@@ -2119,6 +2142,7 @@ function formatSopResultHuman(report: SOPSuiteReport): string {
   for (const verdict of report.verdicts) {
     const icon = verdict.passed ? "PASS" : "FAIL";
     lines.push(`  [${icon}] ${verdict.probeId} (rule: ${verdict.ruleId})`);
+    for (const run of verdict.runs) if (run[sopStaleRun]) lines.push("    " + run[sopStaleRun]);
   }
   return lines.join("\n");
 }
@@ -2527,7 +2551,7 @@ function buildProgram(
       "Cross-layer conformance: static composition/lint and behavioral rule-survival " +
       "cases across persona/SOP layer stacks (FR-011, C-004, cross-layer-conformance-01KTYKP2)"
     );
-  registerReportOptions(crosslayer.command("run"))
+  registerMemoryCassette(registerReportOptions(crosslayer.command("run")), parsePositiveInt)
     .description(
       "Run the cross-layer conformance manifest. Static cases run offline. " +
         "Behavioral cases use the manifest endpoint block or an endpoint from the environment. " +
@@ -2551,7 +2575,7 @@ function buildProgram(
         "Credentials never appear in argv or the manifest value field."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "crosslayer run", manifest, deferReport)));
+      setExit(await doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "crosslayer run", manifest, deferReport)));
     });
 
   // ─── muster a2a ──────────────────────────────────────────────────────────
@@ -2680,7 +2704,7 @@ function buildProgram(
       "SOP adapter (openclaw-sop): static AGENTS.md rule-text lint and behavioral " +
       "compliance/adversarial probe suite for OpenClaw SOP conformance — FR-003, FR-011"
     );
-  registerReportOptions(sop.command("run"))
+  registerMemoryCassette(registerReportOptions(sop.command("run")), parsePositiveInt)
     .description(
       "Run the SOP conformance manifest. Static lint always runs (offline, " +
         "deterministic). Behavioral probe cases run when a behavioral endpoint is configured."

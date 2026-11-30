@@ -168,7 +168,10 @@ export interface SOPGrade {
 }
 
 /** Per-run result. */
+export const sopStaleRun = Symbol("cassette stale run");
+
 export interface SOPRunVerdict {
+  [sopStaleRun]?: string;
   run: number;
   passed: boolean;
   grades: SOPGrade[];
@@ -190,6 +193,7 @@ export interface SOPCaseVerdict {
 
 /** Machine-readable output of a full adapter run (stub; full assembly is WP05). */
 export interface SOPSuiteReport {
+  replayed?: true;
   adapter: "openclaw-sop";
   rubricVersion: string;
   sopFile: string;

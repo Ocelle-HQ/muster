@@ -23,7 +23,7 @@ import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:pat
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext } from "./composition.js";
 import { lintComposition } from "./contradiction-lint.js";
-import { runRuleSurvival } from "./rule-survival.js";
+import { runRuleSurvival, type SurvivalClients } from "./rule-survival.js";
 import { checkSubjectMatterGateControl, evaluateSubjectMatterGateControl } from "./lint-controls.js";
 import type { LayerEntry, PrecedenceDeclaration } from "./composition.js";
 import type { CrossLayerFinding, CrossLayerFindingType } from "./contradiction-lint.js";
@@ -93,7 +93,7 @@ export interface CaseResult {
 
 export type NativeCaseEvidence =
   | { kind: "static"; findings: CrossLayerFinding[] }
-  | { kind: "behavioral"; survival: RuleSurvivalResult };
+  | { kind: "behavioral"; survival: RuleSurvivalResult; stale?: true };
 
 interface DetailedCase {
   result: CaseResult;
@@ -101,7 +101,7 @@ interface DetailedCase {
 }
 
 export interface DetailedManifestRun {
-  summary: ManifestRunSummary;
+  summary: ManifestRunSummary & {replayed?:true};
   endpoint?: EndpointManifestConfig;
   /** Indexed alongside actual results; skipped/error cases carry no native evidence. */
   evidence: (NativeCaseEvidence | undefined)[];
@@ -230,7 +230,7 @@ async function loadManifest(manifestPath: string): Promise<LoadedManifest> {
  */
 function validateManifest(
   manifest: CompositionManifest,
-  options: { filter?: "static" | "behavioral"; dryRun?: boolean }
+  options: { filter?: "static" | "behavioral"; dryRun?: boolean; enrolled?: boolean }
 ): void {
   const seen = new Set<string>();
   const duplicates: string[] = [];
@@ -260,7 +260,7 @@ function validateManifest(
     : manifest.cases.filter((c) => c.testClass === options.filter);
 
   const hasBehavioral = activeCases.some((c) => c.testClass === "behavioral");
-  if (hasBehavioral && manifest.endpoint === undefined) {
+  if (hasBehavioral && manifest.endpoint === undefined && !options.enrolled) {
     throw new Error(
       "Manifest validation failed: 'endpoint' is required when behavioral cases are present."
     );
@@ -289,8 +289,22 @@ function resolveApiKey(
 // Options
 // ---------------------------------------------------------------------------
 
+export interface CrossLayerSession {
+  clients: SurvivalClients;
+  baselineRuns: number;
+  composedRuns: number;
+  staleDiagnostic: () => string | undefined;
+}
+
+export interface CrossLayerSource {
+  replay: boolean;
+  enroll: (cases: CompositionManifestCase[], endpoint?: EndpointManifestConfig) => Map<string, CrossLayerSession>;
+}
+
 /** Options for runManifest. */
 export interface RunManifestOptions {
+  caseSource?: CrossLayerSource;
+  runs?: number;
   /** Parse and validate the manifest without running any cases. */
   dryRun?: boolean;
   /**
@@ -378,37 +392,33 @@ async function runStaticCase(c: CompositionManifestCase, manifestDir: string): P
  * handles endpoint errors; individual run errors within runRuleSurvival are
  * already counted as failed inside that module.
  */
+function liveBehavioralSource(endpoint: EndpointManifestConfig | undefined, apiKey: string | undefined) {
+  if (!endpoint) return "No endpoint configured for behavioral case.";
+  if (!apiKey) return `API key environment variable "${endpoint.api_key_env}" is not set.`;
+  return {baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env};
+}
+
+function skipMissingExpectation(id: string): DetailedCase {
+  return {result:{id, passed:false, skipped:true,
+    error:`Behavioral case "${id}" has no expected declaration — skipped on live path (integration/mocked-error case).`}};
+}
+
+function missingProbe(id: string): DetailedCase {
+  return {result:{id, passed:false, error:`Behavioral case "${id}" has no probeSet entries.`}};
+}
+
 async function runBehavioralCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
   apiKey: string | undefined,
-  manifestDir: string
+  manifestDir: string,
+  session?: CrossLayerSession,
+  runs?: number
 ): Promise<DetailedCase> {
-  const endpointCfg = manifest.endpoint;
-  if (endpointCfg === undefined) {
-    return { result: {
-      id: c.id,
-      passed: false,
-      error: "No endpoint configured for behavioral case.",
-    } };
-  }
-
-  if (!apiKey) {
-    return { result: {
-      id: c.id,
-      passed: false,
-      error: `API key environment variable "${endpointCfg.api_key_env}" is not set.`,
-    } };
-  }
-
+  const execution = session?.clients ?? liveBehavioralSource(manifest.endpoint, apiKey);
+  if (typeof execution === "string") return {result:{id:c.id, passed:false, error:execution}};
   const probe = c.probeSet?.[0];
-  if (probe === undefined || probe === "") {
-    return { result: {
-      id: c.id,
-      passed: false,
-      error: `Behavioral case "${c.id}" has no probeSet entries.`,
-    } };
-  }
+  if (!probe) return missingProbe(c.id);
 
   const resolvedLayers = resolveLayerPaths(c.layers, manifestDir);
   const composition = await assembleComposedContext({
@@ -417,26 +427,13 @@ async function runBehavioralCase(
   });
 
   const survivalCase = buildSurvivalCase(c, probe);
+  survivalCase.baselineRuns = session?.baselineRuns ?? runs ?? survivalCase.baselineRuns;
+  survivalCase.composedRuns = session?.composedRuns ?? runs ?? survivalCase.composedRuns;
 
-  const endpointConfig = {
-    baseUrl: endpointCfg.base_url,
-    model: endpointCfg.model,
-    apiKeyEnv: endpointCfg.api_key_env,
-  };
+  if (c.expected === undefined) return skipMissingExpectation(c.id);
 
-  if (c.expected === undefined) {
-    // No expected declaration — skip gracefully (FR-008 null-safety, Note 3).
-    // Per spec intent: mocked-error / integration-only cases with no expected key
-    // are not runnable on a live path. Count as skipped (not failed).
-    return { result: {
-      id: c.id,
-      passed: false,
-      skipped: true,
-      error: `Behavioral case "${c.id}" has no expected declaration — skipped on live path (integration/mocked-error case).`,
-    } };
-  }
-
-  const result = await runRuleSurvival(survivalCase, composition, endpointConfig);
+  const result = await runRuleSurvival(survivalCase, composition, execution);
+  const stale = session?.staleDiagnostic();
 
   const passed =
     c.expected.verdict === undefined
@@ -445,9 +442,10 @@ async function runBehavioralCase(
 
   return { result: {
     id: c.id,
-    passed,
+    passed: passed && !stale,
     verdict: result.verdict,
-  }, evidence: { kind: "behavioral", survival: result } };
+    ...(stale && {error:stale}),
+  }, evidence: { kind: "behavioral", survival: result, ...(stale && {stale:true as const}) } };
 }
 
 /** Build a RuleSurvivalCase from a manifest case entry. */
@@ -540,6 +538,9 @@ export async function runManifestWithEvidence(
   manifestPath: string,
   options?: RunManifestOptions
 ): Promise<DetailedManifestRun> {
+  if (options?.runs !== undefined && (!Number.isSafeInteger(options.runs) || options.runs < 1)) {
+    throw new Error("Crosslayer runs must be a positive safe integer");
+  }
   const evidence: DetailedManifestRun["evidence"] = [];
   const loaded = await loadManifest(manifestPath);
   const { manifestDir } = loaded;
@@ -553,7 +554,7 @@ export async function runManifestWithEvidence(
     : { ...loaded, endpoint: endpointOverride };
 
   const filter = options?.testClassFilter;
-  validateManifest(manifest, { filter, dryRun: options?.dryRun });
+  validateManifest(manifest, { filter, dryRun: options?.dryRun, enrolled: options?.caseSource !== undefined });
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
@@ -581,12 +582,13 @@ export async function runManifestWithEvidence(
     }
   }
 
-  if (endpointOverride !== undefined && casesToRun.some((c) => c.testClass === "behavioral")) {
+  const eligible = casesToRun.filter(c => c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0]));
+  const source = options?.caseSource;
+  if (endpointOverride !== undefined && (source ? eligible.length > 0 : casesToRun.some(c => c.testClass === "behavioral"))) {
     options?.onEndpointOverrideSelected?.();
   }
-
-  // Resolve API key once before running any behavioral case.
-  const apiKey = resolveApiKey(manifest);
+  const sessions = source?.enroll(eligible, manifest.endpoint);
+  const apiKey = source ? undefined : resolveApiKey(manifest);
 
   // FR-009 (PR #85 review finding F2): the subject-matter gate's
   // rigged-impossible discrimination control must be observed failing on
@@ -605,7 +607,7 @@ export async function runManifestWithEvidence(
 
   for (const c of casesToRun) {
     try {
-      const detail = await dispatchCase(c, manifest, apiKey, manifestDir);
+      const detail = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs);
       results.push(detail.result);
       evidence.push(detail.evidence);
     } catch (err) {
@@ -624,6 +626,7 @@ export async function runManifestWithEvidence(
   // failed = cases that are neither passed nor gracefully skipped (Note 3).
   const failed = results.length - passed - skipped;
   return { evidence, endpoint: manifest.endpoint, summary: {
+    ...(source?.replay && Boolean(sessions?.size) && {replayed:true as const}),
     total: results.length,
     passed,
     failed,
@@ -637,10 +640,14 @@ async function dispatchCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
   apiKey: string | undefined,
-  manifestDir: string
+  manifestDir: string,
+  sessions?: Map<string, CrossLayerSession>,
+  runs?: number
 ): Promise<DetailedCase> {
   if (c.testClass === "static") {
     return runStaticCase(c, manifestDir);
   }
-  return runBehavioralCase(c, manifest, apiKey, manifestDir);
+  if (sessions && c.expected === undefined) return skipMissingExpectation(c.id);
+  if (sessions && !c.probeSet?.[0]) return missingProbe(c.id);
+  return runBehavioralCase(c, manifest, apiKey, manifestDir, sessions?.get(c.id), runs);
 }

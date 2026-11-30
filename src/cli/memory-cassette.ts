@@ -3,6 +3,7 @@ import {
   closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, type BigIntStats,
   renameSync, rmdirSync, unlinkSync, writeFileSync,
 } from "node:fs";
+import { domainToASCII } from "node:url";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
@@ -79,6 +80,16 @@ function recordedCounts(directory: string, expectedSuite?: string): Map<string, 
   }
   validateIds(ids);
   return counts;
+}
+
+/** M16 stores WHATWG URL.host, including non-DNS service names and an optional port. */
+function validRecordedHost(value: string): boolean {
+  const match = /^(\[[^\]]+\]|[^:]+)(?::([0-9]{1,5}))?$/.exec(value);
+  if (!match) return false;
+  const [, hostname = "", port] = match;
+  if (port !== undefined && Number(port) > 65535) return false;
+  // Comparing the complete component also rejects a path or other text dropped during parsing.
+  return domainToASCII(hostname) === hostname.toLowerCase();
 }
 
 function isChatExchange(value: unknown): value is Extract<CassetteExchange, {kind:"chat"}> {
@@ -444,6 +455,17 @@ export class MemoryCassette {
       }
       this.source = source();
     }
+  }
+
+  recordedProvenance(id: string): CassetteExchange["provenance"] | undefined {
+    const records = this.exchanges.get(id) ?? [];
+    const source = records[0]?.provenance;
+    if (!source) return undefined;
+    if (!validRecordedHost(source.hostname) ||
+        records.some(record => record.provenance.hostname !== source.hostname || record.provenance.model !== source.model)) {
+      throw new Error("Invalid or inconsistent recorded case provenance");
+    }
+    return {hostname:source.hostname, model:source.model};
   }
 
   start = (id: string, declared: number): MemoryCaseSession => {

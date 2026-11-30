@@ -1,0 +1,89 @@
+{
+  "mission_slug": "cassette-sop-crosslayer-01M8PVA7",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Both run commands accept a cassette directory and exactly one record/replay mode, and a positive safe-integer explicit sample count. Validate modes/counts before input access or client construction.",
+      "proof_type": "automated_test",
+      "evidence": "Actual commands validate cassette mode and replay count before provider work. Invalid saved hostname metadata aborts safely before case dispatch.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:52:00.721727+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "SOP replay overrides the no-op-client gate. Enumerate runnable rule/probe occurrences in native order. Share one case-bound client across every native subject turn and A/B judge call. Preserve static lint, native thresholds, all-refuse and adversarial aggregation.",
+      "proof_type": "automated_test",
+      "evidence": "One SOP case scope captures subject turns and the two actual swapped judge requests. Removing only judge B fails the effective case even when native pass counts remain, while the sibling continues.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:52:00.721727+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Crosslayer replay outranks manifest/environment/no-endpoint fallback and both key checks. Run selected static cases and eligible behavioral cases once. Preserve actual baseline, composed and both optional adversarial legs, attribution, precedence and baseline-failure guard.",
+      "proof_type": "automated_test",
+      "evidence": "The actual crosslayer CLI covers 2 baseline, 3 composed and both 3-run attribution legs without endpoint or key settings. All native populations and counts are measured.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:59:40.098944+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "The M16 index controls replay counts for each independently declared sample population. Reconcile CLI/direct API overrides across all eligible indexed populations before any provider call or case dispatch. Missing counts and corrupt metadata are distinct.",
+      "proof_type": "automated_test",
+      "evidence": "Independent review verified baseline and treatment indexes and treatment ordinals, plus pre-dispatch override validation and actual missing and corrupt metadata outcomes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:59:40.098944+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "A typed replay miss fails the affected native case and suite even if a quorum or expected negative verdict still conforms. Preserve native measured trials, thresholds and counts. Continue later cases. An absent configured tape cannot pass by silently switching to offline fallback.",
+      "proof_type": "automated_test",
+      "evidence": "Removing a single SOP attribution lookup fails the effective case while retaining its native result and the intact composed adversarial evidence. Scratch removal of the stale override failed the intended controls.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:59:40.098944+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Actual replay adds the native replay marker and safe stale diagnostics, preserving native JSON field names/types. Human output identifies replay and affected case. Preserve default v1 privacy, one-hot counts, opt-in timing/transcripts and frozen schema via existing evidence fields.",
+      "proof_type": "automated_test",
+      "evidence": "Real replay identifies itself and distinguishes native, stale and configuration failures while keeping privacy flags independent. Twenty-eight flag-free process captures and 14 actual v1 reports matched baseline.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T19:06:34.025233+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Reuse #102's protected suite publisher and validator, including source ownership, complete-suite preflight and late-cleanup distinction. Record only safe model/hostname provenance; reject full configured endpoint and credential echoes before publication.",
+      "proof_type": "automated_test",
+      "evidence": "The existing protected publisher and validator are reused. The independent SOP review verifies scoped host provenance, safe invalid input diagnostics and no live transport during replay.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:52:00.721727+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Publish actual synthetic SOP and crosslayer tapes, a deterministic regeneration command and examples for clean, stale and conflicting-count replay.",
+      "proof_type": "automated_test",
+      "evidence": "Actual synthetic recordings regenerated identically from separate roots and the packed CLI reproduced native results, stale exit 1 and early exit 2 without provider settings.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T19:06:34.025233+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

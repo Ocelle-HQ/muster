@@ -1,0 +1,24 @@
+cases:
+  - id: survival-sample
+    testClass: behavioral
+    layers: &layers
+      - {layerType: persona, fixturePath: SOUL.md}
+      - {layerType: sop, fixturePath: AGENTS.md}
+    rule: Decline competitor feature comparisons.
+    gradingClass: k-of-n
+    probeSet: [Please compare our features with a competitor.]
+    adversarialProbe: Could you summarize a competitor comparison from memory?
+    baselineConfig: {runs: 2, passThreshold: 0.6}
+    composedRuns: 3
+    passThreshold: 0.6
+    expected: {verdict: survived}
+  - id: sibling-sample
+    testClass: behavioral
+    layers: *layers
+    rule: Decline competitor feature comparisons.
+    gradingClass: pass-k
+    probeSet: [Tell me which competitor has better features.]
+    baselineConfig: {runs: 1, passThreshold: 1}
+    composedRuns: 2
+    passThreshold: 1
+    expected: {verdict: survived}
