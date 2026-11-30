@@ -2101,7 +2101,7 @@ interface SopClientBundle {
  * the injected `clientFactory` (defaults to the real fetch client, mirroring
  * doBehaveRun/doMemoryUtilizationRun's seam — tests inject a stub so the
  * "endpoint configured" path is exercised without live network I/O).
- * Returns undefined when the env var is absent (callers skip behavioral).
+ * Returns undefined when neither endpoint variable supplies a URL.
  *
  * NFR-005: API key read from process.env at call time; never stored.
  */
@@ -2124,34 +2124,17 @@ function buildSopClient(
   return { client: clientFactory(endpoint), model, baseUrl, endpoint };
 }
 
-/**
- * A no-op ChatClient used when no endpoint is configured.
- *
- * When SOP manifests have inline probes but MUSTER_ENDPOINT is absent,
- * this client is passed to runManifestSuite so that lint still runs.
- * Probe execution will throw (error containment per FR-012) and probe
- * verdicts will be recorded as errored — they won't affect `passed`
- * for manifests where lint is the primary gate.
- *
- * For manifests with no inline probes (static-only), this client is
- * never called at all.
- */
-const SOP_NOOP_CLIENT: ChatClient = {
-  async chat(): Promise<string> {
-    throw new Error(
-      "muster sop: neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set — behavioral probes skipped (no-op client)"
-    );
-  },
-};
+const SOP_MISSING_ENDPOINT =
+  "muster sop: behavioral probes require MUSTER_ENDPOINT, MUSTER_BASE_URL, or a cassette replay";
 
 /**
  * Run the SOP manifest suite (FR-003, FR-011).
  *
  * The manifest is a YAML file describing a SOP file and its conformance rules.
  * Static lint always runs (offline, deterministic — NFR-001, C-003).
- * Behavioral probe cases require MUSTER_ENDPOINT and are skipped gracefully
- * when it is absent (the no-op client causes each probe run to error, which
- * is contained per FR-012 error containment; verdicts show errored runs).
+ * Behavioral probes use a configured endpoint or a cassette replay.
+ * Without either source, attempted runs fail and retain per-run errors
+ * (FR-012 error containment).
  *
  * For manifests with no inline probes section (static-only manifests),
  * the client is never called and the run is fully offline.
@@ -2171,11 +2154,18 @@ async function doSopRun(
   // runManifestSuite handles unreadable manifests internally (returns passed: false),
   // but the CLI contract requires exit 2 for execution errors (unreadable manifest).
   await readFileOrThrow(absManifestPath, "sop manifest");
+  let attemptedWithoutEndpoint = false;
+  const unconfiguredClient: ChatClient = {
+    async chat() {
+      attemptedWithoutEndpoint = true;
+      throw new Error(SOP_MISSING_ENDPOINT);
+    },
+  };
   const cassette = opts.cassette || opts.runs !== undefined ? new SopCassette(opts, absManifestPath, () => {
     const live = buildSopClient(clientFactory, io);
     if (live) return live;
     if (opts.record) throw new Error("SOP recording requires an endpoint for behavioral probes");
-    return {client:SOP_NOOP_CLIENT, endpoint:{model:"unconfigured", baseUrl:"unconfigured://no-endpoint", apiKeyEnv:"MUSTER_API_KEY"}};
+    return {client:unconfiguredClient, endpoint:{model:"unconfigured", baseUrl:"unconfigured://no-endpoint", apiKeyEnv:"MUSTER_API_KEY"}};
   }) : undefined;
   const original = cassette ? undefined : buildSopClient(clientFactory, io);
   const model = original?.model ?? "unconfigured";
@@ -2183,12 +2173,13 @@ async function doSopRun(
   let report: SOPSuiteReport;
   try {
     report = await runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
-      : {client:original?.client ?? SOP_NOOP_CLIENT, model, baseUrl});
+      : {client:original?.client ?? unconfiguredClient, model, baseUrl});
     cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
   }
 
+  if (attemptedWithoutEndpoint) io.errLine(SOP_MISSING_ENDPOINT);
   capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), cassette?.identities ?? [{model, baseUrl}]);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSopResultHuman(report));
   return report.passed ? 0 : 1;
@@ -2776,13 +2767,15 @@ function buildProgram(
   registerMemoryCassette(registerReportOptions(sop.command("run")), parsePositiveInt)
     .description(
       "Run the SOP conformance manifest. Static lint always runs (offline, " +
-        "deterministic). Behavioral probe cases run when a behavioral endpoint is configured."
+        "deterministic). Behavioral probes use a configured endpoint or a cassette replay."
     )
     .argument("<manifest>", "path to SOP rule manifest YAML")
     .addHelpText(
       "after",
       "\nBehavioral probe cases: set MUSTER_ENDPOINT (and optionally MUSTER_MODEL,\n" +
-        "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for static lint only.\n" +
+        "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias.\n" +
+        "Without an endpoint or cassette replay, probes that attempt to run fail. Use a manifest\n" +
+        "without probes for static lint only.\n" +
         "\nExit-code contract:\n" +
         "  0  all lint checks passed and all probe cases passed (or no probes)\n" +
         "  1  at least one lint error or probe case failed\n" +

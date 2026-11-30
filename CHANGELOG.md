@@ -84,6 +84,9 @@ high-level changelog; detailed per-release notes are published automatically to
   `durationMs`, so recorded provenance is trustworthy (#90).
 - `sop run --json` preserves judge replies and judge failure details in
   an optional `reason` field on each judge grade (#118).
+- **See when SOP probes need an endpoint or cassette (#98).** When probes run
+  without either source, `sop run` explains the missing configuration once
+  on stderr and in the failed attempts. Static lint still runs.
 - `skills run` now checks that each declared static violation matches an
   actual finding by both path and severity. A fixture fails when an expected
   violation is missing, even if the overall lint outcome matches (#129).
