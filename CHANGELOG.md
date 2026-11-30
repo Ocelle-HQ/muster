@@ -12,6 +12,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Compare overlapping skill descriptions (#139).** Run `muster skills compare` to see which skill the model chose for each query, including valid abstentions and the queries behind each mix-up.
+
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
   --record` captures a behavioral suite's chat exchanges against a live,
   credentialed endpoint into a byte-stable, canonical-JSON cassette
