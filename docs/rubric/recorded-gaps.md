@@ -65,11 +65,11 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-005
 - **title**: Heartbeat behavioral cases time out once an endpoint is configured
-- **evidence**: Historically, `runManifest` (`src/adapters/heartbeat/index.ts:490`) ran behavioral cases during ordinary fixture tests when `MUSTER_ENDPOINT` was set. Issue #75 recorded 10 of 118 tests timing out at Vitest’s default (`108 passed, 10 failed`). The fixture suite now routes ordinary calls through `runOfflineManifest` (`tests/heartbeat/fixture-suite.test.ts:53`) and gives the dedicated configured test a separate `LIVE_MANIFEST_TIMEOUT_MS` (`tests/heartbeat/fixture-suite.test.ts:341`). [Original fixture call](https://github.com/Ocelle-HQ/muster/blob/cfc7c8852c94dab608cb624a8b511043a2b887c9/tests/heartbeat/fixture-suite.test.ts#L225) · [Issue #75](https://github.com/Ocelle-HQ/muster/issues/75)
-- **what-was-tried**: none — the timeout is only observed once `MUSTER_ENDPOINT` is set, which ordinary CI does not do, so it has not yet forced a fix.
-- **why-left**: needs either a per-test timeout override or a static/behavioral split in the fixture suite — both code changes, out of this docs-only mission's scope.
-- **closes-when**: one of those two fixes ships.
-- **status**: tracked-defect
+- **evidence**: The fixture suite used to call `runManifest` (`src/adapters/heartbeat/index.ts:490`) with the caller's endpoint settings even in tests for static results. With `MUSTER_ENDPOINT` set, 10 of 118 tests hit Vitest's 5-second timeout. [Original fixture call](https://github.com/Ocelle-HQ/muster/blob/cfc7c8852c94dab608cb624a8b511043a2b887c9/tests/heartbeat/fixture-suite.test.ts#L225) · [Issue #75](https://github.com/Ocelle-HQ/muster/issues/75)
+- **what-was-tried**: Ordinary fixture tests now use `runOfflineManifest` (`tests/heartbeat/fixture-suite.test.ts:53`), which clears both endpoint variables during the run and restores them afterward. The dedicated live test follows `resolveEndpointBaseUrl` (`tests/heartbeat/fixture-suite.test.ts:329`) and uses the 600,000 ms `LIVE_MANIFEST_TIMEOUT_MS` (`tests/heartbeat/fixture-suite.test.ts:341`). The shipped runner keeps its existing behavior.
+- **why-left**: The documentation mission recorded the defect for a separate test-suite fix. This entry retains the original evidence.
+- **closes-when**: Satisfied by the offline fixture isolation and the dedicated live timeout. With the same in-process mock delaying each response by 600 ms, the 5-second control timed out after eight of nine replies. The dedicated budget let all nine replies complete.
+- **status**: resolved
 
 ### RG-006 — No published rubric for four adapters
 
