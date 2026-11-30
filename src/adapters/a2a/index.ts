@@ -108,14 +108,7 @@ function gradeStaticLintCase(
   try {
     cardRaw = readFileSync(kase.cardSource, "utf-8");
   } catch {
-    return {
-      id: kase.id,
-      description: kase.description,
-      gradingClass: kase.gradingClass,
-      passed: false,
-      skipped: false,
-      detail: { error: `Cannot read card fixture: ${kase.cardSource}` },
-    };
+    return erroredResult(kase, `Cannot read card fixture: ${kase.cardSource}`);
   }
 
   // Use per-case discoveredFrom override when set (enables §8.2 rule for controls).
@@ -135,14 +128,7 @@ function gradeStaticLintCase(
       try {
         jwksRaw = readFileSync(jwksPath, "utf-8");
       } catch {
-        return {
-          id: kase.id,
-          description: kase.description,
-          gradingClass: kase.gradingClass,
-          passed: false,
-          skipped: false,
-          detail: { error: `Cannot read JWKS fixture: ${jwksPath}` },
-        };
+        return erroredResult(kase, `Cannot read JWKS fixture: ${jwksPath}`);
       }
       const jwksParsed = JSON.parse(jwksRaw) as { keys: Array<Record<string, unknown>> };
       jwks = { keys: jwksParsed.keys };
@@ -189,14 +175,7 @@ async function gradeSkillBehaviorCase(
   const card = await discoverCard(endpoint);
   const skillProbe = kase.skillProbe;
   if (skillProbe === undefined) {
-    return {
-      id: kase.id,
-      description: kase.description,
-      gradingClass: kase.gradingClass,
-      passed: false,
-      skipped: false,
-      detail: { error: "skill-behavior case missing skillProbe" },
-    };
+    return erroredResult(kase, "skill-behavior case missing skillProbe");
   }
 
   const skill = card.skills.find((s) => s.id === skillProbe.skillId);
@@ -221,6 +200,9 @@ async function gradeSkillBehaviorCase(
 
   const passed = aggregateSkillBehavior(results, k);
   const passCount = results.filter((r) => r.consistent).length;
+  const errorCount = results.filter((r) => r.error !== undefined).length;
+  // No verdict when the errored runs could have changed a failure into a pass.
+  const undecided = !passed && passCount + errorCount >= k;
 
   return {
     id: kase.id,
@@ -228,6 +210,7 @@ async function gradeSkillBehaviorCase(
     gradingClass: kase.gradingClass,
     passed,
     skipped: false,
+    ...(undecided && { errored: true as const }),
     detail: {
       skillId: skillProbe.skillId,
       runs,
@@ -252,14 +235,7 @@ async function gradeAuthNegativeCase(
 ): Promise<CaseResult> {
   const auth = kase.auth;
   if (auth === undefined) {
-    return {
-      id: kase.id,
-      description: kase.description,
-      gradingClass: kase.gradingClass,
-      passed: false,
-      skipped: false,
-      detail: { error: "auth-negative case missing auth block" },
-    };
+    return erroredResult(kase, "auth-negative case missing auth block");
   }
 
   const card = await discoverCard(endpoint);
@@ -295,6 +271,7 @@ async function gradeAuthNegativeCase(
     gradingClass: kase.gradingClass,
     passed: authCheck.passed,
     skipped: false,
+    ...(authCheck.errored && { errored: authCheck.errored }),
     detail: {
       rejectedUnauthorized: authCheck.rejectedUnauthorized,
       acceptedAuthorized: authCheck.acceptedAuthorized,
@@ -347,14 +324,14 @@ async function gradeSignedCardLiveCase(
  * A control that stops discriminating (grader passes) turns the suite red.
  *
  * This inversion is applied AFTER the raw grader result, NEVER before.
- * A skipped case stays skipped (skip semantics take precedence — the control
- * can only invert a grader result that actually ran).
+ * A skipped or errored case is returned unchanged: the control can only invert
+ * a grader result that reached a verdict.
  *
  * @param result  - Raw CaseResult from the grader.
  * @param control - true when this is a discrimination control case.
  */
 function applyControlInversion(result: CaseResult, control: boolean): CaseResult {
-  if (!control || result.skipped) {
+  if (!control || result.skipped || result.errored) {
     return result;
   }
   // The control fires (grader fails as designed) → case passes.
@@ -385,17 +362,18 @@ function skippedResult(kase: ManifestCase): CaseResult {
 }
 
 /**
- * Build a failed CaseResult from a caught live grader error (FR-010).
- * A thrown live error is a FAILED RUN — never skipped.
+ * Build the result for a grader that could not reach a verdict (FR-010).
+ * It is a FAILED RUN — never skipped, and never inverted by a control.
  */
-function failedFromError(kase: ManifestCase, err: unknown): CaseResult {
+function erroredResult(kase: ManifestCase, error: string): CaseResult {
   return {
     id: kase.id,
     description: kase.description,
     gradingClass: kase.gradingClass,
     passed: false,
     skipped: false,
-    detail: { error: String(err) },
+    errored: true,
+    detail: { error },
   };
 }
 
@@ -420,7 +398,7 @@ async function runLiveCase(
   try {
     return await grader(kase, endpoint);
   } catch (err) {
-    return failedFromError(kase, err);
+    return erroredResult(kase, String(err));
   }
 }
 
@@ -622,14 +600,7 @@ export async function runManifest(
 
       default: {
         const exhaustiveCheck: never = kase.gradingClass;
-        result = {
-          id: kase.id,
-          description: kase.description,
-          gradingClass: String(exhaustiveCheck) as ManifestCase["gradingClass"],
-          passed: false,
-          skipped: false,
-          detail: { error: `Unknown gradingClass: ${String(exhaustiveCheck)}` },
-        };
+        result = erroredResult(kase, `Unknown gradingClass: ${String(exhaustiveCheck)}`);
         break;
       }
     }

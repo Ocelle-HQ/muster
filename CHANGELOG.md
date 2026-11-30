@@ -41,6 +41,9 @@ high-level changelog; detailed per-release notes are published automatically to
 - `skills run` now checks that each declared static violation matches an
   actual finding by both path and severity. A fixture fails when an expected
   violation is missing, even if the overall lint outcome matches (#129).
+- **A2A controls fail when grading cannot reach a verdict (#120).** Missing
+  fixtures and inconclusive probe errors now produce a failed case with
+  `errored: true` in the JSON report. The run exits 1.
 
 ## 1.0.0
 
