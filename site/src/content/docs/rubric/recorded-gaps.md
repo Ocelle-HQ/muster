@@ -83,7 +83,7 @@ should be deleted).
 ### RG-008 — Judge OR-of-two-positions leniency
 
 - **id**: RG-008
-- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:264-266`) — a k-of-n run passes if either the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
+- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:271-273`) — a k-of-n run passes if either the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
 - **what-was-tried**: none — this is the judge's current, shipped design.
 - **why-left**: requiring both swap positions to agree would materially change the judge's leniency/strictness balance.
 - **closes-when**: a muster FR either affirms OR-of-two as intentional or requires both positions to agree and migrates the implementation.

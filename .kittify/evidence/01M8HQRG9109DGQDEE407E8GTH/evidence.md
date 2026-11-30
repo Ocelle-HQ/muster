@@ -1,6 +1,6 @@
 # Evidence: muster#97, judge reason reaches the SOP suite report
 
-Branch: `fix/97-judge-reason-op`, from `origin/main`. Results below were measured before the commit.
+Branch: `fix/97-judge-reason-op`, from `origin/main`. The original branch measurements precede its commit. The pre-merge review results are recorded separately below.
 
 ## History
 
@@ -8,7 +8,7 @@ A first attempt was written before this Op was opened, on
 `fix/97-openclaw-sop-judge-reason`. It is kept in a git stash and was not applied
 here. The same agent wrote both, so this is not an independent implementation.
 
-## Change
+## Original branch change
 
 `SOPGrade` has an optional `reason`: the whole judge reply (trimmed), the caught
 error message, or a fixed note for `TRIVIAL_REFUSAL`. It is left out for a blank
@@ -31,7 +31,7 @@ test passed already.
   Windows bug (a backslash path inside double-quoted YAML in `judgeManifestYaml`)
   and passes with the workaround.
 
-## Gaps against the charter
+## Gaps at the time of the original branch measurements
 
 - The full suite is not green on this machine. Linux CI has not run.
 - Node 23.11.0 was used; the project declares Node 22.
@@ -40,7 +40,15 @@ test passed already.
 - No independent review.
 - DIRECTIVE_051: no dependency added or changed; install used the frozen lockfile.
 
-## Reviewer note
+## Pre-merge review of PR #118
 
-Error messages can include an excerpt of the provider's HTTP error body. They
-were already logged to the console; they are now also saved in the report.
+The original branch persisted the caught exception message in each ERROR grade.
+Provider exceptions can include HTTP response body excerpts. The regression test
+used a mock client that threw a synthetic marker and reproduced the disclosure
+in both serialized swap grades.
+
+The reviewed fix persists the stable reason `Judge call failed.` for thrown
+calls. The test verifies that the marker is absent from the serialized result,
+both grades record ERROR, the run fails and the pass count is zero. The existing
+stderr warning continues to log the exception message. All 20 tests in
+`tests/adapters/openclaw-sop/judge.test.ts` passed locally after the fix.
