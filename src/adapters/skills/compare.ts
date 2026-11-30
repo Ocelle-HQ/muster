@@ -1,4 +1,4 @@
-import type { ToolChatResultClient } from "../../core/behavioral/client.js";
+import type { AuthorizationRedactor, ToolChatResultClient } from "../../core/behavioral/client.js";
 import type { CompareManifest } from "./compare-manifest.js";
 import { classifyCompareOutcome, type CompareOutcome } from "./compare-outcome.js";
 
@@ -37,19 +37,11 @@ function confusionPairs(queries: ReturnType<typeof summarize>[], order: string[]
     order.indexOf(a.expected) - order.indexOf(b.expected) || order.indexOf(a.observed) - order.indexOf(b.observed));
 }
 
-function redactObservedNames(outcome: CompareOutcome, apiKey: string | undefined): CompareOutcome {
-  if (apiKey === undefined || (outcome.kind !== "unknown_name" && outcome.kind !== "multiple_calls")) {
+function redactObservedNames(outcome: CompareOutcome, redact: AuthorizationRedactor | undefined): CompareOutcome {
+  if (redact === undefined || (outcome.kind !== "unknown_name" && outcome.kind !== "multiple_calls")) {
     return outcome;
   }
 
-  const authorization = `Bearer ${apiKey}`;
-  // Fetch trims trailing HTTP whitespace from the header value.
-  const wireAuthorization = authorization.replace(/[ \t]+$/u, "");
-  const wireKey = apiKey.replace(/^[ \t]+|[ \t]+$/gu, "");
-  const literals = [authorization, wireAuthorization, apiKey, wireKey].filter(Boolean);
-  const pattern = literals.map(value => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|");
-  const sensitive = new RegExp(pattern, "gu");
-  const redact = (name: string) => name.replace(sensitive, "[redacted]");
   return outcome.kind === "unknown_name"
     ? { kind: outcome.kind, name: redact(outcome.name) }
     : { kind: outcome.kind, names: outcome.names.map(redact) };
@@ -63,13 +55,13 @@ export async function evaluateCompare(manifest: CompareManifest, client?: ToolCh
     const attempts: Attempt[] = [];
     if (client) {
       for (let repeat = 1; repeat <= manifest.runs; repeat++) {
-        let apiKey: string | undefined;
+        let redact: AuthorizationRedactor | undefined;
         const reply = await client.chatWithToolsResult(
           [{ role: "user", content: query.text }],
           manifest.tools,
-          value => { apiKey = value; }
+          requestRedactor => { redact = requestRedactor; }
         );
-        const outcome = redactObservedNames(classifyCompareOutcome(reply, names), apiKey);
+        const outcome = redactObservedNames(classifyCompareOutcome(reply, names), redact);
         attempts.push({ repeat, outcome });
       }
     }

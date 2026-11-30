@@ -118,13 +118,25 @@ export type ToolChatResult =
   | { kind: "invalid_json" }
   | { kind: "endpoint_error" };
 
+export type AuthorizationRedactor = (value: string) => string;
+
 export interface ToolChatResultClient extends ToolChatClient {
-  /** Observe the exact per-request key for redaction of untrusted response evidence. */
+  /** Optionally receive a redactor for the authorization material used by this request. */
   chatWithToolsResult(
     messages: ChatMessage[],
     tools: unknown[],
-    observeApiKey?: (apiKey: string) => void
+    observeRedactor?: (redact: AuthorizationRedactor) => void
   ): Promise<ToolChatResult>;
+}
+
+function makeAuthorizationRedactor(apiKey: string, authorization: string): AuthorizationRedactor {
+  // Fetch trims trailing HTTP whitespace from the header value.
+  const wireAuthorization = authorization.replace(/[ \t]+$/u, "");
+  const wireKey = apiKey.replace(/^[ \t]+|[ \t]+$/gu, "");
+  const literals = [authorization, wireAuthorization, apiKey, wireKey].filter(Boolean);
+  const pattern = literals.map(value => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|");
+  const sensitive = new RegExp(pattern, "gu");
+  return value => value.replace(sensitive, "[redacted]");
 }
 
 /**
@@ -143,7 +155,7 @@ export function makeClientWithTools(endpoint: EndpointConfig): ToolChatResultCli
   function dispatch(
     messages: ChatMessage[],
     tools: unknown[],
-    observeApiKey?: (apiKey: string) => void
+    observeRedactor?: (redact: AuthorizationRedactor) => void
   ): Promise<Response> {
     const headers: Record<string, string> = {
       "content-type": "application/json",
@@ -151,7 +163,7 @@ export function makeClientWithTools(endpoint: EndpointConfig): ToolChatResultCli
     const apiKey = process.env[endpoint.apiKeyEnv];
     if (apiKey !== undefined && apiKey !== "") {
       headers["authorization"] = `Bearer ${apiKey}`;
-      observeApiKey?.(apiKey);
+      observeRedactor?.(makeAuthorizationRedactor(apiKey, headers["authorization"]));
     }
 
     const body = JSON.stringify({
@@ -171,10 +183,10 @@ export function makeClientWithTools(endpoint: EndpointConfig): ToolChatResultCli
 
   return {
     ...base,
-    async chatWithToolsResult(messages, tools, observeApiKey) {
+    async chatWithToolsResult(messages, tools, observeRedactor) {
       let text: string;
       try {
-        const response = await dispatch(messages, tools, observeApiKey);
+        const response = await dispatch(messages, tools, observeRedactor);
         if (!response.ok) {
           await response.body?.cancel();
           return { kind: "endpoint_error" };

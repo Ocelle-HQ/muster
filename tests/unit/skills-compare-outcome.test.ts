@@ -12,7 +12,10 @@ const broken = () => new Response(new ReadableStream({
   start(controller) { controller.error(new Error("body sentinel")); },
 }));
 const timeout = () => new DOMException("timeout sentinel", "TimeoutError");
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 it("preserves legacy JSON, HTTP and dispatch diagnostics", async () => {
   const dispatch = vi.fn().mockResolvedValueOnce(broken()).mockResolvedValueOnce(new Response("{"))
@@ -22,6 +25,22 @@ it("preserves legacy JSON, HTTP and dispatch diagnostics", async () => {
     await expect(client.chatWithTools([], [])).rejects.toThrow(diagnostic);
   }
   expect(dispatch).toHaveBeenCalledTimes(4);
+});
+
+it("supplies an opaque request-local redactor to comparison consumers", async () => {
+  const key = "wire-fixture.+";
+  vi.stubEnv("MUSTER_COMPARE_TEST_KEY", key);
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, options: RequestInit) => {
+    expect(new Headers(options.headers).get("authorization")).toBe(`Bearer ${key}`);
+    vi.stubEnv("MUSTER_COMPARE_TEST_KEY", "rotated-fixture");
+    return Response.json({ choices: [] });
+  }));
+  const observe = vi.fn<(redact: unknown) => void>();
+  expect(await client.chatWithToolsResult([], [], observe)).toEqual({ kind: "payload", payload: { choices: [] } });
+  expect(observe).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
+  const redact = observe.mock.calls[0]![0] as (value: string) => string;
+  expect(redact(`prefix:Bearer ${key}:suffix ${key}`)).toBe("prefix:[redacted]:suffix [redacted]");
+  expect(redact("rotated-fixture ordinary-name")).toBe("rotated-fixture ordinary-name");
 });
 
 it("distinguishes a broken stream from fully read invalid JSON without leaking provider text", async () => {
