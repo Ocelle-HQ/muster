@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "mission_slug": "report-junit-projection-01M8PVA7",
+  "mission_id": "01M8PVA7XF487XABHG2HNZFCZZ",
+  "mission_branch": "kitty/mission-report-junit-projection-01M8PVA7",
+  "target_branch": "feat/report-junit-projection",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/guides/report-junit.md",
+        "src/core/report/index.ts",
+        "src/core/report/projections/junit.ts",
+        "tests/report/junit.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "fixtures/report/a2a.junit.xml",
+        "fixtures/report/behave.junit.xml",
+        "fixtures/report/check.junit.xml",
+        "fixtures/report/crosslayer.junit.xml",
+        "fixtures/report/cts.junit.xml",
+        "fixtures/report/heartbeat.junit.xml",
+        "fixtures/report/memory-utilization.junit.xml",
+        "fixtures/report/memory.junit.xml",
+        "fixtures/report/merged/control/errored-case.junit.xml",
+        "fixtures/report/merged/control/k-of-n.junit.xml",
+        "fixtures/report/merged/stack.junit.xml",
+        "fixtures/report/skills.junit.xml",
+        "fixtures/report/skprofile.junit.xml",
+        "fixtures/report/sop.junit.xml",
+        "fixtures/report/tools.junit.xml",
+        "scripts/generate-report-junit.mts",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/report/merge.ts",
+        "src/cli/report/options.ts",
+        "src/cli/report/writer.ts",
+        "tests/report/junit-cli.test.ts",
+        "tests/report/merge-cli.test.ts",
+        "tests/report/release-contract.test.ts",
+        "tests/report/writer.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-30T18:31:36.106767+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

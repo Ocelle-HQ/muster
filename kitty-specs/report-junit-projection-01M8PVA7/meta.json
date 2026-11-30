@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "8cc19c035138c9bd62ccea52d84e2c4e0e5e2eb7",
+  "coordination_branch": "kitty/mission-report-junit-projection-01M8PVA7",
+  "created_at": "2026-11-30T18:26:14.576276+00:00",
+  "flattened": false,
+  "friendly_name": "Write JUnit reports from the report envelope",
+  "mission_id": "01M8PVA7XF487XABHG2HNZFCZZ",
+  "mission_number": 9,
+  "mission_slug": "report-junit-projection-01M8PVA7",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "Implements Ocelle-HQ/muster#95 on an isolated PR branch.",
+  "purpose_tldr": "Write JUnit reports from the report envelope",
+  "slug": "report-junit-projection-01M8PVA7",
+  "target_branch": "feat/report-junit-projection",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-30T18:31:47.027273+00:00"
+}

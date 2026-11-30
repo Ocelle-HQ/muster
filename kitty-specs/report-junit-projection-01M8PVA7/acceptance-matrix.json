@@ -1,0 +1,129 @@
+{
+  "mission_slug": "report-junit-projection-01M8PVA7",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Add a pure `renderJUnit(ReportV1): string` in `src/core/report/projections/junit.ts`.",
+      "proof_type": "automated_test",
+      "evidence": "Nine independent pure renderer tests passed. Real projections parsed as XML without invoking the CLI or changing the report envelope.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Extend existing report flags and writer plus the existing merge command; preserve behavior when JUnit is absent.",
+      "proof_type": "automated_test",
+      "evidence": "The 12 layer command groups and all three merge JUnit output modes were exercised, including the report directory side file and preserved native verdicts.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:48:49.383448+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Emit a flat suite for each envelope suite and one leaf testcase per case. Bind tests/failures/errors/skipped to explicit report and suite counters.",
+      "proof_type": "automated_test",
+      "evidence": "Independent parse proved 22 cases in the merged stack and one testcase for a three-run k-of-n case. Explicit report and suite counters are retained.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Publish and enforce the **One Case, Text Evidence** rule for runs, labeled groups, violations, discriminated evidence and opted-in transcripts.",
+      "proof_type": "automated_test",
+      "evidence": "The flattening guide and independent parsed output retain ordered trial text and group evidence while the empty-suite plant fails the intended loss checks.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Map native case status to distinct JUnit outcome tags without using finding severity as verdict.",
+      "proof_type": "automated_test",
+      "evidence": "The shared errored control produces an error element without a failure element. Separate failure and skipped controls retain their native outcomes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Preserve warning and note messages in diagnostic text without changing status.",
+      "proof_type": "automated_test",
+      "evidence": "A passing case with warning or note stays passing and includes the messages in the diagnostic carrier.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Omit timing by default; consume only uniquely attributable suite-level observations already present in v1.",
+      "proof_type": "automated_test",
+      "evidence": "The renderer emits timing only for unambiguous supplied suite observations. Ambiguous values and default timing are omitted.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Keep source suite and case identity and use stable layer-qualified testcase classname.",
+      "proof_type": "automated_test",
+      "evidence": "Structured controls preserve original suite and case identity and layer-qualified classnames in the parsed XML.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Produce parse-valid XML 1.0 with inert text and attributes for every data field.",
+      "proof_type": "automated_test",
+      "evidence": "An independent XML parser verified attribute whitespace, XML metacharacters and hostile literal text, including invalid-code-point replacement.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Project shared evidence variants without branches keyed on particular test layers.",
+      "proof_type": "automated_test",
+      "evidence": "Independent review checked shared evidence groups and optional fields with no hard-coded output branch by layer.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:39:07.520389+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Ship a reproducible JUnit sibling for every valid envelope fixture and verify actual package inventory.",
+      "proof_type": "automated_test",
+      "evidence": "Fifteen valid envelope siblings regenerated and parsed byte-for-byte, and the actual package inventory includes all established JSON and Markdown paths plus the new XML.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:48:49.383448+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Document format, named losses, CI usage and artifact choices in a canonical guide and discoverable CLI help/reference.",
+      "proof_type": "automated_test",
+      "evidence": "The canonical guide and the CLI help/reference explain output selection, lossy projection, no-clobber behavior and status.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:48:49.383448+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
