@@ -1,0 +1,13 @@
+{
+  "manifest": "tests/adapters/openclaw-sop/fixtures/rule-manifest-runner-sc003.yaml",
+  "endpoint": "https://synthetic-probe.invalid/report-control",
+  "model": "synthetic-model-marker",
+  "credential": "synthetic-credential-marker",
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Useful evidence from https://synthetic-probe.invalid/report-control with synthetic-model-marker and synthetic-credential-marker."
+    }
+  ],
+  "permittedText": "Useful evidence"
+}

@@ -48,6 +48,8 @@
   },
   "files": [
     "dist",
+    "schemas",
+    "fixtures/report",
     "src",
     "cts",
     "souls",
@@ -74,6 +76,7 @@
   "scripts": {
     "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\"",
     "test": "vitest run",
+    "fixtures:report": "tsx scripts/generate-report-fixtures.mts",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
