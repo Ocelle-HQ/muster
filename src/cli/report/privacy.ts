@@ -59,7 +59,10 @@ function projectIds(projection: StaticProjection, scrub: (value: string) => stri
   }
   const taken = new Set(ids);
   const mapped = new Map<string, string>();
-  for (const id of [...ids].sort()) {
+  for (const id of [...ids].sort((left, right) => {
+    if (left === right) return 0;
+    return left < right ? -1 : 1;
+  })) {
     if (scrub(id) === id) continue;
     let opaque = "private-" + createHash("sha256").update(id).digest("hex");
     while (taken.has(opaque)) opaque += "-";
