@@ -24,7 +24,7 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
+import { dirname, isAbsolute, resolve as resolvePath, relative as relativePath, sep as pathSeparator } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
@@ -151,7 +151,15 @@ import {
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
-import { createReportFinalizer, type DeferReport } from "./report/options.js";
+import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
+import { identifyReportInput } from "./report/writer.js";
+import {
+  portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
+  projectMemoryUtilization, projectRfcCheck, projectSkProfile, projectTools,
+  type StaticProjection,
+} from "./report/static.js";
+import { assembleReport, type ReportLayer, type ReportLocation } from "../core/report/index.js";
+
 /** Version straight from package.json (works from src/ via tsx and dist/). */
 const VERSION = (
   JSON.parse(
@@ -286,18 +294,59 @@ const ADAPTER_REGISTRY: Record<string, () => InstanceType<typeof HeartbeatAdapte
   a2a: () => new A2aAdapter(),
 };
 
+type ReportCapture = (
+  layer: ReportLayer,
+  build: (
+    locate: (path: string) => ReportLocation | undefined,
+    options: ReportOptions
+  ) => StaticProjection & Pick<import("../core/report/types.js").ReportV1, "nondeterministic">
+) => void;
+
+function captureReport(
+  cliCommand: Command,
+  command: string,
+  inputPath: string,
+  defer: DeferReport
+): ReportCapture | undefined {
+  const options = readReportOptions(cliCommand);
+  if (options === undefined) return undefined;
+  const root = process.cwd();
+  const locate = (path: string): ReportLocation | undefined => {
+    const relative = relativePath(root, path);
+    if (relative === "" || isAbsolute(relative) || relative === ".." ||
+        relative.startsWith(`..${pathSeparator}`)) return undefined;
+    return { uri: relative.split(pathSeparator).join("/"), uriBaseId: "projectRoot" };
+  };
+
+  return (layer, build) => defer(async exitCode => {
+    const identity = await identifyReportInput(layer, command, inputPath, root);
+    const location = locate(identity.sourcePath);
+    return {
+      directory: options.directory,
+      identity,
+      report: assembleReport({
+        ...portableStaticProjection(build(locate, options), locate),
+        toolVersion: VERSION, command: identity.command,
+        inputId: identity.inputId, exitCode, ...(location !== undefined && { location }),
+      }),
+    };
+  });
+}
+
 // ─── muster check ───────────────────────────────────────────────────────────
 
 async function doCheck(
   soul: string,
   opts: GlobalOpts & { adapter?: string; profile?: string; state?: string; restrictRefs?: string | boolean },
-  io: Io
+  io: Io,
+  capture?: ReportCapture
 ): Promise<number> {
   // Heartbeat adapter path: runs the heartbeat lint pipeline (not Soul.md RFC-1).
   if (opts.adapter === "heartbeat") {
     const abs = toAbsolute(soul);
     const report = await checkHeartbeatFile(abs);
     io.outLine(serializeLintReport(report));
+    capture?.("heartbeat", (locate) => projectHeartbeatCheck(report, locate(abs)));
     return report.ok ? 0 : 1;
   }
   // A2A adapter path: runs the A2A static-lint pipeline (offline, deterministic).
@@ -307,6 +356,7 @@ async function doCheck(
     const card = parseAgentCard(raw, abs);
     const report = a2aLintCard(card);
     io.outLine(a2aSerializeLintReport(report));
+    capture?.("a2a", (locate) => projectA2aCheck(report, locate(abs)));
     return report.ok ? 0 : 1;
   }
   const { report } = await checkSoulFile(soul, {
@@ -319,6 +369,7 @@ async function doCheck(
   io.outLine(
     opts.json === true ? JSON.stringify(report, null, 2) : formatReportHuman(report)
   );
+  capture?.("rfc1", (locate) => projectRfcCheck(report, locate(soul)));
   return report.ok ? 0 : 1;
 }
 
@@ -368,7 +419,8 @@ async function doResolve(
 async function doCtsRun(
   manifest: string,
   opts: GlobalOpts & { filter?: string; restrictRefs?: string | boolean },
-  io: Io
+  io: Io,
+  capture?: ReportCapture
 ): Promise<number> {
   const loaded = await loadManifest(toAbsolute(manifest));
   if (isManifestError(loaded)) {
@@ -390,6 +442,13 @@ async function doCtsRun(
   io.outLine(
     opts.json === true ? JSON.stringify(results, null, 2) : formatCtsHuman(results)
   );
+  capture?.("cts", (locate) => {
+    const roots = new Map(loaded.map((item) => [item.id, item.root]));
+    return projectCts(results, (id) => {
+      const root = roots.get(id);
+      return root === undefined ? undefined : locate(root);
+    });
+  });
   return results.every((result) => result.passed) ? 0 : 1;
 }
 
@@ -665,7 +724,8 @@ async function doBehaveRun(
 async function doMemoryRun(
   manifestPath: string,
   opts: GlobalOpts & { behavioral?: boolean; baseUrl?: string; model?: string },
-  io: Io
+  io: Io,
+  capture?: ReportCapture
 ): Promise<number> {
   const absManifestPath = toAbsolute(manifestPath);
   let manifest: AdapterManifest;
@@ -704,6 +764,7 @@ async function doMemoryRun(
   }
 
   io.outLine(opts.json === true ? JSON.stringify(result, null, 2) : formatMemoryResultHuman(result));
+  capture?.("memory", () => projectMemory(result));
   return result.ok ? 0 : 1;
 }
 
@@ -998,7 +1059,8 @@ async function doMemoryUtilizationRun(
   manifestPath: string,
   opts: MemoryUtilizationRunOpts,
   io: Io,
-  clientFactory: (endpoint: EndpointConfig) => ChatClient
+  clientFactory: (endpoint: EndpointConfig) => ChatClient,
+  capture?: ReportCapture
 ): Promise<number> {
   const absManifestPath = toAbsolute(manifestPath);
   const rawManifest = await loadMemoryUtilizationManifest(absManifestPath);
@@ -1020,6 +1082,9 @@ async function doMemoryUtilizationRun(
       ? JSON.stringify(report, null, 2)
       : formatMemoryUtilizationResultHuman(report)
   );
+  capture?.("memory-utilization", () => projectMemoryUtilization(
+    report, (id) => manifest.cases.find((item) => item.id === id)?.thresholds.liftDelta
+  ));
   return report.exitCode;
 }
 
@@ -1984,7 +2049,8 @@ async function loadToolsManifest(
 async function doToolsRun(
   manifestPath: string,
   opts: GlobalOpts,
-  io: Io
+  io: Io,
+  capture?: ReportCapture
 ): Promise<number> {
   const absManifestPath = toAbsolute(manifestPath);
   let cases: readonly ToolsManifestCase[];
@@ -2014,6 +2080,7 @@ async function doToolsRun(
   const allPassed = results.every((r) => r.passed);
   const runResult = { ok: allPassed, results };
   io.outLine(opts.json === true ? JSON.stringify(runResult, null, 2) : formatToolsResultHuman(results));
+  capture?.("tools", (locate, options) => projectTools(results, locate, options.includeTiming));
   return allPassed ? 0 : 1;
 }
 
@@ -2072,7 +2139,9 @@ function buildSkProfileReport(result: SkProfileAdapterResult): SkProfileReport {
  *       structurally missing (`ExecutionError`, mapped by the top-level
  *       dispatcher, same as every other hand-wired `run` subcommand).
  */
-async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io): Promise<number> {
+async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
+  capture?: ReportCapture
+): Promise<number> {
   const absManifestPath = toAbsolute(manifestPath);
   let raw: unknown;
   try {
@@ -2092,6 +2161,7 @@ async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io): P
 
   const report = buildSkProfileReport(result);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSkProfileResultHuman(report));
+  capture?.("skprofile", () => projectSkProfile(report));
   return report.exitCode;
 }
 
@@ -2125,7 +2195,7 @@ function buildProgram(
   setExit: (code: number) => void,
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
   triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient,
-  _deferReport: DeferReport
+  deferReport: DeferReport
 ): Command {
   const program = new Command("muster")
     .description("CTS-1 conformance harness for Soul.md RFC-1 (1.0.0-rc1)")
@@ -2142,8 +2212,7 @@ function buildProgram(
       writeErr: (text) => io.errLine(text.replace(/\n$/, "")),
     });
 
-  program
-    .command("check")
+  registerReportOptions(program.command("check"))
     .description(
       "Static conformance of one Soul.md document (§25.1 report). Never touches the network."
     )
@@ -2153,7 +2222,9 @@ function buildProgram(
     .option("--state <s>", "runtime-requested state (§20.1)")
     .option("--restrict-refs [dir]", RESTRICT_REFS_HELP)
     .action(async (soul: string, _local, cmd: Command) => {
-      setExit(await doCheck(soul, cmd.optsWithGlobals(), io));
+      setExit(await doCheck(
+        soul, cmd.optsWithGlobals(), io, captureReport(cmd, "check", soul, deferReport)
+      ));
     });
 
   program
@@ -2180,8 +2251,7 @@ function buildProgram(
   const cts = program
     .command("cts")
     .description("CTS-1 static fixture suite (RFC-1 Appendix F)");
-  cts
-    .command("run")
+  registerReportOptions(cts.command("run"))
     .description("Run the fixture suite described by a CTS manifest (Appendix F.1).")
     .argument("<manifest>", "path to cts/manifest.yaml")
     .option("--filter <glob>", "run only case ids matching the glob (* wildcard)")
@@ -2192,7 +2262,9 @@ function buildProgram(
         "with <dir>: restrict every case to that directory, resolved from cwd)"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doCtsRun(manifest, cmd.optsWithGlobals(), io));
+      setExit(await doCtsRun(
+        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "cts run", manifest, deferReport)
+      ));
     });
 
   const behave = program
@@ -2251,8 +2323,7 @@ function buildProgram(
       "Memory adapter: static lint (staleness/contradiction) and behavioral probes " +
       "for MEMORY.md / USER.md conformance (FR-001, FR-011, FR-012)"
     );
-  memory
-    .command("run")
+  registerReportOptions(memory.command("run"))
     .description(
       "Run the memory conformance manifest (static lint by default; " +
         "--behavioral adds recall and privacy probe cases)."
@@ -2265,7 +2336,9 @@ function buildProgram(
     .option("--base-url <url>", "behavioral endpoint base URL (default: http://localhost:11434/v1)")
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doMemoryRun(manifest, cmd.optsWithGlobals(), io));
+      setExit(await doMemoryRun(
+        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "memory run", manifest, deferReport)
+      ));
     });
 
   // ─── muster memory-utilization ────────────────────────────────────────────
@@ -2276,8 +2349,7 @@ function buildProgram(
       "no-memory / with-memory / scrambled-memory arms and measures a statistically real " +
       "behavior lift — paired McNemar mid-p, Tango/Newcombe delta CI, Miller MDE (FR-001..FR-015)"
     );
-  memoryUtilization
-    .command("run")
+  registerReportOptions(memoryUtilization.command("run"))
     .description(
       "Run a memory-utilization LearningLiftManifest against an OpenAI-compatible endpoint. " +
         "Every case runs all three condition arms and reports the paired lift delta, its CI, " +
@@ -2306,7 +2378,9 @@ function buildProgram(
         "  2  manifest could not be read/parsed, or the adapter run itself errored"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doMemoryUtilizationRun(manifest, cmd.optsWithGlobals(), io, clientFactory));
+      setExit(await doMemoryUtilizationRun(
+        manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "memory-utilization run", manifest, deferReport)
+      ));
     });
 
   // ─── muster crosslayer ────────────────────────────────────────────────────
@@ -2470,8 +2544,7 @@ function buildProgram(
       "Tools adapter: static TOOLS.md lint, environment descriptor drift checks, " +
       "and optional behavioral tool-selection probes — FR-010"
     );
-  tools
-    .command("run")
+  registerReportOptions(tools.command("run"))
     .description(
       "Run the tools conformance manifest. Static lint and drift checks always " +
         "run (offline, deterministic). Behavioral selection probes run only when " +
@@ -2492,7 +2565,9 @@ function buildProgram(
         "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doToolsRun(manifest, cmd.optsWithGlobals(), io));
+      setExit(await doToolsRun(
+        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "tools run", manifest, deferReport)
+      ));
     });
 
   // ─── muster skprofile ─────────────────────────────────────────────────────
@@ -2504,8 +2579,7 @@ function buildProgram(
       "resolution, context-sources integrity, profile-id legality, and " +
       "projection-drift re-verification (FR-001..FR-010)."
     );
-  skProfile
-    .command("run")
+  registerReportOptions(skProfile.command("run"))
     .description(
       "Run a spec-kitty-profile manifest against a *.agent.yaml profile " +
       "set. Fully static and offline — no endpoint, no ChatClient."
@@ -2524,7 +2598,9 @@ function buildProgram(
         "is declared but structurally missing"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doSkProfileRun(manifest, cmd.optsWithGlobals(), io));
+      setExit(await doSkProfileRun(
+        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "skprofile run", manifest, deferReport)
+      ));
     });
 
   return program;
