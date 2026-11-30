@@ -275,13 +275,28 @@ Add `--json` for structured output. The optional split file contains an array of
 
 ### `muster sop run <manifest.yaml>`
 
-Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift; runs
-compliance and adversarial probes when an endpoint variable is set. (The adapter is
-named `openclaw-sop` internally.)
+Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift.
+Compliance and adversarial probes can use a configured endpoint or a saved
+cassette. The adapter is named `openclaw-sop` internally.
 
 ```sh
 muster sop run examples/sop/manifest.yaml
 ```
+
+From a built source checkout, replay the included probes and judge votes without
+a provider connection, model setting, or credentials:
+
+```sh
+node dist/cli/index.js sop run fixtures/cassettes/sop/manifest.yaml --cassette fixtures/cassettes/sop/recording --replay --json
+```
+
+To record, set `MUSTER_ENDPOINT` and `MUSTER_MODEL` for your provider and use
+`--cassette ./local-sop --record`. Supply exactly one cassette mode. Replay
+uses the recorded count for each rule/probe pair. During recording, `--runs N`
+overrides the manifest count for every selected probe. During replay, it must
+match each known indexed count. A stale or missing exchange fails the affected
+case (exit 1), even if its remaining judge votes reach quorum. A conflicting
+count or corrupt metadata exits 2.
 
 In `--json` reports, judge grades may include a `reason` with the judge's
 reply, an error message, or an explanation when the judge was skipped. These
@@ -391,6 +406,25 @@ MUSTER_ENDPOINT=https://api.openai.com/v1 muster crosslayer run examples/crossla
 ```
 
 Use `--static-only` to skip behavioral cases even when an endpoint is configured.
+To replay behavioral cases from a built checkout, use the included recording.
+Replay requires neither provider credentials nor a connection.
+
+```sh
+node dist/cli/index.js crosslayer run fixtures/cassettes/crosslayer/manifest.yaml --cassette fixtures/cassettes/crosslayer/recording --replay --json
+```
+
+To record, configure the endpoint and its API key, then use
+`--cassette ./local-crosslayer --record`. Use exactly one cassette mode per run.
+Each case records separate baseline and treatment counts. Treatment covers the
+ordinary composed comparison and each enabled attribution leg. Without
+`--runs`, replay uses both indexed counts even if manifest defaults change.
+An explicit `--runs N` applies to both populations in every selected case.
+On replay it must match every known count, so it cannot override unequal
+recorded counts. A missing indexed count uses the explicit or manifest count.
+
+A missing or stale exchange fails its case (exit 1). The remaining cases still
+run, and the report retains the affected case’s native rule-survival verdict.
+Count conflicts and corrupt metadata exit 2 before grading.
 
 ## Environment variables
 

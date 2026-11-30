@@ -12,6 +12,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Replay SOP and crosslayer behavioral checks offline (#162).** Record SOP
+  probes and crosslayer rule-survival comparisons with `--cassette <dir> --record`.
+  Replay them with their recorded sample counts and judge replies using
+  `--replay`, without a provider connection or credentials.
+
 - **Publish conformance status as JUnit XML (#160).** Add
   `--report <dir> --report-format junit` to a conformance command or
   `muster report merge` to write XML for CI test viewers. JUnit preserves case
