@@ -228,7 +228,7 @@ export function renderMarkdown(report: ReportV1): string {
     ...field("Input", report.inputId),
     ...field("Rubric", report.rubricDocPath),
     ...renderLocation(report.location),
-    ...report.suites.flatMap(renderSuite),
+    ...report.suites.flatMap((suite, index) => renderSuite(suite, index)),
     ...(report.rules.length === 0 ? [] : [
       "", "## Rules and findings",
       ...report.rules.flatMap((rule) => renderRule(rule, findings.get(rule.id))),
