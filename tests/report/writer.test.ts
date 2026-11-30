@@ -1,4 +1,4 @@
-import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { link, mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "commander";
@@ -9,6 +9,7 @@ import { createReportFinalizer, readReportOptions, registerReportOptions } from 
 import { identifyReportInput, writeReport, type ReportIdentity } from "../../src/cli/report/writer.js";
 import { assembleReport } from "../../src/core/report/index.js";
 import { canonicalJson } from "../../src/core/canonical-json.js";
+import { renderMarkdown } from "../../src/core/report/markdown.js";
 
 const { renameFault, publishFault } = vi.hoisted(() => ({
   renameFault: vi.fn(),
@@ -78,12 +79,17 @@ describe("report options", () => {
     const unused = program().parse([], { from: "user" });
     expect(readReportOptions(unused)).toBeUndefined();
     const opted = program().parse(["--report", directory, "--report-format", "json", "--report-include-timing"], { from: "user" });
-    expect(readReportOptions(opted)).toEqual({ directory, includeTiming: true, includeTranscripts: false });
+    expect(readReportOptions(opted)).toEqual({ directory, formats: ["json"], includeTiming: true, includeTranscripts: false });
   });
 
-  it.each(["", "md", "junit", "sarif", "json,sarif", "json,"])("rejects unsupported format list %j", (format) => {
+  it.each(["", "junit", "sarif", "json,sarif", "json,", "md,md", "json,json", "md, json"])("rejects unsupported format list %j", (format) => {
     const command = program();
     expect(() => command.parse(["--report", directory, "--report-format", format], { from: "user" })).toThrow();
+  });
+
+  it.each(["json,md", "md,json"])("normalizes both format orders: %s", (format) => {
+    const opted = program().parse(["--report", directory, "--report-format", format], { from: "user" });
+    expect(readReportOptions(opted)?.formats).toEqual(["json", "md"]);
   });
 
   it("rejects a blank report directory", () => {
@@ -96,6 +102,10 @@ describe("report options", () => {
     expect(err).toHaveBeenCalledWith("error: unknown option '--report'\n");
   });
 });
+
+function filename(format: "json" | "md"): string {
+  return format === "json" ? identity.filename : identity.filename.slice(0, -5) + ".md";
+}
 
 describe("report persistence", () => {
   it("builds portable distinct identities and explicitly deduplicates equal external inputs", async () => {
@@ -152,12 +162,14 @@ describe("report persistence", () => {
     expect(await readFile(destination, "utf8")).toBe(old);
   });
 
-  it.each(["hard link", "symbolic link"])("preserves source bytes when the target is a %s", async (kind) => {
+  it.each([
+    ["json", "hard link"], ["json", "symbolic link"], ["md", "hard link"], ["md", "symbolic link"],
+  ] as const)("preserves source bytes when %s target is a %s", async (format, kind) => {
     await mkdir(directory);
-    const destination = join(directory, identity.filename);
+    const destination = join(directory, filename(format));
     if (kind === "hard link") await link(input, destination);
     else await symlink(input, destination, "file");
-    await expect(writeReport({ directory, identity, report: artifact() })).rejects.toThrow();
+    await expect(writeReport({ directory, formats: [format], identity, report: artifact() })).rejects.toThrow();
     expect(await readFile(input, "utf8")).toBe("input to preserve");
     expect(await readFile(destination, "utf8")).toBe("input to preserve");
   });
@@ -217,5 +229,164 @@ describe("report persistence", () => {
     expect(errLine).toHaveBeenCalledOnce();
     expect(errLine).toHaveBeenCalledWith(expect.stringContaining("could not write report"));
     expect(await readFile(input, "utf8")).toBe("input to preserve");
+  });
+});
+
+function corruptUtf8(bytes: Buffer): Buffer {
+  const replacement = Buffer.from("\uFFFD");
+  const index = bytes.indexOf(replacement);
+  expect(index).toBeGreaterThan(0);
+  const invalid = Buffer.concat([bytes.subarray(0, index), Buffer.from([0xff]), bytes.subarray(index + replacement.length)]);
+  expect(invalid.toString("utf8")).toBe(bytes.toString("utf8"));
+  return invalid;
+}
+
+describe("Markdown destination integrity", () => {
+  it("writes Markdown alone and safely replaces an intact same-identity Markdown report", async () => {
+    const report = artifact();
+    const target = join(directory, filename("md"));
+    await writeReport({ directory, formats: ["md"], identity, report });
+    expect(await readFile(target, "utf8")).toBe(renderMarkdown(report));
+    const updated = artifact(identity, "updated Markdown");
+    await writeReport({ directory, formats: ["md"], identity, report: updated });
+    expect(await readFile(target, "utf8")).toBe(renderMarkdown(updated));
+    expect(await readdir(directory)).toEqual([filename("md")]);
+  });
+
+  it.each(["unrelated", "edited", "different-identity", "malformed"] as const)(
+    "preserves existing %s Markdown without claiming its JSON sibling",
+    async (kind) => {
+      await mkdir(directory);
+      const original = artifact(identity, "prior \uFFFD report");
+      let prior: Buffer = Buffer.from(renderMarkdown(original));
+      if (kind === "unrelated") prior = Buffer.from("# Other document\n");
+      if (kind === "edited") prior = Buffer.from(prior.toString("utf8").replace("prior", "edited"));
+      if (kind === "different-identity") prior = Buffer.from(renderMarkdown({ ...original, inputId: "other" }));
+      if (kind === "malformed") prior = corruptUtf8(prior);
+      const destination = join(directory, filename("md"));
+      await writeFile(destination, prior);
+      await expect(writeReport({ directory, formats: ["md", "json"], identity, report: artifact() }))
+        .rejects.toThrow("not an intact Markdown report");
+      expect(await readFile(destination)).toEqual(prior);
+      expect(await readdir(directory)).toEqual([filename("md")]);
+    }
+  );
+
+  it("preserves malformed UTF-8 at the JSON destination without publishing Markdown", async () => {
+    await mkdir(directory);
+    const destination = join(directory, filename("json"));
+    const malformed = corruptUtf8(Buffer.from(canonicalJson(artifact(identity, "prior \uFFFD report"))));
+    await writeFile(destination, malformed);
+    await expect(writeReport({ directory, identity, report: artifact(), formats: ["json", "md"] }))
+      .rejects.toThrow("is not valid JSON");
+    expect(await readFile(destination)).toEqual(malformed);
+    expect(await readdir(directory)).toEqual([filename("json")]);
+  });
+
+  it.each(["json", "md"] as const)("preflights a %s collision before changing either existing sibling", async (format) => {
+    const original = artifact();
+    await writeReport({ directory, formats: ["json", "md"], identity, report: original });
+    const destinations = [join(directory, filename("json")), join(directory, filename("md"))];
+    await writeFile(join(directory, filename(format)), "unrelated bytes");
+    const saved = await Promise.all(destinations.map(path => readFile(path)));
+    await expect(writeReport({ directory, formats: ["json", "md"], identity, report: artifact(identity, "new") })).rejects.toThrow();
+    expect(await Promise.all(destinations.map(path => readFile(path)))).toEqual(saved);
+    expect((await readdir(directory)).sort()).toEqual([filename("json"), filename("md")]);
+  });
+
+  it.each([false, true])("preserves exact state after second publication fails (prior siblings %j)", async (prior) => {
+    const original = artifact();
+    const updated = artifact(identity, "replacement");
+    if (prior) await writeReport({ directory, formats: ["json", "md"], identity, report: original });
+    else await mkdir(directory);
+    const json = join(directory, filename("json"));
+    const md = join(directory, filename("md"));
+    const unrelated = join(directory, "unrelated.tmp");
+    const before = prior ? [await readFile(json), await readFile(md)] : [undefined, undefined];
+    await writeFile(unrelated, "leave me");
+    const injectedPublish = prior ? renameFault : publishFault;
+    injectedPublish.mockImplementation(async (temporary: string, destination: string) => {
+      if (destination === json) {
+        expect(await readFile(temporary)).toEqual(Buffer.from(canonicalJson(updated)));
+        const stagedMd = (await readdir(directory)).find(name => name.startsWith("." + filename("md") + ".") && name.endsWith(".tmp"));
+        expect(stagedMd).toBeDefined();
+        expect(await readFile(join(directory, stagedMd!))).toEqual(Buffer.from(renderMarkdown(updated)));
+        if (prior) expect(await readFile(json)).toEqual(before[0]);
+        else await expect(readFile(json)).rejects.toMatchObject({ code: "ENOENT" });
+      }
+      if (destination === md) {
+        expect(await readFile(json)).toEqual(Buffer.from(canonicalJson(updated)));
+        if (prior) expect(await readFile(md)).toEqual(before[1]);
+        else await expect(readFile(md)).rejects.toMatchObject({ code: "ENOENT" });
+        throw new Error("second publication fault");
+      }
+    });
+    const errLine = vi.fn();
+    const finalizer = createReportFinalizer(errLine);
+    finalizer.defer(() => ({ directory, formats: ["md", "json"], identity, report: updated }));
+    expect(await finalizer.finish(1)).toBe(1);
+    expect(errLine).toHaveBeenCalledExactlyOnceWith("muster: could not write report: second publication fault");
+    expect(await readFile(json)).toEqual(Buffer.from(canonicalJson(updated)));
+    if (prior) expect(await readFile(md)).toEqual(before[1]);
+    else await expect(readFile(md)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(unrelated, "utf8")).toBe("leave me");
+    expect(await readFile(input, "utf8")).toBe("input to preserve");
+    expect((await readdir(directory)).sort()).toEqual(
+      [filename("json"), ...(prior ? [filename("md")] : []), "unrelated.tmp"].sort()
+    );
+  });
+
+  it("rejects a replaced second staged file and preserves its replacement", async () => {
+    const report = artifact();
+    const json = join(directory, filename("json"));
+    const md = join(directory, filename("md"));
+    const replacement = Buffer.from("unrelated staged-path replacement");
+    let replaced = "";
+    publishFault.mockImplementationOnce(async (_temporary: string, destination: string) => {
+      expect(destination).toBe(json);
+      const name = (await readdir(directory)).find(entry => entry.startsWith("." + filename("md") + ".") && entry.endsWith(".tmp"));
+      expect(name).toBeDefined();
+      replaced = join(directory, name!);
+      await unlink(replaced);
+      await writeFile(replaced, replacement, { flag: "wx" });
+    });
+    await expect(writeReport({ directory, formats: ["json", "md"], identity, report }))
+      .rejects.toThrow("staged report changed before publication");
+    expect(await readFile(json, "utf8")).toBe(canonicalJson(report));
+    await expect(readFile(md)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(replaced)).toEqual(replacement);
+    expect(await readFile(input, "utf8")).toBe("input to preserve");
+    expect((await readdir(directory)).sort()).toEqual([filename("json"), replaced.split(/[\\/]/).at(-1)].sort());
+  });
+
+  it("does not remove unrelated lock or temp replacements during failure cleanup", async () => {
+    const md = join(directory, filename("md"));
+    const lock = join(directory, "." + filename("md") + ".lock");
+    let temporary = "";
+    publishFault.mockImplementationOnce(async (path: string) => {
+      temporary = path;
+      await unlink(path);
+      await writeFile(path, "unrelated temp", { flag: "wx" });
+      await unlink(lock);
+      await writeFile(lock, "unrelated lock", { flag: "wx" });
+      throw new Error("synthetic publication fault");
+    });
+    await expect(writeReport({ directory, formats: ["md"], identity, report: artifact() }))
+      .rejects.toThrow("synthetic publication fault");
+    await expect(readFile(md)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readFile(temporary, "utf8")).toBe("unrelated temp");
+    expect(await readFile(lock, "utf8")).toBe("unrelated lock");
+    expect(await readFile(input, "utf8")).toBe("input to preserve");
+  });
+
+  it("does not clobber a racing Markdown creator", async () => {
+    const destination = join(directory, filename("md"));
+    publishFault.mockImplementationOnce(async (_from: string, to: string) => {
+      expect(to).toBe(destination);
+      await writeFile(to, "racing Markdown creator", { flag: "wx" });
+    });
+    await expect(writeReport({ directory, formats: ["md"], identity, report: artifact() })).rejects.toThrow();
+    expect(await readFile(destination, "utf8")).toBe("racing Markdown creator");
+    expect(await readdir(directory)).toEqual([filename("md")]);
   });
 });

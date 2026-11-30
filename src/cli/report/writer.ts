@@ -6,6 +6,9 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { canonicalJson } from "../../core/canonical-json.js";
 import { validateReport, type ReportV1 } from "../../core/report/index.js";
+import { hasMarkdownIdentity, renderMarkdown } from "../../core/report/markdown.js";
+
+export type ReportFormat = "json" | "md";
 
 export interface ReportIdentity {
   layer: string;
@@ -17,6 +20,7 @@ export interface ReportIdentity {
 
 export interface ReportWriteRequest {
   directory: string;
+  formats?: readonly ReportFormat[];
   identity: ReportIdentity;
   report: ReportV1;
 }
@@ -139,7 +143,18 @@ function matchesIdentity(value: unknown, identity: ReportIdentity): boolean {
     "inputId" in value && value.inputId === identity.inputId;
 }
 
-async function checkExisting(destination: string, identity: ReportIdentity): Promise<BigIntStats | undefined> {
+interface PreparedOutput {
+  format: ReportFormat;
+  filename: string;
+  destination: string;
+  bytes: string;
+}
+
+async function checkExisting(
+  { destination, format }: PreparedOutput,
+  identity: ReportIdentity,
+  report: ReportV1
+): Promise<BigIntStats | undefined> {
   const existing = await inspect(destination);
   if (existing === undefined) return undefined;
   if (!existing.isFile() || existing.nlink !== 1n) {
@@ -148,14 +163,22 @@ async function checkExisting(destination: string, identity: ReportIdentity): Pro
   const source = await sourceStats(identity.sourcePath);
   if (source && sameFile(existing, source)) throw new Error("report destination aliases the source input");
 
-  const file = await open(destination, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  const file = await open(destination,
+    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
     if (!unchanged(existing, await file.stat({ bigint: true }))) {
       throw new Error("report destination changed before validation");
     }
+    if (format === "md") {
+      if (!hasMarkdownIdentity(await file.readFile(), report)) {
+        throw new Error("existing destination is not an intact Markdown report for this input and command");
+      }
+      return existing;
+    }
     let value: unknown;
     try {
-      value = JSON.parse(await file.readFile("utf8"));
+      const bytes = await file.readFile();
+      value = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes));
     } catch {
       throw new Error("existing report destination is not valid JSON");
     }
@@ -168,60 +191,113 @@ async function checkExisting(destination: string, identity: ReportIdentity): Pro
   }
 }
 
-async function closeAndRemove(handle: FileHandle, path: string): Promise<void> {
+interface OwnedFile {
+  path: string;
+  handle: FileHandle;
+}
+
+async function stillOwned({ handle, path }: OwnedFile): Promise<boolean> {
+  const opened = await handle.stat({ bigint: true });
+  const current = await inspect(path);
+  return current !== undefined && sameFile(opened, current);
+}
+
+async function closeAndRemove(file: OwnedFile): Promise<void> {
   try {
-    await handle.close();
+    if (await stillOwned(file)) await unlink(file.path);
   } finally {
-    await unlink(path);
+    await file.handle.close();
   }
 }
 
+async function cleanup(files: readonly OwnedFile[]): Promise<void> {
+  const results = await Promise.allSettled(files.map(closeAndRemove));
+  const failure = results.find(result => result.status === "rejected");
+  if (failure) throw failure.reason;
+}
+
+interface StagedOutput {
+  file: OwnedFile;
+  lock: OwnedFile;
+  snapshot: BigIntStats;
+  destination: string;
+  existing: BigIntStats | undefined;
+}
+
+async function publish(staged: StagedOutput): Promise<void> {
+  const { file, lock, snapshot, destination, existing } = staged;
+  if (!await stillOwned(lock)) throw new Error("report lock changed before publication");
+  if (existing !== undefined && !unchanged(existing, await inspect(destination))) {
+    throw new Error("report destination changed before publication");
+  }
+  if (!unchanged(snapshot, await file.handle.stat({ bigint: true })) || !unchanged(snapshot, await inspect(file.path))) {
+    throw new Error("staged report changed before publication");
+  }
+  if (existing === undefined) await link(file.path, destination);
+  else await rename(file.path, destination);
+}
+
 /**
- * Cooperating processes serialize on an exclusive destination lock. The
- * no-clobber link also protects an initially absent path from an unrelated
- * creator. Existing files are rechecked before atomic replacement; portable
- * Node filesystem APIs have no conditional overwrite against an unrelated
- * process concurrently replacing the same existing pathname. A terminated
- * writer may leave a sibling .lock; remove it only after stopping or
- * confirming the absence of all writers for that destination.
+ * Cooperating processes serialize on exclusive destination locks. Each
+ * sibling is preflighted and staged before publishing either format.
+ * The no-clobber link protects initially absent paths from racing creators.
+ * Open handles pin staged files and locks through publication and cleanup.
+ * The identity checks assume a trusted directory: Node has no conditional
+ * link, rename or unlink when an unrelated process can exchange pathnames.
+ * After a crash, remove an abandoned lock only when
+ * all writers for its destination have stopped.
  */
-export async function writeReport({ directory, identity, report }: ReportWriteRequest): Promise<void> {
+export async function writeReport({ directory, identity, report, formats = ["json"] }: ReportWriteRequest): Promise<void> {
   if (identity.filename !== reportFilename(identity.layer, identity.command, identity.inputId) ||
       !matchesIdentity(report, identity)) {
     throw new Error("report identity does not match its destination");
   }
   if (!validateReport(report).valid) throw new Error("report failed v1 validation");
+
   const targetDirectory = resolve(directory);
-  const destination = join(targetDirectory, identity.filename);
-  if (relative(identity.sourcePath, destination) === "") {
-    throw new Error("report destination is the source input");
-  }
-  const bytes = canonicalJson(report);
+  const orderedFormats: readonly ReportFormat[] = ["json", "md"];
+  const selected = orderedFormats.filter(format => formats.includes(format));
+  if (selected.length === 0) throw new Error("report has no output format");
+  const outputs = selected.map((format): PreparedOutput => {
+    const filename = format === "json" ? identity.filename : identity.filename.slice(0, -5) + ".md";
+    const destination = join(targetDirectory, filename);
+    if (relative(identity.sourcePath, destination) === "") {
+      throw new Error("report destination is the source input");
+    }
+    return { format, filename, destination, bytes: format === "json" ? canonicalJson(report) : renderMarkdown(report) };
+  });
   await ensureReportDirectory(targetDirectory);
 
-  const lockPath = join(targetDirectory, `.${identity.filename}.lock`);
-  const lock = await acquireLock(lockPath);
+  const locked: { output: PreparedOutput; lock: OwnedFile }[] = [];
+  const temporaries: OwnedFile[] = [];
   try {
-    const existing = await checkExisting(destination, identity);
-    const tempPath = join(targetDirectory, `.${identity.filename}.${randomUUID()}.tmp`);
-    const temp = await open(tempPath, "wx", 0o600);
-    let publishedByRename = false;
-    try {
-      await temp.writeFile(bytes, { encoding: "utf8" });
-      await temp.close();
-      if (existing === undefined) {
-        await link(tempPath, destination);
-      } else {
-        if (!unchanged(existing, await inspect(destination))) {
-          throw new Error("report destination changed before publication");
-        }
-        await rename(tempPath, destination);
-        publishedByRename = true;
-      }
-    } finally {
-      if (!publishedByRename) await closeAndRemove(temp, tempPath);
+    for (const output of outputs) {
+      const path = join(targetDirectory, `.${output.filename}.lock`);
+      locked.push({ output, lock: { path, handle: await acquireLock(path) } });
     }
+
+    const checked = [];
+    for (const { output, lock } of locked) {
+      checked.push({ output, lock, existing: await checkExisting(output, identity, report) });
+    }
+
+    const staged: StagedOutput[] = [];
+    for (const { output, lock, existing } of checked) {
+      const path = join(targetDirectory, `.${output.filename}.${randomUUID()}.tmp`);
+      const handle = await open(path, "wx", 0o600);
+      const file = { path, handle };
+      temporaries.push(file);
+      await handle.writeFile(output.bytes, { encoding: "utf8" });
+      const snapshot = await handle.stat({ bigint: true });
+      staged.push({ file, lock, snapshot, destination: output.destination, existing });
+    }
+
+    for (const entry of staged) await publish(entry);
   } finally {
-    await closeAndRemove(lock, lockPath);
+    try {
+      await cleanup(temporaries);
+    } finally {
+      await cleanup(locked.map(({ lock }) => lock));
+    }
   }
 }

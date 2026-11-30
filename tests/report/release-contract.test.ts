@@ -35,6 +35,7 @@ test("ships the portable schema and only the report fixture collection", async (
     expect(paths).toContain("schemas/report-v1.json");
     expect(paths.filter(path => path.startsWith("fixtures/")).sort()).toEqual([
       ...groups.map(group => "fixtures/report/" + group + ".json"),
+      ...groups.map(group => "fixtures/report/" + group + ".md"),
       "fixtures/report/control/privacy-transcript.json", "fixtures/report/control/sop-time.json",
       "fixtures/report/merged/control/k-of-n.json",
       "fixtures/report/merged/stack.json", "fixtures/report/merged/control/errored-case.json",
