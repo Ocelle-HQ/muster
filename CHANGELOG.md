@@ -32,6 +32,9 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- The live Skills CTS accepts its discrimination control only when both axes
+  record runs without errors, the verdict fails, and the should-trigger rate
+  falls below a valid threshold (#76, #109).
 - Commands that read `MUSTER_ENDPOINT` now honor `MUSTER_BASE_URL` as its
   deprecated fallback. Clear both variables to keep optional behavioral probes
   offline (#125).

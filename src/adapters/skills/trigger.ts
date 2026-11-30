@@ -461,3 +461,94 @@ export async function runTriggerConformance(
   };
 }
 
+// ─── Cross-axis aggregates ──────────────────────────────────────────────────
+
+/**
+ * Sum `runsErrored` across every axis's `queryBreakdown`.
+ *
+ * The live discrimination-control gate (tests/cts/skills-suite.test.ts,
+ * muster#76) needs "total errored runs across both axes" as a single
+ * number; this is the canonical implementation of that sum, owned here next
+ * to the grader that produces the verdicts it aggregates (FR-011).
+ *
+ * An empty axis list contributes 0.
+ *
+ * @param axes One or more axis verdicts (e.g. shouldTrigger + nearMiss).
+ * @returns Total errored runs across all axes' per-query breakdowns.
+ */
+export function totalErrored(...axes: AxisVerdict[]): number {
+  let total = 0;
+  for (const axis of axes) {
+    for (const query of axis.queryBreakdown) {
+      total += query.runsErrored;
+    }
+  }
+  return total;
+}
+
+/** Result of the SC-004 discrimination-control check (muster#76). */
+export interface ControlDiscriminationResult {
+  /** True when the control failed with observations on both axes and no errors. */
+  discriminated: boolean;
+  /** totalErrored(shouldTriggerAxis, nearMissAxis). */
+  runsErrored: number;
+  /** verdict.shouldTriggerAxis.triggerRate */
+  triggerRate: number;
+  /** verdict.shouldTriggerAxis.threshold */
+  threshold: number;
+  /** Human-readable explanation of the verdict, for assertion messages. */
+  reason: string;
+}
+
+function observedRuns(axis: AxisVerdict): number {
+  return axis.queryBreakdown.reduce((sum, query) => sum + query.runsTotal, 0);
+}
+
+function isValidRate(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+/**
+ * SC-004: a discrimination control needs observed runs on both axes, zero
+ * errors, and a failing verdict with a valid should-trigger rate below its
+ * threshold (muster#76).
+ */
+export function checkControlDiscriminated(
+  verdict: TriggerVerdict
+): ControlDiscriminationResult {
+  const { shouldTriggerAxis, nearMissAxis } = verdict;
+  const runsErrored = totalErrored(shouldTriggerAxis, nearMissAxis);
+  const { triggerRate, threshold } = shouldTriggerAxis;
+  const measurements = { runsErrored, triggerRate, threshold };
+
+  if (runsErrored !== 0) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `must fail by discriminating, not by erroring (runsErrored=${runsErrored})`,
+    };
+  }
+  const shouldTriggerRuns = observedRuns(shouldTriggerAxis);
+  const nearMissRuns = observedRuns(nearMissAxis);
+  if (!(shouldTriggerRuns > 0 && nearMissRuns > 0)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `expected observed runs on both axes (should-trigger=${shouldTriggerRuns}, near-miss=${nearMissRuns})`,
+    };
+  }
+  if (!isValidRate(threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger threshold=${threshold} must be between 0 and 1`,
+    };
+  }
+  if (!isValidRate(triggerRate) || !(triggerRate < threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger rate=${triggerRate} must be a valid rate below threshold=${threshold}`,
+    };
+  }
+  if (verdict.passed !== false) {
+    return { discriminated: false, ...measurements, reason: "control verdict must fail" };
+  }
+  return { discriminated: true, ...measurements, reason: "discriminated" };
+}

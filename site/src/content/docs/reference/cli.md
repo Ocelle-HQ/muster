@@ -100,6 +100,11 @@ entry in `expectations.violations` matches the path and severity of one actual
 finding. Extra findings are allowed. Omit the list or use an empty list to
 check only `expectations.ok`.
 
+The live Skills CTS has a separate discrimination-control check. It requires
+observed runs on both axes, zero run errors, an overall failed verdict, and a
+valid should-trigger rate strictly below a finite threshold in [0, 1]. The
+live CTS uses the configured endpoint. [Recorded finding RG-001](/muster/rubric/recorded-gaps/)
+
 ```sh
 muster skills run examples/skills/manifest.yaml
 ```

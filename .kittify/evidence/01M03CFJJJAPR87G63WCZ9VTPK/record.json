@@ -1,0 +1,8 @@
+{
+  "event": "completed",
+  "invocation_id": "01M03CFJJJAPR87G63WCZ9VTPK",
+  "completed_at": "2026-08-15T19:42:29.336711+00:00",
+  "outcome": "done",
+  "closed_by": "agent",
+  "evidence_ref": "kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK.review.yaml"
+}

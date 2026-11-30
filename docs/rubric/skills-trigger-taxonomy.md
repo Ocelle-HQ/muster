@@ -170,31 +170,38 @@ entirely (`git log` on that file shows three commits, `a46148b96`,
 mission existed).
 
 The assertion that actually runs unconditionally in CI is the **static-mode
-mocked analog** (`describe` (`tests/cts/skills-suite.test.ts:244-321`)): a
+mocked analog** (`describe` (`tests/cts/skills-suite.test.ts:245-322`)): a
 `TriggerChatClient` mock that always returns no tool call is injected into
 `runTriggerConformance` with the rigged-impossible query set, and the test
 asserts `verdict.passed` is `false` and `shouldTriggerAxis.passed` is
-`false` (`verdict.passed` (`tests/cts/skills-suite.test.ts:310-313`),
-`shouldTriggerAxis.passed` (`tests/cts/skills-suite.test.ts:319`)). This is
+`false` (`verdict.passed` (`tests/cts/skills-suite.test.ts:311-314`),
+`shouldTriggerAxis.passed` (`tests/cts/skills-suite.test.ts:320`)). This is
 the assertion that gives the discrimination control its actual enforcement
-in every ordinary run of the suite.
+in every ordinary run of the suite. Since muster#76 the live-model describe
+below also carries an unconditional manifest-precondition guard — a
+non-skipped `it` asserting that at least one `isControl` behavioral case
+exists in the manifest — so the live control assertion cannot silently
+disappear by an empty case set if that case is ever dropped or
+reclassified.
 
-A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:325-438`)),
-gated `it.skipIf(!process.env["MUSTER_BASE_URL"])` — it does not run in
-ordinary CI and only executes when a real endpoint is configured. It repeats
-the same `passed:false` assertion (`verdict.passed` (`tests/cts/skills-suite.test.ts:422-425`))
-against a live model as an addition on top of the static-mode analog, not as
-the primary enforcement.
+The **live-model** CTS (`describe` (`tests/cts/skills-suite.test.ts:326-461`))
+runs when `MUSTER_ENDPOINT` or its deprecated alias `MUSTER_BASE_URL` is
+configured. It calls `checkControlDiscriminated` (`tests/cts/skills-suite.test.ts:436`)
+to verify that both axes recorded runs and neither reported an error, the
+overall verdict failed, and a valid should-trigger rate was strictly below
+its finite threshold in [0, 1]. Offline unit tests exercise the predicate
+(`checkControlDiscriminated` (`src/adapters/skills/trigger.ts:516`)).
 
-The literal string `SC-004` appears seven times in the test file's own
+The literal string `SC-004` appears eight times in the test file's own
 comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:10`), `SC-004`
-(`tests/cts/skills-suite.test.ts:242`), `SC-004`
-(`tests/cts/skills-suite.test.ts:244`), `SC-004`
-(`tests/cts/skills-suite.test.ts:247`), `SC-004`
-(`tests/cts/skills-suite.test.ts:312`), `SC-004`
-(`tests/cts/skills-suite.test.ts:421`), `SC-004`
-(`tests/cts/skills-suite.test.ts:424`)). That label is **legacy
+(`tests/cts/skills-suite.test.ts:243`), `SC-004`
+(`tests/cts/skills-suite.test.ts:245`), `SC-004`
+(`tests/cts/skills-suite.test.ts:248`), `SC-004`
+(`tests/cts/skills-suite.test.ts:313`), `SC-004`
+(`tests/cts/skills-suite.test.ts:424`), `SC-004`
+(`tests/cts/skills-suite.test.ts:439`), `SC-004`
+(`tests/cts/skills-suite.test.ts:458`)). That label is **legacy
 numbering carried over from the earlier `skills-adapter-01KTYKNX` mission**,
 whose `spec.md` defines `SC-004` as "the trigger grader demonstrably fails
 its rigged-impossible control." In *this* mission's `spec.md`, `SC-004`
