@@ -87,3 +87,30 @@ exist there today — but are not muster-repo examples and are not wired into
 See the full [operator guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/spec-kitty-conformance.md)
 in the repository for every command's exact invocation and citation, and
 [muster's CLI reference](/muster/reference/cli/) for the flag-level detail.
+
+## Verify the schema pin
+
+The manifest's `schemaSha` is the full upstream commit for
+`src/doctrine/schemas/agent-profile.schema.yaml` in `Priivacy-ai/spec-kitty`.
+Muster verifies the complete local file against its reviewed SHA-256 digests
+before reading profiles. The check works offline and the file may be relocated.
+Keep its exact bytes, including comments and line endings.
+
+| Upstream commit | Accepted representations |
+| --- | --- |
+| `ebfbaddd653789417f89b040320ccfe452f15424` | Canonical upstream file, shipped fixture copy, shipped example copy |
+| `c425bc188995b5b9a04bece05b511ba81896ce7f` | Canonical upstream file |
+
+Both canonical files have SHA-256
+`8111d1952ee5fb9890fbcdaa51ab9bd1c38c6b1a610b9e173a129da65bafc6ff`.
+The launch fixture and example have separately reviewed comment headers.
+An unknown commit, unreadable file or byte mismatch yields exit 2 and a
+diagnostic on stderr. An ordinary conformance failure remains exit 1.
+
+To support another revision, obtain the blob at the exact upstream commit
+and path from a trusted checkout (for example, use `git show <commit>:src/doctrine/schemas/agent-profile.schema.yaml` redirected to a file).
+Hash those bytes with SHA-256. For each deliberately annotated local copy,
+compare its payload with the independently obtained blob, review the precise
+header diff and hash the complete annotated file. Record the reviewed digests
+under that commit in the adapter trust table and exercise both the accepted
+pair and a rejected pairing in tests before release.

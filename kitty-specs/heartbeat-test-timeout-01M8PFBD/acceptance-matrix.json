@@ -1,0 +1,119 @@
+{
+  "mission_slug": "heartbeat-test-timeout-01M8PFBD",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Offline full-manifest tests execute with zero behavioral client constructions and zero chat calls.",
+      "proof_type": "automated_test",
+      "evidence": "Six environments give 0 client constructions, 0 chats and 0 completions for ordinary fixtures. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "The dedicated case follows effective endpoint selection and retains its three original case assertions.",
+      "proof_type": "automated_test",
+      "evidence": "Each configured row gave 3 constructions, 9 chats, 9 completions and the expected target. Two empty or absent rows skip. All three IDs remain asserted. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Only the dedicated configured case has a 600,000 ms budget.",
+      "proof_type": "automated_test",
+      "evidence": "The dedicated case alone gets 600000 ms. Matched 600 ms delays timed out at default and completed all nine under the dedicated budget. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Scoped mocks and endpoint overrides restore exact prior state, including after throw.",
+      "proof_type": "automated_test",
+      "evidence": "Exact presence and value restored after return and throw in each row. Independent reviewer repeated alias fallback and restoration. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Verification requires no external connection, provider credential or model service.",
+      "proof_type": "automated_test",
+      "evidence": "Default-deny in-process stubs with synthetic .invalid hosts generated all measurements without network or credentials. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Product write scope consists solely of tests/heartbeat/fixture-suite.test.ts.",
+      "proof_type": "code_review",
+      "evidence": "Only the requested test file contains executable changes. One authorized evidence citation repair preserves the canonical rubric gate. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "C-002",
+      "description": "Original assertion, fixture and grading/control coverage remains intact.",
+      "proof_type": "code_review",
+      "evidence": "Original assertions and mocked error/control paths remain. 265 heartbeat tests passed, with one intended skip. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "Demonstrate baseline contamination with canonical and alias-only synthetic settings.",
+      "proof_type": "automated_test",
+      "evidence": "Baseline sort built 3 clients and completed 9 chats under canon-only and alias-only settings. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "Offline fixtures and exact state restoration pass for all six configurations.",
+      "proof_type": "automated_test",
+      "evidence": "Six isolated rows gave zero ordinary behavioral calls and exact two-key restoration after success and simulated failure. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Configured observations and matched delay controls demonstrate the need for the scoped budget.",
+      "proof_type": "automated_test",
+      "evidence": "Same 600 ms transport. Default timed out at 5.01 s after 8 completions. Explicit passed at 5.47 s with 9. Reviewer repeated both arms. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": null
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "Verify the local frozen-install gates, behavioral controls and authorized scope.",
+      "proof_type": "automated_test",
+      "evidence": "Frozen Node 22 install, 58 focused and 265 heartbeat passes, one intentional live skip each. Both typechecks, build and canonical checks. Full suite 2113 passed, 3 skipped. See WP01 Activity Log and independent review of ff23501.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:14:26+00:00",
+      "notes": "Hosted CI conclusions are tracked on the ordinary PR after publication."
+    }
+  ],
+  "negative_invariants": []
+}

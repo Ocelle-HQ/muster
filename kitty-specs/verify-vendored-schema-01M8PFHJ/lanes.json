@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "mission_slug": "verify-vendored-schema-01M8PFHJ",
+  "mission_id": "01M8PFHJFQYQ1A68N09QT3GN8C",
+  "mission_branch": "kitty/mission-verify-vendored-schema-01M8PFHJ",
+  "target_branch": "fix/verify-vendored-schema",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "site/src/content/docs/guides/spec-kitty-conformance.md",
+        "src/adapters/spec-kitty-profile/index.ts",
+        "src/adapters/spec-kitty-profile/schema.ts",
+        "tests/skprofile/cli.test.ts",
+        "tests/skprofile/schema.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T15:10:26.045017+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

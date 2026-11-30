@@ -2,9 +2,9 @@
  * Heartbeat fixture suite integration tests (T022).
  *
  * Drives the manifest runner against all static and interval-config cases in
- * tests/fixtures/heartbeat/manifest.json. Behavioral cases (action-diff,
- * idempotency, quiet-ack) run via stubbed ChatClient when MUSTER_ENDPOINT is
- * not set, and via the real core behavioral client when it is set.
+ * tests/fixtures/heartbeat/manifest.json. The dedicated live test uses the
+ * configured endpoint. Separate stub-client tests exercise behavioral grading
+ * without a service.
  *
  * Invariants checked here:
  * - hb-static-001: valid-concise → ok: true, no findings
@@ -12,7 +12,7 @@
  * - hb-static-003: comment-only → isEmpty: true, heartbeat/empty-file-skip rule
  * - hb-static-004: over-length → heartbeat/length-advisory rule
  * - hb-config-001: absent interval config → assumed: true, intervalMinutes: 30
- * - hb-behavioral-001/002/003: skipped without MUSTER_ENDPOINT
+ * - hb-behavioral-001/002/003: skipped in offline manifest runs
  *
  * Also tests the manifest runner directly for determinism and sorting (NFR-001).
  * Includes stub-client integration tests for the wired behavioral path (FR-001,
@@ -37,6 +37,7 @@ import {
 import { loadIntervalConfig } from "../../src/adapters/heartbeat/graders/quiet-ack.js";
 import * as BehavioralClient from "../../src/core/behavioral/client.js";
 import type { ChatClient } from "../../src/core/behavioral/types.js";
+import { resolveEndpointBaseUrl } from "../../src/core/endpoint-env.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FIXTURES_ROOT = resolvePath(__dirname, "../../tests/fixtures/heartbeat");
@@ -44,6 +45,23 @@ const MANIFEST_PATH = resolvePath(FIXTURES_ROOT, "manifest.json");
 // Manifest-internal paths resolve against the manifest's own directory, so the
 // project root for resolution is the fixtures dir (matches the CLI default).
 const PROJECT_ROOT = FIXTURES_ROOT;
+
+const ENDPOINT_KEYS = ["MUSTER_ENDPOINT", "MUSTER_BASE_URL"] as const;
+const BEHAVIORAL_CASE_IDS = ["hb-behavioral-001", "hb-behavioral-002", "hb-behavioral-003"];
+const LIVE_MANIFEST_TIMEOUT_MS = 600_000;
+
+async function runOfflineManifest() {
+  const savedEndpoints = ENDPOINT_KEYS.map((key) => [key, process.env[key]] as const);
+  for (const key of ENDPOINT_KEYS) delete process.env[key];
+  try {
+    return await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+  } finally {
+    for (const [key, value] of savedEndpoints) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Fixture path helpers
@@ -216,18 +234,18 @@ describe("T019 manifest.json", () => {
 // T019 — Manifest runner: static cases pass, behavioral cases skip
 // ---------------------------------------------------------------------------
 
-describe("T019 manifest runner", () => {
+describe.sequential("T019 manifest runner", () => {
   it("runs without throwing", async () => {
-    await expect(runManifest(MANIFEST_PATH, PROJECT_ROOT)).resolves.not.toThrow();
+    await expect(runOfflineManifest()).resolves.not.toThrow();
   });
 
   it("returns 8 total cases", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     expect(summary.totalCases).toBe(8);
   });
 
   it("passes hb-static-001 (valid-concise → ok: true, no findings)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-static-001");
     expect(result).toBeDefined();
     expect(result?.skipped).toBe(false);
@@ -237,7 +255,7 @@ describe("T019 manifest runner", () => {
   });
 
   it("passes hb-static-002 (empty → isEmpty: true, empty-file-skip rule)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-static-002");
     expect(result).toBeDefined();
     expect(result?.skipped).toBe(false);
@@ -248,7 +266,7 @@ describe("T019 manifest runner", () => {
   });
 
   it("passes hb-static-003 (comment-only → isEmpty: true, empty-file-skip rule)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-static-003");
     expect(result).toBeDefined();
     expect(result?.skipped).toBe(false);
@@ -259,7 +277,7 @@ describe("T019 manifest runner", () => {
   });
 
   it("passes hb-static-004 (over-length → length-advisory rule)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-static-004");
     expect(result).toBeDefined();
     expect(result?.skipped).toBe(false);
@@ -269,7 +287,7 @@ describe("T019 manifest runner", () => {
   });
 
   it("passes hb-config-001 (absent config → assumed: true, 30m)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-config-001");
     expect(result).toBeDefined();
     expect(result?.skipped).toBe(false);
@@ -278,59 +296,50 @@ describe("T019 manifest runner", () => {
     expect((result?.detail as Record<string, unknown>)["intervalMinutes"]).toBe(30);
   });
 
-  it("skips all 3 behavioral cases when MUSTER_ENDPOINT is not set", async () => {
-    // Ensure no endpoint is set for this test.
-    const savedEndpoint = process.env["MUSTER_ENDPOINT"];
-    delete process.env["MUSTER_ENDPOINT"];
-
-    try {
-      const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
-      const behavioralIds = ["hb-behavioral-001", "hb-behavioral-002", "hb-behavioral-003"];
-      for (const id of behavioralIds) {
-        const result = summary.results.find((r) => r.id === id);
-        expect(result?.skipped, `${id} should be skipped`).toBe(true);
-        expect(result?.passed, `${id} should not be passed`).toBe(false);
-        expect(result?.skipReason).toContain("MUSTER_ENDPOINT");
-      }
-    } finally {
-      if (savedEndpoint !== undefined) {
-        process.env["MUSTER_ENDPOINT"] = savedEndpoint;
-      }
+  it("skips all 3 behavioral cases during an offline run", async () => {
+    const summary = await runOfflineManifest();
+    for (const id of BEHAVIORAL_CASE_IDS) {
+      const result = summary.results.find((r) => r.id === id);
+      expect(result?.skipped, `${id} should be skipped`).toBe(true);
+      expect(result?.passed, `${id} should not be passed`).toBe(false);
+      expect(result?.skipReason).toContain("MUSTER_ENDPOINT");
     }
   });
 
-  it.skipIf(!process.env["MUSTER_ENDPOINT"])(
-    "behavioral cases run (not skipped) when MUSTER_ENDPOINT is set",
-    async () => {
-      const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
-      const behavioralIds = ["hb-behavioral-001", "hb-behavioral-002", "hb-behavioral-003"];
-      for (const id of behavioralIds) {
-        const result = summary.results.find((r) => r.id === id);
-        // When endpoint is set, they must not be skipped and must have a pass/fail result.
-        expect(result?.skipped, `${id} must not be skipped`).toBe(false);
-        expect(typeof result?.passed, `${id} must have a boolean passed`).toBe("boolean");
-        expect(result?.skipReason, `${id} must have no skipReason`).toBeUndefined();
-      }
-    }
-  );
-
   it("results are sorted by case ID (UTF-16 ordering, NFR-001)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const ids = summary.results.map((r) => r.id);
     const sorted = [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     expect(ids).toEqual(sorted);
   });
 
   it("runner is deterministic: two runs produce identical summaries (NFR-001)", async () => {
-    const run1 = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
-    const run2 = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const run1 = await runOfflineManifest();
+    const run2 = await runOfflineManifest();
     expect(JSON.stringify(run1)).toBe(JSON.stringify(run2));
   });
 
   it("summary counts are consistent (passed + failed + skipped = totalCases)", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     expect(summary.passed + summary.failed + summary.skipped).toBe(summary.totalCases);
   });
+});
+
+describe.sequential("T019 live manifest runner", () => {
+  it.skipIf(resolveEndpointBaseUrl().baseUrl === undefined)(
+    "behavioral cases run (not skipped) when an endpoint is configured",
+    async () => {
+      const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+      for (const id of BEHAVIORAL_CASE_IDS) {
+        const result = summary.results.find((r) => r.id === id);
+        expect(result, `${id} must be present`).toBeDefined();
+        expect(result?.skipped, `${id} must not be skipped`).toBe(false);
+        expect(typeof result?.passed, `${id} must have a boolean passed`).toBe("boolean");
+        expect(result?.skipReason, `${id} must have no skipReason`).toBeUndefined();
+      }
+    },
+    LIVE_MANIFEST_TIMEOUT_MS,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -342,7 +351,7 @@ describe("T019 manifest runner", () => {
 // are called), and FR-008 (errored run counts as a failed run).
 // ---------------------------------------------------------------------------
 
-describe("T019 behavioral path (stub client)", () => {
+describe.sequential("T019 behavioral path (stub client)", () => {
   let savedEndpoint: string | undefined;
 
   beforeEach(() => {
@@ -598,11 +607,11 @@ describe("T020 HeartbeatAdapter SpecAdapter boundary", () => {
 // T022 — Static fixture suite: all static cases pass
 // ---------------------------------------------------------------------------
 
-describe("T022 static fixture suite", () => {
+describe.sequential("T022 static fixture suite", () => {
   const staticCaseIds = ["hb-static-001", "hb-static-002", "hb-static-003", "hb-static-004"];
 
   it("all 4 static cases pass in the manifest runner", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     for (const id of staticCaseIds) {
       const result = summary.results.find((r) => r.id === id);
       expect(result, `${id} must be present`).toBeDefined();
@@ -612,7 +621,7 @@ describe("T022 static fixture suite", () => {
   });
 
   it("hb-config-001 interval-config case passes", async () => {
-    const summary = await runManifest(MANIFEST_PATH, PROJECT_ROOT);
+    const summary = await runOfflineManifest();
     const result = summary.results.find((r) => r.id === "hb-config-001");
     expect(result?.passed).toBe(true);
     expect(result?.skipped).toBe(false);
