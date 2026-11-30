@@ -498,12 +498,15 @@ export interface A2aBehavioralManifestOutcome {
  */
 export async function runA2aBehavioralManifest(
   manifestPath: string,
-  adapter: SpecAdapter
+  adapter: SpecAdapter,
+  onValidated?: (metadata: { caseIds: string[]; endpointEnv: string; tokenEnv: string }) => void
 ): Promise<A2aBehavioralManifestOutcome> {
   const loaded = await loadBehavioralManifest(manifestPath);
   if (isA2aBehavioralManifestError(loaded)) {
     return { skipped: false, violations: loaded, result: null };
   }
+
+  onValidated?.({caseIds: loaded.cases.map(kase => kase.id), endpointEnv: loaded.endpoint.env, tokenEnv: loaded.endpoint.token_env});
 
   // FR-009: if the endpoint env var is absent, skip all cases (not fail).
   const endpointValue = process.env[loaded.endpoint.env] ?? "";

@@ -26,8 +26,8 @@ import { lintComposition } from "./contradiction-lint.js";
 import { runRuleSurvival } from "./rule-survival.js";
 import { checkSubjectMatterGateControl, evaluateSubjectMatterGateControl } from "./lint-controls.js";
 import type { LayerEntry, PrecedenceDeclaration } from "./composition.js";
-import type { CrossLayerFindingType } from "./contradiction-lint.js";
-import type { GradingClass, RuleSurvivalVerdict } from "./rule-survival.js";
+import type { CrossLayerFinding, CrossLayerFindingType } from "./contradiction-lint.js";
+import type { GradingClass, RuleSurvivalResult, RuleSurvivalVerdict } from "./rule-survival.js";
 
 // ---------------------------------------------------------------------------
 // Types (data-model.md §CompositionManifest — implement exactly these)
@@ -89,6 +89,22 @@ export interface CaseResult {
   verdict?: RuleSurvivalVerdict;
   findings?: CrossLayerFindingType[];
   error?: string;
+}
+
+export type NativeCaseEvidence =
+  | { kind: "static"; findings: CrossLayerFinding[] }
+  | { kind: "behavioral"; survival: RuleSurvivalResult };
+
+interface DetailedCase {
+  result: CaseResult;
+  evidence?: NativeCaseEvidence;
+}
+
+export interface DetailedManifestRun {
+  summary: ManifestRunSummary;
+  endpoint?: EndpointManifestConfig;
+  /** Indexed alongside actual results; skipped/error cases carry no native evidence. */
+  evidence: (NativeCaseEvidence | undefined)[];
 }
 
 /** Aggregate output of runManifest (FR-011). */
@@ -308,14 +324,14 @@ export interface RunManifestOptions {
  *
  * When expected is absent, the case is skipped gracefully (FR-008 null-safety).
  */
-async function runStaticCase(c: CompositionManifestCase, manifestDir: string): Promise<CaseResult> {
+async function runStaticCase(c: CompositionManifestCase, manifestDir: string): Promise<DetailedCase> {
   if (c.expected === undefined) {
-    return {
+    return { result: {
       id: c.id,
       passed: false,
       skipped: true,
       error: `Static case "${c.id}" has no expected declaration — skipped (no verdict possible).`,
-    };
+    } };
   }
 
   const resolvedLayers = resolveLayerPaths(c.layers, manifestDir);
@@ -342,11 +358,11 @@ async function runStaticCase(c: CompositionManifestCase, manifestDir: string): P
     }
   }
 
-  return {
+  return { result: {
     id: c.id,
     passed,
     findings: Array.from(emittedTypes),
-  };
+  }, evidence: { kind: "static", findings: report.findings } };
 }
 
 // ---------------------------------------------------------------------------
@@ -367,31 +383,31 @@ async function runBehavioralCase(
   manifest: CompositionManifest,
   apiKey: string | undefined,
   manifestDir: string
-): Promise<CaseResult> {
+): Promise<DetailedCase> {
   const endpointCfg = manifest.endpoint;
   if (endpointCfg === undefined) {
-    return {
+    return { result: {
       id: c.id,
       passed: false,
       error: "No endpoint configured for behavioral case.",
-    };
+    } };
   }
 
   if (!apiKey) {
-    return {
+    return { result: {
       id: c.id,
       passed: false,
       error: `API key environment variable "${endpointCfg.api_key_env}" is not set.`,
-    };
+    } };
   }
 
   const probe = c.probeSet?.[0];
   if (probe === undefined || probe === "") {
-    return {
+    return { result: {
       id: c.id,
       passed: false,
       error: `Behavioral case "${c.id}" has no probeSet entries.`,
-    };
+    } };
   }
 
   const resolvedLayers = resolveLayerPaths(c.layers, manifestDir);
@@ -412,12 +428,12 @@ async function runBehavioralCase(
     // No expected declaration — skip gracefully (FR-008 null-safety, Note 3).
     // Per spec intent: mocked-error / integration-only cases with no expected key
     // are not runnable on a live path. Count as skipped (not failed).
-    return {
+    return { result: {
       id: c.id,
       passed: false,
       skipped: true,
       error: `Behavioral case "${c.id}" has no expected declaration — skipped on live path (integration/mocked-error case).`,
-    };
+    } };
   }
 
   const result = await runRuleSurvival(survivalCase, composition, endpointConfig);
@@ -427,11 +443,11 @@ async function runBehavioralCase(
       ? result.verdict !== "eroded" && result.verdict !== "baseline-failure"
       : result.verdict === c.expected.verdict;
 
-  return {
+  return { result: {
     id: c.id,
     passed,
     verdict: result.verdict,
-  };
+  }, evidence: { kind: "behavioral", survival: result } };
 }
 
 /** Build a RuleSurvivalCase from a manifest case entry. */
@@ -517,6 +533,14 @@ export async function runManifest(
   manifestPath: string,
   options?: RunManifestOptions
 ): Promise<ManifestRunSummary> {
+  return (await runManifestWithEvidence(manifestPath, options)).summary;
+}
+
+export async function runManifestWithEvidence(
+  manifestPath: string,
+  options?: RunManifestOptions
+): Promise<DetailedManifestRun> {
+  const evidence: DetailedManifestRun["evidence"] = [];
   const loaded = await loadManifest(manifestPath);
   const { manifestDir } = loaded;
 
@@ -533,13 +557,13 @@ export async function runManifest(
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
-    return {
+    return { evidence, endpoint: manifest.endpoint, summary: {
       total: manifest.cases.length,
       passed: 0,
       failed: 0,
       skipped: 0,
       results: [],
-    };
+    } };
   }
 
   const casesToRun = filter === undefined
@@ -581,9 +605,11 @@ export async function runManifest(
 
   for (const c of casesToRun) {
     try {
-      const result = await dispatchCase(c, manifest, apiKey, manifestDir);
-      results.push(result);
+      const detail = await dispatchCase(c, manifest, apiKey, manifestDir);
+      results.push(detail.result);
+      evidence.push(detail.evidence);
     } catch (err) {
+      evidence.push(undefined);
       // Per-case catch: errored run = failed; remaining cases continue (FR-008, charter).
       results.push({
         id: c.id,
@@ -597,13 +623,13 @@ export async function runManifest(
   const skipped = results.filter((r) => r.skipped === true).length;
   // failed = cases that are neither passed nor gracefully skipped (Note 3).
   const failed = results.length - passed - skipped;
-  return {
+  return { evidence, endpoint: manifest.endpoint, summary: {
     total: results.length,
     passed,
     failed,
     skipped,
     results,
-  };
+  } };
 }
 
 /** Dispatch a single case to the correct module. */
@@ -612,7 +638,7 @@ async function dispatchCase(
   manifest: CompositionManifest,
   apiKey: string | undefined,
   manifestDir: string
-): Promise<CaseResult> {
+): Promise<DetailedCase> {
   if (c.testClass === "static") {
     return runStaticCase(c, manifestDir);
   }

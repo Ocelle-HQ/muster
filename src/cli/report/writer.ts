@@ -51,12 +51,14 @@ export async function identifyReportInput(
   layer: string,
   command: string,
   inputPath: string,
-  projectRoot = process.cwd()
+  projectRoot = process.cwd(),
+  isPrivatePath: (value: string) => boolean = () => false
 ): Promise<ReportIdentity> {
   const sourcePath = resolve(projectRoot, inputPath);
   const withinRoot = relative(resolve(projectRoot), sourcePath);
   const identityLayer = encodeURIComponent(layer);
   let inputId = `${identityLayer}:project:${withinRoot.split(sep).join("/") || "."}`;
+  let privateInput: boolean;
   if (isAbsolute(withinRoot) || withinRoot === ".." || withinRoot.startsWith(`..${sep}`)) {
     let digest = "missing";
     try {
@@ -64,7 +66,15 @@ export async function identifyReportInput(
     } catch (error) {
       if (!hasCode(error, "ENOENT")) throw error;
     }
-    inputId = `${identityLayer}:external:${encodeURIComponent(basename(sourcePath))}:${digest}`;
+    const name = basename(sourcePath);
+    const encodedName = encodeURIComponent(name);
+    inputId = `${identityLayer}:external:${encodedName}:${digest}`;
+    privateInput = isPrivatePath(name) || isPrivatePath(encodedName);
+  } else {
+    privateInput = isPrivatePath(withinRoot.split(sep).join("/"));
+  }
+  if (privateInput) {
+    inputId = `${identityLayer}:private:${sha256(inputId)}`;
   }
   return { layer, command, inputId, filename: reportFilename(layer, command, inputId), sourcePath };
 }
