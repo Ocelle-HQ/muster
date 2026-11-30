@@ -29,23 +29,22 @@ export MUSTER_MODEL="gpt-4o-mini"
 export MUSTER_API_KEY="sk-..."
 ```
 
-Static-only commands (`check`, `resolve`, `cts run`, `memory run`,
-`heartbeat run`, `a2a run` against a static card, `crosslayer run`,
-`skills run`, `sop run`, `tools run`) never touch the network at all; their
-behavioral cases (where a suite has any) skip gracefully — recorded
-`skipped`, never `failed` — when no endpoint is configured. `behave run` is
-the one suite with **no static-only mode**.
+Static cases run offline. To keep `skills run`, `sop run`, `tools run`, and
+`heartbeat run` static-only, unset both `MUSTER_ENDPOINT` and `MUSTER_BASE_URL`.
+Use `crosslayer run --static-only` to skip behavioral cases even when a
+manifest or the environment supplies an endpoint. `behave run` and
+`memory-utilization run` always run behavioral cases.
 
 ## The env-var matrix
 
 | Variable | Canonical for | Notes |
 |---|---|---|
-| `MUSTER_ENDPOINT` | `skills`, `sop`, `crosslayer`, `tools`, `heartbeat` | Read directly from `process.env` by each adapter |
-| `MUSTER_BASE_URL` | `skills` **only** — deprecated alias | Honored through v1.2.x, only when `MUSTER_ENDPOINT` is unset; emits a one-line stderr notice when it is the variable that supplies the value. `MUSTER_ENDPOINT` wins silently when both are set. No other adapter accepts this alias |
-| `MUSTER_MODEL` | Same readers as `MUSTER_ENDPOINT` | Default `gpt-4o-mini` unless the adapter states otherwise |
+| `MUSTER_ENDPOINT` | `skills`, `sop`, `crosslayer`, `tools`, `heartbeat`, `memory-utilization` | Canonical endpoint base URL |
+| `MUSTER_BASE_URL` | Same readers as `MUSTER_ENDPOINT` | Deprecated alias supported through v1.2.x. When selected, it emits a one-line stderr notice. `MUSTER_ENDPOINT` wins silently when both are set |
+| `MUSTER_MODEL` | Same readers as `MUSTER_ENDPOINT` | Defaults to `gpt-4o-mini` for skills, SOP, and crosslayer, `gpt-4o` for tools, `default` for heartbeat, and `llama3.2` for memory-utilization. |
 | `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) | Every behavioral/live path, including `behave` | Read at call time only, never logged |
-| `--base-url` / `--model` flags | `behave run`, `memory run --behavioral` | These two suites do **not** read `MUSTER_ENDPOINT` at all — `behave` overrides its manifest's own declared endpoint; `memory` defaults to local Ollama |
-| `MUSTER_A2A_ENDPOINT` / `MUSTER_A2A_TOKEN` | `a2a run`'s live probes only | A genuinely separate namespace — `a2a` never reads `MUSTER_ENDPOINT` / `MUSTER_MODEL` / `MUSTER_API_KEY` |
+| `--base-url` / `--model` flags | `behave run`, `memory run --behavioral`, `memory-utilization run` | `behave` overrides its manifest endpoint; `memory` defaults to local Ollama; `memory-utilization` gives the flags precedence over the environment |
+| `MUSTER_A2A_ENDPOINT` / `MUSTER_A2A_TOKEN` | Base URL and optional bearer token for A2A live probes | Used by `a2a run` for live cases. Legacy manifests with live case classes use these names directly. Manifests with `kind: behavioral` default to these names and can override them with `endpoint.env` and `endpoint.token_env`. |
 
 ## Per-adapter exit codes
 
