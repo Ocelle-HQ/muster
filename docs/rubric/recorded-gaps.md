@@ -6,8 +6,8 @@ status: "normative"
 
 # Recorded-Gaps Register
 
-Eleven known, reasoned-about gaps in muster's current behavioral/static
-checks, each with the schema `id` / `title` / `evidence` / `what-was-tried`
+Current and resolved findings in muster's behavioral and static checks, each with
+the schema `id` / `title` / `evidence` / `what-was-tried`
 / `why-left` / `closes-when` / `status` (FR-003, Key Entities). An entry
 missing any of these seven fields is incomplete — that is exactly what
 `scripts/check-register-schema.mjs` mechanically enforces, so this register
@@ -16,7 +16,8 @@ cannot silently decay into a bare-titles TODO list.
 `status` is one of `tracked-defect` (has, or should have, an open issue; not
 yet resolved) or `accepted-tradeoff` (a deliberate, possibly-permanent
 design choice — closing the underlying GitHub issue does not mean the entry
-should be deleted; see the Edge Cases in `spec.md`).
+should be deleted; see the Edge Cases in `spec.md`), or `resolved`
+(retained as historical evidence).
 
 ---
 
@@ -24,11 +25,11 @@ should be deleted; see the Edge Cases in `spec.md`).
 
 - **id**: RG-001
 - **title**: Live control gate satisfiable by a dead endpoint
-- **evidence**: `verdict.passed` (`tests/cts/skills-suite.test.ts:425-428`) — the live-model discrimination-control assertion only checks `passed === false`; garrison-hq/muster#76.
-- **what-was-tried**: none yet — filed as an issue, not fixed.
-- **why-left**: fixing it is a code change to a test file, out of this docs-only mission's `write_scope`.
-- **closes-when**: the assertion additionally requires `runsErrored === 0` — the field already exists (`runsErrored` (`src/adapters/skills/types.ts:170`)) and is asserted elsewhere (e.g. `tests/unit/skills-trigger.test.ts`), just not in this file.
-- **status**: tracked-defect
+- **evidence**: The original live Skills CTS assertion accepted any overall failed verdict, including one caused entirely by endpoint errors. [Original assertion](https://github.com/Ocelle-HQ/muster/blob/b30d4fd853a4b7c8eca5ea04d411afcd2e41447f/tests/cts/skills-suite.test.ts#L420-L425) · [Issue #76](https://github.com/Ocelle-HQ/muster/issues/76)
+- **what-was-tried**: PR #109 added `checkControlDiscriminated` (`src/adapters/skills/trigger.ts:516`) and wired it into the live Skills CTS. The check requires positive observed run counts on both axes, zero errored runs, a valid should-trigger rate strictly below a finite threshold in [0, 1], and an overall failed verdict.
+- **why-left**: The documentation mission recorded the defect for a separate code change. This entry preserves the original finding.
+- **closes-when**: Satisfied by the stricter control assertion in #109. Offline tests cover the check; the live path runs only when an endpoint is configured.
+- **status**: resolved
 
 ### RG-002 — `isControl` exit-code semantics diverge between `skills` and `a2a`
 

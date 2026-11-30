@@ -184,17 +184,13 @@ exists in the manifest — so the live control assertion cannot silently
 disappear by an empty case set if that case is ever dropped or
 reclassified.
 
-A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:326-461`)),
-gated `it.skipIf(!process.env["MUSTER_BASE_URL"])` — it does not run in
-ordinary CI and only executes when a real endpoint is configured. For the
-control case it asserts the live run discriminated rather than errored:
-the check is performed by `checkControlDiscriminated`
-(`src/adapters/skills/trigger.ts:536`) — every run on both axes reached the
-endpoint (`runsErrored` is 0) and the should-trigger `triggerRate` sits
-below its threshold — and the live suite calls it once
-(`checkControlDiscriminated` (`tests/cts/skills-suite.test.ts:436`)),
-against a live model as an addition on top of the static-mode analog,
-not as the primary enforcement.
+The **live-model** CTS (`describe` (`tests/cts/skills-suite.test.ts:326-461`))
+runs when `MUSTER_ENDPOINT` or its deprecated alias `MUSTER_BASE_URL` is
+configured. It calls `checkControlDiscriminated` (`tests/cts/skills-suite.test.ts:436`)
+to verify that both axes recorded runs and neither reported an error, the
+overall verdict failed, and a valid should-trigger rate was strictly below
+its finite threshold in [0, 1]. Offline unit tests exercise the predicate
+(`checkControlDiscriminated` (`src/adapters/skills/trigger.ts:516`)).
 
 The literal string `SC-004` appears eight times in the test file's own
 comments, `describe` block name, and assertion messages (`SC-004`
