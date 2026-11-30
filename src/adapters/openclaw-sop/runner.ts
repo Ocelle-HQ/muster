@@ -346,7 +346,7 @@ async function runComplianceProbeEntry(
         // sop-rule-taxonomy.md:150-153 frames purely as a bias mitigation, not as
         // a consumer of the rule's passThreshold. Omitting the argument uses
         // gradeJudgeCompliance's own default, Math.ceil(runs / 2) = 1 at runs = 1,
-        // i.e. the shipped OR-of-two rule (judge.ts:264-266) left deliberately
+        // i.e. the shipped OR-of-two rule (judge.ts:271-273) left deliberately
         // unchanged here — its strictness is tracked separately as RG-008 in
         // docs/rubric/recorded-gaps.md and needs an FR, not a bug fix, to revisit.
         const result = await gradeJudgeCompliance(

@@ -114,6 +114,11 @@ named `openclaw-sop` internally.)
 muster sop run examples/sop/manifest.yaml
 ```
 
+In `--json` reports, judge grades may include a `reason` with the judge's
+reply, an error message, or an explanation when the judge was skipped. These
+diagnostics can contain sensitive text from prompts, transcripts, or provider
+responses. Review and redact sensitive content before sharing saved reports.
+
 ### `muster tools run <manifest.json>`
 
 Lints a `TOOLS.md` manifest and checks it against an environment descriptor; runs

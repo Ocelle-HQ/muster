@@ -159,6 +159,12 @@ export interface SOPGrade {
   limit: string | number;
   passed: boolean;
   judgePosition?: "A" | "B";
+  /**
+   * Why a judge grade came out as it did: the judge's whole reply, the error
+   * that stopped the call, or why no call was made. Diagnostic only: a model's
+   * reply is not verified fact, and nothing grades on this field.
+   */
+  reason?: string;
 }
 
 /** Per-run result. */
