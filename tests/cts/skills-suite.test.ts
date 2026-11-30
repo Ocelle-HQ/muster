@@ -252,11 +252,7 @@ describe("SC-004 discrimination control — mocked trigger runner asserts passed
      * the manifest. The should-trigger axis trigger rate = 0/N < threshold=0.5,
      * so the verdict must be passed: false.
      *
-     * This proves the grader can produce a failure result — not just pass
-     * (FR-012 discrimination control requirement, charter cap-of-zero pattern).
-     *
-     * NOTE: This test uses the rigged-impossible-queries from the manifest but
-     * calls the trigger runner with a mock client — no real HTTP call is made.
+     * The fixture and mocked failure cover the FR-012 discrimination requirement.
      */
     const riggedQuerySetPath = resolvePath(
       repoRoot,
@@ -269,6 +265,10 @@ describe("SC-004 discrimination control — mocked trigger runner asserts passed
       nearMiss: string[];
       threshold: number;
     };
+
+    expect(querySet.shouldTrigger).toHaveLength(8);
+    expect(querySet.nearMiss).toHaveLength(8);
+    expect(querySet.nearMiss.filter(query => /ZZZCONTROL/iu.test(query))).toEqual([]);
 
     // Mocked client: always returns null (no tool call — zero triggers).
     const mockClient: TriggerChatClient = {

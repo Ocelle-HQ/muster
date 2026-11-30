@@ -165,23 +165,24 @@ const throwingTriggerClient: TriggerChatClient = {
 };
 
 /**
- * A mock `TriggerChatClient` simulating a model-quality bug: it genuinely
- * invokes whatever tool it is offered whenever the target tool's name is
- * `rigged-impossible-control` — but only for the discrimination control's
- * plausible "shouldTrigger" queries, correctly ignoring the "ZZZCONTROL"
- * near-miss placeholders. This produces a genuine control PASS (HIGH-1
- * regression): the CLI wiring must report `isControl:true` for this case
- * (derived from the same tool-name check `trigger.ts` itself uses), not
- * `false`, and `trigger.ts`'s own model-quality warning must fire.
+ * Simulate a model that invokes the rigged tool for every should-trigger
+ * fixture query and ignores near misses. A passing control must be marked
+ * as a control and emit the model-quality warning.
  */
-const misbehavingRiggedMockTriggerClient: TriggerChatClient = {
-  async chatWithTools(userMessage, tools) {
-    const tool = tools[0];
-    if (tool === undefined) return null;
-    if (tool.function.name !== "rigged-impossible-control") return null;
-    return userMessage.includes("ZZZCONTROL") ? null : tool.function.name;
-  },
-};
+function makeMisbehavingRiggedMockTriggerClient(): TriggerChatClient {
+  const querySetPath = resolvePath(repoRoot, "fixtures/skills/trigger-queries/rigged-impossible-queries.yaml");
+  const querySet = parseYaml(readFileSync(querySetPath, "utf8")) as { shouldTrigger: string[] };
+  const shouldTrigger = new Set(querySet.shouldTrigger);
+
+  return {
+    async chatWithTools(userMessage, tools) {
+      const tool = tools[0];
+      if (tool === undefined) return null;
+      if (tool.function.name !== "rigged-impossible-control") return null;
+      return shouldTrigger.has(userMessage) ? tool.function.name : null;
+    },
+  };
+}
 
 describe("muster skills run (CLI wiring, FR-013)", () => {
   it("static-only: exit 0 with human summary for a passing manifest", async () => {
@@ -465,7 +466,7 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
         try {
           const { stdout } = await run(
             ["skills", "run", skillsManifest, "--json"],
-            { skillsTriggerClientFactory: () => misbehavingRiggedMockTriggerClient }
+            { skillsTriggerClientFactory: makeMisbehavingRiggedMockTriggerClient }
           );
           const parsed = JSON.parse(stdout) as {
             results: { id: string; type: string; isControl?: boolean; passed: boolean }[];
