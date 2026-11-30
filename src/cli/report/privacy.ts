@@ -4,6 +4,7 @@ import type { EndpointConfig } from "../../core/behavioral/types.js";
 
 export interface EndpointIdentity {
   baseUrl?: string;
+  hostname?: string;
   model?: string;
   credential?: string;
 }
@@ -16,7 +17,13 @@ export function endpointIdentity(config: EndpointConfig): EndpointIdentity {
 export function redactEndpoints(identities: EndpointIdentity[]): (value: string) => string {
   const secrets = new Set<string>();
   const hosts = new Set<string>();
-  for (const { baseUrl, model, credential } of identities) {
+  for (const { baseUrl, hostname, model, credential } of identities) {
+    if (hostname) {
+      hosts.add(hostname);
+      // M16 records URL.host, which includes an optional port.
+      const bareHost = hostname.replace(/:[0-9]+$/, "");
+      if (bareHost) hosts.add(bareHost);
+    }
     if (credential) secrets.add(credential);
     if (model) secrets.add(model);
     if (baseUrl) {

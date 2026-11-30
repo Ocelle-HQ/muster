@@ -159,6 +159,8 @@ import { createReportFinalizer, readReportOptions, registerReportOptions, type D
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
 import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { SopCassette } from "./sop-crosslayer-cassette.js";
+import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
 import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
@@ -2000,6 +2002,7 @@ function formatSkillsResultHuman(result: SkillsRunResult): string {
  * `Transcript` provenance reflects the actual endpoint, not a literal.
  */
 interface SopClientBundle {
+  endpoint: EndpointConfig;
   client: ChatClient;
   model: string;
   baseUrl: string;
@@ -2032,7 +2035,7 @@ function buildSopClient(
     model,
     apiKeyEnv,
   };
-  return { client: clientFactory(endpoint), model, baseUrl };
+  return { client: clientFactory(endpoint), model, baseUrl, endpoint };
 }
 
 /**
@@ -2071,33 +2074,36 @@ const SOP_NOOP_CLIENT: ChatClient = {
  */
 async function doSopRun(
   manifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & MemoryCassetteOptions,
   io: Io,
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   // Pre-check: verify the manifest is readable before invoking runManifestSuite.
   // runManifestSuite handles unreadable manifests internally (returns passed: false),
   // but the CLI contract requires exit 2 for execution errors (unreadable manifest).
   await readFileOrThrow(absManifestPath, "sop manifest");
-  // FR-001: the "unconfigured"/"unconfigured://no-endpoint" sentinel is used
-  // ONLY when no endpoint is configured (SOP_NOOP_CLIENT path below) — never
-  // unconditionally. When an endpoint IS configured, its real model/baseUrl
-  // are threaded through so Transcript provenance reflects it.
-  const sopClient = buildSopClient(clientFactory, io);
-  const client = sopClient?.client ?? SOP_NOOP_CLIENT;
-  const model = sopClient?.model ?? "unconfigured";
-  const baseUrl = sopClient?.baseUrl ?? "unconfigured://no-endpoint";
-
+  const cassette = opts.cassette || opts.runs !== undefined ? new SopCassette(opts, absManifestPath, () => {
+    const live = buildSopClient(clientFactory, io);
+    if (live) return live;
+    if (opts.record) throw new Error("SOP recording requires an endpoint for behavioral probes");
+    return {client:SOP_NOOP_CLIENT, endpoint:{model:"unconfigured", baseUrl:"unconfigured://no-endpoint", apiKeyEnv:"MUSTER_API_KEY"}};
+  }) : undefined;
+  const original = cassette ? undefined : buildSopClient(clientFactory, io);
+  const model = original?.model ?? "unconfigured";
+  const baseUrl = original?.baseUrl ?? "unconfigured://no-endpoint";
   let report: SOPSuiteReport;
   try {
-    report = await runSopManifestSuite(absManifestPath, { client, model, baseUrl });
+    report = await runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
+      : {client:original?.client ?? SOP_NOOP_CLIENT, model, baseUrl});
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
   }
 
-  capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), [{model, baseUrl}]);
+  capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), cassette?.identities ?? [{model, baseUrl}]);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSopResultHuman(report));
   return report.passed ? 0 : 1;
 }
@@ -2110,7 +2116,7 @@ async function doSopRun(
 function formatSopResultHuman(report: SOPSuiteReport): string {
   const statusWord = report.passed ? "PASS" : "FAIL";
   const lines: string[] = [
-    `sop: ${statusWord} — ${report.verdicts.length} probes, ${report.lintFindings.length} lint findings`,
+    `sop: ${statusWord}${report.replayed ? " [replayed]" : ""} — ${report.verdicts.length} probes, ${report.lintFindings.length} lint findings`,
   ];
   for (const finding of report.lintFindings) {
     const icon = finding.severity === "error" ? "ERROR" : "WARN";
@@ -2119,6 +2125,7 @@ function formatSopResultHuman(report: SOPSuiteReport): string {
   for (const verdict of report.verdicts) {
     const icon = verdict.passed ? "PASS" : "FAIL";
     lines.push(`  [${icon}] ${verdict.probeId} (rule: ${verdict.ruleId})`);
+    for (const run of verdict.runs) if (run[sopStaleRun]) lines.push("    " + run[sopStaleRun]);
   }
   return lines.join("\n");
 }
@@ -2680,7 +2687,7 @@ function buildProgram(
       "SOP adapter (openclaw-sop): static AGENTS.md rule-text lint and behavioral " +
       "compliance/adversarial probe suite for OpenClaw SOP conformance — FR-003, FR-011"
     );
-  registerReportOptions(sop.command("run"))
+  registerMemoryCassette(registerReportOptions(sop.command("run")), parsePositiveInt)
     .description(
       "Run the SOP conformance manifest. Static lint always runs (offline, " +
         "deterministic). Behavioral probe cases run when a behavioral endpoint is configured."

@@ -1,4 +1,4 @@
-import type { SOPSuiteReport } from "../../adapters/openclaw-sop/manifest.js";
+import { sopStaleRun, type SOPSuiteReport } from "../../adapters/openclaw-sop/manifest.js";
 import type { DetailedManifestRun } from "../../crosslayer/manifest-runner.js";
 import type { ReportV1, ReportLocation, ReportCase } from "../../core/report/types.js";
 import type { ReportOptions } from "./options.js";
@@ -135,7 +135,7 @@ export function projectSop(report: SOPSuiteReport, options: ReportOptions, locat
       if (typeof transcript.durationMs === "number") observations.push({subject: verdict.probeId + "/run/" + run.run, durationMs: transcript.durationMs});
       const entries = Array.isArray(transcript.entries) ? transcript.entries : [];
       return {
-        status: nativeOutcome(run.passed, false, run.error !== undefined), measurements,
+        status: run[sopStaleRun] ? "failed" : nativeOutcome(run.passed, false, run.error !== undefined), measurements,
         ...(run.error !== undefined && {error: run.error}),
         ...(options.includeTranscripts && {transcript: entries.flatMap((entry: unknown) =>
           isRecord(entry) && (entry.role === "assistant" || entry.role === "user") && typeof entry.content === "string"
@@ -144,6 +144,8 @@ export function projectSop(report: SOPSuiteReport, options: ReportOptions, locat
     });
     return reportCase(verdict.probeId, nativeOutcome(verdict.passed), {
       layer: "sop", trials, measurements: [
+        ...(report.replayed ? [{name:"replayed", value:true}] : []),
+        ...(verdict.runs.some(run => run[sopStaleRun]) ? [{name:"cassetteStale",value:true,subject:verdict.ruleId}] : []),
         {name: "aggregation", value: verdict.aggregation, subject: verdict.ruleId},
         {name: "passCount", value: verdict.passCount}, {name: "totalRuns", value: verdict.totalRuns},
       ],
