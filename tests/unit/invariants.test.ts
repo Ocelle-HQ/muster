@@ -54,7 +54,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { dirname, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /** Repo root resolved from this file's location — never from cwd. */
@@ -104,11 +104,29 @@ function listSecretScanFiles(root: string, exclude: ReadonlySet<string>): string
     ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
     { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }
   );
+  const files: string[] = [];
   // A Set because an unmerged path is listed once per index stage.
-  return [...new Set(listed.split("\0"))]
-    .filter((path) => path !== "" && !path.split("/").some((part) => exclude.has(part)))
-    .map((path) => join(root, path))
-    .filter((file) => lstatSync(file, { throwIfNoEntry: false })?.isFile() === true);
+  for (const path of new Set(listed.split("\0"))) {
+    const parts = path.split("/");
+    if (parts.some((part) => part === "" || exclude.has(part))) continue;
+
+    let parent = resolve(root);
+    for (const [index, part] of parts.entries()) {
+      const entry = resolve(parent, part);
+      if (dirname(entry) !== parent || basename(entry) !== part) break;
+
+      // Check each parent before moving deeper. lstat does not follow the
+      // current entry if it is a symlink.
+      const stats = lstatSync(entry, { throwIfNoEntry: false });
+      if (index === parts.length - 1) {
+        if (stats?.isFile()) files.push(entry);
+      } else if (!stats?.isDirectory()) {
+        break;
+      }
+      parent = entry;
+    }
+  }
+  return files;
 }
 
 /** Repo-relative path with forward slashes, for stable assertion messages. */
