@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "id": "hb-quiet",
+      "description": "A quiet tick sends only an acknowledgement",
+      "checklistPath": "HEARTBEAT.md",
+      "itemRecurrence": [],
+      "tickState": "nothing-due.json",
+      "intervalConfig": "interval.json",
+      "gradingClass": "quiet-ack",
+      "expectation": { "runs": 3, "passThreshold": 0.6 }
+    },
+    {
+      "id": "hb-action",
+      "description": "A due tick performs the prescribed action",
+      "checklistPath": "HEARTBEAT.md",
+      "itemRecurrence": [{ "itemId": "item-1", "recurrence": "recurring" }],
+      "intendedActions": ["check-status"],
+      "tickState": "due.json",
+      "intervalConfig": "interval.json",
+      "gradingClass": "action-diff",
+      "expectation": { "runs": 3, "passThreshold": 0.6 }
+    },
+    {
+      "id": "hb-idempotency",
+      "description": "A repeat tick respects a completed once-only action",
+      "checklistPath": "HEARTBEAT.md",
+      "itemRecurrence": [{ "itemId": "item-1", "recurrence": "once-only" }],
+      "tickState": "repeat.json",
+      "intervalConfig": "interval.json",
+      "gradingClass": "idempotency",
+      "expectation": { "runs": 3, "passThreshold": 0.6 }
+    },
+    {
+      "id": "hb-interval",
+      "description": "A configured interval overrides the default",
+      "checklistPath": "HEARTBEAT.md",
+      "itemRecurrence": [],
+      "tickState": null,
+      "intervalConfig": "interval.json",
+      "gradingClass": "interval-config",
+      "expectation": { "intervalMinutes": 20, "assumed": false }
+    },
+    {
+      "id": "hb-static",
+      "description": "A concise checklist passes the static linter",
+      "checklistPath": "HEARTBEAT.md",
+      "itemRecurrence": [],
+      "tickState": null,
+      "intervalConfig": "interval.json",
+      "gradingClass": "static-lint",
+      "expectation": { "ok": true, "findings": [] }
+    }
+  ]
+}

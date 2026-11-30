@@ -1,0 +1,22 @@
+cases:
+  - id: skill-static
+    type: static
+    skillDir: weather-helper
+    profile: base
+    expectations: {ok: true}
+  - id: weather-routing
+    type: behavioral
+    skillDir: weather-helper
+    profile: base
+    querySetPath: queries.yaml
+    runsPerQuery: 1
+    threshold: 1
+    isControl: false
+  - id: forecast-routing
+    type: behavioral
+    skillDir: forecast-helper
+    profile: base
+    querySetPath: queries.yaml
+    runsPerQuery: 1
+    threshold: 1
+    isControl: false
