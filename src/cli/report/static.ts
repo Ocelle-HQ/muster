@@ -288,13 +288,14 @@ export function projectSkProfile(
 }
 
 type LiftReport = {
+  readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
   readonly rubricDocPath: string;
   readonly exitCode: 0 | 1;
   readonly cases: readonly (Pick<LiftCase,
     "caseId" | "ok" | "measurement" | "pairedOutcomes" | "contamination" |
-    "scrambledControl" | "allRefuseGuard" | "abstention" | "capOfZeroFailedAsDesigned"
+    "scrambledControl" | "allRefuseGuard" | "abstention" | "capOfZeroFailedAsDesigned" | "stale"
   > & {
     readonly citations: Readonly<Record<string, string>>;
     readonly noLiftRendering?: {
@@ -385,7 +386,11 @@ export function projectMemoryUtilization(
   const cases = report.cases.map((item) => reportCase(item.caseId, nativeOutcome(item.ok), {
     layer: "memory-utilization",
     findings: liftFindings(item, projection),
-    measurements: liftMeasurements(item, liftThreshold?.(item.caseId) ?? item.noLiftRendering?.liftThreshold),
+    measurements: [
+      ...liftMeasurements(item, liftThreshold?.(item.caseId) ?? item.noLiftRendering?.liftThreshold),
+      ...(report.replayed ? [{name:"replayed", value:true}] : []),
+      ...(item.stale ? [{name:"cassetteStale", subject:item.caseId, value:true}] : []),
+    ],
   }));
   return projection.complete(cases, report.exitCode, report.summary, report.rubricDocPath);
 }

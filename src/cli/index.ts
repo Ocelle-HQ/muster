@@ -822,7 +822,7 @@ async function doMemoryRun(
   let result;
   try {
     result = await adapter.run(manifest, adapterOptions);
-    cassette?.finish();
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(
       `memory adapter run failed: ${errorMessage(error)}`
@@ -909,7 +909,7 @@ interface MemoryUtilizationNoLiftRendering {
 }
 
 /** One case's entry in the emitted memory-utilization JSON report. */
-interface MemoryUtilizationReportCase {
+interface MemoryUtilizationReportCase extends Pick<MemoryUtilizationCaseResult, "stale" | "nativeOk" | "staleExchanges"> {
   readonly caseId: string;
   readonly ok: boolean;
   readonly measurement: MemoryUtilizationLiftMeasurement;
@@ -925,6 +925,7 @@ interface MemoryUtilizationReportCase {
 
 /** The machine-readable memory-utilization run report (data-model.md `Report`). */
 interface MemoryUtilizationReport {
+  readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
   readonly rubricDocPath: string;
@@ -1005,6 +1006,7 @@ function buildMemoryUtilizationCaseReport(
     abstention: caseResult.abstention,
     capOfZeroFailedAsDesigned: caseResult.capOfZeroFailedAsDesigned,
     citations: MEMORY_UTILIZATION_CITATIONS,
+    ...(caseResult.stale && {stale:true, nativeOk:caseResult.nativeOk, staleExchanges:caseResult.staleExchanges}),
   };
 }
 
@@ -1025,6 +1027,7 @@ function buildMemoryUtilizationReport(
     rubricDocPath: MEMORY_UTILIZATION_RUBRIC_DOC_PATH,
     exitCode: result.ok ? 0 : 1,
     cases,
+    ...(result.replayed && {replayed:true}),
   };
 }
 
@@ -1068,7 +1071,7 @@ async function loadMemoryUtilizationManifest(absManifestPath: string): Promise<L
   }
 }
 
-interface MemoryUtilizationRunOpts extends GlobalOpts {
+interface MemoryUtilizationRunOpts extends GlobalOpts, MemoryCassetteOptions {
   baseUrl?: string;
   model?: string;
 }
@@ -1129,16 +1132,26 @@ async function doMemoryUtilizationRun(
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   const rawManifest = await loadMemoryUtilizationManifest(absManifestPath);
   const manifest = resolveMemoryUtilizationManifestPaths(rawManifest, dirname(absManifestPath));
 
-  const client = clientFactory(resolveMemoryUtilizationEndpoint(opts, io));
+  const liveSource = () => {
+    const endpoint = resolveMemoryUtilizationEndpoint(opts, io);
+    return {endpoint, client:clientFactory(endpoint)};
+  };
+  const cassette = opts.cassette || opts.runs !== undefined
+    ? new MemoryCassette(opts, manifest.cases.map(kase => kase.id),
+        {layer:"memory-utilization", manifest:absManifestPath}, liveSource)
+    : undefined;
+  const source = cassette ? {caseSource:cassette} : {client:liveSource().client};
   const adapter = createMemoryUtilizationAdapter();
 
   let result: MemoryUtilizationAdapterResult;
   try {
-    result = await adapter.run(manifest, { client });
+    result = await adapter.run(manifest, source);
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`memory-utilization adapter run failed: ${errorMessage(error)}`);
   }
@@ -1158,6 +1171,7 @@ async function doMemoryUtilizationRun(
 /** Per-case detail lines (bounded null, controls, contamination, abstention) for the human summary. */
 function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): string[] {
   const lines: string[] = [];
+  if (c.stale) lines.push(`      [cassette stale] ${c.caseId}`);
   if (c.noLiftRendering !== undefined) {
     lines.push(`      bounded-null: ${c.noLiftRendering.note}`);
   }
@@ -1180,6 +1194,7 @@ function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): strin
 function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport): string {
   const statusWord = report.ok ? "PASS" : "FAIL";
   const lines: string[] = [`memory-utilization: ${statusWord} — ${report.summary}`];
+  if (report.replayed) lines.push("  [replayed]");
   for (const c of report.cases) {
     const icon = c.ok ? "PASS" : "FAIL";
     lines.push(
@@ -2471,7 +2486,7 @@ function buildProgram(
       "no-memory / with-memory / scrambled-memory arms and measures a statistically real " +
       "behavior lift — paired McNemar mid-p, Tango/Newcombe delta CI, Miller MDE (FR-001..FR-015)"
     );
-  registerReportOptions(memoryUtilization.command("run"))
+  registerMemoryCassette(registerReportOptions(memoryUtilization.command("run")), parsePositiveInt)
     .description(
       "Run a memory-utilization LearningLiftManifest against an OpenAI-compatible endpoint. " +
         "Every case runs all three condition arms and reports the paired lift delta, its CI, " +

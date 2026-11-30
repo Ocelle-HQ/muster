@@ -1,15 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
-  closeSync, constants, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, type BigIntStats,
-  renameSync, rmSync, unlinkSync,
+  closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, type BigIntStats,
+  renameSync, rmdirSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { Command } from "commander";
+import { InvalidArgumentError, type Command } from "commander";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import {
-  CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION, writeCassetteCase,
-  writeCassetteSuiteIndex, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
+  CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
+import { canonicalJson } from "../core/canonical-json.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
 
 export interface MemoryCassetteOptions {
@@ -23,10 +23,15 @@ export function registerMemoryCassette(command: Command, positiveInt: (value: st
   return command.option("--cassette <dir>", "cassette directory for --record or --replay")
     .option("--record", "record behavioral exchanges into the cassette")
     .option("--replay", "replay behavioral exchanges without a live endpoint")
-    .option("--runs <n>", "override behavioral runs; replay must match recorded counts", positiveInt);
+    .option("--runs <n>", "override behavioral runs; replay must match recorded counts", value => {
+      const runs = positiveInt(value);
+      if (!positive(runs)) throw new InvalidArgumentError("--runs must be a positive safe integer");
+      return runs;
+    });
 }
 
 export function validateMemoryCassette(opts: MemoryCassetteOptions): void {
+  if (opts.runs !== undefined && !positive(opts.runs)) throw new Error("--runs must be a positive safe integer");
   if (opts.record && opts.replay) throw new Error("--record and --replay are mutually exclusive");
   if (opts.cassette?.trim() === "" || (opts.cassette !== undefined) !== Boolean(opts.record || opts.replay)) {
     throw new Error("--cassette <dir> requires exactly one of --record or --replay");
@@ -37,13 +42,13 @@ const indexName = "_suite-index.json";
 const fileName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, "_") + ".json";
 
 function optionalFile(path: string): unknown {
-  let data: string;
-  try { data = readFileSync(path, "utf8"); }
+  let data: Buffer;
+  try { data = readFileSync(path); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw new Error("Cannot read cassette metadata");
   }
-  try { return JSON.parse(data); }
+  try { return JSON.parse(new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(data)); }
   catch { throw new Error("Invalid cassette JSON"); }
 }
 
@@ -84,7 +89,7 @@ function isChatExchange(value: unknown): value is Extract<CassetteExchange, {kin
   if (temperature !== undefined && (typeof temperature !== "number" || !Number.isFinite(temperature))) return false;
   if (value.durationMs !== undefined && (typeof value.durationMs !== "number" || !Number.isFinite(value.durationMs))) return false;
   const messages = value.request.messages;
-  if (!messages.every(m => object(m) && ["system", "user", "assistant"].includes(String(m.role)) && typeof m.content === "string")) return false;
+  if (!messages.every(m => object(m) && typeof m.role === "string" && ["system", "user", "assistant"].includes(m.role) && typeof m.content === "string")) return false;
   return value.requestHash === computeRequestHash({messages, opts:value.request.opts});
 }
 
@@ -149,13 +154,14 @@ function foldsCase(directory: string): boolean {
   const witness = join(parent, ".memory-case-probe-A-" + suffix);
   const fd = openSync(witness, constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW | constants.O_WRONLY, 0o600);
   try {
-    const original = lstatSync(witness, {bigint:true});
+    const original = fstatSync(fd, {bigint:true});
+    requireIdentity(witness, original);
     const alias = lstatSync(join(parent, ".memory-case-probe-a-" + suffix), {bigint:true, throwIfNoEntry:false});
     if (alias && !sameFile(original, alias)) throw new Error("Ambiguous cassette case-sensitivity probe");
     return alias !== undefined;
   } finally {
-    closeSync(fd);
-    unlinkSync(witness);
+    try { requireIdentity(witness, fstatSync(fd, {bigint:true})); unlinkSync(witness); }
+    finally { closeSync(fd); }
   }
 }
 
@@ -193,51 +199,179 @@ function containsSecret(value: unknown, forbidden: string[]): boolean {
     Object.values(value).some(item => containsSecret(item, forbidden));
 }
 
-/** Commit an entire suite to cooperating writers; a failed replacement restores earlier file versions. */
-function publish(directory: string, files: CassetteCaseFile[], index: CassetteSuiteIndex, targets: RecordTargets): void {
-  const names = [...files.map(file => fileName(file.caseId)), indexName];
+function filesystemOperation<T>(label: string, operation: () => T): T {
+  try { return operation(); }
+  catch (error) {
+    if (object(error) && typeof error.code === "string") throw new Error("Cannot " + label);
+    throw error;
+  }
+}
+
+function identity(path: string) {
+  return lstatSync(path, {bigint:true, throwIfNoEntry:false});
+}
+
+function matches(path: string, expected: BigIntStats): boolean {
+  const actual = identity(path);
+  return actual !== undefined && sameFile(actual, expected) && actual.birthtimeNs === expected.birthtimeNs;
+}
+
+function requireIdentity(path: string, expected: BigIntStats): void {
+  if (!matches(path, expected)) throw new Error("Cassette publication entry changed");
+}
+
+const exclusive = constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW;
+
+interface StagedEntry {
+  name: string;
+  fd: number;
+  written: BigIntStats;
+  prior?: BigIntStats;
+  keepBackup?: boolean;
+  published?: boolean;
+}
+
+interface Publication {
+  directory: string;
+  stage: string;
+  previous: string;
+  entries: StagedEntry[];
+  checkStage: () => void;
+  checkLock: () => void;
+}
+
+function publishEntry(pub: Publication, data: CassetteCaseFile | CassetteSuiteIndex, targets: RecordTargets): void {
+  pub.checkStage();
+  pub.checkLock();
+  const name = "caseId" in data ? fileName(data.caseId) : indexName;
+  const staged = join(pub.stage, name);
+  const fd = openSync(staged, exclusive, 0o600);
+  const entry: StagedEntry = {name, fd, written:fstatSync(fd, {bigint:true})};
+  pub.entries.push(entry);
+  writeFileSync(fd, canonicalJson(data));
+
+  const destination = join(pub.directory, name);
+  const saved = targets.get(name);
+  pub.checkStage();
+  pub.checkLock();
+  requireIdentity(staged, entry.written);
+  const current = targetStat(destination);
+  if (current?.mtimeNs !== saved?.mtimeNs || (saved && !matches(destination, saved))) {
+    throw new Error("Cassette destination changed during publication");
+  }
+  if (saved) {
+    const backup = join(pub.previous, name);
+    linkSync(destination, backup);
+    requireIdentity(backup, saved);
+    entry.prior = saved;
+    requireIdentity(destination, saved);
+    renameSync(staged, destination);
+  } else {
+    linkSync(staged, destination);
+  }
+  entry.published = true;
+  requireIdentity(destination, entry.written);
+}
+
+function restoreEntries(pub: Publication): void {
+  // Preserve a displaced prior file in previous/ when its destination is occupied by another owner.
+  for (const entry of pub.entries.filter(item => item.published).reverse()) {
+    entry.keepBackup = true;
+    try {
+      pub.checkStage();
+      const destination = join(pub.directory, entry.name);
+      const current = identity(destination);
+      if (current && !matches(destination, entry.written)) continue;
+      if (entry.prior) {
+        const backup = join(pub.previous, entry.name);
+        requireIdentity(backup, entry.prior);
+        if (current) renameSync(backup, destination);
+        else linkSync(backup, destination);
+        requireIdentity(destination, entry.prior);
+      } else if (current) unlinkSync(destination);
+      entry.keepBackup = false;
+    } catch { /* A displaced entry must not prevent restoration of independently owned entries. */ }
+  }
+}
+
+function removeStagedFiles(pub: Publication): void {
+  for (const entry of pub.entries) {
+    pub.checkStage();
+    const file = join(pub.stage, entry.name);
+    if (matches(file, entry.written)) unlinkSync(file);
+    const backup = join(pub.previous, entry.name);
+    if (entry.prior && !entry.keepBackup && matches(backup, entry.prior)) unlinkSync(backup);
+  }
+}
+
+// Directory cleanup is non-recursive so an unexpected child always survives.
+function removeEmptyOwnedDirectory(path: string, id: BigIntStats): void {
+  requireIdentity(path, id);
+  if (readdirSync(path).length === 0) rmdirSync(path);
+}
+
+function publishLocked(directory: string, data: (CassetteCaseFile | CassetteSuiteIndex)[], targets: RecordTargets,
+  checkRoot: () => void, checkLock: () => void, markCommitted: () => void): void {
+  checkRoot();
+  checkLock();
+  const stage = mkdtempSync(join(directory, ".memory-cassette-stage-"));
+  const stageId = lstatSync(stage, {bigint:true});
+  const previous = join(stage, "previous");
+  const entries: StagedEntry[] = [];
+  const checkParent = () => { checkRoot(); requireIdentity(stage, stageId); };
+  try {
+    checkParent();
+    mkdirSync(previous, {mode:0o700});
+    const previousId = lstatSync(previous, {bigint:true});
+    const checkStage = () => { checkParent(); requireIdentity(previous, previousId); };
+    const pub: Publication = {directory, stage, previous, entries, checkStage, checkLock};
+    try {
+      for (const item of data) publishEntry(pub, item, targets);
+      checkStage();
+      checkLock();
+      for (const entry of entries) {
+        requireIdentity(join(directory, entry.name), entry.written);
+        if (entry.prior) requireIdentity(join(previous, entry.name), entry.prior);
+      }
+      // Every case and the index are now verified at their public destinations.
+      markCommitted();
+    } catch (error) {
+      restoreEntries(pub);
+      throw error;
+    } finally {
+      removeStagedFiles(pub);
+      checkParent();
+      removeEmptyOwnedDirectory(previous, previousId);
+    }
+  } finally {
+    try {
+      checkRoot();
+      removeEmptyOwnedDirectory(stage, stageId);
+    } finally {
+      for (const entry of entries) closeSync(entry.fd);
+    }
+  }
+}
+
+/** Serialize cooperating writers and pin each generated inode until publication or restoration completes. */
+function publish(directory: string, files: CassetteCaseFile[], index: CassetteSuiteIndex, targets: RecordTargets,
+  markCommitted: () => void): void {
   inspectDirectory(directory);
   mkdirSync(directory, {recursive:true});
-  const snapshots = names.map(name => targets.get(name));
+  const root = lstatSync(directory, {bigint:true});
+  const checkRoot = () => { inspectDirectory(directory); requireIdentity(directory, root); };
   const lock = join(directory, ".memory-cassette.lock");
-  const fd = openSync(lock, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
-  let stage: string | undefined;
-  let published = 0;
+  const lockFd = openSync(lock, exclusive, 0o600);
   try {
-    stage = mkdtempSync(join(directory, ".memory-cassette-stage-"));
-    const backup = join(stage, "previous");
-    mkdirSync(backup);
-    for (const file of files) writeCassetteCase(stage, file);
-    writeCassetteSuiteIndex(stage, index);
-    for (const [i, name] of names.entries()) {
-      inspectDirectory(directory);
-      const destination = join(directory, name);
-      const current = targetStat(destination);
-      const saved = snapshots[i];
-      if (saved?.ino !== current?.ino || saved?.dev !== current?.dev || saved?.mtimeNs !== current?.mtimeNs) {
-        throw new Error("Cassette destination changed during publication");
-      }
-      if (current) {
-        linkSync(destination, join(backup, name));
-        renameSync(join(stage, name), destination);
-      } else {
-        // Atomically publish an absent destination without replacing an intervening file.
-        linkSync(join(stage, name), destination);
-      }
-      published++;
+    const lockId = fstatSync(lockFd, {bigint:true});
+    const checkLock = () => requireIdentity(lock, lockId);
+    try { publishLocked(directory, [...files, index], targets, checkRoot, checkLock, markCommitted); }
+    finally {
+      checkRoot();
+      checkLock();
+      unlinkSync(lock);
     }
-  } catch (error) {
-    for (let i = published - 1; i >= 0 && stage; i--) {
-      const name = names[i];
-      const destination = join(directory, name);
-      if (snapshots[i]) renameSync(join(stage, "previous", name), destination);
-      else unlinkSync(destination);
-    }
-    throw error;
-  } finally {
-    try { if (stage) rmSync(stage, {recursive:true, force:true}); }
-    finally { closeSync(fd); unlinkSync(lock); }
-  }
+  } finally { closeSync(lockFd); }
 }
 
 export type StaleLookup = Pick<CassetteMissError, "caseId" | "kind" | "ordinal" | "requestHash">;
@@ -281,8 +415,9 @@ export class MemoryCassette {
       }
     } else {
       if (opts.record) {
-        this.suiteId = recordSuiteId(input.layer, input.manifest);
-        this.targets = recordTargets(this.directory, ids, this.suiteId, input.manifest);
+        const suiteId = filesystemOperation("identify cassette input", () => recordSuiteId(input.layer, input.manifest));
+        this.suiteId = suiteId;
+        this.targets = filesystemOperation("inspect cassette targets", () => recordTargets(this.directory, ids, suiteId, input.manifest));
       }
       this.source = source();
     }
@@ -290,6 +425,7 @@ export class MemoryCassette {
 
   start = (id: string, declared: number): MemoryCaseSession => {
     const runs = this.counts.get(id) ?? this.opts.runs ?? declared;
+    if (!positive(runs)) throw new Error("Cassette run count must be a positive safe integer");
     const staleExchanges: StaleLookup[] = [];
     if (this.replayed) {
       const inert: ChatClient = {chat:async () => { throw new Error("Unexpected cassette transport"); }};
@@ -314,13 +450,20 @@ export class MemoryCassette {
     return {client:makeCassetteClient(this.source.client, {mode:"record", caseId:id, recordSink:sink, endpoint:this.source.endpoint}), runs, staleExchanges};
   };
 
-  finish(): void {
+  finish(warn?: (message: string) => void): void {
     if (!this.suiteId || !this.targets || !this.source) return;
     const files = this.recorded.map(({id}) => ({schemaVersion:SCHEMA_VERSION, caseId:id, exchanges:this.exchanges.get(id)!}));
     const index = {schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(), cases:this.recorded};
     const {baseUrl, apiKeyEnv} = this.source.endpoint;
     const forbidden = [baseUrl, process.env[apiKeyEnv] ?? ""];
     if (containsSecret([files, index], forbidden)) throw new Error("Unsafe cassette content; recording was not published");
-    publish(this.directory, files, index, this.targets);
+    const targets = this.targets;
+    let committed = false;
+    try {
+      filesystemOperation("publish cassette", () => publish(this.directory, files, index, targets, () => { committed = true; }));
+    } catch (error) {
+      if (!committed) throw error;
+      warn?.("muster: cassette recorded, but cleanup of temporary files or the recording lock was incomplete");
+    }
   }
 }

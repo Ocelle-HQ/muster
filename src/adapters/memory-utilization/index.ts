@@ -31,6 +31,7 @@
  * probes already do.
  */
 
+import type { CassetteMissError } from "../../core/cassette/index.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import { conjunctivePassK } from "../../core/behavioral/pass-k.js";
 import type {
@@ -100,15 +101,28 @@ export { gradeArmsWithJudge } from "./judge.js";
 // adapter's RecallProbeRunner/PrivacyLeakProbeRunner test-injection pattern.
 // ---------------------------------------------------------------------------
 
+type StaleLookup = Pick<CassetteMissError, "caseId" | "kind" | "requestHash" | "ordinal">;
+interface CaseSession {
+  client: ChatClient;
+  runs: number;
+  staleExchanges: StaleLookup[];
+}
+
 export interface RunOptions {
+  readonly caseSource?: {
+    readonly start: (caseId: string, runs: number) => CaseSession;
+    readonly replayed: boolean;
+  };
   readonly endpoint?: EndpointConfig;
   /** Test injection: bypass the network entirely with a scripted client. */
   readonly client?: ChatClient;
 }
 
-function resolveClient(options: RunOptions): ChatClient {
-  if (options.client !== undefined) return options.client;
-  if (options.endpoint !== undefined) return makeClient(options.endpoint);
+function resolveClient(options: RunOptions): (caseId: string, count: number) => CaseSession {
+  const injected = options.client;
+  if (options.caseSource) return options.caseSource.start;
+  const client = injected ?? (options.endpoint && makeClient(options.endpoint));
+  if (client) return (_caseId, runs) => ({client, runs, staleExchanges: []});
   throw new Error(
     "memory-utilization adapter: run() requires either options.client or options.endpoint"
   );
@@ -476,6 +490,9 @@ async function runAbstentionProbes(
 // ---------------------------------------------------------------------------
 
 export interface CaseResult {
+  readonly stale?: true;
+  readonly nativeOk?: boolean;
+  readonly staleExchanges?: readonly StaleLookup[];
   readonly caseId: string;
   readonly measurement: LiftMeasurement;
   /** WP01's retained per-probe paired outcome (C-005), one entry per "lift" probe. */
@@ -560,6 +577,7 @@ async function runCase(kase: LearningLiftCase, client: ChatClient): Promise<Case
 // ---------------------------------------------------------------------------
 
 export interface AdapterResult {
+  readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
   readonly cases: readonly CaseResult[];
@@ -589,12 +607,17 @@ export class MemoryUtilizationAdapter {
     if (manifest.cases.length === 0) {
       throw new Error("memory-utilization adapter: manifest.cases must be non-empty");
     }
-    const client = resolveClient(options);
+    const startCase = resolveClient(options);
     const cases: CaseResult[] = [];
     for (const kase of manifest.cases) {
-      cases.push(await runCase(kase, client));
+      const {client, runs, staleExchanges} = startCase(kase.id, kase.runsN);
+      const effective = runs === kase.runsN ? kase : {...kase, runsN:runs};
+      const result = await runCase(effective, client);
+      cases.push(staleExchanges.length === 0 ? result : {
+        ...result, nativeOk:result.ok, ok:false, stale:true, staleExchanges,
+      });
     }
-    return { ok: cases.every((c) => c.ok), summary: summarize(cases), cases };
+    return { ok: cases.every((c) => c.ok), summary: summarize(cases), cases, ...(options.caseSource?.replayed && {replayed:true}) };
   }
 }
 

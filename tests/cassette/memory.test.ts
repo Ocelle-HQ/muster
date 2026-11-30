@@ -1,24 +1,44 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "yaml";
 import { runCli } from "../../src/cli/index.js";
 import { MemoryCassette } from "../../src/cli/memory-cassette.js";
 import type { ChatClient } from "../../src/core/behavioral/types.js";
-import type { CassetteCaseFile, CassetteSuiteIndex } from "../../src/core/cassette/index.js";
+import { computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
 import type { AdapterResult } from "../../src/adapters/memory/index.js";
 import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
-const failure = vi.hoisted(() => ({target:"", foldWitness:false}));
+const failure = vi.hoisted(() => ({target:"", foldWitness:false, replace:"", cleanup:""}));
 vi.mock("node:fs", async importOriginal => {
   const fs = await importOriginal<typeof import("node:fs")>();
   return {...fs, lstatSync:(path:string, options: Parameters<typeof fs.lstatSync>[1]) => {
     // Simulate a case-insensitive lookup of the transient native witness only.
     const actual = failure.foldWitness ? path.replace(".memory-case-probe-a-", ".memory-case-probe-A-") : path;
     return fs.lstatSync(actual, options);
+  }, unlinkSync:(path:string) => {
+    if (failure.cleanup && path.endsWith(failure.cleanup)) {
+      failure.cleanup = "";
+      throw Object.assign(new Error("private cleanup path " + path), {code:"EACCES"});
+    }
+    return fs.unlinkSync(path);
   }, renameSync:(from:string,to:string) => {
-    if (to === failure.target) { failure.target = ""; throw new Error("Simulated publication failure"); }
+    if (to === failure.target) {
+      failure.target = "";
+      const stage = dirname(from);
+      const dir = dirname(to);
+      if (failure.replace === "stage") {
+        fs.renameSync(stage, stage + "-moved");
+        fs.mkdirSync(stage);
+        fs.writeFileSync(join(stage, "sentinel"), "foreign");
+      } else if (failure.replace) {
+        const name = failure.replace === "lock" ? ".memory-cassette.lock" : "rec.json";
+        fs.renameSync(join(dir, name), join(dir, "moved"));
+        fs.writeFileSync(join(dir, name), "foreign");
+      }
+      throw new Error("Simulated publication failure");
+    }
     return fs.renameSync(from,to);
   }};
 });
@@ -61,7 +81,7 @@ beforeEach(() => {
   vi.stubEnv("MUSTER_ENDPOINT","");
 });
 afterEach(() => {
-  failure.target=""; failure.foldWitness=false;
+  failure.target=""; failure.foldWitness=false; failure.replace=""; failure.cleanup="";
   vi.unstubAllGlobals(); vi.unstubAllEnvs();
   rmSync(root,{recursive:true,force:true});
 });
@@ -278,4 +298,91 @@ it("refuses another external source with the same basename and different suite c
   expect((await cli(flags("--record"),factory)).exit).toBe(2);
   expect(factory).not.toHaveBeenCalled();
   expect(readFileSync(recorded("_suite-index"))).toEqual(beforeIndex);
+});
+
+it.each(["invalid UTF-8", "non-string role"])("rejects %s in an otherwise parseable cassette", async kind => {
+  expect((await cli(flags("--record"), scripted)).exit).toBe(0);
+  const path = recorded("rec");
+  const data = read<CassetteCaseFile>(path);
+  const item = data.exchanges[0]!;
+  if (kind === "invalid UTF-8") {
+    item.response = "confidential-probe-X";
+    const bytes = Buffer.from(JSON.stringify(data));
+    bytes[bytes.indexOf("probe-X") + 6] = 0xff;
+    writeFileSync(path, bytes);
+  } else {
+    Object.assign(item.request.messages[0]!, {role:["user"]});
+    item.requestHash = computeRequestHash(item.request);
+    write(path, data);
+  }
+  const result = await cli(flags("--replay"));
+  expect(result).toMatchObject({exit:2, stdout:""});
+  expect(result.stderr).not.toContain("confidential-probe");
+});
+
+it.each(["rollback", "stage", "lock"])("preserves an unrelated replacement during %s", async kind => {
+  expect((await cli(flags("--record"), scripted)).exit).toBe(0);
+  const previous = readFileSync(recorded("rec"));
+  failure.replace = kind;
+  failure.target = recorded("priv");
+  const result = await cli(flags("--record"), () => ({chat:async () => "new bytes"}));
+  expect(result.exit).toBe(2);
+  expect(result.stderr).not.toContain(root);
+  if (kind === "lock") {
+    expect(readFileSync(join(cassette,".memory-cassette.lock"),"utf8")).toBe("foreign");
+    expect(readFileSync(recorded("rec"))).toEqual(previous);
+  } else {
+    const stages = readdirSync(cassette).filter(n => n.startsWith(".memory-cassette-stage-"));
+    const backup = stages.map(s => join(cassette,s,"previous","rec.json")).find(existsSync);
+    expect(backup).toBeDefined();
+    expect(readFileSync(backup!)).toEqual(previous);
+    if (kind === "rollback") expect(readFileSync(recorded("rec"),"utf8")).toBe("foreign");
+    else expect(stages.some(s => existsSync(join(cassette,s,"sentinel")))).toBe(true);
+  }
+});
+
+it("reports a held recording lock without exposing its path", async () => {
+  mkdirSync(cassette);
+  writeFileSync(join(cassette,".memory-cassette.lock"), "foreign");
+  const result = await cli(flags("--record"), scripted);
+  expect(result.exit).toBe(2);
+  expect(result.stderr).not.toContain(root);
+  expect(readFileSync(join(cassette,".memory-cassette.lock"),"utf8")).toBe("foreign");
+});
+
+it.each(["memory","memory-utilization"])("rejects unsafe %s run counts before reading the manifest", async layer => {
+  let stderr = "";
+  const factory = vi.fn(forbidden);
+  const exit = await runCli([layer, "run", join(root,"missing"), "--runs", "9007199254740993"], {
+    out:()=>{}, err:s=>{stderr+=s;}, clientFactory:factory,
+  });
+  expect(exit).toBe(2);
+  expect(stderr).toMatch(/safe integer/i);
+  expect(stderr).not.toContain("manifest read");
+  expect(factory).not.toHaveBeenCalled();
+});
+
+it("guards direct overrides and effective declared counts", () => {
+  const input = {layer:"memory", manifest};
+  const unsafe = Number.MAX_SAFE_INTEGER + 1;
+  expect(() => new MemoryCassette({runs:unsafe}, [], input, forbidden)).toThrow(/safe integer/i);
+  const source = new MemoryCassette({cassette, replay:true}, ["rec"], input, forbidden);
+  expect(() => source.start("rec", unsafe)).toThrow(/safe integer/i);
+});
+
+it.each([
+  {target:".memory-cassette.lock", response:goodReply, exit:0},
+  {target:"previous/rec.json", response:"new unsuccessful recall response", exit:1},
+])("retains native exit $exit after verified publication with failed $target cleanup", async ({target,response,exit}) => {
+  expect((await cli(flags("--record"), scripted)).exit).toBe(0);
+  failure.cleanup = target.split("/").join(sep);
+  const outcome = await cli(flags("--record"), () => ({chat:async () => response}));
+  expect(outcome.exit).toBe(exit);
+  expect(outcome.stderr).toMatch(/recorded.*cleanup/i);
+  expect(outcome.stderr).not.toContain(root);
+  expect(outcome.stderr).not.toContain("private cleanup");
+  expect(JSON.parse(outcome.stdout).ok).toBe(exit === 0);
+  const replay = await cli(flags("--replay"));
+  expect(replay.exit).toBe(exit);
+  expect(JSON.parse(replay.stdout)).toEqual({...JSON.parse(outcome.stdout), replayed:true});
 });
