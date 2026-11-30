@@ -1,0 +1,529 @@
+{
+  "mission_slug": "unified-report-envelope-01M8PCZ0",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "`schemas/report-v1.json` ships in-repo and is the normative shape of a report. Every emitted report stamps `schemaVersion` **at the top level and nowhere else**, plus a `toolVersion`, so the action can read `schemaVersion` before interpreting anything else (D11).",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md. WP05 independently approved. Twelve layer reports pass both validation stages. Two separate input recipes replay the timing and privacy discrimination tests. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "**`report-v1` GENERALISES the two envelope shapes muster already has**, rather than being green-field: `MemoryUtilizationReport` (`src/cli/index.ts:635`) and `SkProfileReport` (`:1823`) are both `{ok, summary, rubricDocPath, exitCode, cases[]}` (skprofile adds `findings[]`). The two newest adapters converged on this independently \u2014 it is the house precedent. Decide deliberately whether `exitCode` stays *inside* the report (recommended: yes; it makes the artifact self-describing for M13's `mode: summarize`).",
+      "proof_type": "code_review",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "`src/core/report/` module: the envelope, the suite/case model, and the evidence union. Envelope construction is pure \u2014 no I/O and no clock reads except into the `nondeterministic` object of FR-018.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "**Suite totals counting rule (D5):** a k-of-n behavioral case is **ONE case** with nested per-run children; a case with n children counts as **1**. Children are evidence, not cases. The portable schema separates cases from their nested evidence; the shipped semantic validator enforces counter arithmetic (BD-001). The canonical in-repo shape to model this on is `CaseVerdict` \u2192 `runs[]` \u2192 `axes[]` (`src/core/behavioral/types.ts:120`, `:102`).",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "**Explicit counters `{passed, failed, skipped, errored}` at every level.** `errored` is **new**: crosslayer currently computes `failed = total - passed - skipped` with no errored bucket (`src/crosslayer/manifest-runner.ts:592`) despite `CaseResult.error` existing (`:80`). JUnit has a first-class `<error>` distinct from `<failure>`, and a projection that has to recount nested children will disagree with itself.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "**A run-level `rules[]` table** \u2014 `{id, name, shortDescription, helpUri?, layer, defaultLevel}` \u2014 with findings referencing it by `ruleId`. muster today repeats `citedRubric`/`source.normative` on every finding. Hoisting makes D4's per-rule grouping *structural*, makes M11's renderer a group-by, and is required by SARIF's `tool.driver.rules[]` indirection.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "**A normalised `level` enum `error \\| warning \\| note`**, with a documented per-layer mapping from the four existing severity vocabularies (`error\\|warning`, `advisory\\|info`, `error\\|info`, none). The layer's **native** severity string is retained alongside it in evidence.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 4abdfd3: 22 focused tests and strict compilers passed; static grouping, normalized findings and retained outcomes reviewed; raw provider-error mutation exposed the planted sentinel. See tasks/WP03-static-projections.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "**A structured `location` object, optional at every level:** `{ uri?, uriBaseId?, region?: {startLine?, startColumn?, endLine?, endColumn?}, logicalPath? }`. **`logicalPath` is where `composition.extends[1]` / `metadata.count` / `\"profile-id\"` go \u2014 do NOT overload `uri` with them.** That overloading is exactly the mistake `Violation.path` makes today (`src/core/report.ts:18` documents it as a *config* path).",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "**A stable per-finding `fingerprint`** (or the documented inputs to compute one). Cheap now, near-impossible to retrofit without churning every consumer's alert history.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "`--report <dir>`, `--report-format <list>`, `--report-include-transcripts`, `--report-include-timing` on every in-scope layer command. `--report-format` accepts `json` only in this mission; downstream missions extend the enum. **Registering a format this mission cannot emit is forbidden \u2014 no lying flags.**",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md. WP05 independently approved. CLI corpus and emitted golden cases cover all twelve groups. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "**Deterministic filenames** in the report dir, derived from layer + command + input identity; two runs write the same filename. The rule is documented, because M12's report-dir convention and M13's artifact upload both depend on it.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "`--report` never changes stdout **or stderr**. With `--report`, output on both streams is byte-identical to a run without it. The report is a **side file**, not a replacement surface.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "**Shared evidence sub-structures are a first-class deliverable (D14).** The union is per-layer, but variants are composed from a small designed set: the FR-008 location, the FR-014 run group, the FR-006 rule reference, a measurement/threshold, and a violation/finding shape. Union \u00d7 4 formats is the expensive combination; these are what keep the renderer near \"4 shapes\" instead of \"9 \u00d7 4\".",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-014",
+      "description": "**`runGroups[]` is labeled, optional and additive (D15):** `baseline \\| composed \\| adversarial`, using the shared group shape. Preserve observed trials or native aggregates, report a supported pass rate, and include a threshold only when native grading uses it for those observations. `behave` and `skills` emit a single `composed` group; crosslayer-behavioral emits all three. Layers without groups emit nothing, so the JUnit/SARIF projections get a single \"if absent, skip\" branch.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-015",
+      "description": "`docs/rubric/report-evidence-model.md` published with `status: normative` front matter and the house `[NORMATIVE]/[CONVENTION]/[MUSTER-OWN]` source-tagging (precedent: `docs/rubric/memory-utilization-taxonomy.md`, `docs/rubric/sop-rule-taxonomy.md`). It normatively defines the shared sub-structures, labeled run groups, the FR-004 counting rule, the FR-007 level mapping and the location degradation rule. **Downstream missions cite this document, not the TypeScript.**",
+      "proof_type": "code_review",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-016",
+      "description": "**Every in-scope layer command emits a report** when `--report` is given. Registrations at `src/cli/index.ts:1926` (check), `:1961/1964` (cts), `:1979/1982` (behave), `:2015/2021` (memory), `:2039/2046` (memory-utilization), `:2080/2086` (crosslayer), `:2114/2120` (a2a), `:2148/2154` (heartbeat), `:2173/2179` (skills), `:2205/2211` (sop), `:2235/2241` (tools), `:2267/2275` (skprofile). `resolve` (`:1940`) is out of scope per \u00a74.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. CLI corpus and emitted golden cases cover all twelve groups. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP03, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-017",
+      "description": "**The three emit-site special cases are decided explicitly, not by default:** (a) `check --adapter heartbeat` (`src/cli/index.ts:288`) and `check --adapter a2a` (`:302`) are **not `--json`-gated** \u2014 they always emit canonical JSON and have no human mode to preserve (recommended: emit a report like any other layer, leave the unconditional canonical JSON untouched); (b) `resolve`'s failure path (`:335`) and `behave run`'s static-gate abort (`:453`) emit to **stderr**, and `:453` then throws `ExecutionError` \u2014 the report writer must not assume the emitted artifact went to stdout, and must decide whether an aborted run still writes a report.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Reconstruct 228 historical digests, compare raw streams and process status in both candidate modes. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP03, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-018",
+      "description": "**A single designated `nondeterministic` sub-object** holding all timing, timestamps, durations and hostnames, **omitted entirely** unless `--report-include-timing` \u2014 not scattered optional fields, so the golden-fixture test is \"assert key absent\" rather than a field-by-field audit. **`SOPSuiteReport.ranAt` must be routed into it**: it is populated with `new Date().toISOString()` at `src/adapters/openclaw-sop/runner.ts:508` and `:652`, which makes `sop run --json` non-deterministic today and is the single concrete blocker to a golden-fixture-safe SOP report.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Graded SOP under two advancing clocks changes ranAt and nested durations; only timing block can differ. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-019",
+      "description": "**`check` grouping (D4):** one report case **per rule/section**, violations attached as evidence \u2014 not one case per violation. `check` takes a single Soul.md (`src/cli/index.ts:1926-1937`). The grouping key is `ReportViolation.section` (`src/core/report.ts:27`), an RFC-1 citation like `\"\u00a78.1\"`.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 4abdfd3: 22 focused tests and strict compilers passed; static grouping, normalized findings and retained outcomes reviewed; raw provider-error mutation exposed the planted sentinel. See tasks/WP03-static-projections.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-020",
+      "description": "**`check` section-less fallback:** `section` is **optional** (`src/core/report.ts:21`, `:27`); coverage is high but not total (`section:` appears 26 times across `src/adapters/rfc1/*.ts` against ~24 violation construction sites). A synthetic `\"(unsectioned)\"` case is the recommended bucket. This is a **stated schema rule**, not an implementer's guess. See OQ-R1.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 4abdfd3: 22 focused tests and strict compilers passed; static grouping, normalized findings and retained outcomes reviewed; raw provider-error mutation exposed the planted sentinel. See tasks/WP03-static-projections.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-021",
+      "description": "**Crosslayer parallel evidence channel (D13):** `dispatchCase` (`src/crosslayer/manifest-runner.ts:603`) returns `{ result, evidence }`; `runManifest` collects evidence into a **separate** structure alongside the existing `results` array (`:573`). `CaseResult` (`:80`) and `ManifestRunSummary` (`:95`) are **not modified \u2014 no new fields, no widened types** \u2014 so the existing public `--json` shape is preserved **without relying on a strip step**. The evidence carries what is dropped at `:326` and `:428`: full `CrossLayerFinding` (`contradiction-lint.ts:57`), `RuleSurvivalResult` (`rule-survival.ts:114`) with its baseline/composed/adversarial `RunResult[]` (`:74`) projected into FR-014 run groups, and `PrecedenceObservation` (`:97`).",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-022",
+      "description": "**Amend the CLI output contract on the record.** `src/cli/output.ts:1-9` currently states normatively: *\"Machine output (--json) never passes through this module: the CLI prints core data structures verbatim via JSON.stringify so the \u00a725.1 report, CtsCaseResult[] and CaseVerdict[] shapes stay byte-honest.\"* An envelope contradicts a documented module contract. **Amend that comment AND `contracts/cli.md`** to record that `--json` keeps that guarantee while `--report` is a new, separately-versioned surface. Reviewers will look for this.",
+      "proof_type": "code_review",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Output module comment and canonical existing CLI contract reviewed together. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-023",
+      "description": "**Transcripts OFF by default (D6)** \u2014 present only under `--report-include-transcripts`.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Four opt-in combinations preserve allowed evidence and exclude distinct URL, host, credential and model markers. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-024",
+      "description": "**Active stripping of endpoint URLs and credentials from reports, even when transcripts are opted in.** `Transcript.baseUrl` is a **required** field (`src/core/behavioral/types.ts:86`, set at `src/core/behavioral/runner.ts:570`) flowing through `RunVerdict.transcript` (`:104`). Off-by-default is **not sufficient**: D6 is a stricter rule than muster's current behaviour, so the report builder must actively strip. Decide explicitly about `model` too.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Four opt-in combinations preserve allowed evidence and exclude distinct URL, host, credential and model markers. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-025",
+      "description": "**Packaging.** `package.json` `files` is currently `[\"dist\",\"src\",\"cts\",\"souls\",\"behave/voice-frontdesk.yaml\",\"examples\",\"README.md\",\"LICENSE\",\"NOTICE\"]` \u2014 it **omits both `schemas` and `fixtures`**. Without adding them, the published JSON Schema (D11) and the checked-in fixture reports (D12's pinned cross-repo contract) never reach consumers. Add the top-level schemas directory and only the fixtures/report subtree to the npm files whitelist; verify unrelated fixture roots are excluded.",
+      "proof_type": "automated_test",
+      "evidence": "WP05 independently approved. Tarball ships schema, verifier and report fixtures; other fixture roots excluded. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "FR-026",
+      "description": "Checked-in golden fixture reports for every in-scope layer under `fixtures/report/`, regenerable by a documented command. Per D12 these are the pinned cross-repo contract consumed by M13 (garrison-hq/muster-action#4), whose tests render them and therefore need no muster install.",
+      "proof_type": "automated_test",
+      "evidence": "WP05 independently approved. Published twelve layer fixtures, controls, regeneration command and installed consumer check. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "**Existing `--json` output does not change by one byte** on any layer (D7). **Note: no byte-level guarantee exists today** \u2014 `src/crosslayer/manifest-runner.ts:568` is only a *comment*, and the existing crosslayer tests are field-wise. **This mission must CREATE the golden byte tests.**",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Reconstruct 228 historical digests, compare raw streams and process status in both candidate modes. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP03, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. 76 real subprocess triples."
+    },
+    {
+      "criterion_id": "C-002",
+      "description": "Exit-code contract unchanged: 0 pass/skip, 1 conformance failure, 2 execution error. Report writing never changes an exit code; a report-write failure is reported on stderr and never masks a conformance result.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP03, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Inject post-temp failure, racing claim and unrelated target; preserve original bytes and exit status."
+    },
+    {
+      "criterion_id": "C-003",
+      "description": "Reports byte-stable across runs by default (D10). No `Date.now()` outside FR-018, no `readdir` order dependence, no absolute paths, no locale-dependent formatting. Reuse `src/core/canonical-json.ts` (RFC 8785) for key-order stability rather than reinventing it.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md. WP05 independently approved. Graded SOP under two advancing clocks changes ranAt and nested durations; only timing block can differ. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP02, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "C-004",
+      "description": "Existing invariants stay green: NI-001 (secret scan, extended over `fixtures/report/`), NI-002, NI-003 (network confined to the core client).",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Full suite, strict compilers, coverage, rubric, register and NI-001 through NI-003. Hosted PR evidence still pending. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "C-005",
+      "description": "No new network access. Report emission is pure local file I/O.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md. WP05 independently approved. Inspect actual tarball and installed validator, schema path, fixtures and bin from isolated consumer. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "C-006",
+      "description": "`schemas/` is a **new top-level directory** per D11. Note adapter schemas today live in-tree (`src/adapters/rfc1/schema.json`, `src/adapters/skills/schema.ts`) \u2014 confirm placement against house preference before committing to the path.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "C-007",
+      "description": "**`muster memory run` has no case identity at all** \u2014 `AdapterResult` (`src/adapters/memory/index.ts:115`) is `{ok, summary, findings[], lintReports[]}` with findings keyed by `factId`. Either synthesize cases or accept it as a findings-only layer with one synthetic case so counters stay honest. Decide explicitly (OQ-R6); do not invent cases silently.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 4abdfd3: 22 focused tests and strict compilers passed; static grouping, normalized findings and retained outcomes reviewed; raw provider-error mutation exposed the planted sentinel. See tasks/WP03-static-projections.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Repeat runs with the same input produce identical canonical bytes and filename, including SOP. With timing enabled only the designated object may vary (FR-011, FR-018, C-003).",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: 23 writer tests; stable identity, side-file finalization and failure handling reviewed. WP04 da4efe7 independently confirmed opaque private input identity survives repeat writes. See tasks/WP02-cli-writer.md. WP05 independently approved. Graded SOP under two advancing clocks changes ranAt and nested durations; only timing block can differ. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "NFR-002",
+      "description": "Report generation runs locally after installation, omits transcripts by default, and prevents endpoint and credential disclosure with either opt-in (FR-023, FR-024, C-004, C-005).",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Four opt-in combinations preserve allowed evidence and exclude distinct URL, host, credential and model markers. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "NFR-003",
+      "description": "Downstream tools can consume the published versioned schema, source-tagged rubric and regenerable fixtures independently of internal TypeScript types (FR-001, FR-015, FR-025, FR-026).",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md. WP05 independently approved. Inspect actual tarball and installed validator, schema path, fixtures and bin from isolated consumer. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "AC-1 (FR-001, FR-004): `schemas/report-v1.json` exists; every valid fixture passes the standard schema and semantic validator (Vitest); a fixture whose k-of-n case has n children asserts `total` counts it as **1**, and the semantic validator rejects a structurally valid report whose totals count children as cases.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md. WP05 independently approved. Twelve layer reports pass both validation stages. Two separate input recipes replay the timing and privacy discrimination tests. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "AC-2 (FR-002): a documented mapping shows `MemoryUtilizationReport` (`src/cli/index.ts:635`) and `SkProfileReport` (`:1823`) as instances of `report-v1`, field by field, with every divergence justified in writing.",
+      "proof_type": "code_review",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "AC-3 (FR-010, FR-016): `muster <cmd> --report <tmpdir>` writes a report for all 12 in-scope command groups (vitest, table-driven); `muster resolve --report <dir>` is rejected or not offered; no command accepts `--report-format md|junit|sarif`.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. CLI corpus and emitted golden cases cover all twelve groups. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP03, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "AC-4 (C-001 \u2014 **the contract test that does not exist today**): for every one of the 21 emit expressions, stdout/stderr is **byte-identical** to golden output captured before this mission's first commit, with and without `--report`. A byte comparison, not a deep-equal.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Reconstruct 228 historical digests, compare raw streams and process status in both candidate modes. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP02, WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. 76 rows, 228 pre-edit digests. Compare raw stdout/stderr/status at identical physical roots."
+    },
+    {
+      "criterion_id": "SC-005",
+      "description": "AC-5 (FR-021): `CaseResult` and `ManifestRunSummary` are structurally unchanged \u2014 a type-level test pins their field sets so a future field addition fails the build rather than silently moving the public shape.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Populated CaseResult mutation fails exact-field tsc and legacy stream comparison. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Type and populate a new CaseResult field; both tsc and legacy bytes fail."
+    },
+    {
+      "criterion_id": "SC-006",
+      "description": "AC-6 (FR-014, FR-021): a crosslayer-behavioral fixture with observed adversarial trials emits all three labeled groups. Verify their observed trials and rates, and the applicable native thresholds for baseline and composed grading. The composed-context adversarial group omits `threshold`; the SOP-alone attribution comparison against 1 remains a separate decision. The fixture preserves that attribution and carries full `CrossLayerFinding` / `RuleSurvivalResult` / `PrecedenceObservation` that are dropped at `:326`/`:428` today; a `behave` and a `skills` fixture each emit exactly one `composed` group.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-007",
+      "description": "AC-7 (FR-018, C-003): two consecutive runs of every fixture-producing command are byte-identical \u2014 **including `muster sop run`**, which is non-deterministic today via `ranAt`. Repeated with `--report-include-timing` to confirm the `nondeterministic` object is the only source of variation, asserted as \"key absent\" without it.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: 29 focused privacy/writer/crosslayer tests. Native adversarial trials and rates retained; SOP-alone attribution is separate, with no invented composed-context threshold. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Graded SOP under two advancing clocks changes ranAt and nested durations; only timing block can differ. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Two roots, two advancing clocks, graded SOP ranAt and nested elapsed variation."
+    },
+    {
+      "criterion_id": "SC-008",
+      "description": "AC-8 (FR-024, C-004): with `--report-include-transcripts` against a mocked endpoint whose base URL and API key are synthetic sentinels, **neither sentinel appears anywhere in the report**. NI-001 green over `fixtures/report/`.",
+      "proof_type": "automated_test",
+      "evidence": "WP04 da4efe7: repeated private-basename CLI writes, distinct stable redacted rule IDs and nested reference consistency independently verified. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Four opt-in combinations preserve allowed evidence and exclude distinct URL, host, credential and model markers. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP04, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Four flag combinations; test distinct hostname, URL and credential markers in nested diagnostics."
+    },
+    {
+      "criterion_id": "SC-009",
+      "description": "AC-9 (FR-013 \u2014 **the \"9 \u00d7 4 guard\"**): `docs/rubric/report-evidence-model.md` contains a table mapping **every** per-layer evidence variant to the shared sub-structures it is composed from; any variant introducing a bespoke sub-structure carries a **written justification**. This is D14's acceptance gate and the reason WP01 is gated.",
+      "proof_type": "code_review",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-010",
+      "description": "AC-10 (FR-019, FR-020): a `check` fixture with violations spanning multiple `section` values **plus at least one with no `section`** produces one case per section plus the documented fallback case; violations appear as evidence, never as cases.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 4abdfd3: 22 focused tests and strict compilers passed; static grouping, normalized findings and retained outcomes reviewed; raw provider-error mutation exposed the planted sentinel. See tasks/WP03-static-projections.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP03: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-011",
+      "description": "AC-11 (FR-006, FR-007): every finding references a `ruleId` present in the run-level `rules[]` table (semantic validator enforces membership and rejects a structurally valid dangling reference); every finding carries a normalised `level` and retains its native severity string when supplied.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 ec7ccba: 8 contract tests plus both strict compilers; structural negatives and distinct semantic counter and rule failures. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP03, WP04: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-012",
+      "description": "AC-12 (FR-022): `src/cli/output.ts:1-9` and `contracts/cli.md` are amended in the same PR that introduces the envelope; review checklist item.",
+      "proof_type": "code_review",
+      "evidence": "WP02 638fdc2: same-root process parity. WP04 da4efe7 cycle 2: independent comparison matched 456 legacy stream/status files. See tasks/WP04-behavioral-evidence/review-cycle-2.md. WP05 independently approved. Output module comment and canonical existing CLI contract reviewed together. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-013",
+      "description": "AC-13 (FR-025): `npm pack` output contains `schemas/` and `fixtures/report/` (asserted in a test or a release check, not by inspection).",
+      "proof_type": "automated_test",
+      "evidence": "WP05 independently approved. Inspect actual tarball and installed validator, schema path, fixtures and bin from isolated consumer. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Inspect real tarball, run isolated installed consumer and exclude unrelated fixtures."
+    },
+    {
+      "criterion_id": "SC-014",
+      "description": "AC-14 (FR-026): `fixtures/report/` contains a JSON report for every in-scope layer, all schema-valid, all regenerable by a documented command.",
+      "proof_type": "automated_test",
+      "evidence": "WP05 independently approved. Regenerate twelve reports across two roots and clocks. Both canonical input recipes copy byte-identically. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Regenerate twelve reports; retain separate privacy and timing controls."
+    },
+    {
+      "criterion_id": "SC-015",
+      "description": "AC-15 (FR-015): the rubric ships with `status: normative` front matter matching house style.",
+      "proof_type": "code_review",
+      "evidence": "WP01 ec7ccba: approved shared per-layer model, group and location parity, source-tagged rubric, counts and the two existing envelope mappings. See tasks/WP01-schema-contract.md.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Expected local evidence from WP01, WP05: matching test or reviewed artifact, integrated revision, command/outcome and independent reviewer reference. Apply assigned WP acceptance checks."
+    },
+    {
+      "criterion_id": "SC-016",
+      "description": "Verify the full local suite, strict compilers, coverage, and all three normative invariants.",
+      "proof_type": "automated_test",
+      "evidence": "WP05 independently approved. Full suite, strict compilers, coverage, rubric, register and NI-001 through NI-003. Hosted PR evidence still pending. See kitty-specs/unified-report-envelope-01M8PCZ0/research/acceptance-evidence.md. Reviewed local counts: 109 files, 2184 passed, 3 intentional skips in each full run, 94.65% line coverage, 53 focused, 3 invariant groups and 228 original digests. Final integrated coverage on f7b4be8: 2186 passed, three expected skips, 109 files and 94.66% line coverage.",
+      "pass_fail": "pass",
+      "verified_by": "reviewer-renata",
+      "verified_at": "2026-11-30T15:45:50+00:00",
+      "notes": "Hosted CI and Sonar are tracked on the exact draft PR head after publication."
+    }
+  ],
+  "negative_invariants": []
+}
