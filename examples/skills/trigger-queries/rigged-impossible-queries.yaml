@@ -25,10 +25,7 @@ shouldTrigger:
 # "ZZZCONTROL": that string appears in the rigged tool's own description
 # (RIGGED_IMPOSSIBLE_DESCRIPTION), so reusing it here would let the near-miss
 # queries self-match the tool description by literal text overlap rather than
-# by the model actually reasoning about tool fit — a fixture defect this file
-# previously carried (HIGH-1 remediation; the pre-existing, out-of-scope
-# instance of the same defect lives in fixtures/skills/trigger-queries/
-# rigged-impossible-queries.yaml, tracked separately, not owned by this WP).
+# by the model actually reasoning about tool fit.
 nearMiss:
   - "What's a good subject line for a reschedule email?"
   - "Why does water boil at a lower temperature at high altitude?"
