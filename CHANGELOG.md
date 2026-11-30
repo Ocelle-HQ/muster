@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Replay memory checks offline (#159).** Record recall, privacy, and
+  memory-utilization exchanges with `--cassette <dir> --record`. Replay them
+  with `--replay` to reproduce the measured results without provider credentials.
+
 - **Save readable conformance reports as Markdown (#158).** Use
   `--report-format md`, or request JSON and Markdown together. The Markdown
   puts verdicts and counts first and keeps trial details with their cases.

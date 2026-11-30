@@ -2468,7 +2468,7 @@ function buildProgram(
     .argument("<manifest>", "path to memory adapter manifest JSON")
     .option(
       "--behavioral",
-      "also run behavioral recall and privacy/leak probe cases (requires endpoint)"
+      "also run recall and privacy/leak probes using a live endpoint or cassette replay"
     )
     .option("--base-url <url>", "behavioral endpoint base URL (default: http://localhost:11434/v1)")
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")

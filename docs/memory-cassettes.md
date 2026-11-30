@@ -14,7 +14,14 @@ Memory exits 0. The three recall samples and two privacy samples pass. Utilizati
 
 The outer manifest IDs identify the case files and index entries. Keep these IDs stable when reusing recordings. Recall and privacy probe filenames resolve relative to the memory manifest. The paths *inside* those probe files refer to the repository's `tests/fixtures/memory/consistent` directory relative to the working directory. Utilization resolves its fixture paths relative to its manifest. Both examples depend on source-checkout test data.
 
-Recording uses the configured provider with `--cassette DIR --record`. Actual records may contain prompts, replies and private memory text. Review recordings before sharing them. The index retains the count per case. Recall uses `runsN`, privacy uses `runsK`, and utilization uses `runsN`. An explicit `--runs N` overrides the declared count when recording. During replay the indexed count takes precedence, and a conflicting explicit count is a configuration error (exit 2). A missing indexed count falls back to the explicit or declared count.
+To record your own recall and privacy run from a local OpenAI-compatible endpoint, choose a separate output directory and your provider's model.
+
+```sh
+node dist/cli/index.js memory run "$memory/manifest.json" --behavioral \
+  --base-url http://localhost:11434/v1 --model llama3.2 --cassette ./memory-tape --record
+```
+
+Actual records may contain prompts, replies and private memory text. Review recordings before sharing them. The index retains the count per case. Recall uses `runsN`, privacy uses `runsK`, and utilization uses `runsN`. An explicit `--runs N` overrides the declared count when recording. During replay the indexed count takes precedence, and a conflicting explicit count is a configuration error (exit 2). A missing indexed count falls back to the explicit or declared count.
 
 ## Reproduce the checked-in recordings
 
