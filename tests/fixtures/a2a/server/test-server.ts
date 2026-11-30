@@ -34,6 +34,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
+import { fileURLToPath } from "node:url";
 import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
 import { canonicalJson } from "../../../../src/core/canonical-json.js";
 
@@ -100,10 +101,9 @@ export const TEST_BEARER_TOKEN = "muster-test-bearer-token";
 // Fixture paths
 // ---------------------------------------------------------------------------
 
-const FIXTURE_DIR = resolvePath(
-  new URL(import.meta.url).pathname,
-  "../../"
-);
+// fileURLToPath, not URL.pathname: on Windows the latter yields "/C:/...",
+// which does not resolve to a real path.
+const FIXTURE_DIR = resolvePath(fileURLToPath(import.meta.url), "../../");
 
 const JWKS_PATH = resolvePath(FIXTURE_DIR, "jwks/valid.json");
 const SIGNED_CARD_PATH = resolvePath(FIXTURE_DIR, "cards/signed.json");
