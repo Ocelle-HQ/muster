@@ -39,7 +39,7 @@
  * OQ-1 discussion in spec.md for why the previous anchor was fabricated).
  */
 
-import { makeClientWithTools } from "../../core/behavioral/client.js";
+import { makeClientWithTools, type ToolChatClient } from "../../core/behavioral/client.js";
 import {
   resolveEndpointBaseUrl,
   type ResolvedEndpointBaseUrl,
@@ -145,8 +145,10 @@ function extractToolCallName(payload: unknown): string | null {
  * NFR-005: API key read from process.env[endpoint.apiKeyEnv] at call time.
  */
 export function makeToolClient(endpoint: EndpointConfig): TriggerChatClient {
-  const coreClient = makeClientWithTools(endpoint);
+  return adaptToolClient(makeClientWithTools(endpoint));
+}
 
+export function adaptToolClient(coreClient: ToolChatClient): TriggerChatClient {
   return {
     async chatWithTools(
       userMessage: string,
@@ -368,7 +370,7 @@ export function createDiscriminationControl(queries: string[]): TriggerCase {
  * @returns TriggerVerdict aggregating both axes.
  */
 export async function runTriggerConformance(
-  triggerCase: TriggerCase,
+  triggerCase: Omit<TriggerCase, "endpoint">,
   client: TriggerChatClient
 ): Promise<TriggerVerdict> {
   const { querySet, runsPerQuery, id } = triggerCase;
