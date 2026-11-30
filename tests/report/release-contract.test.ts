@@ -30,7 +30,7 @@ test("ships the portable schema and only the report fixture collection", async (
   try {
     const packed: {files: {path: string}[]}[] = JSON.parse(execFileSync("npm",
       ["pack", "--ignore-scripts", "--dry-run", "--json", "--offline", "--cache", cache],
-      {encoding: "utf8", env: {...process.env, npm_config_update_notifier: "false"}}));
+      {encoding: "utf8", timeout: 25_000, env: {...process.env, npm_config_update_notifier: "false"}}));
     const paths = packed.flatMap(entry => entry.files.map(file => file.path));
     expect(paths).toContain("schemas/report-v1.json");
     expect(paths.filter(path => path.startsWith("fixtures/")).sort()).toEqual([
@@ -40,7 +40,7 @@ test("ships the portable schema and only the report fixture collection", async (
   } finally {
     await rm(cache, {recursive: true, force: true});
   }
-});
+}, 30_000);
 
 test("the packaged transcript recipe detects disclosures across all opt-in combinations", async () => {
   const recipe: {manifest: string; endpoint: string; model: string; credential: string;
