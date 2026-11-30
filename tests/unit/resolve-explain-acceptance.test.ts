@@ -1,22 +1,28 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { parse, parseDocument } from "yaml";
 import { extractFrontMatter } from "../../src/adapters/rfc1/frontmatter.js";
+import { runCli } from "../../src/cli/index.js";
 
 const example = "examples/resolve-field-provenance";
 const verbosity = "voice.verbosity";
 const profileSoul = example + "/Soul.md";
 const stateSoul = example + "/with-state/Soul.md";
 
-function resolveSoul(soul: string, ...options: string[]): string {
-  const result = spawnSync(process.execPath, ["dist/cli/index.js", "resolve", soul, ...options], {
-    encoding: "utf8",
+async function resolveSoul(soul: string, ...options: string[]): Promise<string> {
+  let stdout = "";
+  let stderr = "";
+  const code = await runCli(["resolve", soul, ...options], {
+    out: (text) => {
+      stdout += text;
+    },
+    err: (text) => {
+      stderr += text;
+    },
   });
-  expect(result.error).toBeUndefined();
-  expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: "" });
-  return result.stdout;
+  expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
+  return stdout;
 }
 
 function authored(file: string, path: string): string {
@@ -38,8 +44,8 @@ function expectAuthoredWinner(output: string, file: string, path: string, value:
   expect(parseDocument(frontMatter.yamlText).getIn(printedPath!.split("."))).toEqual(value);
 }
 
-it("explains the documented chat profile and locates the winning edit", () => {
-  const output = resolveSoul(profileSoul, "--profile", "chat", "--explain", verbosity);
+it("explains the documented chat profile and locates the winning edit", async () => {
+  const output = await resolveSoul(profileSoul, "--profile", "chat", "--explain", verbosity);
   expect(output.split("\n")).toEqual([
     'field voice.verbosity   profile "chat"   state none',
     "extends[0]  " + authored(example + "/base.md", verbosity) + "  55",
@@ -50,12 +56,12 @@ it("explains the documented chat profile and locates the winning edit", () => {
   ]);
   expectAuthoredWinner(output, profileSoul, "profile_overrides.chat.voice.verbosity", 20);
 
-  const ordinary = resolveSoul(profileSoul, "--profile", "chat", "--output-format", "json");
+  const ordinary = await resolveSoul(profileSoul, "--profile", "chat", "--output-format", "json");
   expect(JSON.parse(ordinary).voice.verbosity).toBe(20);
 });
 
-it("locates the default profile's local winner", () => {
-  const output = resolveSoul(profileSoul, "--explain", verbosity);
+it("locates the default profile's local winner", async () => {
+  const output = await resolveSoul(profileSoul, "--explain", verbosity);
   expect(output.split("\n")).toEqual([
     'field voice.verbosity   profile "default"   state none',
     "extends[0]  " + authored(example + "/base.md", verbosity) + "  55",
@@ -66,10 +72,10 @@ it("locates the default profile's local winner", () => {
   expectAuthoredWinner(output, profileSoul, verbosity, 35);
 });
 
-it("locates the inherited quiet state in the file that authored it", () => {
+it("locates the inherited quiet state in the file that authored it", async () => {
   const author = example + "/with-state/states.md";
   const path = "state.states.quiet.voice.verbosity";
-  const output = resolveSoul(stateSoul, "--state", "quiet", "--explain", verbosity);
+  const output = await resolveSoul(stateSoul, "--state", "quiet", "--explain", verbosity);
   expect(output.split("\n")).toEqual([
     'field voice.verbosity   profile "default"   state "quiet"',
     "extends[0]  " + authored(author, verbosity) + "  55",
@@ -79,7 +85,7 @@ it("locates the inherited quiet state in the file that authored it", () => {
     "",
   ]);
   expectAuthoredWinner(output, author, path, 10);
-  expect(JSON.parse(resolveSoul(stateSoul, "--state", "quiet")).voice.verbosity).toBe(10);
+  expect(JSON.parse(await resolveSoul(stateSoul, "--state", "quiet")).voice.verbosity).toBe(10);
 });
 
 const cases = [
@@ -89,36 +95,36 @@ const cases = [
   { fixture: "state/base_explicit", path: "voice.warmth", value: 90, options: [] },
 ];
 
-it.each(cases)("matches ordinary and explained values for CTS $fixture", ({ fixture, path, value, options }) => {
+it.each(cases)("matches ordinary and explained values for CTS $fixture", async ({ fixture, path, value, options }) => {
   const root = "cts/fixtures/" + fixture;
   const soul = root + "/Soul.md";
-  const canonical = resolveSoul(soul, ...options);
+  const canonical = await resolveSoul(soul, ...options);
   expect(canonical).toBe(readFileSync(root + "/expected.json", "utf8"));
   const ordinary = JSON.parse(canonical);
   const [section, key] = path.split(".") as [string, string];
   expect(ordinary[section][key]).toEqual(value);
 
   const expectedValue = JSON.stringify(value);
-  const explanation = resolveSoul(soul, ...options, "--explain", path);
+  const explanation = await resolveSoul(soul, ...options, "--explain", path);
   expect(explanation.split("\n").filter((line) => line.endsWith("  winner"))).toEqual([
     expect.stringMatching(new RegExp("  " + expectedValue + "  winner$")),
   ]);
   expect(explanation.endsWith("effective " + expectedValue + "\n")).toBe(true);
 });
 
-it("preserves ordinary canonical bytes, pretty JSON, and YAML", () => {
+it("preserves ordinary canonical bytes, pretty JSON, and YAML", async () => {
   const dir = "cts/fixtures/merge/null_value";
   const soul = dir + "/Soul.md";
   const expected = readFileSync(dir + "/expected.json");
-  expect(Buffer.from(resolveSoul(soul))).toEqual(expected);
-  expect(Buffer.from(resolveSoul(soul, "--output-format", "canonical-json"))).toEqual(expected);
+  expect(Buffer.from(await resolveSoul(soul))).toEqual(expected);
+  expect(Buffer.from(await resolveSoul(soul, "--output-format", "canonical-json"))).toEqual(expected);
   expect(expected.at(-1)).toBe("}".charCodeAt(0));
 
   const effective = JSON.parse(expected.toString("utf8"));
-  const pretty = resolveSoul(soul, "--output-format", "json");
+  const pretty = await resolveSoul(soul, "--output-format", "json");
   expect(pretty).toMatch(/^\{\n {2}"/);
   expect(JSON.parse(pretty)).toEqual(effective);
-  const yaml = resolveSoul(soul, "--output-format", "yaml");
+  const yaml = await resolveSoul(soul, "--output-format", "yaml");
   expect(yaml).toMatch(/^soul_spec:/);
   expect(parse(yaml)).toEqual(effective);
 });
