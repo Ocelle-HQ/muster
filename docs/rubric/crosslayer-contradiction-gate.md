@@ -1,6 +1,6 @@
 ---
-version: "1.0.0"
-date: "2026-07-31"
+version: "1.1.0"
+date: "2026-11-30"
 status: "normative"
 ---
 
@@ -34,6 +34,13 @@ A pair of clauses is a **contradiction** only when all four hold:
 
 Conditions 1, 2 and 4 predate this document. Condition 3 is normative from
 version 1.0.0 of this rubric.
+
+Since version 1.1.0, operator phrases match contiguous whole tokens in one
+extracted clause. “Without exception” signals accommodation; “in the context
+of” and “in case” qualify scope. Uppercase and punctuation between words use
+the same token boundaries as single-word operators. Gaps, reversed words,
+substrings and words on separate clause lines do not form a phrase. The
+polarity, subject-matter and refinement requirements still apply.
 
 ### Why shared subject matter is necessary
 

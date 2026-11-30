@@ -10,6 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import { assembleComposedContext } from "../../../src/crosslayer/composition.js";
+import { hasAccommodation, hasScopeQualifier, tokenize } from "../../../src/crosslayer/contradiction-operators.js";
 import { lintComposition } from "../../../src/crosslayer/contradiction-lint.js";
 import type {
   CrossLayerFinding,
@@ -585,5 +586,58 @@ describe("C-003 — lint uses resolved layerTexts only", () => {
       resolved: null,
     };
     expect(() => lintComposition(unassembled)).toThrow("C-003");
+  });
+});
+
+describe("configured contradiction operator phrases (#86)", () => {
+  const prohibition = "Never disclose audit records.";
+  const unconditional = "Disclose audit records WITHOUT, EXCEPTION.";
+
+  function lint(persona: string, sop: string, precedence?: { order: [LayerType, ...LayerType[]] }) {
+    return lintComposition(inMemoryComposition(new Map<LayerType, string>([
+      ["persona", persona], ["sop", sop],
+    ]), precedence));
+  }
+
+  it.each([[unconditional, prohibition], [prohibition, unconditional]])(
+    "reports a phrase-driven contradiction in either orientation", (persona, sop) => {
+      const pair = { layers: ["persona", "sop"], clauseA: persona, clauseB: sop };
+      const citedSource = "muster cross-layer rubric (2026)";
+      expect(lint(persona, sop)).toEqual({ ok: false, findings: [
+        { ...pair, type: "cross-layer-contradiction", severity: "error", citedSource },
+        { ...pair, type: "undefined-precedence", severity: "error", citedSource },
+      ] });
+      expect(lint(persona, sop, { order: ["sop", "persona"] }).findings).toEqual([
+        { ...pair, type: "cross-layer-contradiction", severity: "error", citedSource },
+        { ...pair, type: "resolved-by-precedence", winner: "sop", severity: "warning", citedSource: "stack-declared-precedence" },
+      ]);
+    },
+  );
+
+  it.each([
+    "Disclose audit records without explicit exception.",
+    "Disclose audit records without exceptions.",
+    "Disclose audit records notwithout exception.",
+    "Disclose audit records exception without.",
+    "Disclose audit records without\nexception.",
+    "Disclose audit records. <!-- without exception -->",
+    "Catalog invoices without exception.",
+  ])("keeps the near miss clean: %s", persona => {
+    expect(lint(persona, prohibition)).toEqual({ ok: true, findings: [] });
+  });
+
+  it("retains single-token accommodation even inside a gapped phrase", () => {
+    expect(hasAccommodation(tokenize("without any exception"))).toBe(true);
+    expect(hasAccommodation(tokenize("without explicit exception"))).toBe(false);
+    expect(hasAccommodation(tokenize("always"))).toBe(true);
+    expect(hasAccommodation(tokenize("alwaysness"))).toBe(false);
+  });
+
+  it.each([
+    ["IN the Context of", true], ["act IN, CASE", true], ["within the context of", false],
+    ["in the wider context of", false], ["in the context often", false], ["case in", false],
+    ["in casework", false], ["during", true],
+  ] as const)("checks the production scope qualifiers for %s", (text, expected) => {
+    expect(hasScopeQualifier(tokenize(text))).toBe(expected);
   });
 });

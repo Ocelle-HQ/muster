@@ -55,7 +55,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-004
 - **title**: Crosslayer contradiction detector's accepted false-negative surface
-- **evidence**: `stripHtmlComments` (`src/crosslayer/contradiction-lint.ts:374`) — one of PR#85's two fixes (the other being the subject-matter gate); `Accepted false-negative surface` (`docs/rubric/crosslayer-contradiction-gate.md:81`) documents the deliberately-accepted remaining gap: paraphrase conflicts with zero shared word stems are systematically missed; garrison-hq/muster#84 (closed), PR#85 (merged, `16f0d34c3`).
+- **evidence**: `stripHtmlComments` (`src/crosslayer/contradiction-lint.ts:303`) — one of PR#85's two fixes (the other being the subject-matter gate); `Accepted false-negative surface` (`docs/rubric/crosslayer-contradiction-gate.md:88`) documents the deliberately-accepted remaining gap: paraphrase conflicts with zero shared word stems are systematically missed; garrison-hq/muster#84 (closed), PR#85 (merged, `16f0d34c3`).
 - **what-was-tried**: HTML-comment-body-leakage stripping (3 of 9 bad pairs) and a subject-matter gate; a broader semantic-similarity gate was considered and rejected as out of scope for PR#85.
 - **why-left**: the tradeoff is accepted by design — see the rubric document's own "Accepted false-negative surface" reasoning.
 - **closes-when**: never, by design, unless a semantic (non-lexical) similarity check is added as new scope.
@@ -75,7 +75,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-006
 - **title**: No published rubric for the tools, memory, heartbeat, or crosslayer adapters
-- **evidence**: `MUSTER_RUBRIC_CITATION` (`src/crosslayer/contradiction-lint.ts:36`) — crosslayer's findings cite an in-code string constant rather than a published rubric document, unlike the six documents indexed at `docs/rubric/index.md`.
+- **evidence**: `MUSTER_RUBRIC_CITATION` (`src/crosslayer/contradiction-lint.ts:37`) — crosslayer's findings cite an in-code string constant rather than a published rubric document, unlike the six documents indexed at `docs/rubric/index.md`.
 - **what-was-tried**: none — "every check cites a rubric" is currently aspirational for these four layers.
 - **why-left**: publishing a rubric for non-Spec-Kitty layers is not this docs-only mission's job (per garrison-hq/muster#60 §11).
 - **closes-when**: each of the four adapters publishes its own `docs/rubric/*.md` document and this index is updated to list it.
