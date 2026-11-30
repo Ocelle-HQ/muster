@@ -5,13 +5,13 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "Jeroen Nouws",
-  "homepage": "https://garrison-hq.github.io/muster",
+  "homepage": "https://ocelle-hq.github.io/muster/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/garrison-hq/muster.git"
+    "url": "git+https://github.com/Ocelle-HQ/muster.git"
   },
   "bugs": {
-    "url": "https://github.com/garrison-hq/muster/issues"
+    "url": "https://github.com/Ocelle-HQ/muster/issues"
   },
   "keywords": [
     "conformance",

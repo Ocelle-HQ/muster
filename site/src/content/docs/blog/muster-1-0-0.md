@@ -101,6 +101,6 @@ young, so expect them to move.
 
 That is the honest shape of it. If you are building agents from files and you
 have no way to test those files, muster is for you. The code is Apache-2.0 on
-[GitHub](https://github.com/garrison-hq/muster), the docs are at
-[garrison-hq.github.io/muster](https://garrison-hq.github.io/muster), and I would
+[GitHub](https://github.com/Ocelle-HQ/muster), the docs are at
+[ocelle-hq.github.io/muster](https://ocelle-hq.github.io/muster/), and I would
 genuinely like to know which layer you reach for first.

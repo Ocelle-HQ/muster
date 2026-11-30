@@ -84,6 +84,6 @@ echo $?   # 2
 exist there today — but are not muster-repo examples and are not wired into
 `examples/**` here, a third category distinct from "planned."
 
-See the full [operator guide](https://github.com/garrison-hq/muster/blob/main/docs/guides/spec-kitty-conformance.md)
+See the full [operator guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/spec-kitty-conformance.md)
 in the repository for every command's exact invocation and citation, and
 [muster's CLI reference](/muster/reference/cli/) for the flag-level detail.

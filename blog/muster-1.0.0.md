@@ -3,7 +3,7 @@ title: "Your AI agent is a stack of files. muster 1.0.0 tests all of them."
 published: true
 description: "muster is a conformance harness for the agent-file stack. It checks each file an agent is built from against its spec, and checks whether the model actually behaves the way those files say. Here is what shipped in 1.0.0."
 tags: ai, opensource, typescript, llm
-canonical_url: https://garrison-hq.github.io/muster
+canonical_url: https://ocelle-hq.github.io/muster/blog/muster-1-0-0/
 id: 3918220
 ---
 
@@ -101,6 +101,6 @@ young, so expect them to move.
 
 That is the honest shape of it. If you are building agents from files and you
 have no way to test those files, muster is for you. The code is Apache-2.0 on
-[GitHub](https://github.com/garrison-hq/muster), the docs are at
-[garrison-hq.github.io/muster](https://garrison-hq.github.io/muster), and I would
+[GitHub](https://github.com/Ocelle-HQ/muster), the docs are at
+[ocelle-hq.github.io/muster](https://ocelle-hq.github.io/muster/), and I would
 genuinely like to know which layer you reach for first.

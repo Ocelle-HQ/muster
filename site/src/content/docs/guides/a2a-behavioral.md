@@ -3,8 +3,6 @@ title: A2A Behavioral Conformance
 description: Black-box behavioral grading for A2A agents via muster a2a run
 ---
 
-# A2A Behavioral Conformance
-
 **Normative refs:** FR-006/FR-007/FR-008/FR-009/FR-010/FR-013 (a2a-behavioral-conformance-01KVJDWE);
 A2A spec v1.0.0 §8.2 / §8.3.1; muster rubric NFR-001/NFR-002/NFR-004.
 

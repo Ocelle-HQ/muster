@@ -6,7 +6,7 @@ description: How muster's fixture suite maps onto the nine §25.2 conformance ca
 The fixture suite under `cts/` is laid out per RFC-1 **Appendix F** and covers
 all nine §25.2 conformance categories. The authoritative category → case-id map
 lives in the header of
-[`cts/manifest.yaml`](https://github.com/garrison-hq/muster/blob/main/cts/manifest.yaml);
+[`cts/manifest.yaml`](https://github.com/Ocelle-HQ/muster/blob/main/cts/manifest.yaml);
 this page summarizes it.
 
 | § | Category | Valid + broken fixtures |

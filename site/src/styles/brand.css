@@ -1,0 +1,9 @@
+@import "./font.css";
+
+:root {
+  --ink: #15130f;
+  --paper: #f1eee8;
+  --ochre: #c68a1e;
+  --radius: 4px;
+  --brand-font: "Schibsted Grotesk", system-ui, sans-serif;
+}
