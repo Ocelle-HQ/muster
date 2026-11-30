@@ -488,7 +488,7 @@ export function totalErrored(...axes: AxisVerdict[]): number {
 
 /** Result of the SC-004 discrimination-control check (muster#76). */
 export interface ControlDiscriminationResult {
-  /** true only when runsErrored === 0 across BOTH axes AND triggerRate < threshold. */
+  /** True when the control failed with observations on both axes and no errors. */
   discriminated: boolean;
   /** totalErrored(shouldTriggerAxis, nearMissAxis). */
   runsErrored: number;
@@ -500,30 +500,55 @@ export interface ControlDiscriminationResult {
   reason: string;
 }
 
+function observedRuns(axis: AxisVerdict): number {
+  return axis.queryBreakdown.reduce((sum, query) => sum + query.runsTotal, 0);
+}
+
+function isValidRate(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
 /**
- * SC-004: a discrimination control must fail BY DISCRIMINATING, not by
- * erroring (muster#76). Both conditions are checked here, next to the
- * grader, so the axis wiring is unit-testable offline:
- *   1. every run on BOTH axes reached the endpoint (runsErrored === 0);
- *   2. the rigged tool was declined (should-trigger rate < threshold).
+ * SC-004: a discrimination control needs observed runs on both axes, zero
+ * errors, and a failing verdict with a valid should-trigger rate below its
+ * threshold (muster#76).
  */
 export function checkControlDiscriminated(
   verdict: TriggerVerdict
 ): ControlDiscriminationResult {
-  const runsErrored = totalErrored(verdict.shouldTriggerAxis, verdict.nearMissAxis);
-  const { triggerRate, threshold } = verdict.shouldTriggerAxis;
-  if (runsErrored > 0) {
+  const { shouldTriggerAxis, nearMissAxis } = verdict;
+  const runsErrored = totalErrored(shouldTriggerAxis, nearMissAxis);
+  const { triggerRate, threshold } = shouldTriggerAxis;
+  const measurements = { runsErrored, triggerRate, threshold };
+
+  if (runsErrored !== 0) {
     return {
-      discriminated: false, runsErrored, triggerRate, threshold,
+      discriminated: false, ...measurements,
       reason: `must fail by discriminating, not by erroring (runsErrored=${runsErrored})`,
     };
   }
-  if (triggerRate >= threshold) {
+  const shouldTriggerRuns = observedRuns(shouldTriggerAxis);
+  const nearMissRuns = observedRuns(nearMissAxis);
+  if (!(shouldTriggerRuns > 0 && nearMissRuns > 0)) {
     return {
-      discriminated: false, runsErrored, triggerRate, threshold,
-      reason: `shouldTrigger rate=${triggerRate} must be below threshold=${threshold}`,
+      discriminated: false, ...measurements,
+      reason: `expected observed runs on both axes (should-trigger=${shouldTriggerRuns}, near-miss=${nearMissRuns})`,
     };
   }
-  return { discriminated: true, runsErrored, triggerRate, threshold, reason: "discriminated" };
+  if (!isValidRate(threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger threshold=${threshold} must be between 0 and 1`,
+    };
+  }
+  if (!isValidRate(triggerRate) || !(triggerRate < threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger rate=${triggerRate} must be a valid rate below threshold=${threshold}`,
+    };
+  }
+  if (verdict.passed !== false) {
+    return { discriminated: false, ...measurements, reason: "control verdict must fail" };
+  }
+  return { discriminated: true, ...measurements, reason: "discriminated" };
 }
-

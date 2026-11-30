@@ -750,7 +750,7 @@ describe("totalErrored — sums runsErrored across axes' queryBreakdowns", () =>
       triggerRate: 0,
       threshold: 0.5,
       passed: true,
-      queryBreakdown: [makeResult("q3", 0, 4, 5)],
+      queryBreakdown: [makeResult("q3", 0, 5, 5)],
     };
     expect(totalErrored(shouldTriggerAxis, nearMissAxis)).toBe(8);
   });
@@ -790,6 +790,48 @@ describe("checkControlDiscriminated — SC-004 control must fail by discriminati
     const r = checkControlDiscriminated(makeControlVerdict(0, 0));
     expect(r.discriminated).toBe(true);
     expect(r.runsErrored).toBe(0);
+  });
+
+  it.each([
+    ["too few queries", { querySet: makeQuerySet(SHOULD_TRIGGER_8.slice(0, 7), NEAR_MISS_8) }],
+    ["zero runs per query", { runsPerQuery: 0 }],
+  ] satisfies Array<[string, Partial<TriggerCase>]>)("rejects %s without grading", async (_label, overrides) => {
+    const client = mockNeverTrigger();
+    const control = createDiscriminationControl(SHOULD_TRIGGER_8);
+    const verdict = await runTriggerConformance({ ...control, ...overrides }, client);
+
+    expect(client.chatWithTools).not.toHaveBeenCalled();
+    expect(verdict.isControl).toBe(true);
+    expect(checkControlDiscriminated(verdict)).toMatchObject({
+      discriminated: false,
+      runsErrored: 0,
+      reason: expect.stringContaining("observed runs on both axes"),
+    });
+  });
+
+  it.each(["shouldTriggerAxis", "nearMissAxis"] as const)("rejects no observations on %s", (axis) => {
+    const verdict = makeControlVerdict(0, 0);
+    verdict[axis].queryBreakdown = [makeResult("unrun", 0, 0)];
+    expect(checkControlDiscriminated(verdict).discriminated).toBe(false);
+  });
+
+  it.each([NaN, Infinity, -0.1, 1.1])("rejects an invalid threshold of %s", (threshold) => {
+    expect(checkControlDiscriminated(makeControlVerdict(0, 0, 0, threshold))).toMatchObject({
+      discriminated: false,
+      reason: expect.stringContaining("threshold"),
+    });
+  });
+
+  it("rejects a non-finite trigger rate", () => {
+    expect(checkControlDiscriminated(makeControlVerdict(0, 0, NaN)).discriminated).toBe(false);
+  });
+
+  it("rejects a passing control verdict even if its rate is below the threshold", () => {
+    const verdict = { ...makeControlVerdict(0, 0), passed: true };
+    expect(checkControlDiscriminated(verdict)).toMatchObject({
+      discriminated: false,
+      reason: expect.stringContaining("verdict must fail"),
+    });
   });
 
   it("fails when only the near-miss axis errored (dead endpoint on one axis)", () => {
