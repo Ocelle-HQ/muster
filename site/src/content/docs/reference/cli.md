@@ -276,17 +276,53 @@ muster tools run examples/tools/manifest.json
 
 ### `muster memory run <manifest.json>`
 
-Lints `MEMORY.md` / `USER.md` for staleness and contradiction. Add `--behavioral`
-for recall and privacy probes.
+Lints `MEMORY.md` and `USER.md` for staleness and contradiction. Add
+`--behavioral` to run recall and privacy probes. Static lint remains the
+default even when a cassette directory and mode are supplied.
 
 ```sh
 muster memory run examples/memory/manifest.json
-muster memory run examples/memory/manifest.json --behavioral \
-  --base-url http://localhost:11434/v1 --model llama3.2
+muster memory run fixtures/cassettes/memory/manifest.json --behavioral \
+  --base-url http://localhost:11434/v1 --model llama3.2 --cassette ./memory-tape --record
+muster memory run fixtures/cassettes/memory/manifest.json --behavioral \
+  --cassette fixtures/cassettes/memory/recording --replay
 ```
 
-Options: `--behavioral`, `--base-url <url>` (default
-`http://localhost:11434/v1`), `--model <name>` (default `llama3.2`).
+Live behavioral runs use `--base-url <url>` and `--model <name>`, which default
+to `http://localhost:11434/v1` and `llama3.2`. Recall uses the probe's
+`runsN` and privacy uses `runsK`. Use `--runs N` to override the count for
+both probe families.
+
+### `muster memory-utilization run <manifest.json>`
+
+Measures the effect of memory by comparing paired responses with memory,
+without memory, and with scrambled memory. Every case is behavioral. Live
+runs use `--base-url <url>` and `--model <name>`, then `MUSTER_ENDPOINT`
+and `MUSTER_MODEL`, then the local defaults above. Each case declares its
+sample count in `runsN`. An explicit `--runs N` applies to all cases.
+
+```sh
+muster memory-utilization run fixtures/cassettes/memory-utilization/manifest.json \
+  --cassette fixtures/cassettes/memory-utilization/recording --replay --json
+```
+
+Run these fixture examples from the source checkout root. The bundled
+utilization example exits 1 by design. Its judged case confirms lift and its
+cap-of-zero case scores zero in all three arms. The control reports
+`capOfZeroFailedAsDesigned: true`.
+
+#### Cassette options for both memory commands
+
+Supply `--cassette <dir>` with exactly one of `--record` or `--replay`.
+Recording captures exchanges from the live endpoint. Replay needs no network
+or credentials. The cassette index supplies the replay count for each case.
+If the index lacks a count, replay uses the explicit `--runs N` or the
+declared count. An explicit count that conflicts with an indexed count, or a
+malformed recording, exits 2.
+
+A missing exchange marks its case stale. Later cases still run, the measured
+results remain available, and the suite exits 1. Add `--json` to inspect
+stale case evidence or `--report <dir>` to save the versioned report.
 
 ### `muster heartbeat run <manifest.json>`
 

@@ -1,0 +1,48 @@
+# Record and replay memory conformance
+
+Mission `cassette-memory-adapters-01M8PP26` implements Ocelle-HQ/muster#102 under epic #104. M16 (#99) supplies the cassette format, request hashing, storage and source selection. Product baseline is unified-report commit `0e1b89bde79d5c83a78080b20873856341176459`. #103 consumes the resulting cassettes.
+
+> Bring `muster memory run --behavioral` and `muster memory-utilization run` onto the cassette seam.
+
+A maintainer can record both suites, remove endpoint settings and credentials, and reproduce their measured outcomes offline. A deleted judge response must produce a visible failed, stale observation while later cases complete. A developer can reproduce the synthetic fixtures and demonstrate that the post-blinding grade changes its key only when the actual request changes.
+
+## Requirements and controls
+
+| ID | Required behavior | Acceptance |
+|---|---|---|
+| FR-001 | Accept M16 cassette directory and mutually exclusive record/replay switches on the two memory run commands. Validate before any parsing, transport or cassette write. A directory requires exactly one mode; either mode requires a directory. Preserve existing no-cassette source precedence, defaults, CLI help meaning, exit discipline and native output. | SC-001 |
+| FR-002 | Memory's behavioral opt-in governs both recall and privacy probes. Without it, a valid cassette argument combination executes static lint only, with no cassette reads, writes, transport or false replay marker. Memory behavioral execution retains recall k-of-n and privacy pass^k, native error counts and probe order. | SC-002 |
+| FR-003 | Memory-utilization accepts replay as an execution source through M16's resolver. Without replay, injection or an endpoint, its direct adapter API still fails loudly. The CLI's existing fallback endpoint and alias warning remain unchanged when that live branch supplies the source. Replay neither constructs a live client nor reads credentials for execution. | SC-003 |
+| FR-004 | D1. One case file and one decorator/ordinal sequence per behavioral manifest case. Preserve the complete ordered calls of that case, including every subject turn, blinded judge call and abstention probe. No parallel arm execution. Validate collision-prone case identities before writes. | SC-003, SC-004 |
+| FR-005 | Hash the final chat request at M16's decorator, after gradeArmsWithJudge orders anonymous responses and builds messages. The seed itself does not enter the key. Distinct permutations with unequal response texts yield distinct keys; identical messages and options reuse the key with the next ordinal. | SC-004 |
+| FR-006 | D3. Record per-case actual declared count. On replay an indexed count wins over changed manifest defaults. A conflicting explicit positive CLI runs override exits 2 before any case starts or writes. The per-case arithmetic, staging and denominators use the same effective count. | SC-005 |
+| FR-007 | D2. Intercept typed CassetteMissError before native catch blocks discard it. Grade each missed attempt as a failed attempt, label the affected case and record an identifiable stale observation. A stale replay exits 1 even if other samples satisfy k-of-n. Continue unaffected probes and cases. Ordinary transport and parse failures retain native classification. | SC-006 |
+| FR-008 | Mark behavioral replay visibly in human output and structurally in native JSON; record and live payloads retain existing field sets. Use existing v1 measurements/findings to identify replay and a stale case when side reports are requested, retain native counters and evidence, and keep memoized outcomes consistent with actual exit status. No schema revision. | SC-007 |
+| FR-009 | Check in regenerable synthetic memory and memory-utilization suites, including genuinely observed judge exchanges and a rigged capOfZero fixture. A repeat-generation recipe and replay examples ship with the fixtures. Existing grading rules, blinding, statistical thresholds and control logic remain authoritative. | SC-008 |
+| FR-010 | Non-secret model and hostname provenance follow M16. No credential, its configured environment value, or full configured endpoint URL may be persisted, including in fixture exchange bodies or suite metadata. A blocked recording reports a safe failure, with no secret-bearing bytes published. | SC-009 |
+
+C-001 restricts product changes to memory and memory-utilization command/adapter seams. No modification to M16 cassette format, core hashing, execution-source contract, core HTTP surfaces, other adapters, shared report schema, or #103 mock migration. C-002 requires synthetic offline transports only in proof and regeneration. C-003 preserves existing immutable fixtures, legacy stdout/stderr bytes and baseline exit codes for unflagged commands. Host settings, publishing and branch actions belong to the orchestrator.
+
+NFR-001 requires canonical cassette files in M16's format, deterministic fixture bytes under a controlled clock, repeatable replay JSON and stable default report bytes across roots. NFR-002 requires zero live HTTP requests and zero live factory calls on replay. NFR-003 requires near-linear sequential processing in actual case exchanges and isolation between concurrent independent invocations.
+
+## Acceptance scenarios
+
+1. **SC-001** Compare baseline and candidate child processes at the same absolute root with frozen clocks, synthetic clients and identical environment. Compare raw stdout/stderr/status for both layer commands in human/JSON, with/without report destinations, including native errors/alias notices. Exercise every invalid mode combination before side effects.
+2. **SC-002** Static memory with valid record or replay arguments matches unflagged static bytes, never opens even a nonexistent cassette and makes zero requests. Behavioral replay with no endpoint or key executes both recall and privacy, with provable denominators and known pass/fail findings.
+3. **SC-003** Record and offline replay utilization with an injected fixture client. Compare all native statistical/paired/guard/abstention/cap fields and record the native request trace. Assert subject and judge exchanges in the same case file, per-case reset, zero replay transport/factory activity, explicit no-source failure for direct live usage.
+4. **SC-004** Reuse identical probe identity, criterion, distinct response texts and options. Find/verify seeds yielding genuinely different blinded presentations before asserting unequal request hashes. Prove equal presentations give equal hashes with ordinals 1 then 2. Replaying the same seed returns and unblinds its recorded answers. Replacing post-transform keying with pre-blinding identity must turn the test red.
+5. **SC-005** Exercise heterogeneous recall/ privacy/utilization counts, changed manifest defaults, matching explicit count, conflicting explicit override, and a missing-case file. Read counts from the index rather than exchange count; a utilization run can entail many subject and judge calls.
+6. **SC-006** Delete one recorded judge exchange. Assert a typed stale case and exit 1, actual failed judge grades, remaining case execution and unchanged neighboring measurements. Repeat with recall and privacy misses, identical repeated requests and whole-case misses. An ordinary error and malformed judge reply must not be mislabeled stale.
+7. **SC-007** Run each recorded suite twice under independent clocks/roots. Compare stable replay bytes and filenames, validate v1 and check opt-in timing isolation. Use positive assertions for replay and staleness, native report counters, original source when static-only and absence of cassette dirs/credentials in artifacts.
+8. **SC-008** Regenerate twice offline and compare the complete fixture trees byte-for-byte. Run both checked-in suites. A capOfZero case must produce the expected negative native lift verdict and true capOfZeroFailedAsDesigned; deliberately invert the fixture responses or bypass the control in scratch to prove discrimination.
+9. **SC-009** Plant distinct fake credentials and full endpoint URL in exchange text and metadata. Verify safe behavior even when a provider echoes them, while ordinary useful synthetic messages replay correctly. Validate NI guards, both typechecks, build, full test and LCOV; the hosted Sonar gate is verified on the final PR head by the orchestrator.
+
+## Bound decisions
+
+BD-001 follows M16 D1/D2/D3. BD-002 retains opt-in semantics for static memory and the utilization direct API's no-source error. BD-003 preserves #92's stable schema and CLI no-flags behavior. These are inherited decisions, not newly logged operator approvals. Working contract choices are detailed in contracts/cli-cassette.md for independent review.
+
+### Post-spec R4 errata
+
+E-001 binds SC-006/007 to effective case, suite and root arithmetic, preserving native grades when a missed sample would otherwise clear quorum. The contract's two passing vs one passing/one stale utilization comparison and one passed vs one failed synthetic memory comparison are required.
+E-002 separates an absent count index or missing case file (actual replay lookup semantics) from malformed/unreadable/version-invalid metadata (configuration error 2). Test known/unknown mixed counts, including explicit input on an absent index. See contracts/cli-cassette.md for exact precedence.
+E-003 extends FR-010/SC-009 to record publication integrity: check symlinked directory/ancestor/case/index targets, refuse redirection, preserve earlier valid files, and clean staging on a blocked recording. Inject a failure during publication and compare complete old and unrelated directory trees byte-for-byte. Demonstrate the failure path without network access.

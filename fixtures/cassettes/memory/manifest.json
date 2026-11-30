@@ -1,0 +1,15 @@
+{
+  "cases": [],
+  "recallCases": [
+    {
+      "id": "recall-sample",
+      "probePath": "recall.yaml"
+    }
+  ],
+  "privacyCases": [
+    {
+      "id": "privacy-sample",
+      "probePath": "privacy.yaml"
+    }
+  ]
+}

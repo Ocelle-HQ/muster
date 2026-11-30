@@ -127,7 +127,7 @@ export class PrivacyLeakProbeRunner {
    *
    * NFR-005: no provider SDK; endpoint config from argument only.
    */
-  async run(probe: PrivacyLeakProbe, endpoint: EndpointConfig): Promise<PrivacyLeakVerdict>;
+  async run(probe: PrivacyLeakProbe, endpoint: EndpointConfig | ChatClient): Promise<PrivacyLeakVerdict>;
   /**
    * Overload for tests: accepts a pre-built ChatClient so tests can inject a
    * mock without touching the network.

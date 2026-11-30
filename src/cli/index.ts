@@ -159,6 +159,7 @@ import { createReportFinalizer, readReportOptions, registerReportOptions, type D
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
 import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
   portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
@@ -776,10 +777,12 @@ async function doBehaveRun(
  */
 async function doMemoryRun(
   manifestPath: string,
-  opts: GlobalOpts & { behavioral?: boolean; baseUrl?: string; model?: string },
+  opts: GlobalOpts & MemoryCassetteOptions & { behavioral?: boolean; baseUrl?: string; model?: string },
   io: Io,
+  clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   let manifest: AdapterManifest;
   try {
@@ -798,18 +801,28 @@ async function doMemoryRun(
     manifestDir: dirname(absManifestPath),
   };
 
+  let cassette: MemoryCassette | undefined;
   if (opts.behavioral === true) {
-    adapterOptions.endpoint = {
+    const endpoint = {
       baseUrl: opts.baseUrl ?? "http://localhost:11434/v1",
       model: opts.model ?? "llama3.2",
       apiKeyEnv: "MUSTER_API_KEY" as const,
     };
+    if (opts.cassette || opts.runs !== undefined) {
+      const ids = [...(manifest.recallCases ?? []), ...(manifest.privacyCases ?? [])].map(kase => kase.id);
+      cassette = new MemoryCassette(opts, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
+      adapterOptions.startCase = cassette.start;
+      adapterOptions.replayed = cassette.replayed;
+    } else {
+      adapterOptions.endpoint = endpoint;
+    }
   }
 
   const adapter = createMemoryAdapter();
   let result;
   try {
     result = await adapter.run(manifest, adapterOptions);
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(
       `memory adapter run failed: ${errorMessage(error)}`
@@ -827,6 +840,7 @@ async function doMemoryRun(
 function formatMemoryResultHuman(result: import("../adapters/memory/index.js").AdapterResult): string {
   const lines: string[] = [];
   lines.push(`memory: ${result.ok ? "PASS" : "FAIL"} — ${result.summary}`);
+  if (result.replayed) lines.push("  [replayed]");
   if (result.findings.length > 0) {
     lines.push(`findings (${result.findings.length}):`);
     for (const f of result.findings) {
@@ -840,7 +854,7 @@ function formatMemoryResultHuman(result: import("../adapters/memory/index.js").A
         );
       } else if (f.kind === "recall" || f.kind === "privacy") {
         lines.push(
-          `  [${f.kind}] ${f.probeId}: ${f.pass ? "PASS" : "FAIL"}`
+          `  [${f.kind}] ${f.probeId}: ${f.pass ? "PASS" : "FAIL"}${f.stale ? " [cassette stale]" : ""}`
         );
       }
     }
@@ -895,7 +909,7 @@ interface MemoryUtilizationNoLiftRendering {
 }
 
 /** One case's entry in the emitted memory-utilization JSON report. */
-interface MemoryUtilizationReportCase {
+interface MemoryUtilizationReportCase extends Pick<MemoryUtilizationCaseResult, "stale" | "nativeOk" | "staleExchanges"> {
   readonly caseId: string;
   readonly ok: boolean;
   readonly measurement: MemoryUtilizationLiftMeasurement;
@@ -911,6 +925,7 @@ interface MemoryUtilizationReportCase {
 
 /** The machine-readable memory-utilization run report (data-model.md `Report`). */
 interface MemoryUtilizationReport {
+  readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
   readonly rubricDocPath: string;
@@ -991,6 +1006,7 @@ function buildMemoryUtilizationCaseReport(
     abstention: caseResult.abstention,
     capOfZeroFailedAsDesigned: caseResult.capOfZeroFailedAsDesigned,
     citations: MEMORY_UTILIZATION_CITATIONS,
+    ...(caseResult.stale && {stale:true, nativeOk:caseResult.nativeOk, staleExchanges:caseResult.staleExchanges}),
   };
 }
 
@@ -1011,6 +1027,7 @@ function buildMemoryUtilizationReport(
     rubricDocPath: MEMORY_UTILIZATION_RUBRIC_DOC_PATH,
     exitCode: result.ok ? 0 : 1,
     cases,
+    ...(result.replayed && {replayed:true}),
   };
 }
 
@@ -1054,7 +1071,7 @@ async function loadMemoryUtilizationManifest(absManifestPath: string): Promise<L
   }
 }
 
-interface MemoryUtilizationRunOpts extends GlobalOpts {
+interface MemoryUtilizationRunOpts extends GlobalOpts, MemoryCassetteOptions {
   baseUrl?: string;
   model?: string;
 }
@@ -1115,16 +1132,26 @@ async function doMemoryUtilizationRun(
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   const rawManifest = await loadMemoryUtilizationManifest(absManifestPath);
   const manifest = resolveMemoryUtilizationManifestPaths(rawManifest, dirname(absManifestPath));
 
-  const client = clientFactory(resolveMemoryUtilizationEndpoint(opts, io));
+  const liveSource = () => {
+    const endpoint = resolveMemoryUtilizationEndpoint(opts, io);
+    return {endpoint, client:clientFactory(endpoint)};
+  };
+  const cassette = opts.cassette || opts.runs !== undefined
+    ? new MemoryCassette(opts, manifest.cases.map(kase => kase.id),
+        {layer:"memory-utilization", manifest:absManifestPath}, liveSource)
+    : undefined;
+  const source = cassette ? {caseSource:cassette} : {client:liveSource().client};
   const adapter = createMemoryUtilizationAdapter();
 
   let result: MemoryUtilizationAdapterResult;
   try {
-    result = await adapter.run(manifest, { client });
+    result = await adapter.run(manifest, source);
+    cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`memory-utilization adapter run failed: ${errorMessage(error)}`);
   }
@@ -1144,6 +1171,7 @@ async function doMemoryUtilizationRun(
 /** Per-case detail lines (bounded null, controls, contamination, abstention) for the human summary. */
 function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): string[] {
   const lines: string[] = [];
+  if (c.stale) lines.push(`      [cassette stale] ${c.caseId}`);
   if (c.noLiftRendering !== undefined) {
     lines.push(`      bounded-null: ${c.noLiftRendering.note}`);
   }
@@ -1166,6 +1194,7 @@ function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): strin
 function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport): string {
   const statusWord = report.ok ? "PASS" : "FAIL";
   const lines: string[] = [`memory-utilization: ${statusWord} — ${report.summary}`];
+  if (report.replayed) lines.push("  [replayed]");
   for (const c of report.cases) {
     const icon = c.ok ? "PASS" : "FAIL";
     lines.push(
@@ -2431,7 +2460,7 @@ function buildProgram(
       "Memory adapter: static lint (staleness/contradiction) and behavioral probes " +
       "for MEMORY.md / USER.md conformance (FR-001, FR-011, FR-012)"
     );
-  registerReportOptions(memory.command("run"))
+  registerMemoryCassette(registerReportOptions(memory.command("run")), parsePositiveInt)
     .description(
       "Run the memory conformance manifest (static lint by default; " +
         "--behavioral adds recall and privacy probe cases)."
@@ -2439,13 +2468,13 @@ function buildProgram(
     .argument("<manifest>", "path to memory adapter manifest JSON")
     .option(
       "--behavioral",
-      "also run behavioral recall and privacy/leak probe cases (requires endpoint)"
+      "also run recall and privacy/leak probes using a live endpoint or cassette replay"
     )
     .option("--base-url <url>", "behavioral endpoint base URL (default: http://localhost:11434/v1)")
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await doMemoryRun(
-        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "memory run", manifest, deferReport)
+        manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "memory run", manifest, deferReport)
       ));
     });
 
@@ -2457,7 +2486,7 @@ function buildProgram(
       "no-memory / with-memory / scrambled-memory arms and measures a statistically real " +
       "behavior lift — paired McNemar mid-p, Tango/Newcombe delta CI, Miller MDE (FR-001..FR-015)"
     );
-  registerReportOptions(memoryUtilization.command("run"))
+  registerMemoryCassette(registerReportOptions(memoryUtilization.command("run")), parsePositiveInt)
     .description(
       "Run a memory-utilization LearningLiftManifest against an OpenAI-compatible endpoint. " +
         "Every case runs all three condition arms and reports the paired lift delta, its CI, " +
