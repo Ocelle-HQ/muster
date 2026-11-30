@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Save versioned JSON reports from conformance commands (#92).** Add
+  `--report <dir>` to write a separate file with the command outcome, case
+  totals and evidence. Existing CLI output stays intact. Transcripts and
+  timing are opt-in.
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
   --record` captures a behavioral suite's chat exchanges against a live,
   credentialed endpoint into a byte-stable, canonical-JSON cassette
