@@ -1,3 +1,4 @@
+import type { CrossLayerSession, CrossLayerSource } from "../crosslayer/manifest-runner.js";
 import { createHash } from "node:crypto";
 import { canonicalJson } from "../core/canonical-json.js";
 import { hostnameOf } from "../core/behavioral/client.js";
@@ -50,6 +51,57 @@ export class SopCassette {
       }
     }
     return (ruleId, probeId) => sessions.get(caseId(ruleId, probeId))!;
+  };
+
+  finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+}
+
+export class CrossLayerCassette implements CrossLayerSource {
+  readonly replay: boolean;
+  readonly identities: EndpointIdentity[] = [];
+  private tape?: MemoryCassette;
+
+  constructor(private readonly opts: MemoryCassetteOptions, private readonly manifest: string,
+    private readonly clientFactory: (config: EndpointConfig) => ChatClient) {
+    this.replay = opts.replay === true;
+  }
+
+  enroll: CrossLayerSource["enroll"] = (cases, config) => {
+    const sessions = new Map<string, CrossLayerSession>();
+    if (!cases.length) return sessions;
+    const plans = cases.map(c => {
+      const digest = createHash("sha256").update(canonicalJson([c.id])).digest("hex");
+      return {id:c.id, baselineId:"baseline-" + digest, treatmentId:"treatment-" + digest,
+        baselineRuns:c.baselineConfig?.runs ?? 3, composedRuns:c.composedRuns ?? 3};
+    });
+    if (!this.replay) {
+      for (const plan of plans) for (const count of [plan.baselineRuns, plan.composedRuns]) {
+        const effective = this.opts.runs ?? count;
+        if (!Number.isSafeInteger(effective) || effective < 1) throw new Error("Crosslayer runs must be a positive safe integer");
+      }
+    }
+    const ids = plans.flatMap(p => [p.baselineId, p.treatmentId]);
+    const tape = new MemoryCassette(this.opts, ids, {layer:"crosslayer",manifest:this.manifest}, () => {
+      if (!config || !process.env[config.api_key_env]) throw new Error("Crosslayer recording requires a configured endpoint and API key");
+      const endpoint = {baseUrl:config.base_url, model:config.model, apiKeyEnv:config.api_key_env};
+      return {endpoint, client:this.clientFactory(endpoint)};
+    });
+    this.tape = tape;
+    for (const plan of plans) {
+      const baseline = tape.start(plan.baselineId, plan.baselineRuns);
+      const treatment = tape.start(plan.treatmentId, plan.composedRuns);
+      if (this.replay) for (const id of [plan.baselineId,plan.treatmentId]) {
+        const provenance = tape.recordedProvenance(id);
+        if (provenance) this.identities.push(provenance);
+      }
+      sessions.set(plan.id, {baselineRuns:baseline.runs, composedRuns:treatment.runs,
+        clients:{baseline:baseline.client,treatment:treatment.client},
+        staleDiagnostic:() => {
+          const misses = [...baseline.staleExchanges, ...treatment.staleExchanges];
+          if (misses.length) return "[cassette stale] " + misses.map(m => [m.caseId,m.kind,m.ordinal,m.requestHash].join(" ")).join(", ");
+        }});
+    }
+    return sessions;
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }

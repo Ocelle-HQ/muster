@@ -108,7 +108,13 @@ export function projectCrossLayer(detail: DetailedManifestRun, options: Projecti
   const cases = detail.summary.results.map((result, index) => {
     const native = detail.evidence[index];
     if (native?.kind === "behavioral") {
-      return reportCase(result.id, nativeOutcome(result.passed), survivalEvidence(native.survival, options));
+      const evidence = survivalEvidence(native.survival, options);
+      return reportCase(result.id, nativeOutcome(result.passed), {...evidence,
+        ...(detail.summary.replayed && {measurements:[
+          {name:"replayed",value:true},
+          ...(native.stale ? [{name:"cassetteStale",subject:result.id,value:true}] : []),
+        ]}),
+      });
     }
     return projectCrossLayerStaticCase(result, native?.findings ?? [], projection);
   });
