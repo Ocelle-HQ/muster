@@ -406,3 +406,17 @@ it("blocks normalized endpoint echoes before writing and preserves the previous 
   expect(permitted.exit).toBe(1);
   expect(readFileSync(recorded("rec"), "utf8")).toContain("https://provider.example/v1?tenant=Case");
 });
+
+it("preserves an existing tape when a Markdown row echoes the endpoint", async () => {
+  const args = [...flags("--record"), "--base-url", "https://Provider.Example/V1?tenant=Case"];
+  expect((await cli(args, scripted)).exit).toBe(0);
+  const snapshot = () => readdirSync(cassette).map(name => [name, readFileSync(join(cassette, name))]);
+  const original = snapshot();
+  for (const host of ["provider.example", "PrOvIdEr.ExAmPlE"]) {
+    const row = "|Endpoint|https://" + host + "/V1?tenant=Case|active|";
+    const outcome = await cli(args, () => ({chat:async () => row}));
+    expect(outcome).toMatchObject({exit:2, stdout:"", stderr:expect.stringContaining("Unsafe cassette content")});
+    expect(outcome.stderr).not.toContain(host);
+    expect(snapshot()).toEqual(original);
+  }
+});

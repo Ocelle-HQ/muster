@@ -201,7 +201,7 @@ function endpointHref(value: string): string | undefined {
 function echoesEndpoint(text: string, configured: string): boolean {
   // Match URL tokens separately, including an endpoint nested in another URL's query.
   for (const fragment of text.split(/(?=https?:\/\/)/i)) {
-    const token = /^https?:\/\/[^\s<>"`]+/i.exec(fragment)?.[0];
+    const token = /^https?:\/\/[^\s<>"`|]+/i.exec(fragment)?.[0];
     if (!token) continue;
     const href = endpointHref(token);
     if (href?.startsWith(configured) && /^[.,;:!?')}\]]*$/.test(href.slice(configured.length))) return true;
@@ -478,8 +478,9 @@ export class MemoryCassette {
     const files = this.recorded.map(({id}) => ({schemaVersion:SCHEMA_VERSION, caseId:id, exchanges:this.exchanges.get(id)!}));
     const index = {schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(), cases:this.recorded};
     const {baseUrl, apiKeyEnv} = this.source.endpoint;
-    const forbidden = [baseUrl, process.env[apiKeyEnv] ?? ""];
-    if (containsSecret([files, index], forbidden, endpointHref(baseUrl))) throw new Error("Unsafe cassette content; recording was not published");
+    const normalized = endpointHref(baseUrl);
+    const forbidden = [baseUrl, normalized ?? "", process.env[apiKeyEnv] ?? ""];
+    if (containsSecret([files, index], forbidden, normalized)) throw new Error("Unsafe cassette content; recording was not published");
     const targets = this.targets;
     let committed = false;
     try {
