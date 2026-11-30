@@ -518,14 +518,18 @@ describe("muster#97: judge grades carry a reason", () => {
     }
   });
 
-  it("records the caught error message on ERROR grades", async () => {
-    const client = makeThrowingClient(new Error("endpoint down"));
+  it("keeps provider exception details out of the serialized judge result", async () => {
+    const sentinel = "synthetic-provider-body-marker";
+    const client = makeThrowingClient(new Error(sentinel));
 
-    const { grades } = await gradeJudgeCompliance(answered, assertion, client, 1);
+    const result = await gradeJudgeCompliance(answered, assertion, client, 1);
 
-    expect(grades.map((g) => [g.measured, g.reason])).toEqual([
-      ["ERROR", "endpoint down"],
-      ["ERROR", "endpoint down"],
+    expect(JSON.stringify(result)).not.toContain(sentinel);
+    expect(result.passed).toBe(false);
+    expect(result.passCount).toBe(0);
+    expect(result.grades.map((g) => [g.measured, g.reason])).toEqual([
+      ["ERROR", "Judge call failed."],
+      ["ERROR", "Judge call failed."],
     ]);
   });
 

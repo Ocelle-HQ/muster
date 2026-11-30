@@ -104,8 +104,8 @@ function serializeTranscript(transcript: Transcript): string {
  * Make one judge ChatClient call for a given swap position ("A" or "B").
  * Charter: a judge call that throws counts as a FAIL vote — the error is
  * intentionally swallowed so the suite never short-circuits on a judge error
- * (FR-012). The judge's reply, or the caught error message, is kept in the
- * grade's `reason` for auditability.
+ * (FR-012). The grade records the judge's reply on success and a fixed
+ * diagnostic on exceptions, which may contain provider response bodies.
  *
  * @returns { grade, verdict } — grade for the grades array; verdict for aggregation.
  */
@@ -151,7 +151,7 @@ async function callJudgeOnce(
         limit: "PASS",
         passed: false,
         judgePosition: position,
-        reason: message,
+        reason: "Judge call failed.",
       },
       verdict: false,
     };
