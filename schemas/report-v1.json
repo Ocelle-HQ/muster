@@ -1,0 +1,863 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Muster report v1",
+  "description": "Validate structure with Draft 7, then validate counter identities and rule references with the shipped validateReport function.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1"
+    },
+    "toolVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inputId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "exitCode": {
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    },
+    "suites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/suite"
+      }
+    },
+    "counts": {
+      "$ref": "#/definitions/counts"
+    },
+    "rubricDocPath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nondeterministic": {
+      "type": "object",
+      "properties": {
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "subject": {
+                "type": "string",
+                "minLength": 1
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hostname": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "subject"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    "location": {
+      "$ref": "#/definitions/location"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "toolVersion",
+    "command",
+    "inputId",
+    "ok",
+    "summary",
+    "exitCode",
+    "rules",
+    "suites",
+    "counts"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "outcome": {
+      "enum": [
+        "passed",
+        "failed",
+        "skipped",
+        "errored"
+      ]
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errored": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped",
+        "errored"
+      ],
+      "additionalProperties": false
+    },
+    "level": {
+      "enum": [
+        "error",
+        "warning",
+        "note"
+      ]
+    },
+    "layer": {
+      "enum": [
+        "rfc1",
+        "cts",
+        "behave",
+        "memory",
+        "memory-utilization",
+        "crosslayer",
+        "a2a",
+        "heartbeat",
+        "skills",
+        "sop",
+        "tools",
+        "skprofile"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uriBaseId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "logicalPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "object",
+          "properties": {
+            "startLine": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "startColumn": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "endLine": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "endColumn": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shortDescription": {
+          "type": "string"
+        },
+        "layer": {
+          "$ref": "#/definitions/layer"
+        },
+        "defaultLevel": {
+          "$ref": "#/definitions/level"
+        },
+        "helpUri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "shortDescription",
+        "layer",
+        "defaultLevel"
+      ],
+      "additionalProperties": false
+    },
+    "contradiction": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "clauseA": {
+          "type": "string"
+        },
+        "clauseB": {
+          "type": "string"
+        },
+        "citedSource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "winner": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "type",
+        "layers",
+        "clauseA",
+        "clauseB",
+        "citedSource"
+      ],
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "$ref": "#/definitions/level"
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        },
+        "nativeSeverity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        },
+        "contradiction": {
+          "$ref": "#/definitions/contradiction"
+        }
+      },
+      "required": [
+        "ruleId",
+        "level",
+        "fingerprint",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "measurement": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "trial": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/outcome"
+        },
+        "error": {
+          "type": "string"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/finding"
+          }
+        },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/measurement"
+          }
+        },
+        "transcript": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "content": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "role",
+              "content"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "observedGroup": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "observed"
+        },
+        "label": {
+          "enum": [
+            "baseline",
+            "composed",
+            "adversarial"
+          ]
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/trial"
+          }
+        },
+        "passRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": {
+          "$ref": "#/definitions/measurement"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "runs"
+      ],
+      "additionalProperties": false
+    },
+    "aggregateGroup": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "aggregate"
+        },
+        "label": {
+          "const": "composed"
+        },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/measurement"
+          }
+        },
+        "passRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": {
+          "$ref": "#/definitions/measurement"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "measurements"
+      ],
+      "additionalProperties": false
+    },
+    "unavailableGroup": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "unavailable"
+        },
+        "label": {
+          "const": "adversarial"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "kind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "survival": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "probe": {
+          "type": "string"
+        },
+        "baselineRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "composedRuns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passThreshold": {
+          "type": "number"
+        },
+        "gradingClass": {
+          "type": "string",
+          "minLength": 1
+        },
+        "isDiscriminationControl": {
+          "type": "boolean"
+        },
+        "verdict": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adversarialProbe": {
+          "type": "string"
+        },
+        "passK": {
+          "type": "boolean"
+        },
+        "adversarialAttributedToSop": {
+          "type": "boolean"
+        },
+        "precedenceObservation": {
+          "type": "object",
+          "properties": {
+            "declaredWinner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "consistent": {
+              "type": "boolean"
+            },
+            "summary": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "declaredWinner",
+            "consistent",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rule",
+        "probe",
+        "baselineRuns",
+        "composedRuns",
+        "passThreshold",
+        "gradingClass",
+        "isDiscriminationControl",
+        "verdict"
+      ],
+      "additionalProperties": false
+    },
+    "evidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "const": "behave"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/finding"
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/measurement"
+              }
+            },
+            "error": {
+              "type": "string"
+            },
+            "runGroups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/observedGroup"
+              }
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "required": [
+            "layer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "const": "skills"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/finding"
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/measurement"
+              }
+            },
+            "error": {
+              "type": "string"
+            },
+            "runGroups": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/definitions/observedGroup"
+                  },
+                  {
+                    "$ref": "#/definitions/aggregateGroup"
+                  }
+                ]
+              }
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "required": [
+            "layer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "enum": [
+                "crosslayer"
+              ]
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/finding"
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/measurement"
+              }
+            },
+            "error": {
+              "type": "string"
+            },
+            "runGroups": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/definitions/observedGroup"
+                  },
+                  {
+                    "$ref": "#/definitions/unavailableGroup"
+                  }
+                ]
+              }
+            },
+            "survival": {
+              "$ref": "#/definitions/survival"
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "required": [
+            "layer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "enum": [
+                "a2a",
+                "heartbeat",
+                "sop",
+                "tools",
+                "memory-utilization"
+              ]
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/finding"
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/measurement"
+              }
+            },
+            "error": {
+              "type": "string"
+            },
+            "trials": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/trial"
+              }
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "required": [
+            "layer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layer": {
+              "enum": [
+                "rfc1",
+                "cts",
+                "memory",
+                "skprofile"
+              ]
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/finding"
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/measurement"
+              }
+            },
+            "error": {
+              "type": "string"
+            },
+            "location": {
+              "$ref": "#/definitions/location"
+            }
+          },
+          "required": [
+            "layer"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "case": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/definitions/outcome"
+        },
+        "counts": {
+          "$ref": "#/definitions/counts"
+        },
+        "evidence": {
+          "$ref": "#/definitions/evidence"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "counts",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "suite": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "counts": {
+          "$ref": "#/definitions/counts"
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/case"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/finding"
+          }
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      },
+      "required": [
+        "id",
+        "counts",
+        "cases"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

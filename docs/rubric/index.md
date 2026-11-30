@@ -27,6 +27,7 @@ does not (and cannot) infer on its own.
 |---|---|---|---|
 | [`crosslayer-contradiction-gate.md`](crosslayer-contradiction-gate.md) | `src/crosslayer/contradiction-lint.ts` (the cross-layer contradiction lint's subject-matter gate; findings carry the in-code constant `MUSTER_RUBRIC_CITATION`, not yet a `file:line` anchor to this document) | 0 | populated by script |
 | [`memory-utilization-taxonomy.md`](memory-utilization-taxonomy.md) | `src/adapters/memory-utilization/` (the `memory-utilization` adapter's `rubricCitation` field on every emitted finding) | 0 | populated by script |
+| [`report-evidence-model.md`](report-evidence-model.md) | Versioned report producers, validators and downstream renderers | 0 | populated by script |
 | [`skills-compare.md`](skills-compare.md) | `src/adapters/skills/compare.ts` (competing route selection and scoring) | 0 | populated by script |
 | [`skills-trigger-taxonomy.md`](skills-trigger-taxonomy.md) | `src/adapters/skills/trigger.ts`, `src/adapters/skills/types.ts` (the Agent Skills adapter's behavioral trigger-conformance grader, `runTriggerConformance`) | 15 | populated by script |
 | [`sop-rule-taxonomy.md`](sop-rule-taxonomy.md) | `src/adapters/openclaw-sop/` (every SOP manifest entry's `source.normative` field cites this document by path, per FR-009 of the SOP adapter's own spec) | 0 | populated by script |
@@ -51,6 +52,6 @@ to close this gap.
 
 ## Normative sources
 
-This index itself makes no grading claims — it only points at the six
+This index itself makes no grading claims — it only points at the indexed
 documents that do. See each document's own "Normative Citation" (or
 equivalent) section for its upstream/`[MUSTER-OWN]` provenance.

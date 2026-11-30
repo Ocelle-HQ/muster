@@ -24,6 +24,47 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 | `1` | violations found, or at least one case failed |
 | `2` | execution error (unreadable file, bad manifest, endpoint down) |
 
+## Save a JSON report
+
+Use `--report <dir>` to save a versioned JSON file alongside the usual CLI
+output. For example, this command prints the existing check result and writes
+a report to the `reports` directory:
+
+```sh
+muster check examples/soul/Soul.md --report ./reports
+```
+
+The option is available on `check` and on `run` for `cts`, `behave`, `memory`,
+`memory-utilization`, `crosslayer`, `a2a`, `heartbeat`, `skills`, `sop`,
+`tools`, and `skprofile`. The `resolve` command produces a document and has
+no report option. You can combine `--json` and `--report` to keep the existing
+machine output on stdout while saving the versioned artifact. A write failure
+adds a diagnostic on stderr and preserves the command’s exit code.
+
+| Option | Effect |
+| --- | --- |
+| `--report-format json` | Selects JSON, the default and only supported report format. |
+| `--report-include-transcripts` | Includes sanitized transcript turns when available. |
+| `--report-include-timing` | Includes available timing data under the root `nondeterministic` field. |
+
+Default reports omit transcripts and timing. The layer, command and input
+identity determine the filename. Consumers can read the root
+`schemaVersion` (currently `"1"`), `toolVersion` and `exitCode`. A suite
+counts each case once, including behavioral cases with several trials.
+
+The installed package provides `schemas/report-v1.json` for structural
+validation. Its `validateReport` function also checks totals and rule
+references. To validate a saved file in a Node.js module:
+
+```js
+import { readFileSync } from "node:fs";
+import { validateReport } from "@garrison-hq/muster/dist/core/report/index.js";
+
+const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const { valid, issues } = validateReport(report);
+if (!valid) throw new Error(JSON.stringify(issues));
+```
+
 ## Persona (Soul.md)
 
 ### `muster check <soul.md>`

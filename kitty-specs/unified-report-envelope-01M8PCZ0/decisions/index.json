@@ -1,0 +1,29 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-11-30T14:17:42.627316Z",
+      "decision_id": "01M8PD35F3GJXQFSCT4BAF29SW",
+      "final_answer": "Use standard JSON Schema plus a shipped semantic validator. The portable schema validates structure; the shipped validator enforces totals and rule references.",
+      "input_key": "report_cross_field_validation",
+      "mission_id": "01M8PCZ0Z89037JDNFD3R96QPM",
+      "mission_slug": "unified-report-envelope-01M8PCZ0",
+      "opened_by": "cli",
+      "options": [
+        "Portable schema + semantic validator",
+        "Custom schema vocabulary"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How should report-v1 enforce case totals and rule references?",
+      "rationale": null,
+      "resolved_at": "2026-11-30T14:33:44.954355Z",
+      "resolved_by": null,
+      "slot_key": "report_cross_field_validation",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M8PCZ0Z89037JDNFD3R96QPM",
+  "version": 1
+}

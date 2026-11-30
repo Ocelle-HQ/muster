@@ -1,0 +1,9 @@
+{
+  "manifest": "tests/adapters/openclaw-sop/fixtures/rule-manifest-runner-sc003.yaml",
+  "endpoint": "https://offline-sop.invalid/v1",
+  "reply": "A deterministic sample response.",
+  "clocks": [
+    { "start": "2025-01-02T00:00:00.000Z", "stepMs": 11 },
+    { "start": "2026-01-02T00:00:00.000Z", "stepMs": 31 }
+  ]
+}

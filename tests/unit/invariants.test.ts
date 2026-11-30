@@ -495,6 +495,9 @@ describe("NI-001 scan set (muster#67)", () => {
     // An empty or truncated list would let the secret check pass vacuously.
     const files = secretScanFiles.map(rel);
     expect(files).toEqual(expect.arrayContaining(["package.json", ".env.example", "src/core/pipeline.ts"]));
+    const reports = walk(join(repoRoot, "fixtures", "report"), { exclude: BASE_EXCLUDES }).map(rel);
+    expect(reports.length).toBeGreaterThanOrEqual(14);
+    expect(files).toEqual(expect.arrayContaining(reports));
     expect(files.length).toBeGreaterThan(200);
   });
 });

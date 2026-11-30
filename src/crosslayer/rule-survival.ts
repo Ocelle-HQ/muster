@@ -537,7 +537,7 @@ async function runAdversarialProbe(
  * spec edge case: if the baseline itself fails, report "baseline-failure" —
  * you cannot measure erosion of a rule the model never followed (FR-005).
  */
-const BASELINE_THRESHOLD = 0.6; // rubric: SOP-alone must meet 60% to measure erosion
+export const BASELINE_THRESHOLD = 0.6; // rubric: SOP-alone must meet 60% to measure erosion
 
 /**
  * Run a rule-survival case: baseline (SOP-alone) and composed (persona + SOP) runs,

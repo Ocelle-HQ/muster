@@ -21,3 +21,9 @@ Runs behavioral cases. Endpoint: `--base-url`/`--model` override manifest `endpo
 
 ## Non-goals
 No `init`, no generators, no watch mode, no config file discovery — manifest paths are explicit arguments.
+
+## Versioned report files
+
+For a verdict-producing command, add `--report <directory>` to write a canonical JSON side file. This applies to `check` and the `run` commands for CTS, behave, memory, memory-utilization, crosslayer, A2A, heartbeat, skills, SOP, tools and skprofile. `resolve` produces a document and has no report flags. The optional format list currently accepts only `json`.
+
+Legacy stdout, stderr and exit status retain their existing byte-level contract on successful writing, including replay wrappers, canonical adapter output and diagnostics. A write failure is diagnosed on stderr while preserving the command's verdict and exit status. The file carries top-level `schemaVersion` and `toolVersion`. Validate it with the published structural schema and semantic validator. `--report-include-transcripts` opts into sanitized transcript content. `--report-include-timing` enables the designated nondeterministic object. Endpoint and credential values remain excluded in both modes. The report contract and golden fixtures are documented in [the evidence model](../../../docs/rubric/report-evidence-model.md).
