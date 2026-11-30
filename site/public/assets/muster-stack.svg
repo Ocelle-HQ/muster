@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 920" fill="none">
+  <defs>
+    <path id="c1" d="M32 180 736 20 734 208 28 370Z"/>
+    <path id="c2" d="M125 357 800 203 800 393 122 547Z"/>
+    <path id="c3" d="M225 530 858 390 860 578 225 722Z"/>
+    <path id="c4" d="M322 710 915 575 918 765 325 898Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#c1" fill="#15130f" stroke="#15130f" stroke-width="8"/>
+    <use href="#c2" fill="#c68a1e" stroke="#c68a1e" stroke-width="22"/>
+    <use href="#c2" fill="#15130f" stroke="#15130f" stroke-width="8"/>
+    <use href="#c3" fill="#c68a1e" stroke="#c68a1e" stroke-width="22"/>
+    <use href="#c3" fill="#15130f" stroke="#15130f" stroke-width="8"/>
+    <use href="#c4" fill="#c68a1e" stroke="#c68a1e" stroke-width="22"/>
+    <use href="#c4" fill="#15130f" stroke="#15130f" stroke-width="8"/>
+  </g>
+  <g stroke="#c68a1e" stroke-width="4" stroke-linecap="round">
+    <path d="M115 248 503 159"/>
+    <path d="M204 427 577 341"/>
+    <path d="M300 603 649 523"/>
+    <path d="M395 782 721 706"/>
+  </g>
+  <g stroke="#f1eee8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M592 140 628 155 664 111"/>
+    <path d="M663 322 698 338 732 295"/>
+    <path d="M728 508 762 523 794 479"/>
+    <path d="M795 687 827 707 857 664"/>
+  </g>
+</svg>

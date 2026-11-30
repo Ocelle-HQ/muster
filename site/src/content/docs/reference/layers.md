@@ -1,9 +1,9 @@
 ---
 title: The layers
-description: The seven conformance layers muster checks, plus cross-layer composition. What each one validates statically, what it grades behaviorally, and the command and environment variables for each.
+description: The eight conformance layers muster checks, plus cross-layer composition. What each one validates statically, what it grades behaviorally, and the command and environment variables for each.
 ---
 
-muster checks seven layers of the agent-file stack, plus how those layers
+muster checks eight layers of the agent-file stack, plus how those layers
 compose. Every layer has a static mode that runs offline and produces the same
 result every time. Most layers also have a behavioral mode that grades a live
 model, and that mode runs only when you give it an endpoint. When no endpoint is
@@ -160,6 +160,21 @@ A2A uses its own environment namespace and never touches the variables the other
 layers use. Set `MUSTER_A2A_ENDPOINT` to enable the live cases,
 `MUSTER_A2A_TOKEN` for the authorized leg of the auth probe, and
 `MUSTER_A2A_TIMEOUT_MS` to change the request timeout (default `10000`).
+
+For manifest fields and grading axes, see the [A2A behavioral guide](/muster/guides/a2a-behavioral/).
+
+## Agent profiles (Spec Kitty)
+
+The `skprofile` adapter validates `*.agent.yaml` profiles and their referenced
+doctrine against a pinned schema. It checks the handoff graph, context sources,
+profile IDs, and projection drift. The adapter runs offline.
+
+```sh
+node dist/cli/index.js skprofile run examples/skprofile/manifest.yaml
+```
+
+See the [Spec Kitty operator guide](/muster/guides/spec-kitty-conformance/) for setup
+and reports.
 
 ## Cross-layer composition
 

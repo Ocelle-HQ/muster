@@ -1,0 +1,117 @@
+@import "./brand.css";
+
+:root {
+  --sl-font: var(--brand-font);
+
+  --sl-color-white: var(--paper);
+  --sl-color-gray-1: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  --sl-color-gray-2: color-mix(in srgb, var(--paper) 82%, var(--ink));
+  --sl-color-gray-3: color-mix(in srgb, var(--paper) 64%, var(--ink));
+  --sl-color-gray-4: color-mix(in srgb, var(--paper) 47%, var(--ink));
+  --sl-color-gray-5: color-mix(in srgb, var(--paper) 26%, var(--ink));
+  --sl-color-gray-6: color-mix(in srgb, var(--paper) 8%, var(--ink));
+  --sl-color-black: var(--ink);
+
+  --sl-color-accent-low: color-mix(in srgb, var(--ochre) 17%, var(--ink));
+  --sl-color-accent: var(--ochre);
+  --sl-color-accent-high: color-mix(in srgb, var(--ochre) 65%, var(--paper));
+  --sl-color-text-invert: var(--ink);
+  --sl-color-bg-accent: var(--ochre);
+  --sl-color-banner-text: var(--ink);
+  --sl-color-hairline: var(--sl-color-gray-5);
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: color-mix(in srgb, var(--ink) 92%, var(--paper));
+  --sl-color-gray-2: color-mix(in srgb, var(--ink) 86%, var(--paper));
+  --sl-color-gray-3: color-mix(in srgb, var(--ink) 71%, var(--paper));
+  --sl-color-gray-4: color-mix(in srgb, var(--ink) 49%, var(--paper));
+  --sl-color-gray-5: color-mix(in srgb, var(--ink) 25%, var(--paper));
+  --sl-color-gray-6: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  --sl-color-gray-7: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --sl-color-black: var(--paper);
+
+  --sl-color-accent-low: color-mix(in srgb, var(--ochre) 16%, var(--paper));
+  --sl-color-accent: color-mix(in srgb, var(--ochre) 48%, var(--ink));
+  --sl-color-accent-high: var(--ink);
+  --sl-color-text-invert: var(--paper);
+  --sl-color-bg-sidebar: var(--sl-color-gray-7);
+  --sl-color-hairline-light: var(--sl-color-gray-5);
+  --sl-color-hairline-shade: var(--sl-color-gray-5);
+}
+
+:root ::backdrop {
+  --sl-color-backdrop-overlay: rgb(21 19 15 / 66%);
+}
+
+.page > header.header {
+  background-color: var(--ochre);
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--ochre));
+}
+
+.page > header.header :is(.title-wrapper, .right-group) {
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink);
+  --sl-color-gray-5: color-mix(in srgb, var(--ink) 34%, var(--ochre));
+  --sl-color-bg-nav: var(--paper);
+  --sl-color-text-accent: var(--ink);
+  --sl-color-accent: var(--ink);
+}
+
+.page > header.header [data-open-modal] {
+  color: var(--ink);
+}
+
+.page > header.header [data-open-modal]:focus-visible,
+starlight-menu-button button:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+starlight-menu-button button,
+starlight-menu-button[aria-expanded='true'] button {
+  color: var(--ink);
+  background-color: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.sidebar a[aria-current='page'] {
+  color: var(--ink);
+  background-color: var(--ochre);
+  border-radius: var(--radius);
+}
+
+@media (min-width: 50rem) {
+  .page > header.header [data-open-modal] {
+    color: var(--ink);
+    background-color: var(--paper);
+    border-radius: var(--radius);
+    border-color: transparent;
+  }
+
+  .page > header.header [data-open-modal]:hover {
+    background-color: color-mix(in srgb, var(--paper) 88%, var(--ochre));
+  }
+
+  .page > header.header [data-open-modal] > kbd {
+    background-color: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  }
+
+  site-search dialog {
+    border-radius: var(--radius);
+  }
+}
+
+#_top,
+.sl-markdown-content :is(h2, h3, h4),
+.posts .preview h2 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.pagination-links a,
+.posts .preview footer a {
+  border-radius: var(--radius);
+}

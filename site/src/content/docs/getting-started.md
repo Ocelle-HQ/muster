@@ -26,7 +26,7 @@ muster --help
 Or work from a source checkout with [pnpm](https://pnpm.io):
 
 ```sh
-git clone https://github.com/garrison-hq/muster
+git clone https://github.com/Ocelle-HQ/muster
 cd muster
 pnpm install
 pnpm build          # tsc (strict) + schema copy to dist/
@@ -67,6 +67,7 @@ muster tools run examples/tools/manifest.json
 muster memory run examples/memory/manifest.json
 muster heartbeat run examples/heartbeat/manifest.json
 muster a2a run examples/a2a/manifest.json
+muster skprofile run examples/skprofile/manifest.yaml
 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
 

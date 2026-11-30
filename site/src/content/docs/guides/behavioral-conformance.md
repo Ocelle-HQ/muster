@@ -54,3 +54,8 @@ never be committed to a repository.
 
 See [Behavioral thresholds](/muster/reference/thresholds/) for the exact
 word-count mapping and how per-case overrides work.
+
+## Recording runs and evaluating memory
+
+- [Cassette format and replay](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/cassette-format.md)
+- [Memory-utilization pilot protocol](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/memory-utilization-pilot-protocol.md)
