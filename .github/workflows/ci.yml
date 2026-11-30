@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Type-check tests (tsc strict)
+        run: pnpm typecheck:tests
+
       - name: Build (tsc strict)
         run: pnpm build
 

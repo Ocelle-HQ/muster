@@ -12,7 +12,8 @@ This is a pnpm workspace. Node 22 is required.
 pnpm install
 pnpm build        # tsc strict; also copies the rfc1 schema into dist
 pnpm test         # vitest, the full suite
-pnpm typecheck    # tsc --noEmit
+pnpm typecheck        # type-check production code
+pnpm typecheck:tests  # type-check production code and all TypeScript test files
 ```
 
 The docs site lives in `site/` and is built separately:

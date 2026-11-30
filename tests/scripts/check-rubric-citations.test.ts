@@ -97,8 +97,10 @@ describe("resolveCitation", () => {
       { symbol: "target", file: "example.ts", startLine: 3, endLine: 3 },
       scratchRoot
     );
-    expect(result.resolved).toBe(false);
-    expect(result.reason).toContain("not found in lines 3-3");
+    expect(result).toMatchObject({
+      resolved: false,
+      reason: expect.stringContaining("not found in lines 3-3"),
+    });
   });
 
   it("fails when the cited line range is out of bounds", () => {
@@ -107,8 +109,10 @@ describe("resolveCitation", () => {
       { symbol: "target", file: "example.ts", startLine: 10, endLine: 12 },
       scratchRoot
     );
-    expect(result.resolved).toBe(false);
-    expect(result.reason).toContain("out of bounds");
+    expect(result).toMatchObject({
+      resolved: false,
+      reason: expect.stringContaining("out of bounds"),
+    });
   });
 
   it("fails when the cited file does not exist anywhere in the tree", () => {

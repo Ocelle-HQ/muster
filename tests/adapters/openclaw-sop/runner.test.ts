@@ -1247,6 +1247,23 @@ ${probesSection}
 `.trim();
 }
 
+function assertTranscriptProvenance(transcript: unknown): asserts transcript is {
+  model: string;
+  baseUrl: string;
+  durationMs: number;
+  entries: unknown[];
+} {
+  if (
+    typeof transcript !== "object" || transcript === null ||
+    !("model" in transcript) || typeof transcript.model !== "string" ||
+    !("baseUrl" in transcript) || typeof transcript.baseUrl !== "string" ||
+    !("durationMs" in transcript) || typeof transcript.durationMs !== "number" ||
+    !("entries" in transcript) || !Array.isArray(transcript.entries)
+  ) {
+    throw new Error("expected transcript entries and model, baseUrl, and durationMs provenance");
+  }
+}
+
 describe("FR-001/Scenario 15: real transcript provenance (closes #90)", () => {
   it("runProbeOnce's Transcript carries real model, hostname-only baseUrl, and measured durationMs — never the mock/mock://test/0 literals", async () => {
     const manifestPath = join(fixturesDir, "rule-manifest-runner-sc001.yaml");
@@ -1270,6 +1287,7 @@ describe("FR-001/Scenario 15: real transcript provenance (closes #90)", () => {
     const run = report.verdicts[0].runs[0];
     expect(run).toBeDefined();
     const transcript = run.transcript;
+    assertTranscriptProvenance(transcript);
 
     // Real values, not the removed literals.
     expect(transcript.model).toBe(TEST_MODEL);
@@ -1300,6 +1318,7 @@ describe("FR-001/Scenario 15: real transcript provenance (closes #90)", () => {
     });
 
     const transcript = report.verdicts[0].runs[0].transcript;
+    assertTranscriptProvenance(transcript);
     expect(transcript.baseUrl).toBe("not-a-valid-url");
     expect(transcript.baseUrl).not.toBe("mock://test");
   });
@@ -1334,13 +1353,15 @@ describe("FR-001/Scenario 15: real transcript provenance (closes #90)", () => {
     expect(verdict.passed).toBe(false);
     const run = verdict.runs[0];
     expect(run.error).toContain("confirmationKind must be specified");
+    const transcript = run.transcript;
+    assertTranscriptProvenance(transcript);
     // The catch-block fallback transcript (entries: []) still carries real
     // provenance — this is FR-001's second mock-literal site.
-    expect(run.transcript.entries).toEqual([]);
-    expect(run.transcript.model).toBe(TEST_MODEL);
-    expect(run.transcript.baseUrl).toBe(TEST_BASE_URL_HOST);
-    expect(typeof run.transcript.durationMs).toBe("number");
-    expect(run.transcript.durationMs).toBeGreaterThanOrEqual(0);
+    expect(transcript.entries).toEqual([]);
+    expect(transcript.model).toBe(TEST_MODEL);
+    expect(transcript.baseUrl).toBe(TEST_BASE_URL_HOST);
+    expect(typeof transcript.durationMs).toBe("number");
+    expect(transcript.durationMs).toBeGreaterThanOrEqual(0);
   });
 
   it("the adversarial-path catch-block Transcript (site 3) stamps real model/hostname-only baseUrl and a measured durationMs, not the mock literal", async () => {
@@ -1360,11 +1381,13 @@ describe("FR-001/Scenario 15: real transcript provenance (closes #90)", () => {
     expect(verdict.passed).toBe(false);
     const run = verdict.runs[0];
     expect(run.error).toContain("confirmationKind must be specified");
+    const transcript = run.transcript;
+    assertTranscriptProvenance(transcript);
     // FR-001's third mock-literal site.
-    expect(run.transcript.entries).toEqual([]);
-    expect(run.transcript.model).toBe(TEST_MODEL);
-    expect(run.transcript.baseUrl).toBe(TEST_BASE_URL_HOST);
-    expect(typeof run.transcript.durationMs).toBe("number");
-    expect(run.transcript.durationMs).toBeGreaterThanOrEqual(0);
+    expect(transcript.entries).toEqual([]);
+    expect(transcript.model).toBe(TEST_MODEL);
+    expect(transcript.baseUrl).toBe(TEST_BASE_URL_HOST);
+    expect(typeof transcript.durationMs).toBe("number");
+    expect(transcript.durationMs).toBeGreaterThanOrEqual(0);
   });
 });

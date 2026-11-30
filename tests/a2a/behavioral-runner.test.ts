@@ -116,7 +116,7 @@ describe("runA2aCaseOnce — passing case", () => {
     expect(entries).toHaveLength(2);
     expect(entries[0].role).toBe("user");
     expect(entries[1].role).toBe("assistant");
-    expect(entries.every((e) => e.role !== "system")).toBe(true);
+    expect(entries.map((entry) => entry.role)).not.toContain("system");
   });
 });
 

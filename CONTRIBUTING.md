@@ -89,8 +89,9 @@ regardless of whether tests pass:
 Run before pushing:
 
 ```bash
-pnpm build      # tsc strict — must be clean
-pnpm test       # full suite incl. the CTS fixture suite — must be green, runs offline
+pnpm typecheck:tests  # strict type check of production code and all TypeScript test files
+pnpm build            # tsc strict — must be clean
+pnpm test             # full suite incl. the CTS fixture suite — must be green, runs offline
 ```
 
 ---
@@ -116,7 +117,7 @@ One logical change per commit.
 The [PR template](./.github/pull_request_template.md) asks you to confirm:
 
 - [ ] Linked issue (or an explanation why it didn't need one).
-- [ ] `pnpm build` (tsc strict) and `pnpm test` pass locally.
+- [ ] `pnpm typecheck:tests`, `pnpm build` (tsc strict), and `pnpm test` pass locally.
 - [ ] New/changed conformance behavior cites its RFC-1 section in code and test
   names.
 - [ ] No new runtime dependency without justification.

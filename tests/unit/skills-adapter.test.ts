@@ -193,7 +193,7 @@ describe("skillsAdapter.validate — adapter object", () => {
       kind: "soul" as const,
     };
 
-    const violations = skillsAdapter.validate(soulDoc, "base");
+    const violations = skillsAdapter.validate(soulDoc, "strict");
     expect(Array.isArray(violations)).toBe(true);
     expect(violations.filter((v) => v.severity === "error")).toHaveLength(0);
   });
@@ -209,7 +209,7 @@ describe("skillsAdapter.validate — adapter object", () => {
       kind: "soul" as const,
     };
 
-    const violations = skillsAdapter.validate(soulDoc, "base");
+    const violations = skillsAdapter.validate(soulDoc, "strict");
     expect(violations.length).toBeGreaterThan(0);
     const nameViolation = violations.find((v) => v.path === "name");
     expect(nameViolation).toBeDefined();
