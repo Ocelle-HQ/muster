@@ -216,6 +216,7 @@ export function projectCts(
 export function projectMemory(result: MemoryResult): StaticProjection {
   const projection = new Projection("memory");
   const measurements: Measurement[] = [];
+  if (result.replayed) measurements.push({name:"replayed", value:true});
   const findings = result.findings.map((finding) => {
     const common = { rule: finding.kind, citation: finding.rubricCitation };
     switch (finding.kind) {
@@ -244,6 +245,7 @@ export function projectMemory(result: MemoryResult): StaticProjection {
         );
         break;
     }
+    if (finding.stale) measurements.push({name:"cassetteStale", subject:finding.staleExchanges?.[0]?.caseId, value:true});
     return projection.finding({
       ...common,
       message: `${finding.kind} probe ${finding.probeId}: ${finding.pass ? "passed" : "failed"}`,

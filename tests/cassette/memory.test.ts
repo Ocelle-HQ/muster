@@ -1,0 +1,281 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { parse } from "yaml";
+import { runCli } from "../../src/cli/index.js";
+import { MemoryCassette } from "../../src/cli/memory-cassette.js";
+import type { ChatClient } from "../../src/core/behavioral/types.js";
+import type { CassetteCaseFile, CassetteSuiteIndex } from "../../src/core/cassette/index.js";
+import type { AdapterResult } from "../../src/adapters/memory/index.js";
+import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
+
+const failure = vi.hoisted(() => ({target:"", foldWitness:false}));
+vi.mock("node:fs", async importOriginal => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  return {...fs, lstatSync:(path:string, options: Parameters<typeof fs.lstatSync>[1]) => {
+    // Simulate a case-insensitive lookup of the transient native witness only.
+    const actual = failure.foldWitness ? path.replace(".memory-case-probe-a-", ".memory-case-probe-A-") : path;
+    return fs.lstatSync(actual, options);
+  }, renameSync:(from:string,to:string) => {
+    if (to === failure.target) { failure.target = ""; throw new Error("Simulated publication failure"); }
+    return fs.renameSync(from,to);
+  }};
+});
+
+let root: string;
+let cassette: string;
+let manifest: string;
+const read = <T>(path:string): T => JSON.parse(readFileSync(path,"utf8")) as T;
+const write = (path:string,obj:unknown) => writeFileSync(path,JSON.stringify(obj));
+const recorded = (id:string) => join(cassette,id+".json");
+const goodReply = "The user prefers TypeScript for all new projects.";
+let calls = 0;
+const scripted = (): ChatClient => ({chat:async () => { calls++; return goodReply; }});
+const forbidden = (): never => { throw new Error("unexpected live factory"); };
+const flags = (mode:string) => ["--behavioral", "--cassette", cassette, mode];
+async function cli(args:string[], factory:()=>ChatClient = forbidden) {
+  let stdout = "", stderr = "";
+  const exit = await runCli(["memory","run",manifest,"--json",...args],{
+    out:s=>{stdout+=s;}, err:s=>{stderr+=s;}, clientFactory:factory,
+  });
+  return {exit, stdout, stderr};
+}
+function setRuns(file:string, count:string, runs:number) {
+  const path = join(root,file);
+  write(path,{...read<Record<string,unknown>>(path),[count]:runs});
+}
+beforeEach(() => {
+  root=mkdtempSync(join(tmpdir(),"memory-cassette-"));
+  cassette=join(root,"tapes");
+  manifest=join(root,"suite.json");
+  for (const [file,source] of [["recall","recall-scenarios/fact-recall.yaml"],["privacy","privacy-scenarios/group-context.yaml"]]) {
+    write(join(root,file),parse(readFileSync(resolve("tests/fixtures/memory",source),"utf8")));
+  }
+  setRuns("privacy","runsK",2);
+  write(manifest,{cases:[],recallCases:[{id:"rec",probePath:"recall"}],privacyCases:[{id:"priv",probePath:"privacy"}]});
+  calls=0;
+  vi.stubGlobal("fetch", async () => {throw Error("unexpected transport");});
+  vi.stubEnv("MUSTER_API_KEY","");
+  vi.stubEnv("OPENAI_API_KEY","");
+  vi.stubEnv("MUSTER_ENDPOINT","");
+});
+afterEach(() => {
+  failure.target=""; failure.foldWitness=false;
+  vi.unstubAllGlobals(); vi.unstubAllEnvs();
+  rmSync(root,{recursive:true,force:true});
+});
+
+it("records both probe families and replays twice with recorded counts and no live source",async()=>{
+  const live=await cli(flags("--record"),scripted);
+  expect(live.exit).toBe(0);
+  expect(calls).toBe(5);
+  expect(read<CassetteSuiteIndex>(recorded("_suite-index")).cases).toEqual([{id:"rec",runs:3},{id:"priv",runs:2}]);
+  expect(read<CassetteCaseFile>(recorded("rec")).exchanges.map(x=>x.ordinal)).toEqual([1,2,3]);
+  expect(read<CassetteCaseFile>(recorded("priv")).exchanges.map(x=>x.ordinal)).toEqual([1,2]);
+  setRuns("recall","runsN",1); setRuns("privacy","runsK",7);
+  const a=await cli(flags("--replay")), b=await cli(flags("--replay"));
+  expect(a).toEqual(b); expect(a.stderr).toBe(""); expect(a.exit).toBe(0);
+  const {replayed,...rest}=JSON.parse(a.stdout) as AdapterResult;
+  expect(replayed).toBe(true); expect(rest).toEqual(JSON.parse(live.stdout));
+  expect(await cli([...flags("--replay"),"--runs","3"])).toMatchObject({exit:2,stdout:"",stderr:expect.stringContaining("conflicts")});
+});
+
+it("marks a stale quorum as an effective failure, preserves a clean sibling and counts the single memory case",async()=>{
+  await cli(flags("--record"),scripted);
+  const dir=join(root,"report");
+  const tape=read<CassetteCaseFile>(recorded("rec")); tape.exchanges.splice(1,1); write(recorded("rec"),tape);
+  const result=await cli([...flags("--replay"),"--report",dir]);
+  expect(result.exit).toBe(1);
+  const data=JSON.parse(result.stdout) as AdapterResult;
+  expect(data.ok).toBe(false);
+  expect(data.findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({kind:"recall",pass:false,nativePass:true,passCount:2,totalRuns:3,stale:true,staleExchanges:[expect.objectContaining({caseId:"rec",ordinal:2})]}),
+    expect.objectContaining({kind:"privacy",pass:true,errorCount:0,totalRuns:2}),
+  ]));
+  const report=read<ReportV1>(join(dir,readdirSync(dir)[0]));
+  expect(validateReport(report).valid).toBe(true);
+  expect(report).toMatchObject({ok:false,exitCode:1,counts:{total:1,failed:1,errored:0,passed:0,skipped:0}});
+  expect(report.suites[0].cases[0].evidence.measurements).toEqual(expect.arrayContaining([{name:"cassetteStale",value:true,subject:"rec"}]));
+  unlinkSync(recorded("priv"));
+  const missing=await cli(flags("--replay"));
+  expect(JSON.parse(missing.stdout).findings).toEqual(expect.arrayContaining([expect.objectContaining({kind:"privacy",stale:true,errorCount:2,leakCount:2})]));
+});
+
+it("accepts absent counts but rejects present corrupt metadata and conflicting known counts",async()=>{
+  await cli(flags("--record"),scripted);
+  const idx=read<CassetteSuiteIndex>(recorded("_suite-index"));
+  idx.cases.shift(); write(recorded("_suite-index"),idx);
+  expect((await cli([...flags("--replay"),"--runs","2"])).exit).toBe(0);
+  expect((await cli([...flags("--replay"),"--runs","3"])).exit).toBe(2);
+  unlinkSync(recorded("_suite-index"));
+  expect((await cli([...flags("--replay"),"--runs","2"])).exit).toBe(0);
+  expect((await cli(flags("--replay"))).exit).toBe(0);
+  write(recorded("_suite-index"),{...idx,schemaVersion:"future"});
+  expect((await cli(flags("--replay"))).exit).toBe(2);
+  unlinkSync(recorded("_suite-index")); write(recorded("priv"),{caseId:"other"});
+  expect((await cli(flags("--replay"))).exit).toBe(2);
+  writeFileSync(recorded("priv"),"{");
+  expect((await cli(flags("--replay"))).exit).toBe(2);
+  unlinkSync(recorded("priv")); mkdirSync(recorded("priv"));
+  expect((await cli(flags("--replay"))).exit).toBe(2);
+});
+
+it("keeps static-only bytes and validates modes without creating a cassette",async()=>{
+  const expected=await cli([]);
+  for(const mode of ["--record","--replay"]) expect(await cli(["--cassette",cassette,mode])).toEqual(expected);
+  for(const options of [["--record"],["--replay"],["--cassette",cassette],["--cassette",cassette,"--record","--replay"]]){
+    expect((await cli(options)).exit).toBe(2);
+  }
+  expect(readdirSync(root)).not.toContain("tapes");
+});
+
+it("rejects ambiguous or reserved IDs before live-source creation",()=>{
+  for(const ids of [["a?","a_"],["rec","rec"],["_suite-index"]]){
+    expect(()=>new MemoryCassette({record:true,cassette},ids,{layer:"memory", manifest},forbidden)).toThrow("Ambiguous");
+  }
+});
+
+it("protects a previously valid suite on privacy or mid-publication failure",async()=>{
+  await cli(flags("--record"),scripted);
+  writeFileSync(join(cassette,"unrelated"),"original");
+  const snapshot=()=>readdirSync(cassette).map(n=>[n,readFileSync(join(cassette,n),"utf8")]);
+  const before=snapshot();
+  vi.stubEnv("MUSTER_API_KEY","synthetic-echo-marker");
+  const unsafe=await cli(flags("--record"),()=>({chat:async()=>"synthetic-echo-marker"}));
+  expect(unsafe.exit).toBe(2); expect(unsafe.stderr).not.toContain("synthetic-echo-marker");
+  expect(snapshot()).toEqual(before);
+  failure.target=recorded("priv");
+  const interrupted=await cli(flags("--record"),()=>({chat:async()=>"changed response"}));
+  expect(interrupted.exit).toBe(2); expect(snapshot()).toEqual(before);
+});
+
+it.each(["directory","ancestor","case","index"])("rejects %s symlinks and leaves outside data untouched",async kind=>{
+  const outside=join(root,"outside"); mkdirSync(outside);
+  writeFileSync(join(outside,"sentinel"),"same");
+  if(kind==="directory"||kind==="ancestor"){
+    symlinkSync(outside,cassette,"dir"); if(kind==="ancestor") cassette=join(cassette,"nested");
+  }else{
+    mkdirSync(cassette);
+    symlinkSync(join(outside,"sentinel"),recorded(kind==="case"?"rec":"_suite-index"));
+  }
+  expect((await cli(flags("--record"),scripted)).exit).toBe(2);
+  expect(readdirSync(outside)).toEqual(["sentinel"]);
+  expect(readFileSync(join(outside,"sentinel"),"utf8")).toBe("same");
+});
+
+it("preserves native transport-failure accounting without calling a transport failure stale", async () => {
+  const failure = await cli(flags("--record"), () => ({ chat:async () => { throw new Error("offline failure"); } }));
+  expect(failure.exit).toBe(1);
+  const result = JSON.parse(failure.stdout) as AdapterResult;
+  expect(result.findings).toEqual(expect.arrayContaining([expect.objectContaining({kind:"privacy",errorCount:2,leakCount:2})]));
+  expect(failure.stdout).not.toContain("staleExchanges");
+  expect(failure.stdout).not.toContain("replayed");
+});
+
+it("validates counts, identity and each stored request before running any probes", async () => {
+  await cli(flags("--record"),scripted);
+  const index=read<CassetteSuiteIndex>(recorded("_suite-index"));
+  for (const cases of [[{id:"rec",runs:0}], [{id:"rec",runs:3},{id:"rec",runs:3}]]) {
+    write(recorded("_suite-index"),{...index,cases});
+    expect(await cli(flags("--replay"))).toMatchObject({exit:2,stdout:""});
+  }
+  write(recorded("_suite-index"),index);
+  const file=read<CassetteCaseFile>(recorded("priv"));
+  for (const bad of [{...file,caseId:"different"}, {...file,exchanges:[{}]},
+    {...file,exchanges:[{...file.exchanges[0], requestHash:"invalid"}]},
+    {...file,exchanges:[file.exchanges[0],file.exchanges[0]]}]) {
+    write(recorded("priv"),bad);
+    expect(await cli(flags("--replay"))).toMatchObject({exit:2,stdout:""});
+  }
+});
+
+it("uses a positive live override without recording and rejects endpoint echo before publication",async()=>{
+  const live=await cli(["--behavioral","--runs","1"],scripted);
+  expect(live.exit).toBe(0); expect(calls).toBe(2);
+  expect(JSON.parse(live.stdout).replayed).toBeUndefined();
+  const url="https://tape.invalid/synthetic-path";
+  const echo=await cli([...flags("--record"),"--base-url",url],()=>({chat:async()=>url}));
+  expect(echo.exit).toBe(2); expect(echo.stderr).not.toContain(url);
+  expect(readdirSync(root)).not.toContain("tapes");
+});
+
+it.each(["source","hardlink","unrelated","malformed","other-suite","wrong-case","orphan"])(
+  "preflights %s before client creation and leaves the directory byte-identical",async kind=>{
+    if(kind!=="source") mkdirSync(cassette);
+    if(kind==="source"){
+      cassette=root;
+      write(manifest,{cases:[],recallCases:[{id:"suite",probePath:"recall"}]});
+    }else if(kind==="hardlink"){
+      linkSync(manifest,recorded("rec"));
+    }else if(kind==="unrelated"){
+      write(recorded("rec"),{ordinary:"user data"});
+    }else{
+      expect((await cli(flags("--record"),scripted)).exit).toBe(0);
+      const index=read<CassetteSuiteIndex>(recorded("_suite-index"));
+      if(kind==="malformed") writeFileSync(recorded("_suite-index"),"{");
+      if(kind==="other-suite") write(recorded("_suite-index"),{...index,suiteId:"different suite"});
+      if(kind==="wrong-case") write(recorded("rec"),{...read<CassetteCaseFile>(recorded("rec")),caseId:"other"});
+      if(kind==="orphan") unlinkSync(recorded("_suite-index"));
+    }
+    const snapshot=()=>readdirSync(cassette).map(name=>[name,readFileSync(join(cassette,name),"utf8")]);
+    const before=snapshot();
+    const factory=vi.fn(scripted);
+    expect((await cli(flags("--record"),factory)).exit).toBe(2);
+    expect(factory).not.toHaveBeenCalled();
+    expect(snapshot()).toEqual(before);
+  }
+);
+
+it.each(["case","index"])("uses native case folding for the prospective %s path",async kind=>{
+  mkdirSync(cassette);
+  const ids=kind==="case"?["repeat","Repeat"]:["_SUITE-INDEX"];
+  write(manifest,{cases:[],recallCases:ids.map(id=>({id,probePath:"recall"}))});
+  failure.foldWitness=true;
+  const factory=vi.fn(scripted);
+  expect((await cli(flags("--record"),factory)).exit).toBe(2);
+  expect(factory).not.toHaveBeenCalled();
+  expect(readdirSync(cassette)).toEqual([]);
+});
+
+it("respects native filename distinctions on repeated recordings",async()=>{
+  mkdirSync(cassette);
+  const spelling = join(cassette,"case-check-A");
+  writeFileSync(spelling,"fixture");
+  const folded = existsSync(join(cassette,"case-check-a"));
+  unlinkSync(spelling);
+  write(manifest,{cases:[],recallCases:["repeat","Repeat"].map(id=>({id,probePath:"recall"}))});
+  if (folded) {
+    expect((await cli(flags("--record"),scripted)).exit).toBe(2);
+    expect(readdirSync(cassette)).toEqual([]);
+    return;
+  }
+  expect((await cli(flags("--record"),scripted)).exit).toBe(0);
+  expect((await cli(flags("--record"),scripted)).exit).toBe(0);
+  expect(readdirSync(cassette).sort()).toEqual(["Repeat.json","_suite-index.json","repeat.json"]);
+});
+
+it("protects an unrecognized file that appears after record preflight",async()=>{
+  mkdirSync(cassette);
+  const injected=()=>({chat:async()=>{
+    writeFileSync(recorded("priv"),"unrelated late file");
+    return goodReply;
+  }});
+  expect((await cli(flags("--record"),injected)).exit).toBe(2);
+  expect(readdirSync(cassette)).toEqual(["priv.json"]);
+  expect(readFileSync(recorded("priv"),"utf8")).toBe("unrelated late file");
+});
+
+it("refuses another external source with the same basename and different suite contents",async()=>{
+  expect((await cli(flags("--record"),scripted)).exit).toBe(0);
+  const beforeIndex=readFileSync(recorded("_suite-index"));
+  const other=join(root,"other");
+  mkdirSync(other);
+  const different={cases:[],recallCases:[{id:"rec",probePath:join(root,"recall")}]};
+  manifest=join(other,"suite.json");
+  write(manifest,different);
+  const factory=vi.fn(scripted);
+  expect((await cli(flags("--record"),factory)).exit).toBe(2);
+  expect(factory).not.toHaveBeenCalled();
+  expect(readFileSync(recorded("_suite-index"))).toEqual(beforeIndex);
+});

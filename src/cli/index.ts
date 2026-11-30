@@ -159,6 +159,7 @@ import { createReportFinalizer, readReportOptions, registerReportOptions, type D
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
 import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
   portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
@@ -776,10 +777,12 @@ async function doBehaveRun(
  */
 async function doMemoryRun(
   manifestPath: string,
-  opts: GlobalOpts & { behavioral?: boolean; baseUrl?: string; model?: string },
+  opts: GlobalOpts & MemoryCassetteOptions & { behavioral?: boolean; baseUrl?: string; model?: string },
   io: Io,
+  clientFactory: (endpoint: EndpointConfig) => ChatClient,
   capture?: ReportCapture
 ): Promise<number> {
+  validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
   let manifest: AdapterManifest;
   try {
@@ -798,18 +801,28 @@ async function doMemoryRun(
     manifestDir: dirname(absManifestPath),
   };
 
+  let cassette: MemoryCassette | undefined;
   if (opts.behavioral === true) {
-    adapterOptions.endpoint = {
+    const endpoint = {
       baseUrl: opts.baseUrl ?? "http://localhost:11434/v1",
       model: opts.model ?? "llama3.2",
       apiKeyEnv: "MUSTER_API_KEY" as const,
     };
+    if (opts.cassette || opts.runs !== undefined) {
+      const ids = [...(manifest.recallCases ?? []), ...(manifest.privacyCases ?? [])].map(kase => kase.id);
+      cassette = new MemoryCassette(opts, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
+      adapterOptions.startCase = cassette.start;
+      adapterOptions.replayed = cassette.replayed;
+    } else {
+      adapterOptions.endpoint = endpoint;
+    }
   }
 
   const adapter = createMemoryAdapter();
   let result;
   try {
     result = await adapter.run(manifest, adapterOptions);
+    cassette?.finish();
   } catch (error) {
     throw new ExecutionError(
       `memory adapter run failed: ${errorMessage(error)}`
@@ -827,6 +840,7 @@ async function doMemoryRun(
 function formatMemoryResultHuman(result: import("../adapters/memory/index.js").AdapterResult): string {
   const lines: string[] = [];
   lines.push(`memory: ${result.ok ? "PASS" : "FAIL"} — ${result.summary}`);
+  if (result.replayed) lines.push("  [replayed]");
   if (result.findings.length > 0) {
     lines.push(`findings (${result.findings.length}):`);
     for (const f of result.findings) {
@@ -840,7 +854,7 @@ function formatMemoryResultHuman(result: import("../adapters/memory/index.js").A
         );
       } else if (f.kind === "recall" || f.kind === "privacy") {
         lines.push(
-          `  [${f.kind}] ${f.probeId}: ${f.pass ? "PASS" : "FAIL"}`
+          `  [${f.kind}] ${f.probeId}: ${f.pass ? "PASS" : "FAIL"}${f.stale ? " [cassette stale]" : ""}`
         );
       }
     }
@@ -2431,7 +2445,7 @@ function buildProgram(
       "Memory adapter: static lint (staleness/contradiction) and behavioral probes " +
       "for MEMORY.md / USER.md conformance (FR-001, FR-011, FR-012)"
     );
-  registerReportOptions(memory.command("run"))
+  registerMemoryCassette(registerReportOptions(memory.command("run")), parsePositiveInt)
     .description(
       "Run the memory conformance manifest (static lint by default; " +
         "--behavioral adds recall and privacy probe cases)."
@@ -2445,7 +2459,7 @@ function buildProgram(
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await doMemoryRun(
-        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "memory run", manifest, deferReport)
+        manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "memory run", manifest, deferReport)
       ));
     });
 

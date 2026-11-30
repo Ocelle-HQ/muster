@@ -91,7 +91,7 @@ export class RecallProbeRunner {
    * FR-008: errored run counts as failed run — totalRuns always equals runsN.
    * NFR-005: no provider SDK; endpoint config from argument only.
    */
-  async run(probe: RecallProbe, endpoint: EndpointConfig): Promise<RecallVerdict>;
+  async run(probe: RecallProbe, endpoint: EndpointConfig | ChatClient): Promise<RecallVerdict>;
   /**
    * Overload for tests: accepts a pre-built ChatClient instead of an
    * EndpointConfig, so tests can inject a mock without touching the network.

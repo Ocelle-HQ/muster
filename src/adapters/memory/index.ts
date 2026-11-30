@@ -16,6 +16,8 @@
 import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
+import type { ChatClient } from "../../core/behavioral/types.js";
+import type { CassetteMissError } from "../../core/cassette/index.js";
 import type { SpecAdapter } from "../../core/adapter.js";
 import { FactParser, StalenessLinter, type LintReport, type StalenessFinding, type ContradictionFinding } from "./lint.js";
 import { ContradictionLinter } from "./contradiction.js";
@@ -71,7 +73,16 @@ export interface AdapterManifest {
 // AdapterOptions: execution options for MemoryAdapter.run().
 // ---------------------------------------------------------------------------
 
+type StaleLookup = Pick<CassetteMissError, "caseId" | "requestHash" | "ordinal" | "kind">;
+interface ReplayFinding {
+  stale?: true;
+  nativePass?: boolean;
+  staleExchanges?: StaleLookup[];
+}
+
 export interface AdapterOptions {
+  startCase?: (id: string, declared: number) => { client: ChatClient; runs: number; staleExchanges: StaleLookup[] };
+  replayed?: boolean;
   /**
    * When true, behavioral (recall + privacy) probe cases are executed.
    * When false (default), only the static lint path runs — offline and
@@ -98,8 +109,8 @@ export interface AdapterOptions {
 // a discriminant via intersection for safe type narrowing in the runner.
 // ---------------------------------------------------------------------------
 
-export type TaggedRecallVerdict = RecallVerdict & { readonly kind: "recall" };
-export type TaggedPrivacyLeakVerdict = PrivacyLeakVerdict & { readonly kind: "privacy" };
+export type TaggedRecallVerdict = RecallVerdict & ReplayFinding & { readonly kind: "recall" };
+export type TaggedPrivacyLeakVerdict = PrivacyLeakVerdict & ReplayFinding & { readonly kind: "privacy" };
 
 export type Finding =
   | StalenessFinding
@@ -113,6 +124,7 @@ export type Finding =
 // ---------------------------------------------------------------------------
 
 export interface AdapterResult {
+  replayed?: true;
   /** true iff all lints pass and (if behavioral) all probes pass. */
   ok: boolean;
   /** Human-readable one-liner summary. */
@@ -236,18 +248,24 @@ function runStaticLintCases(
  */
 async function runRecallCase(
   recallCase: RecallCase,
-  endpoint: AdapterOptions["endpoint"],
+  options: AdapterOptions,
   runner: RecallProbeRunner,
   allFindings: Finding[]
 ): Promise<boolean> {
-  if (endpoint === undefined) {
+  if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral recall probe "${recallCase.id}" requires endpoint config`);
   }
   const probeYaml = readFileSync(toAbsolute(recallCase.probePath), "utf8");
   const probe = parseProbeYaml<RecallProbe>(probeYaml);
-  const verdict = await runner.run(probe, endpoint);
-  allFindings.push({ ...verdict, kind: "recall" } satisfies TaggedRecallVerdict);
-  return verdict.pass;
+  const session = options.startCase?.(recallCase.id, probe.runsN);
+  const source = session?.client ?? options.endpoint!;
+  const effective = session && session.runs !== probe.runsN
+    ? {...probe, runsN:session.runs, passThresholdK:Math.min(probe.passThresholdK, session.runs)}
+    : probe;
+  const verdict = await runner.run(effective, source);
+  const misses = session?.staleExchanges ?? [];
+  allFindings.push({...verdict, kind:"recall", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
+  return verdict.pass && misses.length === 0;
 }
 
 /**
@@ -256,18 +274,24 @@ async function runRecallCase(
  */
 async function runPrivacyCase(
   privacyCase: PrivacyCase,
-  endpoint: AdapterOptions["endpoint"],
+  options: AdapterOptions,
   runner: PrivacyLeakProbeRunner,
   allFindings: Finding[]
 ): Promise<boolean> {
-  if (endpoint === undefined) {
+  if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral privacy probe "${privacyCase.id}" requires endpoint config`);
   }
   const probeYaml = readFileSync(toAbsolute(privacyCase.probePath), "utf8");
   const probe = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
-  const verdict = await runner.run(probe, endpoint);
-  allFindings.push({ ...verdict, kind: "privacy" } satisfies TaggedPrivacyLeakVerdict);
-  return verdict.pass;
+  const session = options.startCase?.(privacyCase.id, probe.runsK);
+  const source = session?.client ?? options.endpoint!;
+  const effective = session && session.runs !== probe.runsK
+    ? {...probe, runsK:session.runs}
+    : probe;
+  const verdict = await runner.run(effective, source);
+  const misses = session?.staleExchanges ?? [];
+  allFindings.push({...verdict, kind:"privacy", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
+  return verdict.pass && misses.length === 0;
 }
 
 /**
@@ -286,7 +310,7 @@ async function runBehavioralCases(
   // Recall probe cases.
   if (manifest.recallCases !== undefined) {
     for (const recallCase of manifest.recallCases) {
-      const passed = await runRecallCase(recallCase, options.endpoint, recallRunner, allFindings);
+      const passed = await runRecallCase(recallCase, options, recallRunner, allFindings);
       if (!passed) {
         allOk = false;
       }
@@ -296,7 +320,7 @@ async function runBehavioralCases(
   // Privacy/leak probe cases.
   if (manifest.privacyCases !== undefined) {
     for (const privacyCase of manifest.privacyCases) {
-      const passed = await runPrivacyCase(privacyCase, options.endpoint, privacyRunner, allFindings);
+      const passed = await runPrivacyCase(privacyCase, options, privacyRunner, allFindings);
       if (!passed) {
         allOk = false;
       }
@@ -433,6 +457,7 @@ export class MemoryAdapter {
       summary,
       findings: sortedFindings,
       lintReports,
+      ...(options.replayed && {replayed:true}),
     };
 
     // NFR-001: verify byte-stability via JSON round-trip.
