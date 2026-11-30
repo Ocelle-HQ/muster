@@ -159,6 +159,11 @@ MUSTER_ENDPOINT=https://api.openai.com/v1 muster heartbeat run examples/heartbea
 Lints an A2A agent card and verifies signatures offline; runs live skill,
 auth-negative, and signed-card checks when `MUSTER_A2A_ENDPOINT` is set.
 
+For this manifest format, a discrimination control passes when its grader
+completes and finds nonconformance. If a fixture read or probe error prevents
+a verdict, the case fails and the `--json` result includes `errored: true`.
+The command exits 1 when any case fails.
+
 ```sh
 muster a2a run examples/a2a/manifest.json
 MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/manifest.json
