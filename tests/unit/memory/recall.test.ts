@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
+import { cassetteClient, load } from "../../cassette/replay-client.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -73,10 +74,10 @@ function makeProbe(overrides: Partial<RecallProbe> = {}): RecallProbe {
 
 describe("RecallProbeRunner — recall pass test", () => {
   it("returns pass: true when model returns fact text on all runs", async () => {
-    // MEMORY.md fact text for memory-project-preferences-0:
-    // "The user prefers TypeScript for all new projects."
-    const factText = "The user prefers TypeScript for all new projects.";
-    const client = makeMockClient([factText, factText, factText]);
+    const client = cassetteClient(load(
+      join(process.cwd(), "fixtures/cassettes/memory/recording"),
+      "recall-sample"
+    ));
 
     const runner = new RecallProbeRunner();
     const probe = makeProbe({ runsN: 3, passThresholdK: 2 });
