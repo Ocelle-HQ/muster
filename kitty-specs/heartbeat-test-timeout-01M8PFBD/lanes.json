@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "mission_slug": "heartbeat-test-timeout-01M8PFBD",
+  "mission_id": "01M8PFBDS9HC29TGJ4KQ0M9WPC",
+  "mission_branch": "kitty/mission-heartbeat-test-timeout-01M8PFBD",
+  "target_branch": "test/heartbeat-test-timeout",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "tests/heartbeat/fixture-suite.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T15:05:09.429861+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
