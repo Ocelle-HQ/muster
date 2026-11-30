@@ -154,6 +154,7 @@ import {
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
+import { registerMergeCommand } from "./report/merge.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
@@ -2737,6 +2738,7 @@ function buildProgram(
       ));
     });
 
+  registerMergeCommand(program, io, setExit, VERSION);
   return program;
 }
 

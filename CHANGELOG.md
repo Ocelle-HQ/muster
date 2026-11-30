@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Combine a CI run’s reports into one JSON result (#157).** Run
+  `muster report merge <dir>` to collect case totals and evidence across steps.
+  The merged report preserves failed checks and execution errors.
+
 - **Save versioned JSON reports from conformance commands (#92).** Add
   `--report <dir>` to write a separate file with the command outcome, case
   totals and evidence. Existing CLI output stays intact. Transcripts and

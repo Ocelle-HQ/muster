@@ -65,6 +65,32 @@ const { valid, issues } = validateReport(report);
 if (!valid) throw new Error(JSON.stringify(issues));
 ```
 
+## Merge JSON reports
+
+Use `muster report merge <dir>` after all steps in a CI run have finished writing
+their reports. The command reads regular JSON files directly inside the directory
+and combines their cases, rule definitions and verdicts into one report-v1 file.
+
+```sh
+muster report merge ./reports --report-format json > ./combined.json
+```
+
+JSON is the default and only merge format. Redirect stdout outside the input
+directory. To keep the result alongside its inputs, use
+`muster report merge ./reports --output stack.json`. This leaves stdout empty.
+Use the same output name on reruns so the previous result is excluded. An
+existing destination must be a valid prior merge with a single filesystem link.
+
+Use a trusted directory with stable ancestors and completed inputs. Discovery
+skips symlinks and subdirectories. The result carries forward evidence already
+present in its sources, including any saved transcripts. Apply the same access
+and sharing controls to the combined report as to its inputs.
+
+Exit 0 indicates a passing result, and exit 1 indicates a conformance failure.
+Exit 2 can also accompany a valid report when a source recorded an execution
+error, even with zero cases. If input validation or publication fails, the
+command returns 2, writes a diagnostic to stderr and emits no new report.
+
 ## Persona (Soul.md)
 
 ### `muster check <soul.md>`

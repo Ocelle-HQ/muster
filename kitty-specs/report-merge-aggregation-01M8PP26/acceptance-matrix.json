@@ -1,0 +1,149 @@
+{
+  "mission_slug": "report-merge-aggregation-01M8PP26",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Provide `muster report merge <dir> [--report-format json] [--output <name.json>]`. Default to canonical JSON on stdout; explicit output selects a side file in the given directory and leaves stdout empty. Existing commands retain their own option sets.",
+      "proof_type": "automated_test",
+      "evidence": "CLI process and guide checks cover canonical stdout, an explicit side file, an empty stdout on side-file writes and matching exit codes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:17:59.349715+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Apply the published validateReport function to every candidate envelope and to the assembled result before emitting bytes. Preserve the v1 structural and semantic contract.",
+      "proof_type": "automated_test",
+      "evidence": "The 12-source result passed shared v1 validation. Disabling final validation failed the targeted control.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Discover direct regular JSON files only; never descend into subdirectories or follow links. Recognize M10's deterministic files and renamed reports. Warn deterministically on ignored unrelated entries. Publish this convention for the action.",
+      "proof_type": "automated_test",
+      "evidence": "Directory CLI tests cover direct JSON files, ignored Markdown, subdirectories and symlinks.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:17:59.349715+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Sort source basenames by UTF-16 code units before validation/combination. Retain native suite/case/finding/trial order within each source and sort the unioned rules by ID with the same comparator.",
+      "proof_type": "automated_test",
+      "evidence": "Independent bypass of source sorting failed byte equality. The restored tests preserve source and inner evidence order.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Sum total, passed, failed, skipped and errored over validated top-level case populations. Preserve upstream native execution exit 2 even for a valid zero-case report; otherwise any source exit 1, false root ok or failed/errored case yields 1, including a native exit 1 with zero cases. Only the remaining all-pass/skip stack yields 0. Apply this conservative rule to every cardinality, including contradictory roots admitted by validateReport. Return the same code carried by a successfully emitted artifact.",
+      "proof_type": "automated_test",
+      "evidence": "CLI tests preserve fatal and failed artifact exits, including a valid empty native fatal, with native case totals.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:17:59.349715+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Preserve native nesting and one-hot top-level case outcomes. A three-trial k-of-n case contributes exactly one to the suite and run counts.",
+      "proof_type": "automated_test",
+      "evidence": "A three-trial k-of-n source contributes one case and retains each nested trial.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Deduplicate exactly equal rule records by canonical bytes for a given ID. Reject differing metadata for the same ID with exit 2 and both source names. Preserve rule references, fingerprints and all nested findings.",
+      "proof_type": "automated_test",
+      "evidence": "Rule metadata union, conflicting IDs, nested findings, and rule references pass dedicated controls.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Reject every unsupported schemaVersion before aggregation, identifying the source basename, encountered version and expected version \"1\". Never summarize a silently selected compatible subset.",
+      "proof_type": "automated_test",
+      "evidence": "An unsupported version reports the offending basename and expected version before output publication.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:17:59.349715+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Namespace suite and case identities injectively using source identity, native layer and original ordinal/ID so repeated IDs, including duplicates within one source, remain distinguishable.",
+      "proof_type": "automated_test",
+      "evidence": "Namespace tests distinguish repeated source and native IDs while leaving case evidence intact.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Preserve source traceability using the portable source identity and original suite/case IDs; preserve evidence.layer and every measured observation. A documented lookup derives the same source token from the source report's basename.",
+      "proof_type": "automated_test",
+      "evidence": "Merged identities encode source and original positions; retained evidence discriminators and measured values are verified.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Empty or all-ignored input fails with code 2. A singleton preserves counts, rule and evidence content and preserves its verdict whenever its root and case outcomes agree. Contradictions use FR-005’s conservative precedence. The explicitly selected prior output must match the merger’s own command, merge inputId namespace and validator; unrelated destinations remain intact. Invalid JSON, broken report structure, semantic violations and unreadable directories produce actionable diagnostics; identify the offending basename when available. Produce no new/partial artifact on input or publication error.",
+      "proof_type": "automated_test",
+      "evidence": "Guide output and guarded reruns are valid. Tests cover malformed sources, scope errors, changed and linked files, unrelated destinations and publication failure.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:17:59.349715+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Carry timing only when every source supplied its designated nondeterministic object; namespace subjects by source, preserve observation order and retain an explicitly measured empty list. Mixed or wholly untimed input omits the entire object.",
+      "proof_type": "automated_test",
+      "evidence": "Tests keep entirely observed timing with its namespaced subjects and omit timing when any source lacks it.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:11:41.551247+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Ship a reproducible merged golden plus literal controls under fixtures/report/merged/. Test the actual npm package contents and document generation.",
+      "proof_type": "automated_test",
+      "evidence": "Independent release checks exercise the real npm package, installed validation, deterministic regeneration, the merged 12-source stack and all four literal controls.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:24:13.257807+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "SC-001",
+      "proof_type": "automated_test",
+      "description": "Merge all twelve #92 checked-in reports. Validate through the installed v1 structural and semantic entry point.",
+      "evidence": "The installed CLI merged all 12 checked-in layer envelopes and the installed structural and semantic entry point accepted the result.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:24:13.257807+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

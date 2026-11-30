@@ -36,6 +36,9 @@ test("ships the portable schema and only the report fixture collection", async (
     expect(paths.filter(path => path.startsWith("fixtures/")).sort()).toEqual([
       ...groups.map(group => "fixtures/report/" + group + ".json"),
       "fixtures/report/control/privacy-transcript.json", "fixtures/report/control/sop-time.json",
+      "fixtures/report/merged/control/k-of-n.json",
+      "fixtures/report/merged/stack.json", "fixtures/report/merged/control/errored-case.json",
+      "fixtures/report/merged/control/dangling-rule.json", "fixtures/report/merged/control/bad-counts.json",
     ].sort());
   } finally {
     await rm(cache, {recursive: true, force: true});

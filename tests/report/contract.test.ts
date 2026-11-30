@@ -1,29 +1,15 @@
+import { readFileSync } from "node:fs";
 import { Ajv } from "ajv";
 import { describe, expect, it } from "vitest";
 import {
-  assembleReport, countOutcomes, validateReport, loadReportSchema, type ReportCase, type ReportV1,
+  countOutcomes, validateReport, loadReportSchema, type ReportV1,
 } from "../../src/core/report/index.js";
 
-const one: ReportCase = {
-  id: "c1", status: "passed", counts: { total: 1, passed: 1, failed: 0, skipped: 0, errored: 0 },
-  evidence: {
-    layer: "behave", runGroups: [{
-      label: "composed", kind: "observed", runs: [
-        { status: "passed", findings: [{ ruleId: "R1", level: "note", message: "Observed", fingerprint: "fp" }] },
-        { status: "failed" }, { status: "errored" },
-      ], passRate: 1 / 3,
-    }],
-  },
-};
-
 function fixture(): ReportV1 {
-  return assembleReport({
-    toolVersion: "1.0.0", command: "behave run", inputId: "suite.yaml", ok: true,
-    summary: "complete", exitCode: 0,
-    rules: [{ id: "R1", name: "rule", shortDescription: "demo", layer: "behave", defaultLevel: "note" }],
-    suites: [{ id: "demo", cases: [structuredClone(one)] }],
-  });
+  return JSON.parse(readFileSync(new URL("../../fixtures/report/merged/control/k-of-n.json", import.meta.url), "utf8")) as ReportV1;
 }
+
+const one = fixture().suites[0]!.cases[0]!;
 
 describe("report-v1 portable contract", () => {
   it("counts a case with three child observations once", () => {
