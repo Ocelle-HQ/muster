@@ -28,7 +28,9 @@
  *
  * Walking strategy (plan decision R3): NI-002..004 and the size lint use a
  * recursive `readdirSync` with an exclusion set. NI-001 alone asks git which
- * files to scan (`listSecretScanFiles`). R3 had ruled out that subprocess as
+ * files to scan (`listSecretScanFiles`) and reads their working-tree contents.
+ * In CI those contents come from the committed checkout. Local staged
+ * snapshots are outside the scan. R3 had ruled out that subprocess as
  * flake surface, but a plain walk cannot tell a committable file from an
  * ignored one, so a local `.env` failed the suite (muster#67). Symlinks are
  * never followed (`.worktrees` lane workspaces may reappear during parallel
@@ -283,7 +285,7 @@ function findPromiseAllChatViolations(content: string): number[] {
 
 const startMs = performance.now();
 
-// --- NI-001 scan: secret patterns across the whole repo ---------------------
+// --- NI-001 scan: secret patterns in committable working-tree files ---------
 // `kitty-specs/` is additionally excluded: historical planning text
 // legitimately *names* the secret patterns when describing the guards.
 const secretPatterns: ReadonlyArray<{ name: string; re: RegExp }> = [
