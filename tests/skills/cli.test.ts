@@ -15,12 +15,15 @@
  * - FR-001, FR-002, C-001 (this mission, skills-behavioral-enablement)
  */
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { describe, expect, it, vi } from "vitest";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
+import { parseSkill, validateSkill } from "../../src/adapters/skills/index.js";
+import { checkLayout } from "../../src/adapters/skills/layout.js";
 import {
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   type TriggerChatClient,
@@ -200,48 +203,29 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     }
   });
 
-  it("static-only: human summary contains per-case PASS/SKIP lines (AC-1b)", async () => {
-    const savedEndpoint = process.env["MUSTER_ENDPOINT"];
-    delete process.env["MUSTER_ENDPOINT"];
-    try {
-      const { stdout } = await run(["skills", "run", skillsManifest]);
-      // Static cases pass when their outcome matches their expectation.
-      // valid-minimal expects ok: true → lint passes → [PASS].
-      // broken-name-missing expects ok: false → lint fails → outcome matches → [PASS].
+  it("mixed manifest: human summary contains per-case PASS/SKIP lines (AC-1b)", async () => {
+    await withSkillsEndpointEnv({}, async () => {
+      const { code, stdout } = await run(["skills", "run", skillsManifest]);
+      expect(code).toBe(0);
+      expect(stdout).toContain("skills: PASS — 15/15 cases passed, 0 failed, 2 skipped");
       expect(stdout).toContain("[PASS] valid-minimal");
       expect(stdout).toContain("[PASS] broken-name-missing");
-      // AC-1b: behavioral cases skip gracefully (passed:true, skipped:true —
-      // unchanged shape) when MUSTER_ENDPOINT is absent.
       expect(stdout).toContain("[SKIP] behavioral-weather-skill");
       expect(stdout).toContain("[SKIP] behavioral-rigged-control");
-    } finally {
-      if (savedEndpoint !== undefined) {
-        process.env["MUSTER_ENDPOINT"] = savedEndpoint;
-      }
-    }
+    });
   });
 
-  it("--json: exit 0 and emits parseable JSON on stdout (static-only)", async () => {
-    const savedEndpoint = process.env["MUSTER_ENDPOINT"];
-    delete process.env["MUSTER_ENDPOINT"];
-    try {
+  it("--json: mixed manifest counts behavioral skips only in total and skipped", async () => {
+    await withSkillsEndpointEnv({}, async () => {
       const { code, stdout, stderr } = await run([
-        "skills",
-        "run",
-        skillsManifest,
-        "--json",
+        "skills", "run", skillsManifest, "--json",
       ]);
       expect(code).toBe(0);
       expect(stderr).toBe("");
-      expect(() => JSON.parse(stdout)).not.toThrow();
-      const parsed = JSON.parse(stdout) as { ok: boolean; results: unknown[] };
-      expect(parsed.ok).toBe(true);
-      expect(Array.isArray(parsed.results)).toBe(true);
-    } finally {
-      if (savedEndpoint !== undefined) {
-        process.env["MUSTER_ENDPOINT"] = savedEndpoint;
-      }
-    }
+      expect(JSON.parse(stdout)).toMatchObject({
+        ok: true, total: 17, passed: 15, failed: 0, skipped: 2,
+      });
+    });
   });
 
   it("--json: stdout is pure parseable JSON (stdout purity)", async () => {
@@ -644,6 +628,138 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
         }
       }
     );
+  });
+
+  describe("expected static findings (#74)", () => {
+    const layoutError = { path: "(layout)", severity: "error" };
+    const licenseWarning = { path: "license", severity: "warning" };
+    const documentWarning = { path: "(document)", severity: "warning" };
+
+    function staticCase(id: string, expectations: { ok: boolean; violations?: unknown }) {
+      return { id, type: "static", skillDir: "sample", profile: "base", expectations };
+    }
+
+    async function withStaticManifest(
+      cases: ReturnType<typeof staticCase>[],
+      body: (manifestPath: string, findings: ReturnType<typeof validateSkill>) => Promise<void>
+    ) {
+      const dir = mkdtempSync(resolvePath(tmpdir(), "muster-skills-static-findings-"));
+      const skillDir = resolvePath(dir, "sample");
+      const manifestPath = resolvePath(dir, "manifest.yaml");
+      try {
+        mkdirSync(skillDir);
+        writeFileSync(
+          resolvePath(skillDir, "SKILL.md"),
+          '---\nname: sample\ndescription: Sample fixture.\nlicense: ""\n---\n' +
+            "Read subdir/SKILL.md and references/missing.md.\n"
+        );
+        // JSON is valid YAML and preserves the types of malformed declarations.
+        writeFileSync(manifestPath, JSON.stringify({ cases }));
+        const doc = parseSkill(skillDir);
+        const findings = [...validateSkill(doc, "base"), ...checkLayout(doc)];
+        await withSkillsEndpointEnv({}, () => body(manifestPath, findings));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it.each([
+      { id: "cross-pair", ok: false, violations: [{ path: "(layout)", severity: "warning" }] },
+      { id: "wrong-path", ok: false, violations: [{ ...layoutError, path: "absent" }] },
+      { id: "wrong-severity", ok: false, violations: [{ ...layoutError, severity: "info" }] },
+      { id: "one-missing-pair", ok: false, violations: [licenseWarning, { ...layoutError, path: "absent" }] },
+      { id: "wrong-boolean", ok: true, violations: [layoutError] },
+      { id: "omitted-wrong-boolean", ok: true },
+      { id: "empty-wrong-boolean", ok: true, violations: [] },
+    ])("fails a completed case with $id", async ({ id, ...expectations }) => {
+      await withStaticManifest([staticCase(id, expectations)], async (path, findings) => {
+        expect(findings.map(({ path, severity }) => ({ path, severity }))).toEqual([
+          licenseWarning, layoutError, documentWarning, layoutError, documentWarning,
+        ]);
+        const json = await run(["skills", "run", path, "--json"]);
+        expect(json.code).toBe(1);
+        expect(json.stderr).toBe("");
+        expect(JSON.parse(json.stdout)).toEqual({
+          ok: false, total: 1, passed: 0, failed: 1, skipped: 0,
+          results: [{ id, type: "static", passed: false, violations: findings }],
+        });
+        const human = await run(["skills", "run", path]);
+        expect(human.code).toBe(1);
+        expect(human.stdout).toBe(`skills: FAIL — 0/1 cases passed, 1 failed\n  [FAIL] ${id}\n`);
+      });
+    });
+
+    it("passes a reordered subset, duplicates, and optional declarations offline", async () => {
+      const cases = [
+        staticCase("subset", {
+          ok: false,
+          violations: [
+            { ...layoutError, message: "Different message", extra: true },
+            licenseWarning,
+            licenseWarning,
+          ],
+        }),
+        staticCase("omitted", { ok: false }),
+        staticCase("empty", { ok: false, violations: [] }),
+      ];
+      await withStaticManifest(cases, async (path, findings) => {
+        const args = ["skills", "run", path, "--json"];
+        const first = await run(args);
+        expect(first.code).toBe(0);
+        expect(first.stderr).toBe("");
+        expect(JSON.parse(first.stdout)).toEqual({
+          ok: true, total: 3, passed: 3, failed: 0, skipped: 0,
+          results: cases.map(({ id }) => ({ id, type: "static", passed: true, violations: findings })),
+        });
+        expect(await run(args)).toEqual(first);
+
+        const human = await run(["skills", "run", path]);
+        expect(human.code).toBe(0);
+        expect(human.stdout).toBe(
+          "skills: PASS — 3/3 cases passed, 0 failed\n  [PASS] subset\n  [PASS] omitted\n  [PASS] empty\n"
+        );
+      });
+    });
+
+    it.each([
+      { id: "null", entry: null },
+      { id: "scalar", entry: 17 },
+      { id: "missing-severity", entry: { path: "name" } },
+      { id: "missing-path", entry: { severity: "error" } },
+      { id: "non-string-path", entry: { path: 17, severity: "error" } },
+      { id: "non-string-severity", entry: { path: "name", severity: true } },
+    ])("fails a $id declaration without disrupting the next case", async ({ id, entry }) => {
+      const cases = [
+        staticCase(id, { ok: false, violations: [entry] }),
+        staticCase("next", { ok: false, violations: [layoutError] }),
+      ];
+      await withStaticManifest(cases, async (path, findings) => {
+        const { code, stdout, stderr } = await run(["skills", "run", path, "--json"]);
+        expect(code).toBe(1);
+        expect(stderr).toBe("");
+        expect(JSON.parse(stdout)).toEqual({
+          ok: false, total: 2, passed: 1, failed: 1, skipped: 0,
+          results: [
+            { id, type: "static", passed: false, violations: findings },
+            { id: "next", type: "static", passed: true, violations: findings },
+          ],
+        });
+      });
+    });
+
+    it("rejects a non-array declaration before running any case", async () => {
+      const cases = [
+        staticCase("valid", { ok: false, violations: [layoutError] }),
+        staticCase("non-array", { ok: false, violations: layoutError }),
+      ];
+      await withStaticManifest(cases, async (path) => {
+        const { code, stdout, stderr } = await run(["skills", "run", path, "--json"]);
+        expect(code).toBe(2);
+        expect(stdout).toBe("");
+        expect(stderr).toContain("violations");
+        expect(stderr).toContain("must be array");
+      });
+    });
   });
 
   describe("manifest schema validation (FR-003)", () => {

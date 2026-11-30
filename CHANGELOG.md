@@ -36,6 +36,9 @@ high-level changelog; detailed per-release notes are published automatically to
   "mock://test"`, or `durationMs: 0` regardless of the endpoint actually
   used. They now carry the real endpoint's model and hostname and a measured
   `durationMs`, so recorded provenance is trustworthy (#90).
+- `skills run` now checks that each declared static violation matches an
+  actual finding by both path and severity. A fixture fails when an expected
+  violation is missing, even if the overall lint outcome matches (#129).
 
 ## 1.0.0
 

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "mission_slug": "static-skill-violations-01M8J4P9",
+  "mission_id": "01M8J4P9R89BQG6Z0GGZRQA5E4",
+  "mission_branch": "kitty/mission-static-skill-violations-01M8J4P9",
+  "target_branch": "feat/static-skill-violations",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/recorded-gaps.md",
+        "site/src/content/docs/rubric/recorded-gaps.md",
+        "src/adapters/skills/schema.ts",
+        "src/cli/index.ts",
+        "tests/skills/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "app-shell",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-28T22:44:57.815544+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

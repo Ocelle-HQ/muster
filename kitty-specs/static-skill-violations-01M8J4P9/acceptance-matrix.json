@@ -1,0 +1,127 @@
+{
+  "mission_slug": "static-skill-violations-01M8J4P9",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "On a completed static case, derive actual `ok` from the combined semantic and layout findings. Any error makes it false. The case passes exactly when actual `ok` equals the declared boolean and every declared violation has a match.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013690. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Match both `path` and `severity` by exact equality on the same actual finding. Ignore messages, other fields, and declaration order. Allow extra actual findings. One actual finding can satisfy repeated declarations of the same pair.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Treat an omitted violations property or an empty array as zero required pairs. Continue to check the boolean in both cases.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Honor the current manifest schema. A present non-array violations value fails manifest validation before case execution. Within an accepted array, an entry lacking a usable pair (including null, a scalar, or a missing or wrongly typed field) cannot match and fails the completed case as an expectation mismatch.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 722\u2013759. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "A mismatch sets the case's `passed` to false and contributes to the failed count. Return the full actual findings, in their existing order. Reserve `errored: true` for execution failures such as an unreadable fixture, which fail regardless of expectations.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013690 and delete-direction execution-error regression. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Repeated static-only runs with identical inputs produce identical verdicts and findings through the public CLI. Static-only runs work offline without endpoint configuration or credentials.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 638\u2013656 and 692\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "NFR-002",
+      "description": "Preserve the existing JSON fields, human summary and case formatting, and aggregate counting rules. A completed run exits 0 if all non-skipped cases pass, or 1 if any fail. Manifest read, parse and schema failures retain exit 2.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 206\u2013237, 667\u2013719 and 746\u2013759. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Scope grading changes to static cases in `muster skills run`. Preserve behavioral execution and skip handling, manifest-relative paths, and the existing validators and findings.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 206\u2013237 and 638\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "C-002",
+      "description": "Use the existing path and severity fields and keep the current manifest acceptance boundary. Rule IDs, new output fields and new configuration are outside the mission.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013759. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "CLI regressions exercise a completed fixture with matching boolean but wrong path, wrong severity, or one missing pair among several declarations. Include a cross-pair case where the declared path and severity occur on different actual findings and no single finding contains the declared pair. Each mismatch fails with exit 1, counts as failed, returns real findings, and has no execution-error flag. A matching pair cannot rescue a wrong boolean.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 667\u2013690. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "CLI regressions pass for matching subsets drawn from semantic and layout findings, including extra actual findings, reordered declarations, duplicate pairs and a differing message. Omitted and empty arrays pass for a matching boolean even with actual findings.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 692\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Run the same static-only manifest twice from outside its directory without an endpoint. Relative skill paths resolve against the manifest directory and both runs yield identical case verdicts and findings. JSON and human output reflect the case verdicts and totals, with exit 0 for an all-passing run and exit 1 for a failed run. A mixed run without an endpoint counts each skipped behavioral case in total and skipped only, excluding it from the passed and failed counts. Existing CLI regressions may supply this evidence wherever they assert the specified behavior.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 206\u2013237 and 638\u2013719. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "For each representative entry below, the manifest is accepted, the affected case fails without an execution-error flag, and a following valid case completes and passes. A non-array violations property produces a manifest error (exit 2). A missing fixture with expected `ok: false` still yields a failed, errored case.",
+      "proof_type": "automated_test",
+      "evidence": "tests/skills/cli.test.ts, candidate lines 722\u2013759 and delete-direction execution-error regression. Local focused-final.log: 6 files passed, 121 tests passed, 2 skipped. WP01 Activity Log is the durable evidence location after hand-back.",
+      "pass_fail": "pass",
+      "verified_by": "Codex (local candidate test-output and assertion review)",
+      "verified_at": "2026-11-28T22:49:57.626156+00:00"
+    }
+  ],
+  "negative_invariants": [],
+  "evidence_scope": "Local WP01 candidate behavior only. Hosted CI and quality-gate outcomes are tracked separately against the PR head.",
+  "mission_number": "5"
+}
