@@ -1,0 +1,55 @@
+# review-findings/v1 — canonical format for lens-session and fresh-sweep output.
+schema: review-findings/v1
+complete: true
+phase: pr
+lens_group: boundary
+mission: 01M03CFJJJAPR87G63WCZ9VTPK
+round: 2
+tree: 3d196d4
+findings:
+  - id: PR-BOUNDARY-001
+    lens: seams — recurring-gaps register note from round-1's own remediation was dropped
+    severity: 1
+    title: Round-1's own deferred half of PR-BOUNDARY-001 (note the residual cli.test.ts
+      duplication in the recurring-gaps register) was never done
+    evidence:
+      - artifact: "kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK/reviews/pr.confirmed.yaml round-1
+          PR-BOUNDARY-001 remediation (\"Leave tests/skills/cli.test.ts's existing single-axis
+          reduce as a follow-up cleanup (out of this PR's diff) but note it in the mission's
+          recurring-gaps register so the duplication doesn't silently re-diverge.\")"
+      - code: "src/adapters/skills/trigger.ts:505-512 (exported totalErrored, correctly placed
+          next to gradeAxis)"
+      - code: "tests/cts/skills-suite.test.ts:36,434-437 (imports and calls totalErrored)"
+      - code: "tests/skills/cli.test.ts:464-468 (pre-existing single-axis inline reduce, untouched
+          by this diff, unchanged since round 1)"
+      - code: "docs/rubric/recorded-gaps.md (diff origin/main...HEAD only updates RG-001's line
+          numbers; no new entry for the cli.test.ts duplication)"
+    claim: "Round-1's PR-BOUNDARY-001 main claim — that the errored-sum discriminator was not
+      lifted into src/adapters/skills/trigger.ts, leaving it a second inline reimplementation —
+      is RESOLVED: totalErrored is now exported from trigger.ts (505-512) placed immediately
+      after runTriggerConformance/gradeAxis, the exact grader that produces the AxisVerdicts it
+      aggregates, matching the round-1 remediation's suggested shape and location. It has its
+      own unit tests (tests/unit/skills-trigger.test.ts:739-761) and is correctly imported and
+      used by tests/cts/skills-suite.test.ts (36, 434-437), closing the dead-endpoint hole this
+      whole mission exists to fix. No existing exported signature was changed; totalErrored is
+      a pure addition to trigger.ts's public surface, is not imported by src/cli/index.ts (which
+      still only imports makeToolClient/resolveEndpointBaseUrl/runTriggerConformance/
+      RIGGED_IMPOSSIBLE_DESCRIPTION from trigger.ts — no adapter-boundary leak introduced), so
+      the new export does not alter any --json output contract or CLI-facing surface.
+
+      However, round-1's remediation had a second, explicitly-scoped half: leave
+      tests/skills/cli.test.ts's pre-existing single-axis reduce (464-467, unchanged by this
+      diff) as an accepted, out-of-scope duplication, but *note it in the mission's
+      recurring-gaps register so the duplication doesn't silently re-diverge*. This diff touches
+      docs/rubric/recorded-gaps.md (visible in the stat) but only to update RG-001's stale line
+      numbers for the fixed assertion — it adds no new RG-entry for the surviving cli.test.ts
+      duplication. The seam itself is not a new defect (it was correctly deferred, and the two
+      reduces cannot silently drift into wrong behavior — cli.test.ts's local `totalErrored`
+      const shadows the export's name but is not an alias/import of it, so there's no risk of
+      accidental double-definition), but the specific paper trail round-1 asked for to prevent
+      future silent re-divergence was not created."
+    remediation: "Add a short entry to docs/rubric/recorded-gaps.md (same shape as RG-001)
+      noting that tests/skills/cli.test.ts:464-468 still computes its own single-axis
+      runsErrored sum inline instead of calling src/adapters/skills/trigger.ts's totalErrored,
+      and that it should be switched over in a follow-up cleanup so there is one canonical
+      implementation of \"sum runsErrored across a queryBreakdown\" in the codebase."

@@ -28,13 +28,17 @@ import {
   createDiscriminationControl,
   makeToolClient,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
+  totalErrored,
+  checkControlDiscriminated,
 } from "../../src/adapters/skills/trigger.js";
 import type { TriggerChatClient } from "../../src/adapters/skills/trigger.js";
 import type {
+  AxisVerdict,
   QueryRunResult,
   ToolDefinition,
   TriggerCase,
   TriggerQuerySet,
+  TriggerVerdict,
 } from "../../src/adapters/skills/types.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -727,5 +731,125 @@ describe("makeToolClient — wraps core chatWithTools (Option B, NI-003)", () =>
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+// ─── totalErrored — cross-axis errored-run sum ─────────────────────────────
+
+describe("totalErrored — sums runsErrored across axes' queryBreakdowns", () => {
+  it("sums runsErrored across both axes' queryBreakdowns", () => {
+    const shouldTriggerAxis: AxisVerdict = {
+      axis: "should-trigger",
+      triggerRate: 0,
+      threshold: 0.5,
+      passed: false,
+      queryBreakdown: [makeResult("q1", 0, 3, 2), makeResult("q2", 1, 3, 1)],
+    };
+    const nearMissAxis: AxisVerdict = {
+      axis: "near-miss",
+      triggerRate: 0,
+      threshold: 0.5,
+      passed: true,
+      queryBreakdown: [makeResult("q3", 0, 5, 5)],
+    };
+    expect(totalErrored(shouldTriggerAxis, nearMissAxis)).toBe(8);
+  });
+
+  it("returns 0 for the empty-axes case", () => {
+    expect(totalErrored()).toBe(0);
+  });
+});
+
+// ─── checkControlDiscriminated — SC-004 control gate (muster#76) ────────────
+
+function makeControlVerdict(
+  shouldTriggerErrored: number,
+  nearMissErrored: number,
+  triggerRate = 0,
+  threshold = 0.5
+): TriggerVerdict {
+  const shouldTriggerAxis: AxisVerdict = {
+    axis: "should-trigger",
+    triggerRate,
+    threshold,
+    passed: triggerRate >= threshold,
+    queryBreakdown: [makeResult("q1", 0, 3, shouldTriggerErrored)],
+  };
+  const nearMissAxis: AxisVerdict = {
+    axis: "near-miss",
+    triggerRate: 0,
+    threshold,
+    passed: true,
+    queryBreakdown: [makeResult("q2", 0, 3, nearMissErrored)],
+  };
+  return { id: "control", passed: false, shouldTriggerAxis, nearMissAxis, isControl: true };
+}
+
+describe("checkControlDiscriminated — SC-004 control must fail by discriminating", () => {
+  it("passes when no run errored on either axis and the rigged tool was declined", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 0));
+    expect(r.discriminated).toBe(true);
+    expect(r.runsErrored).toBe(0);
+  });
+
+  it.each([
+    ["too few queries", { querySet: makeQuerySet(SHOULD_TRIGGER_8.slice(0, 7), NEAR_MISS_8) }],
+    ["zero runs per query", { runsPerQuery: 0 }],
+  ] satisfies Array<[string, Partial<TriggerCase>]>)("rejects %s without grading", async (_label, overrides) => {
+    const client = mockNeverTrigger();
+    const control = createDiscriminationControl(SHOULD_TRIGGER_8);
+    const verdict = await runTriggerConformance({ ...control, ...overrides }, client);
+
+    expect(client.chatWithTools).not.toHaveBeenCalled();
+    expect(verdict.isControl).toBe(true);
+    expect(checkControlDiscriminated(verdict)).toMatchObject({
+      discriminated: false,
+      runsErrored: 0,
+      reason: expect.stringContaining("observed runs on both axes"),
+    });
+  });
+
+  it.each(["shouldTriggerAxis", "nearMissAxis"] as const)("rejects no observations on %s", (axis) => {
+    const verdict = makeControlVerdict(0, 0);
+    verdict[axis].queryBreakdown = [makeResult("unrun", 0, 0)];
+    expect(checkControlDiscriminated(verdict).discriminated).toBe(false);
+  });
+
+  it.each([NaN, Infinity, -0.1, 1.1])("rejects an invalid threshold of %s", (threshold) => {
+    expect(checkControlDiscriminated(makeControlVerdict(0, 0, 0, threshold))).toMatchObject({
+      discriminated: false,
+      reason: expect.stringContaining("threshold"),
+    });
+  });
+
+  it("rejects a non-finite trigger rate", () => {
+    expect(checkControlDiscriminated(makeControlVerdict(0, 0, NaN)).discriminated).toBe(false);
+  });
+
+  it("rejects a passing control verdict even if its rate is below the threshold", () => {
+    const verdict = { ...makeControlVerdict(0, 0), passed: true };
+    expect(checkControlDiscriminated(verdict)).toMatchObject({
+      discriminated: false,
+      reason: expect.stringContaining("verdict must fail"),
+    });
+  });
+
+  it("fails when only the near-miss axis errored (dead endpoint on one axis)", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 2));
+    expect(r.discriminated).toBe(false);
+    expect(r.runsErrored).toBe(2);
+    expect(r.reason).toContain("not by erroring");
+  });
+
+  it("fails when only the should-trigger axis errored", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(3, 0));
+    expect(r.discriminated).toBe(false);
+    expect(r.runsErrored).toBe(3);
+  });
+
+  it("fails when nothing errored but the rigged tool was NOT declined (rate >= threshold)", () => {
+    const r = checkControlDiscriminated(makeControlVerdict(0, 0, 0.5, 0.5));
+    expect(r.discriminated).toBe(false);
+    expect(r.reason).toContain("below threshold");
   });
 });

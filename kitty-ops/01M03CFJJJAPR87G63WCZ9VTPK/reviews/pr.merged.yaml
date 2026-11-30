@@ -1,0 +1,212 @@
+schema: review-findings/v1
+complete: true
+phase: pr
+lens_group: merged
+mission: 01M03CFJJJAPR87G63WCZ9VTPK
+round: 2
+tree: 3d196d4
+findings:
+- id: PR-BOUNDARY-001
+  lens: seams — recurring-gaps register note from round-1's own remediation was dropped
+  severity: 1
+  title: Round-1's own deferred half of PR-BOUNDARY-001 (note the residual cli.test.ts duplication in
+    the recurring-gaps register) was never done
+  evidence:
+  - artifact: kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK/reviews/pr.confirmed.yaml round-1 PR-BOUNDARY-001 remediation
+      ("Leave tests/skills/cli.test.ts's existing single-axis reduce as a follow-up cleanup (out of this
+      PR's diff) but note it in the mission's recurring-gaps register so the duplication doesn't silently
+      re-diverge.")
+  - code: src/adapters/skills/trigger.ts:505-512 (exported totalErrored, correctly placed next to gradeAxis)
+  - code: tests/cts/skills-suite.test.ts:36,434-437 (imports and calls totalErrored)
+  - code: tests/skills/cli.test.ts:464-468 (pre-existing single-axis inline reduce, untouched by this
+      diff, unchanged since round 1)
+  - code: docs/rubric/recorded-gaps.md (diff origin/main...HEAD only updates RG-001's line numbers; no
+      new entry for the cli.test.ts duplication)
+  claim: 'Round-1''s PR-BOUNDARY-001 main claim — that the errored-sum discriminator was not lifted into
+    src/adapters/skills/trigger.ts, leaving it a second inline reimplementation — is RESOLVED: totalErrored
+    is now exported from trigger.ts (505-512) placed immediately after runTriggerConformance/gradeAxis,
+    the exact grader that produces the AxisVerdicts it aggregates, matching the round-1 remediation''s
+    suggested shape and location. It has its own unit tests (tests/unit/skills-trigger.test.ts:739-761)
+    and is correctly imported and used by tests/cts/skills-suite.test.ts (36, 434-437), closing the dead-endpoint
+    hole this whole mission exists to fix. No existing exported signature was changed; totalErrored is
+    a pure addition to trigger.ts''s public surface, is not imported by src/cli/index.ts (which still
+    only imports makeToolClient/resolveEndpointBaseUrl/runTriggerConformance/ RIGGED_IMPOSSIBLE_DESCRIPTION
+    from trigger.ts — no adapter-boundary leak introduced), so the new export does not alter any --json
+    output contract or CLI-facing surface.
+
+    However, round-1''s remediation had a second, explicitly-scoped half: leave tests/skills/cli.test.ts''s
+    pre-existing single-axis reduce (464-467, unchanged by this diff) as an accepted, out-of-scope duplication,
+    but *note it in the mission''s recurring-gaps register so the duplication doesn''t silently re-diverge*.
+    This diff touches docs/rubric/recorded-gaps.md (visible in the stat) but only to update RG-001''s
+    stale line numbers for the fixed assertion — it adds no new RG-entry for the surviving cli.test.ts
+    duplication. The seam itself is not a new defect (it was correctly deferred, and the two reduces cannot
+    silently drift into wrong behavior — cli.test.ts''s local `totalErrored` const shadows the export''s
+    name but is not an alias/import of it, so there''s no risk of accidental double-definition), but the
+    specific paper trail round-1 asked for to prevent future silent re-divergence was not created.'
+  remediation: Add a short entry to docs/rubric/recorded-gaps.md (same shape as RG-001) noting that tests/skills/cli.test.ts:464-468
+    still computes its own single-axis runsErrored sum inline instead of calling src/adapters/skills/trigger.ts's
+    totalErrored, and that it should be switched over in a follow-up cleanup so there is one canonical
+    implementation of "sum runsErrored across a queryBreakdown" in the codebase.
+- id: PR-CONTRACT-001
+  lens: Release impact
+  severity: 3
+  title: 'PR type retitled fix: -> test:, but the fix commits added a new exported function to shipped
+    src/, so test: now under-releases a genuine shipped addition (AGENTS.md''s own directive contradicted
+    in the opposite direction from round 1)'
+  evidence:
+  - artifact: 'AGENTS.md:30-34 (type table: feat cuts minor; fix/perf cut patch; docs/ci/chore/test/refactor/style
+      do not release)'
+  - artifact: 'AGENTS.md:55-56 ("Shipped code keeps releasing as normal: use an unscoped `fix:` or `feat:`,
+      or a source-area scope like `fix(core)` or `feat(adapter)`")'
+  - code: package.json:49-59 (files whitelist = dist, src, cts, souls, behave/voice-frontdesk.yaml, examples,
+      README.md, LICENSE, NOTICE -- src/ is shipped)
+  - code: 'src/adapters/skills/trigger.ts:505-513 (new export function totalErrored(...axes: AxisVerdict[]):
+      number -- a brand-new public export added by commit 1f2ba93, kept exported by 3d196d4)'
+  - artifact: 'PR #109 title via gh pr view 109: ''test: make live-model discrimination control fail by
+      discriminating, not erroring'''
+  - artifact: 'PR #109 body''s own rationale: ''title retitled fix: -> test: (non-releasing): the diff
+      touches no shipped files'' behavior; the only src/ change is the additive helper'''
+  - code: '.releaserc.json (commit-analyzer releaseRules only exempt scope site/blog/no-release; unscoped
+      test: never releases under the angular preset AGENTS.md:34 documents)'
+  claim: 'Round-1 PR-CONTRACT-001 flagged an unscoped fix: cutting a patch release for a diff that touched
+    zero shipped files. The fix agent''s second commit (1f2ba93) then added a brand-new exported function,
+    totalErrored, to src/adapters/skills/trigger.ts -- a file inside the src directory that package.json''s
+    files whitelist ships as part of every npm release -- and retitled the PR to test:. AGENTS.md:55-56
+    is explicit that shipped code "keeps releasing as normal" via an unscoped fix:/feat: or a source-scoped
+    variant like the file-path-matching example feat(adapter); it draws no exception for additive-but-not-behavior-changing
+    shipped code. The PR body''s own justification ("the diff touches no shipped files'' behavior") substitutes
+    a behavior-parity test ("did any existing export change behavior?") for AGENTS.md''s actual test ("did
+    a shipped file change?", which it plainly did -- a new public function was added). Because test: is
+    on AGENTS.md''s non-releasing list and .releaserc.json has no scope exemption that would change that,
+    this new export will ship silently inside whichever future commit next triggers a release, with no
+    changelog entry or version bump of its own -- the inverse problem from round 1 (there: a no-op release
+    under fix:; here: an unreleased-but-shipped addition under test:). Consequence of leaving it as test::
+    semantic-release''s release-notes-generator never records when totalErrored became part of the public
+    surface, so downstream consumers/auditors relying on the changelog for what''s-new-in-shipped-src
+    cannot discover it there. Consequence of the alternative (using feat:/feat(adapter): as AGENTS.md''s
+    own example prescribes): a minor version bump correctly attributes the new export, at the cost of
+    a release whose only shipped content is one small additive helper -- proportionate to what changed,
+    unlike round 1''s no-op patch.'
+  remediation: 'Retitle PR #109 (and, if re-committing, the corresponding commit) to something like `feat(adapter):
+    add totalErrored cross-axis aggregate to close the live discrimination-control false-green (muster#76)`,
+    or, if the change is judged not release-worthy on its own, split the diff into two commits so each
+    is typed by AGENTS.md''s own rule for the directory it touches: `feat(adapter):` for trigger.ts''s
+    new export, `test:` for the test-file assertions -- rather than picking one type for the whole PR.'
+- id: PR-CONTRACT-002
+  lens: Coverage honesty
+  severity: 2
+  title: Round-1's "no automated regression protection" finding is only partially resolved -- totalErrored
+    itself is now genuinely unit-tested in CI, but the live discriminator assertions that consume it remain
+    permanently skipped in every GitHub Actions run
+  evidence:
+  - code: tests/unit/skills-trigger.test.ts:739-760 (new describe('totalErrored -- sums runsErrored across
+      axes' queryBreakdowns'), two its, no skipIf)
+  - code: 'vitest.config.ts (include: [''tests/**/*.test.ts''], no per-file exclusion) and package.json:76-77
+      (''test'': ''vitest run'', ''test:coverage'': ''vitest run --coverage'') -- tests/unit/*.test.ts
+      runs unconditionally in both CI jobs'
+  - code: tests/cts/skills-suite.test.ts:347 (it.skipIf(!process.env['MUSTER_ENDPOINT'] && !process.env['MUSTER_BASE_URL'])
+      still gates the per-case loop, lines 346-457, which contains the actual totalErrored/triggerRate
+      discriminator assertions at lines 434-445)
+  - code: .github/workflows/ci.yml:39,65 (pnpm test, pnpm test:coverage; no MUSTER_ENDPOINT/MUSTER_BASE_URL
+      set anywhere in the file -- reconfirmed on the round-2 tree, unchanged from round 1)
+  claim: 'Round-1 PR-CONTRACT-002 said the SC-004 discriminator assertions have no automated regression
+    protection because they live inside an it.skipIf(...) block that CI never un-skips. On the round-2
+    tree the underlying aggregation function was extracted to src/adapters/skills/trigger.ts:505-513 (totalErrored)
+    and given its own unconditional unit tests (tests/unit/skills-trigger.test.ts:739-760) that call the
+    real exported function with real AxisVerdict fixtures and assert totalErrored(shouldTriggerAxis, nearMissAxis)
+    sums to 8 and totalErrored() returns 0 for the empty case -- verified by hand: makeResult("q1",0,3,2)
+    + makeResult("q2",1,3,1) (shouldTrigger, runsErrored 2+1=3) plus makeResult("q3",0,4,5) (nearMiss,
+    runsErrored 5) sums to 8, matching the assertion; this is a real unit test of the real unit (not a
+    test double), and it runs in both pnpm test and pnpm test:coverage in every CI invocation, closing
+    the "aggregation logic itself has zero CI coverage" half of the round-1 gap. But the part of round-1''s
+    claim about the discriminator assertions themselves (the two expect(...) calls at tests/cts/skills-suite.test.ts:438-445
+    that actually gate SC-004 end-to-end against a live/dead endpoint) remains exactly as true as in round
+    1: they still sit inside the same it.skipIf(...) loop (line 347), and .github/workflows/ci.yml still
+    never sets MUSTER_ENDPOINT or MUSTER_BASE_URL (grep confirmed zero matches). So the P0 gate this PR
+    fixes still has zero CI-enforced regression protection for its live behavior -- only its pure-function
+    building block does. NOT RESOLVED, but materially mitigated relative to round 1.'
+  remediation: 'Same as round 1''s already-scoped follow-up (out of this diff''s blocking scope): wire
+    a manually-dispatched or nightly CI job that sets MUSTER_ENDPOINT (real or deliberately-dead, for
+    a meta-test) and runs tests/cts/skills-suite.test.ts''s behavioral describe block, tracked against
+    #59 as the PR body already proposes. Until that lands, note explicitly in docs/rubric/skills-trigger-taxonomy.md
+    that only totalErrored''s pure aggregation logic -- not the live end-to-end discriminator -- has any
+    CI execution path today.'
+- id: PR-TESTS-001
+  lens: would-these-tests-catch-it (CI reachability)
+  severity: 2
+  title: The corrected SC-004 discriminator (errored==0 / triggerRate<threshold) still never executes
+    in CI — only the new manifest-count guard does; round-1 PR-TESTS-002 is not resolved
+  evidence:
+  - artifact: 'issue #76 (P0 framing) / charter § Quality Gates'
+  - artifact: round-1 kitty-ops/.../reviews/pr.confirmed.yaml, finding PR-TESTS-002
+  - code: tests/cts/skills-suite.test.ts:347 (it.skipIf(!process.env["MUSTER_ENDPOINT"] && !process.env["MUSTER_BASE_URL"])(...)
+      still gates the per-case loop containing the fixed assertions)
+  - code: tests/cts/skills-suite.test.ts:434-446 (totalErrored(...) === 0 and triggerRate < threshold
+      assertions, both inside the skipIf'd it())
+  - code: .github/workflows/*.yml — grep -n MUSTER returns zero matches
+  claim: 'The fix commits (1f2ba93, 3d196d4) correctly close round-1 PR-TESTS-001 (vacuity by empty control
+    set) by adding a new, unconditional `it("manifest declares at least one isControl behavioral case",
+    ...)` at tests/cts/skills-suite.test.ts:459-465 — verified empirically: `pnpm exec vitest run tests/cts/skills-suite.test.ts`
+    with no MUSTER_ENDPOINT/MUSTER_BASE_URL set shows this test PASSED (not skipped) via --reporter=verbose.
+    But that guard only proves the manifest still contains a control case; it does not execute the corrected
+    discriminator itself. The actual SC-004 fix — `const errored = totalErrored(verdict.shouldTriggerAxis,
+    verdict.nearMissAxis); expect(errored).toBe(0); expect(verdict.shouldTriggerAxis.triggerRate).toBeLessThan(...)`
+    at tests/cts/skills-suite.test.ts:434-446 — lives entirely inside the same `it.skipIf(!process.env["MUSTER_ENDPOINT"]
+    && !process.env["MUSTER_BASE_URL"])` wrapper it always lived in (line 347, unchanged by this diff).
+    `grep -n MUSTER .github/workflows/*.yml` still returns zero matches, so no GitHub Actions job ever
+    sets either env var. This is the same root fact as round-1 PR-TESTS-002 (skipIf + no CI wiring), re-verified
+    against the new tip: the fix this PR delivers is real (empirically confirmed RED against a dead endpoint
+    when manually invoked — see round-2 summary) but still provides zero automated regression protection
+    in the project''s own CI, exactly as round-1 found. The remediation round-1 suggested as a lightweight
+    partial mitigation (a docs note stating the live backstop "currently has no CI execution path at all")
+    was also not added — docs/rubric/skills-trigger-taxonomy.md''s live-model paragraph (git diff origin/main...HEAD)
+    still only says "it does not run in ordinary CI and only executes when a real endpoint is configured",
+    unchanged in substance from before the fix.'
+  remediation: 'Same as round-1 PR-TESTS-002: out of scope to fully solve inside this diff (no CI secret/endpoint
+    wiring was requested by the issue), but file or link an explicit tracking item (e.g. against #59,
+    already cross-referenced by the issue) for a manually-dispatched or nightly CI job that sets MUSTER_ENDPOINT
+    to a real (or deliberately-dead, for a meta-test) endpoint so the corrected discriminator itself —
+    not just the manifest-shape guard — becomes an enforced CI artifact. Optionally add the docs note
+    round-1 recommended so a future reader does not assume the new unconditional guard test is equivalent
+    coverage for the discriminator it does not exercise.'
+- id: PR-TESTS-002
+  lens: would-these-tests-catch-it
+  severity: 3
+  title: totalErrored's call site inside skills-suite.test.ts is exercised by no test that runs under
+    normal conditions — a dropped/swapped axis argument at the call site would not be caught by the unit
+    suite, and is unlikely to be caught even by a live run
+  evidence:
+  - artifact: 'issue #76 § The recurring class ("a standing rule that any assertion whose stated purpose
+      is prove the grader can fail must independently confirm the failure reason, not just the boolean
+      outcome")'
+  - code: tests/cts/skills-suite.test.ts:434-437 (const errored = totalErrored(verdict.shouldTriggerAxis,
+      verdict.nearMissAxis);)
+  - code: 'src/adapters/skills/trigger.ts:505 (export function totalErrored(...axes: AxisVerdict[]): number
+      — variadic, arity is not statically enforced by the type system)'
+  - code: tests/unit/skills-trigger.test.ts:739-760 (totalErrored — sums runsErrored across axes' queryBreakdowns,
+      calls the function directly with hand-built AxisVerdict fixtures, never through the skills-suite.test.ts
+      call site)
+  claim: 'totalErrored is variadic (`...axes: AxisVerdict[]`), so TypeScript does not enforce that the
+    call at tests/cts/skills-suite.test.ts:434-437 passes exactly `shouldTriggerAxis` and `nearMissAxis`
+    — a future edit that drops the `verdict.nearMissAxis` argument, swaps it for `shouldTriggerAxis` twice,
+    or otherwise mis-wires the call would still type-check and would still compile. Nothing in the test
+    suite would catch that regression: (1) the unit test at tests/unit/skills-trigger.test.ts:739-760
+    tests totalErrored in isolation with hand-built fixtures and never touches the actual call site in
+    skills-suite.test.ts; (2) the call site itself only executes inside the MUSTER_ENDPOINT-gated it()
+    (see PR-TESTS-001 above), so it is dead code in CI regardless; (3) even when a human does run it against
+    a real live endpoint, a healthy discrimination control produces zero errors on BOTH axes in the ordinary
+    case, so a call-site bug that drops nearMissAxis from the sum would silently produce the same `errored
+    === 0` result as the correct call — the bug would only surface on the rare run where the near-miss
+    axis specifically errors while the should-trigger axis does not, which is not something a developer
+    manually re-running this file would reliably reproduce. This is the same "prove the grader can fail"
+    principle the issue calls for (§ The recurring class), applied one level up: the call-site wiring
+    that invokes the (correctly-tested) aggregate function has no test that would fail if the wiring itself
+    regressed.'
+  remediation: 'Extract the three-assertion control-case check (errored := totalErrored(shouldTriggerAxis,
+    nearMissAxis); expect(errored).toBe(0); expect(shouldTriggerAxis.triggerRate).toBeLessThan(threshold))
+    into a small exported helper in src/adapters/skills/trigger.ts, e.g. `assertControlDiscriminated(verdict:
+    TriggerVerdict): void` (or a function returning a structured result for the test to assert on), and
+    add an offline unit test in tests/unit/skills-trigger.test.ts that calls it with a fixture verdict
+    whose nearMissAxis (only) has runsErrored > 0, asserting the helper flags it. That closes the exact
+    gap: the axis-selection wiring becomes unit-testable and runs unconditionally in CI, independent of
+    whether the live per-case loop itself is ever unskipped.'
