@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { copyFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -197,9 +197,9 @@ it("escapes terminal controls and delimiters while preserving machine strings", 
   expect(JSON.parse((await invoke([...args, "--json"])).stdout).settings.baseline.model).toBe(injected);
 });
 
-it("runs the compiled bin from a clean checkout without provider credentials or fetch", () => {
+it("runs the compiled bin offline and demonstrates the scripted comparison phases", () => {
   const root = fileURLToPath(new URL("../../", import.meta.url));
-  const compiled = join(dir, "compiled");
+  const compiled = join(dir, "dist");
   execFileSync(process.execPath, [
     join(root, "node_modules/typescript/bin/tsc"), "--project", join(root, "tsconfig.json"),
     "--noCheck", "--declaration", "false", "--sourceMap", "false", "--outDir", compiled,
@@ -217,4 +217,18 @@ it("runs the compiled bin from a clean checkout without provider credentials or 
   expect(result.stderr).toBe("");
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout).summaries[0].revision.hits).toBe(3);
+
+  const example = join(dir, "examples/skills-diff");
+  cpSync(join(root, "examples/skills-diff"), example, { recursive: true });
+  const scripted = spawnSync(process.execPath, [join(example, "scripted.mjs")], {
+    cwd: dir, env: {}, encoding: "utf8", timeout: 20000,
+  });
+  expect(scripted.stderr).toBe("");
+  expect(scripted.status).toBe(0);
+  expect(scripted.stdout).toMatch(/Fresh tuning expected hits: 3\/6 -> 3\/6[\s\S]+Revision frozen after 12 tuning requests\.[\s\S]+Fresh held-out expected hits: 8\/9 -> 9\/9[\s\S]+Saved tuning replay expected hits: 3\/6 -> 3\/6/);
+  const tuning = scripted.stdout.split("Revision frozen")[0];
+  expect(tuning).toContain('"Where is the package you shipped me?" (expected track-order): improved 1/3 -> 2/3');
+  expect(tuning).toContain('"Where is the package I shipped back to you?" (expected manage-return): regressed 2/3 -> 1/3');
+  const routes = "    routes: track-order 1, manage-return 2, none 0 -> track-order 2, manage-return 1, none 0";
+  expect(tuning.split(routes)).toHaveLength(3);
 }, 30000);

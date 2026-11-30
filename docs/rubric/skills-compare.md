@@ -23,3 +23,11 @@ Exit 0 means every scored attempt matched and every observation was valid. A val
 - `confusions` entries contain `expected`, `observed`, `count` and `queryIds`. `totals` contains `scheduled`, `attempted`, `scored`, `correct` and `accuracy` (correct divided by scored, or null when unscored).
 
 For independent revision analysis, join queries by ID and check unchanged text and expected label. Compare offered order, names and fingerprints, model, tool choice, sampling, repeats and usable endpoint identity. An indeterminate identity leaves deployment comparability unresolved even if origins match. Reconstruct confusion pairs from valid labeled attempt outcomes and inspect errors and missing observations separately from abstentions. The report captures one evaluation.
+
+## Comparing a description edit
+
+From the shipped `examples/skills-diff` directory, run `muster skills diff saved/baseline-tuning.json saved/revision-tuning.json --splits tuning-splits.json`. Add `--json` for the per-ID evidence. The optional JSON array assigns known IDs once with entries like `{"id":"returned","split":"tuning"}`. Only tuning and held-out may be assigned. Omitted IDs are unassigned.
+
+Each split totals expected hits over scheduled repeats for eligible, labeled cases. A missing observation or error earns no hit. Ambiguity contributes neither hits nor denominator. Read route distributions alongside hits, errors and missing slots. An error decrease can accompany a hit increase. Marginal changes do not identify which individual repeat switched. Different controls, unchanged descriptions or indeterminate endpoint identity can leave a successful diff with no scored cases. Use its reasons to assess comparability.
+
+Freeze labels and held-out inputs before tuning, and fix the revised descriptions before collecting either held-out capture. Save completed captures on grading exits 0 and 1, and stop on exit 2. Revised descriptions need observations for their own exact request payload. The scripted outbound gain and returns loss illustrate an editorial decision even when aggregate accuracy stays constant. [Runnable capture workflow](../../examples/skills-diff/README.md)

@@ -1,0 +1,16 @@
+version: 1
+runs: 3
+candidates: [track-order, manage-return]
+queries:
+  - id: delivery
+    text: When will my purchase reach my door?
+    expected: track-order
+  - id: refund
+    text: Has the shop received the shoes I mailed back?
+    expected: manage-return
+  - id: address
+    text: Can you update my billing address?
+    expected: none
+  - id: unclear
+    text: Can you help with a parcel?
+    expected: ambiguous

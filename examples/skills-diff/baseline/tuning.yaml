@@ -1,0 +1,10 @@
+version: 1
+runs: 3
+candidates: [track-order, manage-return]
+queries:
+  - id: outbound
+    text: Where is the package you shipped me?
+    expected: track-order
+  - id: returned
+    text: Where is the package I shipped back to you?
+    expected: manage-return

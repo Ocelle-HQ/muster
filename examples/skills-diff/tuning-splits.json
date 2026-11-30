@@ -1,0 +1,10 @@
+[
+  {
+    "id": "outbound",
+    "split": "tuning"
+  },
+  {
+    "id": "returned",
+    "split": "tuning"
+  }
+]
