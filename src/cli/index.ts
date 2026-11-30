@@ -41,7 +41,8 @@ import {
   loadBehavioralManifest,
 } from "../core/behavioral/manifest.js";
 import { runCase, type RunnerOptions } from "../core/behavioral/runner.js";
-import { makeClient } from "../core/behavioral/client.js";
+import { makeClient, makeClientWithTools } from "../core/behavioral/client.js";
+import { resolveExecutionSource } from "../core/execution-source.js";
 import {
   makeCassetteClient,
   readCassetteCase,
@@ -106,6 +107,7 @@ import { validateManifest as validateSkillsManifest } from "../adapters/skills/s
 import type { SkillProfile, AxisVerdict, TriggerCase } from "../adapters/skills/types.js";
 import {
   makeToolClient,
+  adaptToolClient,
   runTriggerConformance,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   type TriggerChatClient,
@@ -161,6 +163,10 @@ import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIde
 import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
 import { CrossLayerCassette, SopCassette } from "./sop-crosslayer-cassette.js";
 import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
+import {
+  cassetteSuiteId, registerSkillHeartbeatCassette, SkillHeartbeatCassette, validateSkillHeartbeatCassette,
+  type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
+} from "./skill-heartbeat-cassette.js";
 import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
@@ -1380,16 +1386,32 @@ async function doCrossLayerRun(
  */
 async function doHeartbeatRun(
   manifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & SkillHeartbeatCassetteOptions,
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
   let summary: HeartbeatManifestSummary;
+  let cassette: SkillHeartbeatCassette | undefined;
+  const replay = opts.replay === true && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
   try {
     // projectRoot omitted so relative checklist/fixture paths in the manifest
     // resolve against the manifest's own directory (the adapter's default),
     // making the command work regardless of cwd (matches the other adapters).
-    summary = await runHeartbeatManifest(toAbsolute(manifestPath));
+    validateSkillHeartbeatCassette(opts);
+    summary = await runHeartbeatManifest(toAbsolute(manifestPath), undefined, {
+      configureBehavioral: opts.cassette ? (inputs, manifest) => {
+        const baseUrl = replay ? undefined : endpointBaseUrlFromEnv(io);
+        if (!replay && !baseUrl) throw new Error("Cassette record requires a live behavioral endpoint");
+        const endpoint = baseUrl === undefined ? undefined : {
+          baseUrl, model:process.env["MUSTER_MODEL"] ?? "default", apiKeyEnv:"MUSTER_API_KEY",
+        };
+        const session = new SkillHeartbeatCassette(opts, inputs, "chat", cassetteSuiteId("heartbeat", canonicalJson(manifest)), endpoint);
+        cassette = session;
+        return id => session.start(id, endpoint ? () => makeClient(endpoint) : undefined);
+      } : undefined,
+    });
+    cassette?.finish(io.errLine);
+    if (cassette?.attemptedReplay) summary.replayed = true;
   } catch (error) {
     throw new ExecutionError(
       `heartbeat manifest run failed: ${errorMessage(error)}`
@@ -1398,12 +1420,23 @@ async function doHeartbeatRun(
 
   capture?.("heartbeat", () => {
     const projection = new Projection("heartbeat");
-    return projection.complete(summary.results.map(r => projectHeartbeatCase(r, projection)), summary.failed ? 1 : 0, "Heartbeat conformance");
+    const cases = summary.results.map(result => {
+      const item = projectHeartbeatCase(result, projection);
+      if (summary.replayed && item.evidence.layer === "heartbeat" && item.evidence.trials?.length) {
+        item.evidence.measurements = [
+          ...(item.evidence.measurements ?? []),
+          {name:"replayed", value:true},
+          ...(result.stale ? [{name:"cassetteStale", value:true}] : []),
+        ];
+      }
+      return item;
+    });
+    return projection.complete(cases, summary.failed ? 1 : 0, "Heartbeat conformance");
   });
   // The adapter resolves the endpoint itself. Report the alias only when a
   // behavioral case was there to use it.
   const staticClasses = new Set(["static-lint", "interval-config"]);
-  if (summary.results.some((r) => !staticClasses.has(r.gradingClass))) {
+  if (!opts.cassette && summary.results.some((r) => !staticClasses.has(r.gradingClass))) {
     endpointBaseUrlFromEnv(io);
   }
 
@@ -1450,13 +1483,14 @@ function formatHeartbeatSummaryHuman(summary: HeartbeatManifestSummary): string 
   lines.push(
     `heartbeat: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}`
   );
+  if (summary.replayed) lines.push("  [replayed]");
   for (const result of summary.results) {
     if (result.skipped) {
       lines.push(`  SKIP ${result.id}: ${result.skipReason ?? "skipped"}`);
     } else if (result.passed) {
       lines.push(`  PASS ${result.id}: ${result.description}`);
     } else {
-      lines.push(`  FAIL ${result.id}: ${result.description}`);
+      lines.push(`  FAIL ${result.id}: ${result.description}${result.stale ? " [cassette stale]" : ""}`);
     }
   }
   return lines.join("\n");
@@ -1679,6 +1713,8 @@ interface SkillsCaseResult {
   // `c.expectations.ok`) from "correctly detected non-conformance" — the
   // two were conflated by the pre-fix bug this field closes.
   errored?: boolean;
+  stale?: true;
+  staleExchanges?: CassetteStaleLookup[];
 }
 
 /** Structured result for the full skills manifest run. */
@@ -1689,6 +1725,7 @@ interface SkillsRunResult {
   failed: number;
   skipped: number;
   results: SkillsCaseResult[];
+  replayed?: true;
 }
 
 /**
@@ -1810,8 +1847,7 @@ function frontmatterStringField(value: unknown, fallback: string): string {
 async function runBehavioralSkillCase(
   c: SkillsManifestBehavioralCase,
   baseDir: string,
-  endpoint: EndpointConfig,
-  triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient
+  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]}
 ): Promise<SkillsCaseResult> {
   const absoluteSkillDir = resolvePath(baseDir, c.skillDir);
   const querySetAbsPath = resolvePath(baseDir, c.querySetPath);
@@ -1839,7 +1875,8 @@ async function runBehavioralSkillCase(
     ? "rigged-impossible-control"
     : frontmatterStringField(fm["name"], "skill");
 
-  const triggerCase: TriggerCase = {
+  const {client, runs, stale} = buildClient();
+  const triggerCase: Omit<TriggerCase, "endpoint"> = {
     id: c.id,
     skillDir: absoluteSkillDir,
     profile: c.profile,
@@ -1850,23 +1887,21 @@ async function runBehavioralSkillCase(
       nearMiss: querySetRaw.nearMiss,
       threshold: c.threshold,
     },
-    runsPerQuery: c.runsPerQuery,
+    runsPerQuery: runs,
     tools: [
       {
         type: "function",
         function: { name: toolName, description },
       },
     ],
-    endpoint,
   };
-
-  const client = triggerClientFactory(endpoint);
   const verdict = await runTriggerConformance(triggerCase, client);
 
   return {
     id: c.id,
     type: "behavioral",
-    passed: verdict.passed,
+    passed: verdict.passed && !stale?.length,
+    ...(stale?.length ? {stale:true as const, staleExchanges:stale} : {}),
     // Explicit false (not omitted): FR-001's AC-1a requires `skipped:false`
     // to appear literally in JSON output for an executed behavioral case,
     // distinguishing it from the omitted/absent field on static cases.
@@ -1894,11 +1929,10 @@ async function runBehavioralSkillCase(
 async function runBehavioralSkillCaseSafe(
   c: SkillsManifestBehavioralCase,
   baseDir: string,
-  endpoint: EndpointConfig,
-  triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient
+  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]}
 ): Promise<SkillsCaseResult> {
   try {
-    return await runBehavioralSkillCase(c, baseDir, endpoint, triggerClientFactory);
+    return await runBehavioralSkillCase(c, baseDir, buildClient);
   } catch (error) {
     // FR-007 follow-through: this is the same class of failure the static
     // path's `errored` field now names (a case-level dependency read never
@@ -1927,19 +1961,22 @@ async function runBehavioralSkillCaseSafe(
  */
 async function doSkillsRun(
   manifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & SkillHeartbeatCassetteOptions,
   io: Io,
   triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient,
   capture?: ReportCapture
 ): Promise<number> {
   let cases: SkillsManifestCase[];
+  let raw: string;
+  try { validateSkillHeartbeatCassette(opts); }
+  catch (error) { throw new ExecutionError(errorMessage(error)); }
   const absManifestPath = toAbsolute(manifestPath);
   // Skills manifest paths (skillDir, querySetPath) resolve against the
   // manifest's own directory, so the command works regardless of cwd
   // (matches the other adapters).
   const baseDir = dirname(absManifestPath);
   try {
-    const raw = await readFileOrThrow(absManifestPath, "skills manifest");
+    raw = await readFileOrThrow(absManifestPath, "skills manifest");
     const parsed = parseYaml(raw);
     // FR-003: structural schema validation before any case executes — a
     // malformed manifest (missing required field, bad `type` enum value,
@@ -1952,22 +1989,43 @@ async function doSkillsRun(
     throw new ExecutionError(`skills manifest read/parse error: ${errorMessage(error)}`);
   }
 
-  const behavioralEndpoint = resolveSkillsBehavioralEndpoint(cases, io);
+  const replay = opts.replay && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
+  const behavioralEndpoint = replay ? undefined : resolveSkillsBehavioralEndpoint(cases, io);
+  const selected = cases.filter(c => c.type === "behavioral");
+  let cassette: SkillHeartbeatCassette | undefined;
+  if (opts.cassette && selected.length) {
+    try {
+      if (!replay && !behavioralEndpoint) throw new Error("Cassette record requires a live behavioral endpoint");
+      cassette = new SkillHeartbeatCassette(opts, selected.map(c => ({id:c.id, runs:c.runsPerQuery})),
+        "chatWithTools", cassetteSuiteId("skills", raw), behavioralEndpoint);
+    } catch (error) {
+      throw new ExecutionError(errorMessage(error));
+    }
+  }
   const results: SkillsCaseResult[] = [];
 
   for (const c of cases) {
     if (c.type === "static") {
       results.push(runStaticSkillCase(c, baseDir));
+    } else if (cassette) {
+      const session = cassette;
+      results.push(await runBehavioralSkillCaseSafe(c, baseDir, () => {
+        const attempt = session.start(c.id, behavioralEndpoint ? () => makeClientWithTools(behavioralEndpoint) : undefined);
+        return {...attempt, client:adaptToolClient(attempt.client)};
+      }));
     } else if (behavioralEndpoint === undefined) {
       // No endpoint configured (or manifest has no behavioral case at all):
       // recorded as skipped (not failed) — graceful skip, unchanged shape.
       results.push({ id: c.id, type: "behavioral", passed: true, skipped: true });
     } else {
       results.push(
-        await runBehavioralSkillCaseSafe(c, baseDir, behavioralEndpoint, triggerClientFactory)
+        await runBehavioralSkillCaseSafe(c, baseDir, () => ({runs:c.runsPerQuery, client:triggerClientFactory(behavioralEndpoint)}))
       );
     }
   }
+
+  try { cassette?.finish(io.errLine); }
+  catch (error) { throw new ExecutionError(errorMessage(error)); }
 
   const total = results.length;
   const skipped = results.filter((r) => r.skipped === true).length;
@@ -1976,16 +2034,26 @@ async function doSkillsRun(
   const failed = nonSkipped.filter((r) => !r.passed).length;
   const ok = failed === 0;
 
-  const runResult: SkillsRunResult = { ok, total, passed, failed, skipped, results };
+  const runResult: SkillsRunResult = { ok, total, passed, failed, skipped, results,
+    ...(cassette?.attemptedReplay ? {replayed:true} : {}),
+  };
   capture?.("skills", () => {
     const projection = new Projection("skills");
     const cases = results.map(result => {
       if (result.skipped) return reportCase(result.id, "skipped", {layer:"skills"});
       if (!result.shouldTriggerAxis || !result.nearMissAxis || result.isControl === undefined) return projectSkillsStaticCase(result, projection);
-      return reportCase(result.id, nativeOutcome(result.passed), skillsEvidence({
+      const evidence = skillsEvidence({
         id: result.id, passed: result.passed, isControl: result.isControl,
         shouldTriggerAxis: result.shouldTriggerAxis, nearMissAxis: result.nearMissAxis,
-      }, {text:value => value, transcripts:false}));
+      }, {text:value => value, transcripts:false});
+      if (result.stale || cassette?.attemptedReplay) {
+        evidence.measurements = [
+          ...(evidence.measurements ?? []),
+          ...(cassette?.attemptedReplay ? [{name:"replayed", value:true}] : []),
+          ...(result.stale ? [{name:"cassetteStale", value:true}] : []),
+        ];
+      }
+      return reportCase(result.id, nativeOutcome(result.passed), evidence);
     });
     return projection.complete(cases, ok ? 0 : 1, "Skills conformance");
   }, behavioralEndpoint ? [endpointIdentity(behavioralEndpoint)] : []);
@@ -2004,9 +2072,10 @@ function formatSkillsResultHuman(result: SkillsRunResult): string {
   const lines: string[] = [
     `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed, ${result.failed} failed${skippedSuffix}`,
   ];
+  if (result.replayed) lines.push("  [replayed]");
   for (const r of result.results) {
     const icon = caseIcon(r.skipped === true, r.passed);
-    lines.push(`  [${icon}] ${r.id}`);
+    lines.push(`  [${icon}] ${r.id}${r.stale ? " [cassette stale]" : ""}`);
   }
   return lines.join("\n");
 }
@@ -2618,11 +2687,11 @@ function buildProgram(
       "Heartbeat adapter: static lint, interval-config checks, and behavioral " +
       "probes (action-diff / idempotency / quiet-ack) for HEARTBEAT.md conformance"
     );
-  registerReportOptions(heartbeat.command("run"))
+  registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run")))
     .description(
       "Run the heartbeat conformance manifest. Static-lint and interval-config " +
         "cases always run (offline, deterministic). Behavioral cases " +
-        "(action-diff, idempotency, quiet-ack) run when a behavioral endpoint is configured."
+        "(action-diff, idempotency, quiet-ack) run with a behavioral endpoint or cassette replay."
     )
     .argument("<manifest>", "path to heartbeat adapter manifest JSON")
     .addHelpText(
@@ -2641,11 +2710,11 @@ function buildProgram(
       "Skills adapter: static SKILL.md lint and behavioral trigger-routing " +
       "conformance for Agent Skills (agentskills.io spec) — FR-013, FR-014"
     );
-  registerReportOptions(skills.command("run"))
+  registerSkillHeartbeatCassette(registerReportOptions(skills.command("run")))
     .description(
       "Run the skills conformance manifest. Static lint cases always run " +
         "(offline, deterministic). Behavioral trigger-routing cases run only " +
-        "when a behavioral endpoint is configured."
+        "when a behavioral endpoint or cassette replay is configured."
     )
     .argument("<manifest>", "path to skills manifest YAML")
     .addHelpText(

@@ -12,6 +12,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Replay skills and heartbeat checks offline (#161).** Record skill tool
+  calls and heartbeat probes with `--cassette <dir> --record`, then reproduce
+  the verdicts with `--replay` without an endpoint or API key. Missing
+  exchanges fail their cases as stale while later cases continue.
+
 - **Replay SOP and crosslayer behavioral checks offline (#162).** Record SOP
   probes and crosslayer rule-survival comparisons with `--cassette <dir> --record`.
   Replay them with their recorded sample counts and judge replies using

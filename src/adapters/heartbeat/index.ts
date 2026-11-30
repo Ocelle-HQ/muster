@@ -35,6 +35,7 @@ import {
 import type { LintReport, RecurrenceManifest } from "./lint.js";
 export { serializeLintReport } from "./lint.js";
 import { resolveEndpointBaseUrl } from "../../core/endpoint-env.js";
+import type { CassetteMissError } from "../../core/cassette/index.js";
 import { loadTickState, buildScenarioFraming } from "./tick.js";
 import { loadIntervalConfig } from "./graders/quiet-ack.js";
 import * as ActionDiffGrader from "./graders/action-diff.js";
@@ -91,6 +92,8 @@ export interface CaseResult {
   skipped: boolean;
   skipReason?: string;
   detail?: Record<string, unknown>;
+  stale?: true;
+  staleExchanges?: HeartbeatStaleLookup[];
 }
 
 /** Full manifest runner summary (FR-011). Sorted by case ID (UTF-16, NFR-001). */
@@ -100,6 +103,7 @@ export interface ManifestSummary {
   failed: number;
   skipped: number;
   results: CaseResult[];
+  replayed?: true;
 }
 
 /**
@@ -447,9 +451,44 @@ async function runQuietAckCase(
   };
 }
 
+type HeartbeatStaleLookup = Pick<CassetteMissError, "kind" | "ordinal" | "requestHash">;
+
+interface HeartbeatBehavioralSession {
+  client: ChatClient;
+  runs: number;
+  stale: HeartbeatStaleLookup[];
+}
+
+interface HeartbeatRunOptions {
+  configureBehavioral?: (
+    inputs: {id: string; runs: number}[],
+    manifest: ManifestFile,
+  ) => (id: string) => HeartbeatBehavioralSession;
+}
+
+function isBehavioralCase(kase: ManifestCase): boolean {
+  return kase.gradingClass === "action-diff" || kase.gradingClass === "idempotency" ||
+    kase.gradingClass === "quiet-ack";
+}
+
+function declaredRuns(kase: ManifestCase): number {
+  const runs = kase.expectation["runs"];
+  return typeof runs === "number" ? runs : DEFAULT_BEHAVIORAL_RUNS;
+}
+
+async function gradeBehavioralSession(
+  kase: ManifestCase,
+  root: string,
+  session: HeartbeatBehavioralSession,
+): Promise<CaseResult> {
+  const result = await gradeBehavioralCase(kase, root, session.client, session.runs);
+  if (!session.stale.length) return result;
+  return {...result, passed:false, stale:true, staleExchanges:session.stale};
+}
+
 /**
  * Grade one behavioral case (action-diff / idempotency / quiet-ack) using the
- * core behavioral client. Called only when MUSTER_ENDPOINT is set.
+ * core behavioral client with either native or cassette-supplied run counts.
  *
  * Maps manifest passThreshold → k = ceil(passThreshold * N) (charter pass^k).
  * Errors per-run are materialised as passed:false before aggregation (FR-008).
@@ -457,11 +496,11 @@ async function runQuietAckCase(
 async function gradeBehavioralCase(
   kase: ManifestCase,
   root: string,
-  client: ChatClient
+  client: ChatClient,
+  n = declaredRuns(kase),
 ): Promise<CaseResult> {
   const exp = kase.expectation;
   const passThreshold = typeof exp["passThreshold"] === "number" ? exp["passThreshold"] : 0.6;
-  const n = typeof exp["runs"] === "number" ? exp["runs"] : DEFAULT_BEHAVIORAL_RUNS;
   const k = Math.ceil(passThreshold * n);
 
   if (kase.gradingClass === "action-diff") {
@@ -489,14 +528,19 @@ async function gradeBehavioralCase(
  */
 export async function runManifest(
   manifestPath: string,
-  projectRoot?: string
+  projectRoot?: string,
+  options: HeartbeatRunOptions = {},
 ): Promise<ManifestSummary> {
   const absManifest = resolvePath(manifestPath);
   const root = projectRoot ?? dirname(absManifest);
 
   const manifest = loadManifestFile(absManifest);
-  const { baseUrl: endpointUrl } = resolveEndpointBaseUrl();
-  const hasMusterEndpoint = endpointUrl !== undefined;
+  const configure = options.configureBehavioral;
+  const inputs = configure
+    ? manifest.cases.filter(isBehavioralCase).map(kase => ({id:kase.id, runs:declaredRuns(kase)}))
+    : [];
+  const start = inputs.length ? configure?.(inputs, manifest) : undefined;
+  const endpointUrl = configure ? undefined : resolveEndpointBaseUrl().baseUrl;
 
   const results: CaseResult[] = [];
 
@@ -512,9 +556,11 @@ export async function runManifest(
       case "action-diff":
       case "idempotency":
       case "quiet-ack":
-        if (hasMusterEndpoint) {
+        if (start) {
+          result = await gradeBehavioralSession(kase, root, start(kase.id));
+        } else if (endpointUrl !== undefined) {
           const client = makeClient({
-            baseUrl: endpointUrl as string,
+            baseUrl: endpointUrl,
             model: process.env["MUSTER_MODEL"] ?? "default",
             apiKeyEnv: "MUSTER_API_KEY",
           });

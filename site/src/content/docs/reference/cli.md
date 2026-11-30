@@ -236,14 +236,15 @@ Options: `--base-url <url>`, `--model <name>`, `--temperature <t>`,
 ## Adapter layers
 
 Each adapter layer has a single `run` command that takes a manifest. Static
-cases always run offline. Behavioral cases run only when the relevant endpoint
-variable is set, and are skipped (not failed) otherwise. See
-[The layers](/muster/reference/layers/) for what each one checks.
+cases always run offline. Live behavioral runs use the configured endpoint.
+Commands with cassette support can replay recorded exchanges offline. See
+[The layers](/muster/reference/layers/) for what each adapter checks.
 
 ### `muster skills run <manifest.yaml>`
 
-Lints `SKILL.md` front matter, layout, and bundled-file safety; runs
-trigger-routing conformance when an endpoint variable is set.
+Lints `SKILL.md` front matter, layout, and bundled-file safety. Runs
+trigger-routing conformance with a configured endpoint or a
+[cassette replay](#cassette-options-for-skills-and-heartbeat).
 
 A static case passes when the lint outcome matches `expectations.ok` and each
 entry in `expectations.violations` matches the path and severity of one actual
@@ -365,14 +366,38 @@ stale case evidence or `--report <dir>` to save the versioned report.
 
 ### `muster heartbeat run <manifest.json>`
 
-Lints a `HEARTBEAT.md` and its interval config; runs action-diff, idempotency,
-and quiet-ack probes when an endpoint variable is set (`MUSTER_MODEL` defaults to
-`default`).
+Lints a `HEARTBEAT.md` and its interval config. Runs action-diff, idempotency
+and quiet-ack probes with a configured endpoint or a cassette replay. For live
+runs, `MUSTER_MODEL` defaults to `default`.
 
 ```sh
 muster heartbeat run examples/heartbeat/manifest.json
 MUSTER_ENDPOINT=https://api.openai.com/v1 muster heartbeat run examples/heartbeat/manifest.json
 ```
+
+#### Cassette options for skills and heartbeat
+
+Supply `--cassette <dir>` with exactly one of `--record` or `--replay`.
+Recording uses the configured live endpoint and requires fresh cassette targets.
+Replay needs no endpoint or API key and marks behavioral replay in human and
+JSON output. An indexed case count controls replay attempts per skills query
+or heartbeat case. Without an indexed count, replay uses `--runs <n>` or the
+manifest or default count. An explicit count that conflicts with the index
+exits 2.
+
+A missing exchange fails its case as stale. Later cases still run and the
+command exits 1. Static cases and interval checks run as usual.
+
+From the source checkout root:
+
+```sh
+muster skills run fixtures/cassettes/skills/manifest.yaml \
+  --cassette fixtures/cassettes/skills/recording --replay --json
+muster heartbeat run fixtures/cassettes/heartbeat/manifest.json \
+  --cassette fixtures/cassettes/heartbeat/recording --replay --json
+```
+
+[Recording and fixture regeneration guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/skills-heartbeat-cassettes.md)
 
 ### `muster a2a run <manifest.json>`
 

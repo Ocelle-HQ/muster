@@ -1,0 +1,69 @@
+{
+  "mission_slug": "cassette-skills-heartbeat-01M8PVA7",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Register --cassette <dir> with exactly one of --record and --replay on the existing skills run and heartbeat run commands. Accept a positive safe-integer --runs with cassette modes. Validate before provider work. Use M16 execution-source precedence so replay reaches neither provider factory nor live alias/key resolver. Record requires live configuration when behavioral cases are selected.",
+      "proof_type": "automated_test",
+      "evidence": "Real CLI registration accepts explicit cassette modes and rejects invalid flags or count conflicts. Empty-environment replay bypasses the provider and deprecated alias resolver.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:45:34.564677+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Decorate the raw skills transport before native tool-name extraction. Persist the complete JSON response including a no-call result, in the existing M16 tool exchange variant. Identical messages with differing tools must yield different keys. Preserve current flags-free transport, factory and control behavior.",
+      "proof_type": "automated_test",
+      "evidence": "Raw tool-call and no-call payloads round-trip, and changing only the tools changes the stored key. Twelve no-flags stream and status comparisons match baseline.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:45:34.564677+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Bind a chat session per behavioral heartbeat case across its ordered response loop. Retain current graders and request order. Keep static and interval cases native.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact archive verified all three heartbeat families, ordered requests, indexed count/threshold behavior, and original static and interval observations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:51:15.058688+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Indexed case counts govern replay. Reject explicit conflicting counts. Missing index entries use explicit or native case counts so attempted missing exchanges produce typed staleness. Count each stale attempt as failed and force effective case failure even when the native threshold would pass. Preserve observations and continue later cases. Stale is distinct from skipped.",
+      "proof_type": "automated_test",
+      "evidence": "A missing quiet-ack ordinal fails despite passing native quorum and leaves its sibling unchanged. Disabling the stale override caused the intended exit control to fail.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:51:15.058688+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Preserve legacy native output, reasons, warning and exit status without new options. When behavioral replay is attempted, --replay itself marks cassette origin in native human and JSON output, without requiring --report or another flag. Static-only and no-flags output carry no replay marker. Replay bytes remain stable with timing disabled. The marker makes no claim of live equivalence.",
+      "proof_type": "automated_test",
+      "evidence": "Real CLI comparisons preserve no-flags human and JSON stdout, stderr and status with no endpoint and with the deprecated alias. Behavioral replay marks itself, including stale, while static-only results retain their original bytes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:58:38.075824+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Preserve M16 schema, hashing, canonical JSON and tool response fidelity. Distinguish missing evidence from malformed cassette input. Keep key, key environment name and full endpoint URL out of recordings, including nested payloads, and publish synthetic regenerable fixtures for both commands. Recording never replaces an existing target. Roll back this invocation’s publications on precommit failure and preserve native verdicts if postcommit cleanup requires a warning.",
+      "proof_type": "automated_test",
+      "evidence": "Synthetic cassette fixtures regenerate deterministically. Independent property-name and value plants distinguish refusal from complete clean tool payload roundtrip; original tape files remain intact on scoped publication faults.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T18:58:38.075824+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
