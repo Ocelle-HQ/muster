@@ -1,0 +1,159 @@
+{
+  "mission_slug": "skill-description-comparison-01M8PKP0",
+  "mission_number": "8",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Collect completed baseline and revised exact-payload native v1 evidence.",
+      "proof_type": "automated_test",
+      "evidence": "Installed driver created four fresh native reports with exit 0 or grading exit 1 and verified exact tool descriptions, order, model, prompt and tool-choice body on the wire. Independent installed trial executed four live-workflow stages using a local endpoint. Grading exit 1 kept usable JSON, and missing endpoint exit 2 stopped before revision capture. The example distinguishes exact-payload replay.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/scripted.mjs; examples/skills-diff/README.md; tests/unit/skills-diff-evidence.test.ts."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Expose a credential-free offline CLI with validated machine and human results.",
+      "proof_type": "automated_test",
+      "evidence": "Independent WP01 tested native collector stdout against the parser and rejected schema drift, duplicate repeats and contradicted echoes. WP03 verified successful grade-delta exit 0, safe operand-specific exit 2, separate stderr, and identical JSON on reordering.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/adapters/skills/diff-evidence.ts; src/cli/skills-diff.ts; tests/unit/skills-diff-evidence.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Align by ID, disclose relevant differences and identify description-only eligible cases.",
+      "proof_type": "automated_test",
+      "evidence": "Approved join tests cover individual controls and simultaneous model/order/text differences, structural sampling, equal indeterminate identities, unchanged fingerprints, and absent cases. Excluded observations retain validated outcomes in repeat order.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/adapters/skills/diff.ts; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Expose routes, errors, abstention and missing evidence per query.",
+      "proof_type": "automated_test",
+      "evidence": "Native tests validate four error classes, attempted and scheduled counts and observed slots. Comparison and public tests cover wrong-route and abstention margins, ambiguous unscored cases and absent-side reporting.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "tests/unit/skills-diff-evidence.test.ts; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Score eligible pairs using scheduled attempts and report qualified marginal changes.",
+      "proof_type": "automated_test",
+      "evidence": "Replacing an error and missing slot with wrong valid routes leaves 1/3. Recovery to 2/3 records hit +1 and endpoint error -1 while a slot stays missing. Attempted-denominator mutation failed. A wrong route moving to abstention preserves hits and changes both margins.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/adapters/skills/diff.ts; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Keep tuning, held-out and unassigned results distinct under explicit assignments.",
+      "proof_type": "automated_test",
+      "evidence": "Approved core/CLI tests reject duplicate and unknown split assignments and preserve unassigned legacy cases. Independent installed replay checked separate freeze-protected held-out captures and isolated split totals.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/tuning-splits.json; examples/skills-diff/held-out-splits.json; examples/skills-diff/scripted.mjs; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Ship the operator walkthrough and deterministic package-direction example.",
+      "proof_type": "automated_test",
+      "evidence": "Installed and independently re-run walkthrough retained all four fresh reports. It covered parcel direction, a valid address abstention and an unscored ambiguous question. The cycle-2 installed BYOM walkthrough yielded control for the author edit and freeze. Its actual held-out traffic used the frozen snapshots even after the working description changed again.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/README.md; examples/skills-diff/scripted.mjs; docs/rubric/skills-compare.md; site/src/content/docs/reference/cli.md."
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Preserve native M21 collection and existing CLI behavior.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 independently consumed exact M21 stdout. WP03 preserved the collection registrar. The feature integrated with current main including #141 passed typechecks, build, full coverage run with 2404 passes and three skips, and CLI smoke. The subsequent WP04 cycle-2 change was walkthrough prose only; it passed the staged installed-package replay.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/cli/index.ts; tests/unit/skills-compare-cli.test.ts; tests/unit/skills-diff-evidence.test.ts."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Keep comparison transport-free and safely render saved evidence.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 independent subprocess reproduced seccomp denial and fetch trap positive controls while diff succeeded with PATH-only environment. Bad identity/status/echo inputs returned safe exit 2. Renderer escaped control characters and delimiters while machine strings were preserved.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/cli/skills-diff.ts; src/adapters/skills/diff-evidence.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "NFR-002",
+      "description": "Report descriptive observations and independently pin deterministic arithmetic.",
+      "proof_type": "automated_test",
+      "evidence": "Verified before/after marginal counts and scheduled denominators without associating draws across runs. Installed canned and fresh predefined tuning examples independently reproduced equal 3/6 totals and opposing changes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "src/adapters/skills/diff.ts; examples/skills-diff/README.md; examples/skills-diff/scripted.mjs; tests/unit/skills-diff.test.ts."
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "Show an improvement and regression with unchanged tuning accuracy and separate splits.",
+      "proof_type": "automated_test",
+      "evidence": "Installed saved and fresh files both show outbound track-order 1/3→2/3 and returned manage-return 2/3→1/3, totaling 3/6 per side. Human text links the skill counts to each query. Fresh held-out 8/9→9/9 is separate; core/CLI tests cover unassigned legacy cases and equal-hit changed margins.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/saved/baseline-tuning.json; examples/skills-diff/saved/revision-tuning.json; examples/skills-diff/scripted.mjs; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "Prove deterministic alignment and exclusion on experimental differences.",
+      "proof_type": "automated_test",
+      "evidence": "Approved tests reverse query and repeat records and compare identical normalized output. Prompt, label, membership, order, schedule, sampling, model, tool choice and endpoint variation exclude affected scores. Equal unresolved endpoint, same descriptions and missing IDs have explicit reasons.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "tests/unit/skills-diff-evidence.test.ts; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Prove incomplete and ambiguous scoring and no gain when wrong observations fill gaps.",
+      "proof_type": "automated_test",
+      "evidence": "Three scheduled, two attempted, one hit, one endpoint error and one missing produced 1/3. Filling both gaps with wrong routes gave 1/3. Recovery to 2/3 qualified the error decline and remaining gap. Tests exercise four error kinds, unscored ambiguity, address abstention and unavailable absent side.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "tests/unit/skills-diff-evidence.test.ts; tests/unit/skills-diff.test.ts; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "Run the packed public command offline with known outputs and invalid-input exits.",
+      "proof_type": "automated_test",
+      "evidence": "Independent run checked saved and freshly captured inputs from an unrelated installed consumer under socket/connect EPERM and fetch trap with provider credentials absent. Human and JSON both succeeded on regression. WP03 independent compiled tests verified safe exit 2 for invalid, duplicate, unsupported and inconsistent inputs.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/README.md; examples/skills-diff/scripted.mjs; tests/unit/skills-diff-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-005",
+      "description": "Verify fresh capture descriptions, comparable controls and held-out reservation.",
+      "proof_type": "automated_test",
+      "evidence": "Installed driver checked 12 ordered tuning requests before freeze and 24 held-out requests after it, using one endpoint. Installed custom stages declined premature held-out without requests and held-out observed only the frozen edit after a post-freeze working-file change. Separate offline replay re-read all four reports with tuning 3/6→3/6 and held-out 8/9→9/9, address 3/3 both and unclear unscored.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T17:07:46Z",
+      "notes": "examples/skills-diff/scripted.mjs; examples/skills-diff/baseline/held-out.yaml; examples/skills-diff/revision/held-out.yaml."
+    }
+  ],
+  "negative_invariants": []
+}
