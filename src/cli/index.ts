@@ -2629,6 +2629,20 @@ function buildProgram(
       }
     });
 
+  skills
+    .command("diff <baseline> <revision>")
+    .description("Compare two saved skill routing reports offline")
+    .option("--splits <file>", "JSON array assigning query IDs to tuning or held-out")
+    .action(async (baseline: string, revision: string, opts: { splits?: string }, cmd: Command) => {
+      const { runSkillsDiff } = await import("./skills-diff.js");
+      try {
+        io.outLine(await runSkillsDiff(baseline, revision, opts.splits, Boolean(cmd.optsWithGlobals().json)));
+        setExit(0);
+      } catch (error) {
+        throw new ExecutionError(errorMessage(error));
+      }
+    });
+
   // ─── muster sop ──────────────────────────────────────────────────────────
   const sop = program
     .command("sop")
