@@ -308,18 +308,23 @@ describe("makeFsLoadRef reference hardening (mission-review RISK-1/RISK-2; RFC-1
   let tmp: string;
   let baseDir: string;
 
+  /** Windows does not allow ":" in a file or directory name. */
+  const canNameColon = process.platform !== "win32";
+
   beforeAll(async () => {
     tmp = await mkdtemp(join(tmpdir(), "muster-wp01-pipeline-"));
     baseDir = join(tmp, "base");
     await mkdir(join(baseDir, "..dots"), { recursive: true });
     await mkdir(join(tmp, "basesib"), { recursive: true });
-    await mkdir(join(tmp, "a:b"), { recursive: true });
+    if (canNameColon) await mkdir(join(tmp, "a:b"), { recursive: true });
     const valid = (id: string): string => soulMd(minimalSoul({ id }));
     await writeFile(join(tmp, "outside.md"), valid("org.example.wp01.outside"));
     await writeFile(join(baseDir, "inner.md"), valid("org.example.wp01.inner"));
     await writeFile(join(baseDir, "..dots", "x.md"), valid("org.example.wp01.dots"));
     await writeFile(join(tmp, "basesib", "x.md"), valid("org.example.wp01.sibling"));
-    await writeFile(join(tmp, "a:b", "c.md"), valid("org.example.wp01.colon"));
+    if (canNameColon) {
+      await writeFile(join(tmp, "a:b", "c.md"), valid("org.example.wp01.colon"));
+    }
     await writeFile(join(tmp, "leaky.md"), leakyRaw);
     await writeFile(join(tmp, "no-front-matter.md"), "no front matter at all\n");
   });
@@ -345,7 +350,7 @@ describe("makeFsLoadRef reference hardening (mission-review RISK-1/RISK-2; RFC-1
     }
   });
 
-  it('FR-001 §7.2: a scheme-less colon path ("a:b/c.md" — no "//") still resolves as a relative path (spec edge case)', async () => {
+  it.skipIf(!canNameColon)('FR-001 §7.2: a scheme-less colon path ("a:b/c.md" — no "//") still resolves as a relative path (spec edge case)', async () => {
     const loadRef = makeFsLoadRef(parseFn);
     const result = await loadRef("a:b/c.md", join(tmp, "root.md"));
     // A SoulDocument, not violations: the reference loaded and parsed.
