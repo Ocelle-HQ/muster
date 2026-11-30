@@ -120,7 +120,10 @@ function loadExchanges(directory: string, id: string, kind: CassetteExchange["ki
 }
 
 function normalizeEndpoint(value: string): string {
-  return new URL(value).href.replace(/\/+$/, "");
+  const href = new URL(value).href;
+  let end = href.length;
+  while (href[end - 1] === "/") end--;
+  return href.slice(0, end);
 }
 
 function endpointEcho(value: string, endpoint: string): boolean {
@@ -172,6 +175,19 @@ function sameFile(a: {dev:number; ino:number}, b: {dev:number; ino:number}): boo
   return a.dev === b.dev && a.ino === b.ino;
 }
 
+function rollbackPublished(directory: string, stage: string, published: string[], checkCustody: () => void): void {
+  let failed = false;
+  for (const name of published.reverse()) {
+    try {
+      checkCustody();
+      unlinkOwned(join(stage, name), join(directory, name));
+    } catch {
+      failed = true;
+    }
+  }
+  if (failed) throw new Error("Cassette publication rollback was incomplete");
+}
+
 function publish(directory: string, entries: [string, string][], warn: (message: string) => void): void {
   inspectDirectory(directory);
   mkdirSync(directory, {recursive:true});
@@ -184,8 +200,11 @@ function publish(directory: string, entries: [string, string][], warn: (message:
       throw new Error("Cassette directory identity changed");
     }
   };
+  const removeStage = () => {
+    checkCustody();
+    rmSync(stage, {force:true, recursive:true});
+  };
   const published: string[] = [];
-  let committed = false;
   try {
     for (const [name, bytes] of entries) {
       checkCustody();
@@ -196,26 +215,16 @@ function publish(directory: string, entries: [string, string][], warn: (message:
       linkSync(join(stage, name), join(directory, name));
       published.push(name);
     }
-    committed = true;
-  } finally {
-    try {
-      if (!committed) {
-        let rollbackFailed = false;
-        for (const name of published.reverse()) {
-          try {
-            checkCustody();
-            unlinkOwned(join(stage, name), join(directory, name));
-          }
-          catch { rollbackFailed = true; }
-        }
-        if (rollbackFailed) throw new Error("Cassette publication rollback was incomplete");
-      }
-      checkCustody();
-      rmSync(stage, {force:true, recursive:true});
-    } catch (error) {
-      if (!committed) throw error;
-      warn("muster: cassette recorded, but temporary file cleanup was incomplete");
-    }
+  } catch (error) {
+    rollbackPublished(directory, stage, published, checkCustody);
+    removeStage();
+    throw error;
+  }
+
+  try {
+    removeStage();
+  } catch {
+    warn("muster: cassette recorded, but temporary file cleanup was incomplete");
   }
 }
 
