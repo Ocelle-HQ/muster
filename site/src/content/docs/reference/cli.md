@@ -150,6 +150,10 @@ live CTS uses the configured endpoint. [Recorded finding RG-001](/muster/rubric/
 muster skills run examples/skills/manifest.yaml
 ```
 
+### `muster skills compare <manifest.yaml>`
+
+Offer each candidate skill to the configured endpoint for each labeled query. The command prints observed routes, errors, and confusion pairs. Add `--json` for versioned per-attempt evidence. Run the bundled `examples/skills-compare/scripted.mjs` with Node for a credential-free example. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
+
 ### `muster sop run <manifest.yaml>`
 
 Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift; runs
