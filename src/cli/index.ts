@@ -151,7 +151,7 @@ import {
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
-
+import { createReportFinalizer, type DeferReport } from "./report/options.js";
 /** Version straight from package.json (works from src/ via tsx and dist/). */
 const VERSION = (
   JSON.parse(
@@ -2124,7 +2124,8 @@ function buildProgram(
   io: Io,
   setExit: (code: number) => void,
   clientFactory: (endpoint: EndpointConfig) => ChatClient,
-  triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient
+  triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient,
+  _deferReport: DeferReport
 ): Command {
   const program = new Command("muster")
     .description("CTS-1 conformance harness for Soul.md RFC-1 (1.0.0-rc1)")
@@ -2546,13 +2547,15 @@ export async function runCli(
   };
 
   let exitCode = 0;
+  const reports = createReportFinalizer(io.errLine);
   const program = buildProgram(
     io,
     (code) => {
       exitCode = code;
     },
     options.clientFactory ?? makeClient,
-    options.skillsTriggerClientFactory ?? makeToolClient
+    options.skillsTriggerClientFactory ?? makeToolClient,
+    reports.defer
   );
 
   try {
@@ -2567,12 +2570,12 @@ export async function runCli(
     }
     if (error instanceof ExecutionError) {
       io.errLine(`muster: ${error.message}`);
-      return 2;
+    } else {
+      io.errLine(`muster: unexpected error: ${errorMessage(error)}`);
     }
-    io.errLine(`muster: unexpected error: ${errorMessage(error)}`);
-    return 2;
+    exitCode = 2;
   }
-  return exitCode;
+  return reports.finish(exitCode);
 }
 
 // Bin entry: run only when this module IS the executed entry point (the
