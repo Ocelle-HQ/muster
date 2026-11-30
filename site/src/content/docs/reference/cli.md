@@ -181,6 +181,16 @@ muster skills run examples/skills/manifest.yaml
 
 Offer each candidate skill to the configured endpoint for each labeled query. The command prints observed routes, errors, and confusion pairs. Add `--json` for versioned per-attempt evidence. Run the bundled `examples/skills-compare/scripted.mjs` with Node for a credential-free example. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
 
+### `muster skills diff <baseline.json> <revision.json>`
+
+Compare completed version 1 reports saved by `skills compare --json` offline. From the bundled `examples/skills-diff` directory, run:
+
+```sh
+muster skills diff saved/baseline-tuning.json saved/revision-tuning.json --splits tuning-splits.json
+```
+
+Add `--json` for structured output. The optional split file contains an array of entries such as `{"id":"outbound","split":"tuning"}`. Assign `tuning` or `held-out` once per known ID. Omitted IDs default to unassigned. A valid diff exits 0, including regressions and exclusions. Invalid input exits 2. Scored groups divide hits by scheduled repeats. Ambiguous rows retain their observations. Review exclusion reasons when either endpoint identity is indeterminate. The worked example covers the capture commands, grading exits and freeze checkpoint. [Shipping direction walkthrough](https://github.com/Ocelle-HQ/muster/blob/main/examples/skills-diff/README.md)
+
 ### `muster sop run <manifest.yaml>`
 
 Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift; runs

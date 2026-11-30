@@ -37,7 +37,7 @@ only when an endpoint is configured, and is skipped otherwise.
 | Layer | File / spec | What muster checks | Command |
 | --- | --- | --- | --- |
 | Persona | `Soul.md` ([Soul.md RFC-1](https://github.com/rokoss21/soul.md) / CTS-1) | RFC-1 schema, §25 rules, composition (extends, mixins, profiles, dynamic state) to a canonical form; behavioral verbosity, refusal, and state-shift axes | `check`, `resolve`, `cts run`, `behave run` |
-| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run`, `skills compare` |
+| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run`, `skills compare`, `skills diff` |
 | SOP | `AGENTS.md` (OpenClaw SOP) | rule-text presence, precedence definition, tool drift; behavioral compliance and adversarial probes | `sop run` |
 | Tools | `TOOLS.md` | manifest lint, environment drift; behavioral tool-selection | `tools run` |
 | Memory | `MEMORY.md` / `USER.md` | staleness and contradiction lint; behavioral recall and privacy/leak probes | `memory run` |
@@ -98,6 +98,9 @@ muster skills run examples/skills/manifest.yaml
 # Skills: compare competing routes with your configured endpoint
 muster skills compare examples/skills-compare/support-routing.yaml --json
 
+# Skills: inspect saved results for a description edit, offline
+muster skills diff examples/skills-diff/saved/baseline-tuning.json examples/skills-diff/saved/revision-tuning.json --splits examples/skills-diff/tuning-splits.json
+
 # SOP: lint AGENTS.md rule-text presence, precedence, and tool drift
 muster sop run examples/sop/manifest.yaml
 
@@ -120,6 +123,8 @@ muster skprofile run examples/skprofile/manifest.yaml
 # Cross-layer: check composition, precedence, and rule survival across a stack
 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
+
+The shipping example shows why both versions can score 3/6 while tracking improves and returns regresses. Run its bundled loopback driver or collect separate tuning and held-out reports with your endpoint. [Description comparison walkthrough](examples/skills-diff/README.md)
 
 Run the credential-free example with `node examples/skills-compare/scripted.mjs` from the built package. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
 

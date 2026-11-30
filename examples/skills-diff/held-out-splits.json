@@ -1,0 +1,18 @@
+[
+  {
+    "id": "delivery",
+    "split": "held-out"
+  },
+  {
+    "id": "refund",
+    "split": "held-out"
+  },
+  {
+    "id": "address",
+    "split": "held-out"
+  },
+  {
+    "id": "unclear",
+    "split": "held-out"
+  }
+]

@@ -16,6 +16,7 @@ high-level changelog; detailed per-release notes are published automatically to
   `--report <dir>` to write a separate file with the command outcome, case
   totals and evidence. Existing CLI output stays intact. Transcripts and
   timing are opt-in.
+- **See which queries improve or regress after a skill description edit (#156).** Run `muster skills diff` on two saved routing reports to compare per-query selections, abstentions and errors. Tuning and held-out results have separate totals.
 - **Compare overlapping skill descriptions (#139).** Run `muster skills compare` to see which skill the model chose for each query, including valid abstentions and the queries behind each mix-up.
 
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
