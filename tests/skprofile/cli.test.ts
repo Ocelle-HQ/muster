@@ -7,12 +7,13 @@
  * needed here.
  */
 
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import * as schemaChecks from "../../src/adapters/spec-kitty-profile/schema.js";
 import { runCli } from "../../src/cli/index.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
@@ -229,5 +230,64 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
 
     expect(first.code).toBe(1);
     expect(first.stdout).toBe(second.stdout);
+  });
+});
+
+describe("schema provenance preflight", () => {
+  it("prepares one snapshot per multi-profile run and detects replacement at the same path", async () => {
+    const dir = await mkdtemp(join(tempDir, "replacement-"));
+    const schema = join(dir, "schema.yaml");
+    const trusted = resolvePath(repoRoot, "fixtures/skprofile/agent-profile.schema.yaml");
+    const manifest = join(dir, "manifest.yaml");
+    await writeFile(manifest, JSON.stringify({
+      version: "1.0.0", schemaSha: "ebfbaddd653789417f89b040320ccfe452f15424", schemaPath: schema,
+      profilesDir: resolvePath(repoRoot, "fixtures/skprofile/clean"),
+      doctrineRoot: resolvePath(repoRoot, "fixtures/skprofile/doctrine"), cases: [{ id: "all" }],
+    }));
+    const args = ["skprofile", "run", manifest, "--json"];
+    const prepare = vi.spyOn(schemaChecks, "prepareProfileSchema");
+    try {
+      await copyFile(trusted, schema);
+      expect((await run(args)).code).toBe(0);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      await appendFile(schema, "\n# harmless byte change\n");
+      const rejected = await run(args);
+      expect(rejected.code).toBe(2);
+      expect(rejected.stderr).toContain("schema digest mismatch");
+      expect(rejected.stdout).toBe("");
+      await copyFile(trusted, schema);
+      expect((await run(args)).code).toBe(0);
+      expect(prepare).toHaveBeenCalledTimes(3);
+    } finally {
+      prepare.mockRestore();
+    }
+  });
+
+  it.each(["human", "json"])("fails before profile discovery or output (%s)", async mode => {
+    const dir = await mkdtemp(join(tempDir, "preflight-"));
+    const schema = join(dir, "schema.yaml");
+    const absent = join(dir, "missing-profiles");
+    const empty = join(dir, "empty-profiles");
+    await mkdir(empty);
+    const manifest = join(dir, "manifest.yaml");
+    const launch = "ebfbaddd653789417f89b040320ccfe452f15424";
+    const trustedPath = resolvePath(repoRoot, "fixtures/skprofile/agent-profile.schema.yaml");
+    async function invoke(schemaSha: string, schemaPath: string, profilesDir: string) {
+      await writeFile(manifest, JSON.stringify({
+        version: "1.0.0", schemaSha, schemaPath, profilesDir,
+        doctrineRoot: resolvePath(repoRoot, "fixtures/skprofile/doctrine"), cases: [{ id: "all" }],
+      }));
+      const result = await run(["skprofile", "run", manifest, ...(mode === "json" ? ["--json"] : [])]);
+      expect(result.code).toBe(2);
+      expect(result.stdout).toBe("");
+      return result.stderr;
+    }
+    await writeFile(schema, "[untrusted malformed schema");
+    for (const profiles of [absent, empty]) {
+      expect(await invoke("unknown", trustedPath, profiles)).toContain("unknown schemaSha");
+      expect(await invoke(launch, schema, profiles)).toContain("schema digest mismatch");
+    }
+    expect(await invoke(launch, join(dir, "missing-schema"), absent)).toContain("missing-schema");
+    expect(await invoke(launch, trustedPath, absent)).toContain("missing-profiles");
   });
 });

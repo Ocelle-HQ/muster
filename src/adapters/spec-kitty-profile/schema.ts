@@ -15,6 +15,7 @@
  * file is read as a plain local file, never fetched over the network.
  */
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { parse as parseYaml } from "yaml";
@@ -47,43 +48,49 @@ export function schemaNormativeSource(schemaSha: string): string {
   return `https://github.com/Priivacy-ai/spec-kitty/blob/${schemaSha}/${SCHEMA_UPSTREAM_PATH}`;
 }
 
-// Module-level compiled-validator cache, keyed by `schemaPath` — a run only
-// ever uses one schema, so a single-entry cache is sufficient (no
-// over-engineered multi-schema cache).
-const compiledValidatorCache = new Map<string, AjvValidateFunction>();
+// Both commits contain the same upstream blob. Only the launch commit has
+// reviewed local copies with the example and fixture vendoring headers.
+const upstreamDigest = "8111d1952ee5fb9890fbcdaa51ab9bd1c38c6b1a610b9e173a129da65bafc6ff";
+const trustedDigests: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["ebfbaddd653789417f89b040320ccfe452f15424", new Set([
+    upstreamDigest,
+    "67861fac2c48646246f92cdf31aeb258cade59bfcad254219cbd1794a5712961",
+    "b32b6606e9d4197fb0f9fe0f46d7c2735d5cddca0813d682979006654944bf79",
+  ])],
+  ["c425bc188995b5b9a04bece05b511ba81896ce7f", new Set([upstreamDigest])],
+]);
 
-function compileSchemaAt(schemaPath: string): AjvValidateFunction {
-  const cached = compiledValidatorCache.get(schemaPath);
-  if (cached !== undefined) return cached;
+export type ProfileSchemaCheck = (
+  rawProfileYaml: unknown, filePath: string, profileId: string
+) => SkProfileFinding[];
 
-  const raw = readFileSync(schemaPath, "utf-8");
-  const schema: unknown = parseYaml(raw);
-
+/** Verify and compile one immutable snapshot for this adapter invocation. */
+export function prepareProfileSchema(schemaPath: string, schemaSha: string): ProfileSchemaCheck {
+  const accepted = trustedDigests.get(schemaSha);
+  if (accepted === undefined) throw new Error(`unknown schemaSha: ${schemaSha}; use a supported upstream commit`);
+  const bytes = readFileSync(schemaPath);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (!accepted.has(digest)) {
+    throw new Error(`schema digest mismatch at ${schemaPath}: SHA-256 ${digest} is not trusted for ${schemaSha}`);
+  }
   const ajv = new Ajv2020({ allErrors: true, strict: false }) as AjvInstance;
-  const validate = ajv.compile(schema);
-  compiledValidatorCache.set(schemaPath, validate);
-  return validate;
+  const validate = ajv.compile(parseYaml(bytes.toString("utf8")));
+  const normative = schemaNormativeSource(schemaSha);
+  return (rawProfileYaml, filePath, profileId) => {
+    if (validate(rawProfileYaml)) return [];
+    return (validate.errors ?? []).map((ajvError) =>
+      err(
+        "schema-conformance-violation",
+        profileId,
+        ajvError.instancePath.trim().length > 0 ? ajvError.instancePath.trim() : "(root)",
+        `${filePath}: ${ajvError.message ?? "schema validation failed"}`,
+        normative
+      )
+    );
+  };
 }
 
-/**
- * FR-002: validate `rawProfileYaml` (the raw, un-narrowed parsed YAML
- * object — never `profile.ts`'s narrowed `AgentProfile`) against the
- * compiled schema at `schemaPath`. Every Ajv error maps to one
- * `schema-conformance-violation` finding.
- *
- * A profile whose YAML failed to parse is never routed here (there is no
- * raw object to validate) — it surfaces via a separate `profile-parse-error`
- * finding elsewhere (WP03's `index.ts`), never from this module.
- *
- * *(Deviation from the WP01 prompt's literal T004 step-4 signature, which
- * lists `(rawProfileYaml, filePath, profileId, schemaSha)` with no
- * `schemaPath` parameter: step 3 of the same subtask requires reading and
- * compiling the schema file at `schemaPath`, keyed by `schemaPath`, which is
- * unimplementable without `schemaPath` reaching this function. `schemaPath`
- * is added here as the second parameter to reconcile that internal
- * contradiction; flagged for reviewer attention rather than silently
- * resolved.)*
- */
+/** Single-profile entry point; suite callers prepare once and reuse their check. */
 export function checkSchemaConformance(
   rawProfileYaml: unknown,
   schemaPath: string,
@@ -91,18 +98,5 @@ export function checkSchemaConformance(
   profileId: string,
   schemaSha: string
 ): SkProfileFinding[] {
-  const validate = compileSchemaAt(schemaPath);
-  const valid = validate(rawProfileYaml);
-  if (valid) return [];
-
-  const normative = schemaNormativeSource(schemaSha);
-  return (validate.errors ?? []).map((ajvError) =>
-    err(
-      "schema-conformance-violation",
-      profileId,
-      ajvError.instancePath.trim().length > 0 ? ajvError.instancePath.trim() : "(root)",
-      `${filePath}: ${ajvError.message ?? "schema validation failed"}`,
-      normative
-    )
-  );
+  return prepareProfileSchema(schemaPath, schemaSha)(rawProfileYaml, filePath, profileId);
 }

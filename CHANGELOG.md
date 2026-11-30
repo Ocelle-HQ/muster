@@ -36,6 +36,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- Spec Kitty profile findings could cite a schema revision that did not match
+  the local schema. `muster skprofile run` now rejects an altered schema file
+  or an unknown commit before emitting findings. Reviewed schema copies
+  continue to work with their matching pins, including offline (#66).
 - The live Skills CTS accepts its discrimination control only when both axes
   record runs without errors, the verdict fails, and the should-trigger rate
   falls below a valid threshold (#76, #109).
