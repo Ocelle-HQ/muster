@@ -2,7 +2,7 @@
 
 All notable changes to muster are documented here. This file is a curated,
 high-level changelog; detailed per-release notes are published automatically to
-[GitHub Releases](https://github.com/garrison-hq/muster/releases) by
+[GitHub Releases](https://github.com/Ocelle-HQ/muster/releases) by
 [semantic-release](https://semantic-release.gitbook.io/) from
 [Conventional Commits](https://www.conventionalcommits.org/). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
