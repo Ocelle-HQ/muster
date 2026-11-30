@@ -26,7 +26,7 @@ For independent revision analysis, join queries by ID and check unchanged text a
 
 ## Comparing a description edit
 
-From the shipped `examples/skills-diff` directory, run `muster skills diff saved/baseline-tuning.json saved/revision-tuning.json --splits tuning-splits.json`. Add `--json` for the per-ID evidence. The optional JSON array assigns known IDs once with entries like `{"id":"returned","split":"tuning"}`. Only tuning and held-out may be assigned. Omitted IDs are unassigned.
+From the shipped `examples/skills-diff` directory, run `muster skills diff saved/baseline-tuning.json saved/revision-tuning.json --splits tuning-splits.json`. Add `--json` for the per-ID evidence. The optional JSON array assigns known IDs once with entries like `{"id":"returned","split":"tuning"}`. Only tuning and held-out may be assigned. Omitted IDs are unassigned. The diff rejects sampling controls containing integers outside the range −9,007,199,254,740,991 to 9,007,199,254,740,991, including in nested arrays and objects. Larger magnitudes can cause distinct integer seeds to compare equal after JSON parsing.
 
 Each split totals expected hits over scheduled repeats for eligible, labeled cases. A missing observation or error earns no hit. Ambiguity contributes neither hits nor denominator. Read route distributions alongside hits, errors and missing slots. An error decrease can accompany a hit increase. Marginal changes do not identify which individual repeat switched. Different controls, unchanged descriptions or indeterminate endpoint identity can leave a successful diff with no scored cases. Use its reasons to assess comparability.
 

@@ -232,3 +232,17 @@ it("runs the compiled bin offline and demonstrates the scripted comparison phase
   const routes = "    routes: track-order 1, manage-return 2, none 0 -> track-order 2, manage-return 1, none 0";
   expect(tuning.split(routes)).toHaveLength(3);
 }, 30000);
+
+it("rejects distinct serialized sampling seeds that round to the same number", async () => {
+  const baseline = JSON.stringify(report(false)).replace('"sampling":{}', '"sampling":{"seed":9007199254740992}');
+  const revision = JSON.stringify(report(true)).replace('"sampling":{}', '"sampling":{"seed":9007199254740993}');
+  writeFileSync(args[2], baseline);
+  writeFileSync(args[3], revision);
+  for (const role of ["baseline", "revision"]) {
+    const result = await invoke([...args, "--json"]);
+    expect(result).toMatchObject({ code: 2, stdout: "" });
+    expect(result.stderr).toContain(role + ": Invalid routing evidence: settings.sampling");
+    expect(result.stderr).not.toMatch(/900719925474099[23]/);
+    if (role === "baseline") save("baseline", report(false));
+  }
+});

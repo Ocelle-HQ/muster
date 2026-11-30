@@ -118,3 +118,15 @@ describe("parseDiffEvidence", () => {
     expect(() => parseDiffEvidence(report)).toThrow(/confusion/);
   });
 });
+
+it("rejects unsafe integers in nested sampling controls", () => {
+  const report = partial();
+  Object.assign(report.settings.sampling, { nested: [{ seed: Number.MIN_SAFE_INTEGER - 1 }] });
+  expect(() => parseDiffEvidence(report)).toThrow(/^Invalid routing evidence: settings\.sampling$/);
+});
+
+it("preserves finite decimals, both safe integer limits, and signed zero in sampling", () => {
+  const report = partial();
+  Object.assign(report.settings.sampling, { nested: [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 0.7, -0] });
+  expect(parseDiffEvidence(report).settings.sampling).toEqual(report.settings.sampling);
+});

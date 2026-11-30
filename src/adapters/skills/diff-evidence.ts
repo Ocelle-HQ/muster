@@ -47,11 +47,13 @@ function positive(value: unknown, field: string): number {
   return value;
 }
 
-function isJson(value: unknown): value is Json {
+function isSamplingValue(value: unknown): value is Json {
   if (value === null || typeof value === "string" || typeof value === "boolean") return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(isJson);
-  return typeof value === "object" && Object.values(value).every(isJson);
+  if (typeof value === "number") {
+    return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
+  }
+  if (Array.isArray(value)) return value.every(isSamplingValue);
+  return typeof value === "object" && Object.values(value).every(isSamplingValue);
 }
 
 function parseEndpoint(value: unknown): Endpoint {
@@ -72,7 +74,7 @@ function settings(value: unknown, names: string[]): DiffEvidence["settings"] {
   const offered = list(raw.offeredOrder, "settings.offeredOrder");
   check(offered.length === names.length && offered.every((n, i) => n === names[i]), "settings.offeredOrder");
   const sampling = object(raw.sampling, "settings.sampling");
-  check(Object.values(sampling).every(isJson), "settings.sampling");
+  check(Object.values(sampling).every(isSamplingValue), "settings.sampling");
   check(raw.toolChoice === "auto" || raw.toolChoice === "none", "settings.toolChoice");
   return { runs: positive(raw.runs, "settings.runs"), offeredOrder: names, model: string(raw.model, "settings.model"),
     sampling: sampling as Record<string, Json>, toolChoice: raw.toolChoice, endpointIdentity: parseEndpoint(raw.endpointIdentity) };
