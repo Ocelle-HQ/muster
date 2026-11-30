@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "mission_slug": "competing-skill-routing-01M8PFY5",
+  "mission_id": "01M8PFY59TMHDPAH0B2TD1BSRP",
+  "mission_branch": "kitty/mission-competing-skill-routing-01M8PFY5",
+  "target_branch": "feat/competing-skill-routing",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/adapters/skills/compare-manifest.ts",
+        "src/adapters/skills/validate.ts",
+        "tests/unit/skills-compare-manifest.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/adapters/skills/compare-outcome.ts",
+        "src/core/behavioral/client.ts",
+        "tests/unit/skills-compare-outcome.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "README.md",
+        "docs/rubric/skills-compare.md",
+        "examples/skills-compare/manage-return/SKILL.md",
+        "examples/skills-compare/scripted.mjs",
+        "examples/skills-compare/support-routing.yaml",
+        "examples/skills-compare/track-order/SKILL.md",
+        "src/adapters/skills/compare.ts",
+        "src/cli/index.ts",
+        "src/cli/skills-compare.ts",
+        "tests/unit/skills-compare-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-b"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-30T15:21:59.080338+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

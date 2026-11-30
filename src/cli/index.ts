@@ -2433,6 +2433,24 @@ function buildProgram(
       setExit(await doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory));
     });
 
+  skills
+    .command("compare <manifest>")
+    .description("Evaluate how an endpoint routes labeled queries among competing skills")
+    .action(async (manifest: string, _local, cmd: Command) => {
+      const { runSkillsCompare } = await import("./skills-compare.js");
+      const { CompareManifestError } = await import("../adapters/skills/compare-manifest.js");
+      try {
+        setExit(await runSkillsCompare(manifest, Boolean(cmd.optsWithGlobals().json), () => ({
+          baseUrl: endpointBaseUrlFromEnv(io),
+          model: process.env["MUSTER_MODEL"] ?? "gpt-4o-mini",
+          apiKeyEnv: effectiveApiKeyEnv("MUSTER_API_KEY"),
+        }), io.outLine));
+      } catch (error) {
+        if (error instanceof CompareManifestError) throw new ExecutionError(error.message);
+        throw error;
+      }
+    });
+
   // ─── muster sop ──────────────────────────────────────────────────────────
   const sop = program
     .command("sop")
