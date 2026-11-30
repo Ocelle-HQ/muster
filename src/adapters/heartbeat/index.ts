@@ -526,7 +526,7 @@ export async function runManifest(
             gradingClass: kase.gradingClass,
             passed: false,
             skipped: true,
-            skipReason: `MUSTER_ENDPOINT not set — behavioral case requires a BYOM endpoint`,
+            skipReason: `neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set — behavioral case requires a BYOM endpoint`,
           };
         }
         break;

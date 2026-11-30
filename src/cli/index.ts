@@ -953,12 +953,16 @@ interface MemoryUtilizationRunOpts extends GlobalOpts {
 function endpointBaseUrlFromEnv(io: Io): string | undefined {
   const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
   if (usedDeprecatedAlias) {
-    io.errLine(
-      "muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead " +
-        "(MUSTER_BASE_URL remains supported through v1.2.x; see FR-002)."
-    );
+    warnDeprecatedEndpointAlias(io);
   }
   return baseUrl;
+}
+
+function warnDeprecatedEndpointAlias(io: Io): void {
+  io.errLine(
+    "muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead " +
+      "(MUSTER_BASE_URL remains supported through v1.2.x; see FR-002)."
+  );
 }
 
 /**
@@ -1060,18 +1064,14 @@ function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport): st
 /**
  * Resolve an endpoint config from environment variables for crosslayer run.
  *
- * Reads MUSTER_ENDPOINT (base URL), MUSTER_MODEL (model name), and
+ * Uses the resolved environment base URL and reads MUSTER_MODEL (model name) and
  * MUSTER_API_KEY / OPENAI_API_KEY (the env-var name, not the key value) from
- * the process environment. Returns undefined when MUSTER_ENDPOINT is not set.
+ * the process environment.
  *
  * NFR-005: never stores the key value — only the env-var name is captured so
  * the manifest-runner can resolve it from process.env at call time.
  */
-function endpointFromEnv(io: Io): EndpointManifestConfig | undefined {
-  const baseUrl = endpointBaseUrlFromEnv(io);
-  if (baseUrl === undefined) {
-    return undefined;
-  }
+function crossLayerEndpointFromEnv(baseUrl: string): EndpointManifestConfig {
   const model = process.env["MUSTER_MODEL"] ?? "gpt-4o-mini";
   const apiKeyEnv =
     process.env["MUSTER_API_KEY"] !== undefined && process.env["MUSTER_API_KEY"] !== ""
@@ -1122,7 +1122,7 @@ async function doCrossLayerNoEnvEndpoint(
     if (msg.includes("endpoint") && msg.includes("required")) {
       // No endpoint configured anywhere — skip behavioral gracefully.
       io.errLine(
-        "muster crosslayer: no endpoint configured (MUSTER_ENDPOINT not set, manifest has no endpoint block); " +
+        "muster crosslayer: no endpoint configured (neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set, and the manifest has no endpoint block); " +
           "behavioral cases skipped — running static cases only"
       );
       try {
@@ -1146,11 +1146,10 @@ async function doCrossLayerNoEnvEndpoint(
  *
  * Behavioral endpoint resolution (NFR-005: credentials from env only):
  *   1. --static-only: only static cases run; no endpoint needed.
- *   2. MUSTER_ENDPOINT env var set: used as endpoint base URL; MUSTER_MODEL
- *      overrides the model (default: gpt-4o-mini); MUSTER_API_KEY or
- *      OPENAI_API_KEY supplies the credential name.
- *   3. Manifest has an endpoint block: used directly (api_key_env names the
- *      env var; the manifest runner resolves the value at call time).
+ *   2. The manifest endpoint block is used when present.
+ *   3. Otherwise use MUSTER_ENDPOINT or its deprecated alias MUSTER_BASE_URL.
+ *      MUSTER_MODEL overrides the default model (gpt-4o-mini). MUSTER_API_KEY
+ *      or OPENAI_API_KEY supplies the credential.
  *   4. Neither env nor manifest endpoint: behavioral cases are skipped
  *      gracefully (static cases still run); no crash, no validation error.
  *
@@ -1172,10 +1171,8 @@ async function doCrossLayerRun(
     return doCrossLayerStaticOnly(absManifestPath, opts, io);
   }
 
-  // Behavioral run: source endpoint from env (priority) or manifest.
-  const envEndpoint = endpointFromEnv(io);
-
-  if (envEndpoint === undefined) {
+  const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
+  if (baseUrl === undefined) {
     return doCrossLayerNoEnvEndpoint(absManifestPath, opts, io);
   }
 
@@ -1183,7 +1180,10 @@ async function doCrossLayerRun(
   // when the manifest carries no endpoint block.
   let summary: ManifestRunSummary;
   try {
-    summary = await runCrossLayerManifest(absManifestPath, { endpointOverride: envEndpoint });
+    summary = await runCrossLayerManifest(absManifestPath, {
+      endpointOverride: crossLayerEndpointFromEnv(baseUrl),
+      onEndpointOverrideSelected: usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined,
+    });
   } catch (error) {
     throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
   }
@@ -1854,7 +1854,7 @@ function buildSopClient(
 const SOP_NOOP_CLIENT: ChatClient = {
   async chat(): Promise<string> {
     throw new Error(
-      "muster sop: MUSTER_ENDPOINT not set — behavioral probes skipped (no-op client)"
+      "muster sop: neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set — behavioral probes skipped (no-op client)"
     );
   },
 };
@@ -2286,14 +2286,14 @@ function buildProgram(
     .argument("<manifest>", "path to a memory-utilization LearningLiftManifest JSON")
     .option(
       "--base-url <url>",
-      "behavioral endpoint base URL (default: MUSTER_ENDPOINT env var, else http://localhost:11434/v1)"
+      "behavioral endpoint base URL (default: MUSTER_ENDPOINT, then MUSTER_BASE_URL, then http://localhost:11434/v1)"
     )
     .option("--model <m>", "behavioral endpoint model (default: MUSTER_MODEL env var, else llama3.2)")
     .addHelpText(
       "after",
       "\nThis capability has no static-only path — every case is a behavioral 3-arm suite " +
         "(C-002: non-runtime, but still requires a ChatClient to grade transcripts).\n" +
-        "\nEndpoint env vars: MUSTER_ENDPOINT (base URL), MUSTER_MODEL (model name).\n" +
+        "\nEndpoint env vars: MUSTER_ENDPOINT (base URL), MUSTER_BASE_URL (deprecated alias), MUSTER_MODEL (model name).\n" +
         "API key: read from the MUSTER_API_KEY environment variable (fallback: OPENAI_API_KEY). " +
         "There is deliberately no key flag and no key file — credentials never appear in argv, " +
         "manifests, or transcripts.\n" +
@@ -2319,8 +2319,8 @@ function buildProgram(
     .command("run")
     .description(
       "Run the cross-layer conformance manifest. Static cases run offline. " +
-        "Behavioral cases use MUSTER_ENDPOINT / MUSTER_API_KEY env vars or " +
-        "the manifest's endpoint block; skipped gracefully when neither is set. " +
+        "Behavioral cases use the manifest endpoint block or an endpoint from the environment. " +
+        "They are skipped when no endpoint is configured. " +
         "Use --static-only to run only static cases explicitly."
     )
     .argument("<manifest>", "path to the cross-layer manifest YAML")
@@ -2332,9 +2332,10 @@ function buildProgram(
       "after",
       "\nEndpoint env vars (behavioral cases):\n" +
         "  MUSTER_ENDPOINT   base URL of an OpenAI-compatible API\n" +
+        "  MUSTER_BASE_URL   deprecated fallback for MUSTER_ENDPOINT\n" +
         "  MUSTER_MODEL      model name (default: gpt-4o-mini)\n" +
         "  MUSTER_API_KEY    API key (fallback: OPENAI_API_KEY)\n" +
-        "\nWhen MUSTER_ENDPOINT is not set and the manifest has no endpoint block,\n" +
+        "\nWhen neither endpoint variable is set and the manifest has no endpoint block,\n" +
         "behavioral cases are skipped gracefully; static cases still run.\n" +
         "Credentials never appear in argv or the manifest value field."
     )
@@ -2388,14 +2389,13 @@ function buildProgram(
     .description(
       "Run the heartbeat conformance manifest. Static-lint and interval-config " +
         "cases always run (offline, deterministic). Behavioral cases " +
-        "(action-diff, idempotency, quiet-ack) run only when MUSTER_ENDPOINT is set; " +
-        "they are skipped gracefully when it is absent."
+        "(action-diff, idempotency, quiet-ack) run when a behavioral endpoint is configured."
     )
     .argument("<manifest>", "path to heartbeat adapter manifest JSON")
     .addHelpText(
       "after",
       "\nBehavioral cases: set MUSTER_ENDPOINT (and optionally MUSTER_MODEL, " +
-        "MUSTER_API_KEY) to run them. Omit MUSTER_ENDPOINT for static-only."
+        "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for static-only."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await doHeartbeatRun(manifest, cmd.optsWithGlobals(), io));
@@ -2413,7 +2413,7 @@ function buildProgram(
     .description(
       "Run the skills conformance manifest. Static lint cases always run " +
         "(offline, deterministic). Behavioral trigger-routing cases run only " +
-        "when MUSTER_ENDPOINT is set; they are skipped gracefully when absent."
+        "when a behavioral endpoint is configured."
     )
     .argument("<manifest>", "path to skills manifest YAML")
     .addHelpText(
@@ -2444,14 +2444,13 @@ function buildProgram(
     .command("run")
     .description(
       "Run the SOP conformance manifest. Static lint always runs (offline, " +
-        "deterministic). Behavioral probe cases run only when MUSTER_ENDPOINT " +
-        "is set; they are skipped gracefully when absent."
+        "deterministic). Behavioral probe cases run when a behavioral endpoint is configured."
     )
     .argument("<manifest>", "path to SOP rule manifest YAML")
     .addHelpText(
       "after",
       "\nBehavioral probe cases: set MUSTER_ENDPOINT (and optionally MUSTER_MODEL,\n" +
-        "MUSTER_API_KEY) to run them. Omit MUSTER_ENDPOINT for static lint only.\n" +
+        "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for static lint only.\n" +
         "\nExit-code contract:\n" +
         "  0  all lint checks passed and all probe cases passed (or no probes)\n" +
         "  1  at least one lint error or probe case failed\n" +
@@ -2475,7 +2474,7 @@ function buildProgram(
     .description(
       "Run the tools conformance manifest. Static lint and drift checks always " +
         "run (offline, deterministic). Behavioral selection probes run only when " +
-        "MUSTER_ENDPOINT is set; they are skipped gracefully when absent."
+        "a behavioral endpoint is configured."
     )
     .argument("<manifest>", "path to tools manifest JSON or YAML")
     .addHelpText(
@@ -2484,7 +2483,7 @@ function buildProgram(
         "specifies a TOOLS.md file path, an optional environment descriptor path " +
         "(for drift checks), and optional selection scenario paths (for behavioral probes).\n" +
         "\nBehavioral selection probes: set MUSTER_ENDPOINT (and optionally MUSTER_MODEL,\n" +
-        "MUSTER_API_KEY) to run them. Omit MUSTER_ENDPOINT for static lint + drift only.\n" +
+        "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for lint and drift only.\n" +
         "\nExit-code contract:\n" +
         "  0  all cases passed (lint ok, drift clean, all selections passed if run)\n" +
         "  1  at least one case failed\n" +

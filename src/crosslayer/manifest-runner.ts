@@ -291,6 +291,8 @@ export interface RunManifestOptions {
    * EndpointManifestConfig.api_key_env — never stored as a literal value.
    */
   endpointOverride?: EndpointManifestConfig;
+  /** Called once when the supplied endpoint is selected for behavioral cases. */
+  onEndpointOverrideSelected?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -521,9 +523,10 @@ export async function runManifest(
   // Apply endpoint override: when the manifest carries no endpoint block and
   // the caller supplies one (e.g. from environment variables in the CLI), use
   // the override so behavioral cases can run without an in-manifest config.
-  const manifest: CompositionManifest = loaded.endpoint === undefined && options?.endpointOverride !== undefined
-    ? { ...loaded, endpoint: options.endpointOverride }
-    : loaded;
+  const endpointOverride = loaded.endpoint === undefined ? options?.endpointOverride : undefined;
+  const manifest: CompositionManifest = endpointOverride === undefined
+    ? loaded
+    : { ...loaded, endpoint: endpointOverride };
 
   const filter = options?.testClassFilter;
   validateManifest(manifest, { filter, dryRun: options?.dryRun });
@@ -552,6 +555,10 @@ export async function runManifest(
       const resolved = pathResolve(manifestDir, layer.fixturePath);
       assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
     }
+  }
+
+  if (endpointOverride !== undefined && casesToRun.some((c) => c.testClass === "behavioral")) {
+    options?.onEndpointOverrideSelected?.();
   }
 
   // Resolve API key once before running any behavioral case.

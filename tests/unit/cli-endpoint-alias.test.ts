@@ -7,7 +7,7 @@
  * hit a stubbed global that records the URL it was asked for.
  */
 
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -153,6 +153,35 @@ describe.each(COMMANDS)("muster#81: %s", (_name, argv) => {
 });
 
 describe("muster#81: no warning when the alias supplies nothing the run uses", () => {
+  it("uses a crosslayer manifest endpoint without warning about the unused alias", async () => {
+    process.env["MUSTER_BASE_URL"] = ALIAS;
+    const configuredManifest = join(tmp, "crosslayer-configured.yaml");
+    const manifest = JSON.parse(await readFile(crosslayerManifest, "utf8"));
+    await writeFile(configuredManifest, JSON.stringify({
+      ...manifest,
+      endpoint: { base_url: CANONICAL, model: "test", api_key_env: "MUSTER_API_KEY" },
+    }));
+
+    const { notices } = await run(["crosslayer", "run", configuredManifest]);
+
+    expect(reached.length).toBeGreaterThan(0);
+    expect(reached.every((url) => url.startsWith(CANONICAL))).toBe(true);
+    expect(notices).toEqual([]);
+  });
+
+  it("uses the memory-utilization base URL flag without warning about the unused alias", async () => {
+    process.env["MUSTER_BASE_URL"] = ALIAS;
+
+    const { notices } = await run([
+      "memory-utilization", "run", resolve("examples/memory-utilization/manifest.json"),
+      "--base-url", CANONICAL,
+    ]);
+
+    expect(reached.length).toBeGreaterThan(0);
+    expect(reached.every((url) => url.startsWith(CANONICAL))).toBe(true);
+    expect(notices).toEqual([]);
+  });
+
   it.each<[string, () => string[]]>([
     ["crosslayer run --static-only", () => ["crosslayer", "run", resolve("examples/crosslayer/manifest.yaml"), "--static-only"]],
     ["heartbeat run with no behavioral case", () => ["heartbeat", "run", staticHeartbeatManifest]],
