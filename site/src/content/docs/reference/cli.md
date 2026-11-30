@@ -55,6 +55,33 @@ Options: `--profile`, `--state`, `--restrict-refs [dir]`, and
 `--output-format <canonical-json|json|yaml>` (default `canonical-json`, the
 byte-stable RFC 8785 form CTS-1 compares against).
 
+Use `--explain <key.path>` to print one scalar (including null) or list and
+the ordered assignments that determined it. Use case-sensitive dotted mapping
+keys. Each key starts with an ASCII letter or underscore and may also contain
+digits and hyphens. The declaration roots `profiles`, `profile_overrides`,
+and `state` are reserved. The output shows the applied profile and state and
+marks the winning assignment with its authored file and YAML path.
+
+```sh
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --explain voice.verbosity
+```
+
+The explanation is human-readable. Combining `--explain` with an explicit
+`--output-format` or global `--json` is a usage error.
+
+After successful resolution, a scalar or whole list, including an explicit
+`null` scalar, produces an explanation on stdout and exits with status 0.
+Lookup failures leave stdout empty, write the diagnostic to stderr, and exit
+with status 1.
+
+| Diagnostic | Meaning |
+| --- | --- |
+| `missing field` | The path is absent and has no earlier leaf assignment to report. |
+| `unsupported field` with `mapping` or `list traversal` | The path selects a mapping or tries to descend through a list. |
+| `unsupported reserved field` | The path selects a reserved root or any of its descendants. |
+| `absent; no winning leaf` | A later assignment replaced an ancestor and removed a previously assigned leaf. The diagnostic includes the assignment history and the replacing ancestor's source and value. |
+| `unsupported nonfinite value` | A value the explanation would display contains Infinity, negative Infinity, or NaN. The diagnostic identifies its authored source. |
+
 ### `muster cts run <manifest.yaml>`
 
 Runs a CTS-1 fixture suite (Appendix F manifest). Reports per-case PASS/FAIL and

@@ -125,6 +125,35 @@ Run the credential-free example with `node examples/skills-compare/scripted.mjs`
 
 See [`examples/README.md`](./examples/README.md) for the full table.
 
+### Find which file sets a resolved field
+
+Use `--explain` on `resolve` to see how a single field gets its effective
+value. The explanation lists assignments in application order and marks the
+winning file and YAML path.
+
+```sh
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --explain voice.verbosity
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --output-format json
+muster resolve examples/resolve-field-provenance/with-state/Soul.md --state quiet --explain voice.verbosity
+```
+
+The chat command prints the following, with absolute paths for your checkout
+or installation.
+
+```text
+field voice.verbosity   profile "chat"   state none
+extends[0]  "/repo/examples/resolve-field-provenance/base.md"  voice.verbosity  55
+local  "/repo/examples/resolve-field-provenance/Soul.md"  voice.verbosity  35
+profile  "/repo/examples/resolve-field-provenance/Soul.md"  profile_overrides.chat.voice.verbosity  20  winner
+effective 20
+```
+
+To change chat verbosity, edit `profile_overrides.chat.voice.verbosity` in
+[Soul.md](./examples/resolve-field-provenance/Soul.md). The JSON command prints
+the same effective `voice.verbosity`. In the quiet state, the winning value
+is `10` at `state.states.quiet.voice.verbosity` in the referenced
+[states.md](./examples/resolve-field-provenance/with-state/states.md).
+
 ### Behavioral mode (bring your own model)
 
 The static commands above are fully offline. To grade a live model, point a
