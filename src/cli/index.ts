@@ -1386,16 +1386,32 @@ async function doCrossLayerRun(
  */
 async function doHeartbeatRun(
   manifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & SkillHeartbeatCassetteOptions,
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
   let summary: HeartbeatManifestSummary;
+  let cassette: SkillHeartbeatCassette | undefined;
+  const replay = opts.replay === true && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
   try {
     // projectRoot omitted so relative checklist/fixture paths in the manifest
     // resolve against the manifest's own directory (the adapter's default),
     // making the command work regardless of cwd (matches the other adapters).
-    summary = await runHeartbeatManifest(toAbsolute(manifestPath));
+    validateSkillHeartbeatCassette(opts);
+    summary = await runHeartbeatManifest(toAbsolute(manifestPath), undefined, {
+      configureBehavioral: opts.cassette ? (inputs, manifest) => {
+        const baseUrl = replay ? undefined : endpointBaseUrlFromEnv(io);
+        if (!replay && !baseUrl) throw new Error("Cassette record requires a live behavioral endpoint");
+        const endpoint = baseUrl === undefined ? undefined : {
+          baseUrl, model:process.env["MUSTER_MODEL"] ?? "default", apiKeyEnv:"MUSTER_API_KEY",
+        };
+        const session = new SkillHeartbeatCassette(opts, inputs, "chat", cassetteSuiteId("heartbeat", canonicalJson(manifest)), endpoint);
+        cassette = session;
+        return id => session.start(id, endpoint ? () => makeClient(endpoint) : undefined);
+      } : undefined,
+    });
+    cassette?.finish(io.errLine);
+    if (cassette?.attemptedReplay) summary.replayed = true;
   } catch (error) {
     throw new ExecutionError(
       `heartbeat manifest run failed: ${errorMessage(error)}`
@@ -1404,12 +1420,23 @@ async function doHeartbeatRun(
 
   capture?.("heartbeat", () => {
     const projection = new Projection("heartbeat");
-    return projection.complete(summary.results.map(r => projectHeartbeatCase(r, projection)), summary.failed ? 1 : 0, "Heartbeat conformance");
+    const cases = summary.results.map(result => {
+      const item = projectHeartbeatCase(result, projection);
+      if (summary.replayed && item.evidence.layer === "heartbeat" && item.evidence.trials?.length) {
+        item.evidence.measurements = [
+          ...(item.evidence.measurements ?? []),
+          {name:"replayed", value:true},
+          ...(result.stale ? [{name:"cassetteStale", value:true}] : []),
+        ];
+      }
+      return item;
+    });
+    return projection.complete(cases, summary.failed ? 1 : 0, "Heartbeat conformance");
   });
   // The adapter resolves the endpoint itself. Report the alias only when a
   // behavioral case was there to use it.
   const staticClasses = new Set(["static-lint", "interval-config"]);
-  if (summary.results.some((r) => !staticClasses.has(r.gradingClass))) {
+  if (!opts.cassette && summary.results.some((r) => !staticClasses.has(r.gradingClass))) {
     endpointBaseUrlFromEnv(io);
   }
 
@@ -1456,13 +1483,14 @@ function formatHeartbeatSummaryHuman(summary: HeartbeatManifestSummary): string 
   lines.push(
     `heartbeat: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}`
   );
+  if (summary.replayed) lines.push("  [replayed]");
   for (const result of summary.results) {
     if (result.skipped) {
       lines.push(`  SKIP ${result.id}: ${result.skipReason ?? "skipped"}`);
     } else if (result.passed) {
       lines.push(`  PASS ${result.id}: ${result.description}`);
     } else {
-      lines.push(`  FAIL ${result.id}: ${result.description}`);
+      lines.push(`  FAIL ${result.id}: ${result.description}${result.stale ? " [cassette stale]" : ""}`);
     }
   }
   return lines.join("\n");
@@ -2659,11 +2687,11 @@ function buildProgram(
       "Heartbeat adapter: static lint, interval-config checks, and behavioral " +
       "probes (action-diff / idempotency / quiet-ack) for HEARTBEAT.md conformance"
     );
-  registerReportOptions(heartbeat.command("run"))
+  registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run")))
     .description(
       "Run the heartbeat conformance manifest. Static-lint and interval-config " +
         "cases always run (offline, deterministic). Behavioral cases " +
-        "(action-diff, idempotency, quiet-ack) run when a behavioral endpoint is configured."
+        "(action-diff, idempotency, quiet-ack) run with a behavioral endpoint or cassette replay."
     )
     .argument("<manifest>", "path to heartbeat adapter manifest JSON")
     .addHelpText(
