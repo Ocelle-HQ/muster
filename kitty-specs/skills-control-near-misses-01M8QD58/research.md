@@ -1,0 +1,7 @@
+# Research
+
+At product base `715ec67`, the reported canonical fixture still contains eight numbered copies of the `ZZZCONTROL` token. `src/adapters/skills/trigger.ts` owns the native rigged description and `docs/rubric/skills-trigger-taxonomy.md` governs topic-adjacent near misses and sample counts.
+
+`tests/cts/skills-suite.test.ts` already reads the exact affected file and injects a no-call client to prove that the should-trigger axis and control verdict fail. Extend this existing test with an independent fixture-quality assertion. The canonical rubric pins exact CTS line ranges and positions (including 320, 424, 436, 439 and 458), so use a line-neutral edit and verify each target. A no-call mock cannot demonstrate a production model's semantic judgment. The HIGH-1 regression in `tests/skills/cli.test.ts` invokes the canonical manifest (lines 34, 466–468). Its deliberately misbehaving mock tests the fixture’s old `ZZZCONTROL` substring to distinguish axes (line 182); replacing the fixture alone would make it trigger on both axes. Preserve the existing rigged-tool gate, control-pass and warning assertions by routing the mock through explicit canonical should-trigger membership. The runtime description stays in place.
+
+The example fixture already uses topic-paired near misses. Its comment still points to the canonical fixture as pending work. Removing the obsolete clause keeps the rationale current without changing example YAML values.

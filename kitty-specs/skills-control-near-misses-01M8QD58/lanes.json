@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "mission_slug": "skills-control-near-misses-01M8QD58",
+  "mission_id": "01M8QD58XFXVSN1GWYD5GEQ0FX",
+  "mission_branch": "kitty/mission-skills-control-near-misses-01M8QD58",
+  "target_branch": "feat/skills-control-near-misses",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "examples/skills/trigger-queries/rigged-impossible-queries.yaml",
+        "fixtures/skills/trigger-queries/rigged-impossible-queries.yaml",
+        "tests/cts/skills-suite.test.ts",
+        "tests/skills/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:40:34.168309+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
