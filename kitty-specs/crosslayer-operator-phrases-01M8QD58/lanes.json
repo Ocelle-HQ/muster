@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "mission_slug": "crosslayer-operator-phrases-01M8QD58",
+  "mission_id": "01M8QD58VHH5YKRWHQBXA26Y0C",
+  "mission_branch": "kitty/mission-crosslayer-operator-phrases-01M8QD58",
+  "target_branch": "feat/crosslayer-operator-phrases",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/rubric/crosslayer-contradiction-gate.md",
+        "docs/rubric/recorded-gaps.md",
+        "src/crosslayer/contradiction-lint.ts",
+        "src/crosslayer/contradiction-operators.ts",
+        "tests/crosslayer/unit/contradiction-lint.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:43:22.198511+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
