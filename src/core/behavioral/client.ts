@@ -113,6 +113,20 @@ export interface ToolChatClient extends ChatClient {
   ): Promise<unknown>;
 }
 
+export type ToolChatResult =
+  | { kind: "payload"; payload: unknown }
+  | { kind: "invalid_json" }
+  | { kind: "endpoint_error" };
+
+export interface ToolChatResultClient extends ToolChatClient {
+  /** Observe the exact per-request key for redaction of untrusted response evidence. */
+  chatWithToolsResult(
+    messages: ChatMessage[],
+    tools: unknown[],
+    observeApiKey?: (apiKey: string) => void
+  ): Promise<ToolChatResult>;
+}
+
 /**
  * Build a ChatClient+ToolChatClient for one OpenAI-compatible endpoint.
  *
@@ -121,40 +135,65 @@ export interface ToolChatClient extends ChatClient {
  *
  * C-001: no adapter types imported here; `tools: unknown[]` keeps this generic.
  */
-export function makeClientWithTools(endpoint: EndpointConfig): ToolChatClient {
+export function makeClientWithTools(endpoint: EndpointConfig): ToolChatResultClient {
   const base = makeClient(endpoint);
   const url = `${stripTrailingSlashes(endpoint.baseUrl)}/chat/completions`;
   const host = hostnameOf(endpoint.baseUrl);
 
+  function dispatch(
+    messages: ChatMessage[],
+    tools: unknown[],
+    observeApiKey?: (apiKey: string) => void
+  ): Promise<Response> {
+    const headers: Record<string, string> = {
+      "content-type": "application/json",
+    };
+    const apiKey = process.env[endpoint.apiKeyEnv];
+    if (apiKey !== undefined && apiKey !== "") {
+      headers["authorization"] = `Bearer ${apiKey}`;
+      observeApiKey?.(apiKey);
+    }
+
+    const body = JSON.stringify({
+      model: endpoint.model,
+      messages,
+      tools,
+      tool_choice: "auto",
+    });
+
+    return fetch(url, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  }
+
   return {
     ...base,
-    async chatWithTools(
-      messages: ChatMessage[],
-      tools: unknown[]
-    ): Promise<unknown> {
-      const headers: Record<string, string> = {
-        "content-type": "application/json",
-      };
-      const apiKey = process.env[endpoint.apiKeyEnv];
-      if (apiKey !== undefined && apiKey !== "") {
-        headers["authorization"] = `Bearer ${apiKey}`;
+    async chatWithToolsResult(messages, tools, observeApiKey) {
+      let text: string;
+      try {
+        const response = await dispatch(messages, tools, observeApiKey);
+        if (!response.ok) {
+          await response.body?.cancel();
+          return { kind: "endpoint_error" };
+        }
+        text = await response.text();
+      } catch {
+        return { kind: "endpoint_error" };
       }
 
-      const body = JSON.stringify({
-        model: endpoint.model,
-        messages,
-        tools,
-        tool_choice: "auto",
-      });
-
+      try {
+        return { kind: "payload", payload: JSON.parse(text) };
+      } catch {
+        return { kind: "invalid_json" };
+      }
+    },
+    async chatWithTools(messages, tools) {
       let response: Response;
       try {
-        response = await fetch(url, {
-          method: "POST",
-          headers,
-          body,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
+        response = await dispatch(messages, tools);
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(`tool-call request to ${host} failed: ${reason}`);
