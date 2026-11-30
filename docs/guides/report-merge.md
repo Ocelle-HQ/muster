@@ -31,3 +31,17 @@ Use a trusted directory with stable ancestors and give concurrent writers distin
 Inputs are ordered by basename using UTF-16 code units. Suites and cases keep their native order. Suite and case IDs encode the source token (SHA-256 of the UTF-8 basename) and original IDs/ordinals; case IDs also retain the evidence layer. Matching rule records deduplicate; a conflicting definition fails with both filenames. One case with multiple trials still contributes one to the top-level counts. Timing survives only when every input supplies it. Missing evidence is never reconstructed. [Report evidence model](../rubric/report-evidence-model.md)
 
 Exit 0 means the inputs passed or skipped. Exit 1 means a conformance failure and includes a valid report. A valid input carrying an execution verdict of 2 produces a valid merged envelope and exit 2, even when it has zero cases. Empty, unreadable, malformed or incompatible inputs and publication errors also return 2, with a diagnostic and no new result. Unrelated pre-existing output bytes remain intact. An unsupported schema diagnostic names the input version and the supported version.
+
+## Regenerate the published stack
+
+From a built source checkout, regenerate `fixtures/report/merged/stack.json` using the same command as downstream workflows. The twelve top-level sources include three failed cases, so successful regeneration of this particular artifact returns 1. The control and merged subdirectories are ignored. The temporary file stays outside the inputs.
+
+```sh
+scratch=$(mktemp -d)
+status=0
+node dist/cli/index.js report merge fixtures/report > "$scratch/stack.json" || status=$?
+test "$status" -eq 1
+cp "$scratch/stack.json" fixtures/report/merged/stack.json
+```
+
+The package also ships four literal test controls in fixtures/report/merged/control. The k-of-n and errored-case inputs are valid. The bad-counts and dangling-rule inputs intentionally fail the semantic validator at a counter and a nested rule reference, respectively.
