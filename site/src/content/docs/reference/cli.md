@@ -24,37 +24,69 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 | `1` | violations found, or at least one case failed |
 | `2` | execution error (unreadable file, bad manifest, endpoint down) |
 
-## Save a JSON report
+## Save a report
 
-Use `--report <dir>` to save a versioned JSON file alongside the usual CLI
-output. For example, this command prints the existing check result and writes
-a report to the `reports` directory:
+Use `--report <dir>` to save a versioned report alongside the usual CLI output.
+JSON is the default. Select Markdown alone with `--report-format md`, or use
+`--report-format json,md` or `--report-format md,json` to write both files with
+the same basename.
 
 ```sh
-muster check examples/soul/Soul.md --report ./reports
+muster check examples/soul/Soul.md --report ./reports --report-format json,md
 ```
 
 The option is available on `check` and on `run` for `cts`, `behave`, `memory`,
 `memory-utilization`, `crosslayer`, `a2a`, `heartbeat`, `skills`, `sop`,
 `tools`, and `skprofile`. The `resolve` command produces a document and has
-no report option. You can combine `--json` and `--report` to keep the existing
-machine output on stdout while saving the versioned artifact. A write failure
-adds a diagnostic on stderr and preserves the command’s exit code.
+no report option. Combine `--json` and `--report` to keep the existing machine
+output on stdout while saving separate files.
 
 | Option | Effect |
 | --- | --- |
-| `--report-format json` | Selects JSON, the default and only supported report format. |
-| `--report-include-transcripts` | Includes sanitized transcript turns when available. |
-| `--report-include-timing` | Includes available timing data under the root `nondeterministic` field. |
+| `--report-format json` | Writes a JSON report. This is the default. |
+| `--report-format md` | Writes a Markdown report. |
+| `--report-format json,md` or `--report-format md,json` | Writes both formats, publishing JSON first. |
+| `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. |
+| `--report-include-timing` | Includes available timing in the JSON `nondeterministic` field and the Markdown timing section. |
 
-Default reports omit transcripts and timing. The layer, command and input
-identity determine the filename. Consumers can read the root
-`schemaVersion` (currently `"1"`), `toolVersion` and `exitCode`. A suite
-counts each case once, including behavioral cases with several trials.
+Markdown starts with the verdict, exit code and outcome counts. Within a
+suite, errors and failures appear first. A case counts once even if it has
+several trials. The rule catalog groups findings and points back to their
+original suites and cases. Missing native evidence stays absent. The layer,
+command and input identity determine the filename.
 
-The installed package provides `schemas/report-v1.json` for structural
-validation. Its `validateReport` function also checks totals and rule
-references. To validate a saved file in a Node.js module:
+A write failure adds a diagnostic on stderr and preserves the command's stdout
+and exit code. When both formats are selected, muster checks both destinations
+before publishing either. If the second publication fails, an already
+published file can remain. Reruns can replace intact reports for the same input
+and command. Unrelated or edited files stay in place.
+
+### Add Markdown to a GitHub Actions job summary
+
+After installing muster, use a fresh report directory. This step appends any
+written Markdown even when the conformance check fails, then returns the
+check's original status.
+
+```yaml
+- name: Check conformance and publish summary
+  shell: bash
+  run: |
+    report_dir=$(mktemp -d "${RUNNER_TEMP}/muster-report.XXXXXX")
+    status=0
+    muster check examples/soul/Soul.md --report "$report_dir" --report-format md || status=$?
+    for report in "$report_dir"/*.md; do
+      [ -f "$report" ] || continue
+      cat -- "$report" >> "$GITHUB_STEP_SUMMARY"
+    done
+    exit "$status"
+```
+
+### Validate a JSON report
+
+JSON consumers can read the root `schemaVersion` (currently `"1"`),
+`toolVersion` and `exitCode`. The installed package provides
+`schemas/report-v1.json` for structural validation. Its `validateReport`
+function also checks totals and rule references.
 
 ```js
 import { readFileSync } from "node:fs";

@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Save readable conformance reports as Markdown (#158).** Use
+  `--report-format md`, or request JSON and Markdown together. The Markdown
+  puts verdicts and counts first and keeps trial details with their cases.
+
 - **Combine a CI run’s reports into one JSON result (#157).** Run
   `muster report merge <dir>` to collect case totals and evidence across steps.
   The merged report preserves failed checks and execution errors.
