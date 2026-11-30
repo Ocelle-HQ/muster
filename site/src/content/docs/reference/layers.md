@@ -64,7 +64,7 @@ node dist/cli/index.js skills run examples/skills/manifest.yaml
 ```
 
 The manifest lists skill directories and the cases to run against each. Trigger
-conformance runs when `MUSTER_ENDPOINT` is set.
+conformance runs when an endpoint variable is set.
 
 ## SOP (AGENTS.md)
 
@@ -80,7 +80,7 @@ to break the rule).
 node dist/cli/index.js sop run examples/sop/manifest.yaml
 ```
 
-The probe cases run when `MUSTER_ENDPOINT` is set. The CLI command is `sop`; the
+The probe cases run when an endpoint variable is set. The CLI command is `sop`; the
 adapter is named `openclaw-sop` internally.
 
 ## Tools (TOOLS.md)
@@ -136,8 +136,8 @@ node dist/cli/index.js heartbeat run examples/heartbeat/manifest.json
 MUSTER_ENDPOINT=https://api.openai.com/v1 node dist/cli/index.js heartbeat run examples/heartbeat/manifest.json
 ```
 
-Behavioral cases run when `MUSTER_ENDPOINT` is set, with `MUSTER_MODEL`
-defaulting to `gpt-4o-mini`.
+Behavioral cases run when an endpoint variable is set, with `MUSTER_MODEL`
+defaulting to `default`.
 
 ## A2A (Agent Card)
 
@@ -178,8 +178,11 @@ node dist/cli/index.js crosslayer run examples/crosslayer/manifest.yaml --static
 MUSTER_ENDPOINT=https://api.openai.com/v1 node dist/cli/index.js crosslayer run examples/crosslayer/manifest.yaml
 ```
 
-Behavioral cases use `MUSTER_ENDPOINT` or an endpoint block in the manifest. Use
-`--static-only` to skip them without setting up an endpoint.
+Behavioral cases use the manifest endpoint block when present and fall back to
+the endpoint variables. Use `--static-only` to skip behavioral cases.
+
+Skills, SOP, tools, heartbeat, and crosslayer use `MUSTER_ENDPOINT` as the
+canonical endpoint variable and `MUSTER_BASE_URL` as its deprecated fallback.
 
 ## A note on credentials
 

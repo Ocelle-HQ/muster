@@ -93,7 +93,7 @@ variable is set, and are skipped (not failed) otherwise. See
 ### `muster skills run <manifest.yaml>`
 
 Lints `SKILL.md` front matter, layout, and bundled-file safety; runs
-trigger-routing conformance when `MUSTER_ENDPOINT` is set.
+trigger-routing conformance when an endpoint variable is set.
 
 A static case passes when the lint outcome matches `expectations.ok` and each
 entry in `expectations.violations` matches the path and severity of one actual
@@ -107,7 +107,7 @@ muster skills run examples/skills/manifest.yaml
 ### `muster sop run <manifest.yaml>`
 
 Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift; runs
-compliance and adversarial probes when `MUSTER_ENDPOINT` is set. (The adapter is
+compliance and adversarial probes when an endpoint variable is set. (The adapter is
 named `openclaw-sop` internally.)
 
 ```sh
@@ -122,7 +122,7 @@ responses. Review and redact sensitive content before sharing saved reports.
 ### `muster tools run <manifest.json>`
 
 Lints a `TOOLS.md` manifest and checks it against an environment descriptor; runs
-tool-selection probes when `MUSTER_ENDPOINT` is set. A case may set
+tool-selection probes when an endpoint variable is set. A case may set
 `expect: "fail"` for a negative test.
 
 ```sh
@@ -146,8 +146,8 @@ Options: `--behavioral`, `--base-url <url>` (default
 ### `muster heartbeat run <manifest.json>`
 
 Lints a `HEARTBEAT.md` and its interval config; runs action-diff, idempotency,
-and quiet-ack probes when `MUSTER_ENDPOINT` is set (`MUSTER_MODEL` defaults to
-`gpt-4o-mini`).
+and quiet-ack probes when an endpoint variable is set (`MUSTER_MODEL` defaults to
+`default`).
 
 ```sh
 muster heartbeat run examples/heartbeat/manifest.json
@@ -169,30 +169,35 @@ muster a2a run examples/a2a/manifest.json
 MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/manifest.json
 ```
 
-A2A uses its own environment namespace: `MUSTER_A2A_ENDPOINT`, `MUSTER_A2A_TOKEN`
-(authorized leg of the auth probe), and `MUSTER_A2A_TIMEOUT_MS` (default
-`10000`). It never reads the variables the other layers use.
+Legacy manifests with live cases use `MUSTER_A2A_ENDPOINT` and
+`MUSTER_A2A_TOKEN`. Manifests with `kind: behavioral` default to those names
+and can override them with `endpoint.env` and `endpoint.token_env`. The request
+timeout uses `MUSTER_A2A_TIMEOUT_MS` (default `10000`).
 
 ### `muster crosslayer run <manifest.yaml>`
 
 Checks composition, precedence, and rule survival across a layer stack. Static
-cases always run; behavioral rule-survival cases use `MUSTER_ENDPOINT` or an
-endpoint block in the manifest.
+cases always run. Behavioral rule-survival cases use the manifest endpoint
+block when present and fall back to the endpoint variables.
 
 ```sh
 muster crosslayer run examples/crosslayer/manifest.yaml --static-only
 MUSTER_ENDPOINT=https://api.openai.com/v1 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
 
-Options: `--static-only` (skip behavioral cases without an endpoint).
+Use `--static-only` to skip behavioral cases even when an endpoint is configured.
 
 ## Environment variables
+
+For static-only skills, SOP, tools, and heartbeat runs, unset both
+`MUSTER_ENDPOINT` and `MUSTER_BASE_URL`.
 
 | Variable | Used by | Meaning |
 |----------|---------|---------|
 | `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) | all behavioral layers | API key, read at request time. |
-| `MUSTER_ENDPOINT` | skills, sop, tools, heartbeat, crosslayer | OpenAI-compatible base URL. |
-| `MUSTER_MODEL` | skills, sop, tools, heartbeat, crosslayer | Model name (default `gpt-4o-mini`). |
+| `MUSTER_ENDPOINT` | skills, sop, tools, heartbeat, crosslayer, memory-utilization | Canonical OpenAI-compatible base URL. |
+| `MUSTER_BASE_URL` | Same readers as `MUSTER_ENDPOINT` | Deprecated fallback. A command warns when it selects this alias. |
+| `MUSTER_MODEL` | skills, sop, tools, heartbeat, crosslayer, memory-utilization | Defaults to `gpt-4o-mini` for skills, SOP, and crosslayer, `gpt-4o` for tools, `default` for heartbeat, and `llama3.2` for memory-utilization. |
 | `MUSTER_A2A_ENDPOINT` | a2a | Deployed A2A agent base URL. |
 | `MUSTER_A2A_TOKEN` | a2a | Bearer token for the authorized auth probe. |
 | `MUSTER_A2A_TIMEOUT_MS` | a2a | Request timeout in ms (default `10000`). |

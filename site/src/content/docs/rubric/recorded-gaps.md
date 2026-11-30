@@ -1,9 +1,9 @@
 ---
 title: Recorded gaps
-description: Twelve known, reasoned-about gaps in muster's current behavioral and static checks — what was tried, why each was left, and what closes it.
+description: Eleven known, reasoned-about gaps in muster's current behavioral and static checks — what was tried, why each was left, and what closes it.
 ---
 
-Twelve known, reasoned-about gaps in muster's current behavioral/static
+Eleven known, reasoned-about gaps in muster's current behavioral/static
 checks, each with the schema `id` / `title` / `evidence` / `what-was-tried`
 / `why-left` / `closes-when` / `status`. An entry missing any of these seven
 fields is incomplete — that is exactly what `scripts/check-register-schema.mjs`
@@ -38,7 +38,7 @@ should be deleted).
 ### RG-003 — Single-tool bias in the should-trigger axis
 
 - **id**: RG-003
-- **evidence**: `gradeAxis` (`src/adapters/skills/trigger.ts:237`) — the aggregate-rate calculation that produces the same 1.0 rate for a placeholder-description skill (10/10) as for a purpose-built weather skill (30/30); garrison-hq/muster#82. Not literally identical raw scores — the shared quantity is the normalized rate, not the count.
+- **evidence**: `gradeAxis` (`src/adapters/skills/trigger.ts:211`) — the aggregate-rate calculation that produces the same 1.0 rate for a placeholder-description skill (10/10) as for a purpose-built weather skill (30/30); garrison-hq/muster#82. Not literally identical raw scores — the shared quantity is the normalized rate, not the count.
 - **what-was-tried**: none — this is the grader's current, shipped aggregate-rate design; no alternative discriminative axis has been prototyped.
 - **why-left**: fixing requires a richer discriminative axis design sensitive to description quality, independent of tool-set cardinality.
 - **closes-when**: a should-trigger axis exists that discriminates by description quality rather than only by aggregate trigger rate.
@@ -56,7 +56,7 @@ should be deleted).
 ### RG-005 — Heartbeat behavioral cases time out once an endpoint is configured
 
 - **id**: RG-005
-- **evidence**: `runManifest` (`src/adapters/heartbeat/index.ts:489`) — with `MUSTER_ENDPOINT` set, 10 of 118 tests time out at vitest's default because behavioral cases run whenever an endpoint is configured, including fixtures that look static; garrison-hq/muster#75.
+- **evidence**: `runManifest` (`src/adapters/heartbeat/index.ts:490`) — with `MUSTER_ENDPOINT` set, 10 of 118 tests time out at vitest's default because behavioral cases run whenever an endpoint is configured, including fixtures that look static; garrison-hq/muster#75.
 - **what-was-tried**: none — the timeout is only observed once `MUSTER_ENDPOINT` is set, which ordinary CI does not do, so it has not yet forced a fix.
 - **why-left**: needs either a per-test timeout override or a static/behavioral split in the fixture suite.
 - **closes-when**: one of those two fixes ships.
@@ -74,7 +74,7 @@ should be deleted).
 ### RG-007 — `behave`/`a2a` and `skills`/`sop` disagree on what a dead endpoint means for the exit code
 
 - **id**: RG-007
-- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`src/cli/index.ts:479-489`) and `doA2aBehavioralRun` (`src/cli/index.ts:1157-1162`) vs. exit 1 on any failure in `doSkillsRun` (`src/cli/index.ts:1580-1584`) and `doSopRun` (`src/cli/index.ts:1684-1686`); garrison-hq/muster#78.
+- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`src/cli/index.ts:568`) and `doA2aBehavioralRun` (`src/cli/index.ts:1311`) vs. exit 1 on any failure in `doSkillsRun` (`src/cli/index.ts:1726`) and `doSopRun` (`src/cli/index.ts:1876`); garrison-hq/muster#78.
 - **what-was-tried**: none — discovered during this mission's own verification pass.
 - **why-left**: **this is not two valid per-adapter designs left as an intentional divergence.** `contracts/cli.md` specifies one uniform rule: an endpoint unreachable for the entire run is an execution fault, exit 2. `behave` and `a2a` implement that contract; `skills` and `sop` do not. This is an **open product question**: either the contract should be amended to bless a documented per-adapter divergence, or `skills`/`sop` should be fixed to match the contract they already claim to implement.
 - **closes-when**: a muster FR either amends `contracts/cli.md` to document a per-adapter exception, or migrates `skills`/`sop` to exit 2 on total-endpoint-failure.
@@ -101,22 +101,13 @@ should be deleted).
 ### RG-010 — Skills static cases never compare `expectations.violations`
 
 - **id**: RG-010
-- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1486`).
+- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1512`).
 - **what-was-tried**: none — the static runner's `ok`-only comparison predates this mission; no comparison logic for `expectations.violations` has been attempted despite fixtures already declaring violation shapes.
 - **why-left**: adding a violations-shape comparison is a behavioral change to the static skills runner.
 - **closes-when**: `runStaticSkillCase` additionally compares `c.expectations.violations` (when present) and fails the case on a mismatch.
 - **status**: tracked-defect
 
 **Resolved (2026-11-28).** Static skills cases now require the declared `ok` value and an exact path and severity match on one actual finding for each declared pair. Extra findings are allowed. An omitted or empty list requires no pairs. See the [public CLI regression for expected static findings](https://github.com/Ocelle-HQ/muster/blob/main/tests/skills/cli.test.ts#L633).
-
-### RG-011 — `MUSTER_BASE_URL` deprecation is skills-only
-
-- **id**: RG-011
-- **evidence**: `usedDeprecatedAlias` (`src/cli/index.ts:1376-1380`) — only the skills adapter's endpoint resolver emits the deprecation warning; every other adapter reading `MUSTER_BASE_URL` does so silently.
-- **what-was-tried**: none — the warning was added only at the one call site (`resolveSkillsBehavioralEndpoint`) when the alias was introduced; no attempt has been made to thread it through the other adapters' endpoint-resolution paths.
-- **why-left**: adding the same warning to every other adapter is a behavioral change.
-- **closes-when**: the deprecation warning is emitted from one shared helper every adapter's endpoint-resolution path calls.
-- **status**: tracked-defect
 
 ### RG-012 — SOP static-drift findings are always `severity: "warning"`, never `"error"`
 

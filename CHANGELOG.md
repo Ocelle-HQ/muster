@@ -32,6 +32,9 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- Commands that read `MUSTER_ENDPOINT` now honor `MUSTER_BASE_URL` as its
+  deprecated fallback. Clear both variables to keep optional behavioral probes
+  offline (#125).
 - `sop run` transcripts no longer stamp `model: "mock"`, `baseUrl:
   "mock://test"`, or `durationMs: 0` regardless of the endpoint actually
   used. They now carry the real endpoint's model and hostname and a measured

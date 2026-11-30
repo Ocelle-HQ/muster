@@ -40,6 +40,10 @@
  */
 
 import { makeClientWithTools } from "../../core/behavioral/client.js";
+import {
+  resolveEndpointBaseUrl,
+  type ResolvedEndpointBaseUrl,
+} from "../../core/endpoint-env.js";
 import type { EndpointConfig } from "../../core/behavioral/types.js";
 import type {
   AxisVerdict,
@@ -67,38 +71,8 @@ const MIN_QUERIES_PER_AXIS = 8;
 
 // ─── Env-alias resolution (FR-002) ─────────────────────────────────────────
 
-/** Result of resolving the canonical/deprecated-alias endpoint base URL. */
-export interface ResolvedEndpointBaseUrl {
-  /** The resolved base URL, or `undefined` when neither env var is set. */
-  baseUrl: string | undefined;
-  /**
-   * `true` only when `MUSTER_BASE_URL` is the var that actually supplied the
-   * value (i.e. `MUSTER_ENDPOINT` was unset). `MUSTER_ENDPOINT` always wins
-   * silently when both are set.
-   */
-  usedDeprecatedAlias: boolean;
-}
-
-/**
- * Resolve the behavioral-endpoint base URL from `MUSTER_ENDPOINT` (canonical)
- * vs `MUSTER_BASE_URL` (deprecated alias, FR-002). This is the single
- * precedence rule shared by both live sites the spec's Overview names as
- * previously inconsistent: the CLI (`src/cli/index.ts`, which owns the
- * stderr deprecation-warning side effect since only it has an `Io` sink) and
- * this adapter's own `createDiscriminationControl` endpoint default below —
- * both call this same function so the two sites can no longer drift apart.
- */
-export function resolveEndpointBaseUrl(): ResolvedEndpointBaseUrl {
-  const canonical = process.env["MUSTER_ENDPOINT"];
-  if (canonical !== undefined && canonical !== "") {
-    return { baseUrl: canonical, usedDeprecatedAlias: false };
-  }
-  const alias = process.env["MUSTER_BASE_URL"];
-  if (alias !== undefined && alias !== "") {
-    return { baseUrl: alias, usedDeprecatedAlias: true };
-  }
-  return { baseUrl: undefined, usedDeprecatedAlias: false };
-}
+// The rule lives in core so every command shares it; re-exported for callers.
+export { resolveEndpointBaseUrl, type ResolvedEndpointBaseUrl };
 
 // ─── TriggerChatClient interface (adapter-private) ─────────────────────────
 

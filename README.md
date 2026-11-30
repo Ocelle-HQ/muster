@@ -140,7 +140,8 @@ MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/man
 | --- | --- | --- | --- |
 | `behave` | `--base-url` / manifest `base_url` | `--model` / manifest `model` | (manifest) |
 | `memory` | `--base-url` (with `--behavioral`) | `--model` | `llama3.2` |
-| `heartbeat`, `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `heartbeat` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `default` |
+| `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
 | `a2a` | `MUSTER_A2A_ENDPOINT` (+ `MUSTER_A2A_TOKEN`) | n/a | n/a |
 
 The API key is read from `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) at request
