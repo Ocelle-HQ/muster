@@ -23,6 +23,7 @@ import {
   resolveComposition,
   resolveCompositionDetailed,
 } from "./resolve.js";
+import type { FieldTrace } from "./field-trace.js";
 import { evaluateTriggers } from "./state.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -128,3 +129,13 @@ export const rfc1Adapter: DetailedSpecAdapter = {
  *  The typed assignment is the check; `noUnusedLocals` is not enabled so the
  *  `_`-prefixed variable requires no `void` suppressor (S3735). */
 const _contractCheck: SpecAdapter = rfc1Adapter;
+
+/** Bind one requested field to the pipeline's existing detailed resolution. */
+export function createFieldTraceAdapter(
+  path: readonly string[], capture: (result: FieldTrace) => void
+): DetailedSpecAdapter {
+  const adapter: DetailedSpecAdapter = Object.create(rfc1Adapter);
+  const request = { path: [...path], capture };
+  adapter.resolveDetailed = (doc, opts, loadRef) => resolveCompositionDetailed(doc, opts, loadRef, request);
+  return adapter;
+}

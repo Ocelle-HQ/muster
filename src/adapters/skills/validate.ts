@@ -147,6 +147,19 @@ function validateDescription(description: unknown): Violation[] {
 }
 
 /**
+ * Validate only the frontmatter fields used in tool definitions.
+ */
+export function validateNameAndDescription(
+  frontmatter: Record<string, unknown>,
+  skillDir: string
+): Violation[] {
+  return [
+    ...validateName(frontmatter["name"], skillDir),
+    ...validateDescription(frontmatter["description"]),
+  ];
+}
+
+/**
  * Validate optional fields: license, compatibility, allowed-tools (FR-005).
  * Returns findings; empty = no optional-field violations.
  */
@@ -253,8 +266,7 @@ export function validateStatic(
   const fm = isRecord(doc.frontmatter) ? doc.frontmatter : {};
 
   violations.push(
-    ...validateName(fm["name"], doc.skillDir),
-    ...validateDescription(fm["description"]),
+    ...validateNameAndDescription(fm, doc.skillDir),
     ...validateOptionalFields(fm)
   );
 

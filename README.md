@@ -37,7 +37,7 @@ only when an endpoint is configured, and is skipped otherwise.
 | Layer | File / spec | What muster checks | Command |
 | --- | --- | --- | --- |
 | Persona | `Soul.md` ([Soul.md RFC-1](https://github.com/rokoss21/soul.md) / CTS-1) | RFC-1 schema, §25 rules, composition (extends, mixins, profiles, dynamic state) to a canonical form; behavioral verbosity, refusal, and state-shift axes | `check`, `resolve`, `cts run`, `behave run` |
-| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run` |
+| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run`, `skills compare` |
 | SOP | `AGENTS.md` (OpenClaw SOP) | rule-text presence, precedence definition, tool drift; behavioral compliance and adversarial probes | `sop run` |
 | Tools | `TOOLS.md` | manifest lint, environment drift; behavioral tool-selection | `tools run` |
 | Memory | `MEMORY.md` / `USER.md` | staleness and contradiction lint; behavioral recall and privacy/leak probes | `memory run` |
@@ -95,6 +95,9 @@ muster cts run examples/cts/manifest.yaml
 # Skills: lint SKILL.md front matter, layout, and bundled-file safety
 muster skills run examples/skills/manifest.yaml
 
+# Skills: compare competing routes with your configured endpoint
+muster skills compare examples/skills-compare/support-routing.yaml --json
+
 # SOP: lint AGENTS.md rule-text presence, precedence, and tool drift
 muster sop run examples/sop/manifest.yaml
 
@@ -118,7 +121,38 @@ muster skprofile run examples/skprofile/manifest.yaml
 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
 
+Run the credential-free example with `node examples/skills-compare/scripted.mjs` from the built package. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
+
 See [`examples/README.md`](./examples/README.md) for the full table.
+
+### Find which file sets a resolved field
+
+Use `--explain` on `resolve` to see how a single field gets its effective
+value. The explanation lists assignments in application order and marks the
+winning file and YAML path.
+
+```sh
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --explain voice.verbosity
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --output-format json
+muster resolve examples/resolve-field-provenance/with-state/Soul.md --state quiet --explain voice.verbosity
+```
+
+The chat command prints the following, with absolute paths for your checkout
+or installation.
+
+```text
+field voice.verbosity   profile "chat"   state none
+extends[0]  "/repo/examples/resolve-field-provenance/base.md"  voice.verbosity  55
+local  "/repo/examples/resolve-field-provenance/Soul.md"  voice.verbosity  35
+profile  "/repo/examples/resolve-field-provenance/Soul.md"  profile_overrides.chat.voice.verbosity  20  winner
+effective 20
+```
+
+To change chat verbosity, edit `profile_overrides.chat.voice.verbosity` in
+[Soul.md](./examples/resolve-field-provenance/Soul.md). The JSON command prints
+the same effective `voice.verbosity`. In the quiet state, the winning value
+is `10` at `state.states.quiet.voice.verbosity` in the referenced
+[states.md](./examples/resolve-field-provenance/with-state/states.md).
 
 ### Behavioral mode (bring your own model)
 

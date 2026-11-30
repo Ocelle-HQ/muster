@@ -1,0 +1,11 @@
+# Worked example and acceptance
+
+The shipped manifest is examples/skills-compare/support-routing.yaml. Its two real directories contain track-order/SKILL.md and manage-return/SKILL.md. Include the outgoing and returning package requests, an address change labeled none and an unresolved question labeled ambiguous.
+
+The planned driver invocation from a built checkout is node examples/skills-compare/scripted.mjs. The driver starts a temporary loopback endpoint, runs the built compare CLI against that manifest, and closes the listener even after errors. Script valid and substituted choices, abstention and failures. Expected nonzero grading on the mixed fixture is documented. The driver must resolve its bundled example and CLI independently of the caller's working directory; document its invocation from an installed package.
+
+For an opt-in configured endpoint run muster skills compare /absolute/path/to/support-routing.yaml or add --json for evidence. Use MUSTER_ENDPOINT and optionally MUSTER_MODEL and MUSTER_API_KEY. With neither endpoint variable set, expect exit 2 and not_configured. Do not assume a live accuracy threshold.
+
+Use the original first-person queries in the manifest. For merchant-to-customer query outbound (“Where’s the package you shipped me?”), expect track-order. For customer-to-merchant query returned (“Where’s the package I shipped back to you?”), expect manage-return. In the fixture, use one attempt on each of these two queries, the address change, and the ambiguous query. Return correct track-order for outbound, swap returned to track-order, abstain on the address change and produce an error on the ambiguous attempt. Expect manage-return → track-order with queryIds ["returned"], four scheduled and attempted, three scored, two correct.
+
+The offline driver starts the CLI with an isolated environment containing neither MUSTER_API_KEY nor OPENAI_API_KEY, clears the inherited endpoint, alias and model, and sets only its local endpoint and fixed model for provider settings. Seed both credentials with sentinels in a regression test and assert no Authorization header reaches the listener. Bound the subprocess and always terminate the child and listener. Driver exit 0 requires the exact mixed-run CLI exit 1 and matching totals, pair and tagged evidence. Missing child, timeout or disagreement fails the driver.

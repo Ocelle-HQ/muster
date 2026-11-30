@@ -238,7 +238,7 @@ export function validateStateBlock(effective: EffectiveConfig, mode: Mode): Viol
  * `validateStateBlock`; permissive mode ignores it with a warning there).
  * Unknown state names or non-map overlays leave the config unchanged.
  */
-export function applyStateOverlay(effective: EffectiveConfig, stateName: string): EffectiveConfig {
+export function applyStateOverlay(effective: EffectiveConfig, stateName: string, onApply?: (delta: Record<string, unknown>) => void): EffectiveConfig {
   const st = stateBlock(effective);
   if (st === null) return effective;
   const states = statesMap(st);
@@ -247,6 +247,7 @@ export function applyStateOverlay(effective: EffectiveConfig, stateName: string)
   if (!isRecord(overlay)) return effective;
   const safeOverlay = { ...overlay };
   delete safeOverlay["state"]; // §20.1.1
+  onApply?.(safeOverlay);
   return merge(effective, safeOverlay, RFC1_MERGE_STRATEGY) as EffectiveConfig;
 }
 

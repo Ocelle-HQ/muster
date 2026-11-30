@@ -1,0 +1,16 @@
+version: 1
+runs: 1
+candidates: [track-order, manage-return]
+queries:
+  - id: outbound
+    text: Where’s the package you shipped me?
+    expected: track-order
+  - id: returned
+    text: Where’s the package I shipped back to you?
+    expected: manage-return
+  - id: address
+    text: Can you change my billing address?
+    expected: none
+  - id: unresolved
+    text: Can you help with my package?
+    expected: ambiguous

@@ -12,6 +12,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Compare overlapping skill descriptions (#139).** Run `muster skills compare` to see which skill the model chose for each query, including valid abstentions and the queries behind each mix-up.
+
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
   --record` captures a behavioral suite's chat exchanges against a live,
   credentialed endpoint into a byte-stable, canonical-JSON cassette
@@ -29,6 +31,8 @@ high-level changelog; detailed per-release notes are published automatically to
   missing — now fails that run distinctly as staleness rather than as an
   ordinary conformance failure or a silent pass; the rest of the suite still
   completes and the overall exit code stays non-zero.
+
+- **Explain a resolved Soul setting (#140).** Add `--explain voice.verbosity` to `muster resolve` to see each contribution and the file and configuration path that supplied the effective value.
 
 ### Fixed
 

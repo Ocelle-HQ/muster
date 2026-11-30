@@ -75,7 +75,7 @@ should be deleted), or `resolved` (retained as historical evidence).
 ### RG-007 — `behave`/`a2a` and `skills`/`sop` disagree on what a dead endpoint means for the exit code
 
 - **id**: RG-007
-- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`src/cli/index.ts:568`) and `doA2aBehavioralRun` (`src/cli/index.ts:1311`) vs. exit 1 on any failure in `doSkillsRun` (`src/cli/index.ts:1726`) and `doSopRun` (`src/cli/index.ts:1876`); garrison-hq/muster#78.
+- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`src/cli/index.ts:666`) and `doA2aBehavioralRun` (`src/cli/index.ts:1366`) vs. exit 1 on any failure in `doSkillsRun` (`src/cli/index.ts:1793`) and `doSopRun` (`src/cli/index.ts:1919`); garrison-hq/muster#78.
 - **what-was-tried**: none — discovered during this mission's own verification pass.
 - **why-left**: **this is not two valid per-adapter designs left as an intentional divergence.** `contracts/cli.md` specifies one uniform rule: an endpoint unreachable for the entire run is an execution fault, exit 2. `behave` and `a2a` implement that contract; `skills` and `sop` do not. This is an **open product question**: either the contract should be amended to bless a documented per-adapter divergence, or `skills`/`sop` should be fixed to match the contract they already claim to implement.
 - **closes-when**: a muster FR either amends `contracts/cli.md` to document a per-adapter exception, or migrates `skills`/`sop` to exit 2 on total-endpoint-failure.
@@ -102,7 +102,7 @@ should be deleted), or `resolved` (retained as historical evidence).
 ### RG-010 — Skills static cases never compare `expectations.violations`
 
 - **id**: RG-010
-- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1512`).
+- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1527`).
 - **what-was-tried**: none — the static runner's `ok`-only comparison predates this mission; no comparison logic for `expectations.violations` has been attempted despite fixtures already declaring violation shapes.
 - **why-left**: adding a violations-shape comparison is a behavioral change to the static skills runner.
 - **closes-when**: `runStaticSkillCase` additionally compares `c.expectations.violations` (when present) and fails the case on a mismatch.
