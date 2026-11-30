@@ -1,0 +1,159 @@
+{
+  "mission_slug": "competing-skill-routing-01M8PFY5",
+  "mission_number": "6",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Validate all manifest entries before dispatch.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 independently replayed 95 parser/validation tests. WP03 exercises zero calls for late invalid labels, duplicate IDs/candidates and missing skills through the production command. Verified exact safe-integer schedules, no-dispatch rejection above the v1 aggregate bound and contextual errors for invalid inputs.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-manifest.test.ts and tests/unit/skills-compare-cli.test.ts; reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Send all offered tools in author order for each repeat using existing BYOM configuration.",
+      "proof_type": "automated_test",
+      "evidence": "Production CLI test compares captured wire bodies, including sole user text, ordered names/descriptions, omitted arguments/sampling, auto tool choice, configured/default model and credential fallback.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts; src/cli/skills-compare.ts constructs the real client from validated input."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Preserve each observed outcome and distinguish transport from malformed provider replies.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 reviewer reproduced failure when truncation/finish validation was bypassed; 116 restored outcome, single-target trigger and invariant tests passed. WP03 proves continued processing after failed body reads and HTTP errors.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "reviews/WP02-review.md and tests/unit/skills-compare-outcome.test.ts."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Score labeled attempts, retain unscored ambiguity and group named confusions.",
+      "proof_type": "automated_test",
+      "evidence": "Independent lane-c shipped driver returned four attempted, three scored, two correct and one manage-return to track-order error traced to returned. CLI suite checks repeated and equal-count confusion ordering.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "examples/skills-compare/scripted.mjs; tests/unit/skills-compare-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Present versioned machine evidence and readable human counts.",
+      "proof_type": "automated_test",
+      "evidence": "CLI tests deep-check evidence shape, fingerprints, repeat indices, normalized/indeterminate endpoint identity, returned names and human escaping. Shipped driver independently checks the machine output. Integrated fix verification confirmed direct and embedded reflected bearer credentials are redacted in human and JSON output while safe names and outcome tags are retained.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts; docs/rubric/skills-compare.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Return distinct usage, execution and grading outcomes.",
+      "proof_type": "automated_test",
+      "evidence": "Command tests cover missing endpoint, invalid input, unreachable endpoint and mixed ambiguous/error runs. Bypassing error exit turned expected 1 into 0; restored case passed. Verified exact safe-integer schedules, no-dispatch rejection above the v1 aggregate bound and contextual errors for invalid inputs.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts; tasks/WP03-compare-cli.md Activity Log."
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Preserve the single-skill command and core-owned networking.",
+      "proof_type": "automated_test",
+      "evidence": "Full lane suite passed 2197 tests, three skipped. Existing skills run smoke returned one passing fixture, two endpoint-dependent skips; core invariants and legacy grader retained independent review evidence. Post-fix run passed 2205 tests, three skipped. Independent replay of the CLI, outcomes, legacy trigger and core invariant suites passed 147/147.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "reviews/WP01-review.md and reviews/WP02-review.md; src/core/behavioral/client.ts."
+    },
+    {
+      "criterion_id": "C-002",
+      "description": "Limit command to one run with useful downstream evidence.",
+      "proof_type": "code_review",
+      "evidence": "Public CLI produces one report. The report carries query identities, description fingerprints, order, model and settings for an external consumer; comparison of revisions remains outside the command.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "src/cli/skills-compare.ts; src/adapters/skills/compare.ts; docs/rubric/skills-compare.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Document machine contract, rubric, safe identities, exit codes and reproducibility.",
+      "proof_type": "code_review",
+      "evidence": "Public rubric describes all grading choices and fields. CLI tests cover redaction of synthetic keys, secret URL components and provider bodies from output. Integrated fix verification confirmed direct and embedded reflected bearer credentials are redacted in human and JSON output while safe names and outcome tags are retained.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "docs/rubric/skills-compare.md; tests/unit/skills-compare-cli.test.ts."
+    },
+    {
+      "criterion_id": "NFR-002",
+      "description": "Provide credential-free production-command testing and an opt-in invocation on the same manifest.",
+      "proof_type": "automated_test",
+      "evidence": "Shipped loopback driver runs the built command. WP03 exercised it outside checkout with synthetic inherited credentials and checked the child sends no Authorization. Same manifest is named in the live invocation.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "Optional live-provider execution was skipped; the offline invocation and public live instructions were verified."
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "Verify wire ordering, relative resolution and fail-before-call validation.",
+      "proof_type": "automated_test",
+      "evidence": "Real command tests inspect eight ordered dispatches; outside-checkout packaged driver resolves both real skill files relative to its manifest. Invalid final entries cause zero calls.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts; examples/skills-compare/support-routing.yaml."
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "Expose expected and actual named routes, trace wrong selections and exclude ambiguity.",
+      "proof_type": "automated_test",
+      "evidence": "Shipped driver replay produced the expected 2/3 accuracy, 4 attempts and returned query confusion. Command tests assert rendering and successful no-call separately from absent observations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "examples/skills-compare/scripted.mjs; tests/unit/skills-compare-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Reconcile all classified outcomes, scores and error situations.",
+      "proof_type": "automated_test",
+      "evidence": "Production-client command suite covers all six kinds, all-unreachable, malformed JSON, broken body, missing configuration, ambiguous-only and later success. The scoring/error bypass negative control failed before restoration. Verified exact safe-integer schedules, no-dispatch rejection above the v1 aggregate bound and contextual errors for invalid inputs.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts; tests/unit/skills-compare-outcome.test.ts."
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "Support independent reconstruction and safe comparison of run settings.",
+      "proof_type": "automated_test",
+      "evidence": "Command consumer asserts counts and linked IDs and observes changes in description, order, repeat count and model. Separate tests cover unsafe or indeterminate endpoint inputs and body/key redaction. Integrated fix verification confirmed direct and embedded reflected bearer credentials are redacted in human and JSON output while safe names and outcome tags are retained.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "tests/unit/skills-compare-cli.test.ts and docs/rubric/skills-compare.md."
+    },
+    {
+      "criterion_id": "SC-005",
+      "description": "Keep existing single-target checks passing and document offline/live use.",
+      "proof_type": "automated_test",
+      "evidence": "Full suite and built CLI check passed; 28/28 CTS cases passed. Both invocation modes use the same shipped manifest, with existing skills run smoke retaining expected skips.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:45:44Z",
+      "notes": "Optional live-provider accuracy run skipped; automated acceptance uses scripted observations."
+    }
+  ],
+  "negative_invariants": []
+}

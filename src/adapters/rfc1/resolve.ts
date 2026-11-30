@@ -22,6 +22,7 @@ import {
   selectState,
   validateStateBlock,
 } from "./state.js";
+import { BranchTrace, type TraceRequest } from "./field-trace.js";
 import { resolveRuleRefs } from "./evaluation.js";
 
 // Re-export so WP05's adapter assembly has a single import surface for the
@@ -141,6 +142,7 @@ function checkReferencedSoulRequirements(
 
 /** Phase: load and merge one composition reference into accumulator (§7.5 steps 1–2). */
 interface MergeRefContext {
+  trace?: BranchTrace;
   doc: SoulDocument;
   loadRef: LoadRef;
   visiting: string[];
@@ -193,16 +195,19 @@ async function mergeOneRef(
   }
 
   visiting.push(loaded.path);
-  const child = await composeDocument(loaded, loadRef, visiting, violations, mode, false);
+  const childTrace = ctx.trace?.child(loaded.path, refPath.slice("composition.".length));
+  const child = await composeDocument(loaded, loadRef, visiting, violations, mode, false, childTrace);
   visiting.pop();
   if (child === null) return null;
 
   // §7.5 / §9.4 / G.5.4: strip root-owned fields from the loaded result
   // BEFORE merging — a base's or mixin's profiles never cross the
   // composition boundary, even when the base is itself a composed soul.
+  const delta = stripRootOwned(child);
+  if (childTrace) ctx.trace?.importChild(delta, childTrace);
   return merge(
     accumulator,
-    stripRootOwned(child),
+    delta,
     RFC1_MERGE_STRATEGY
   ) as Record<string, unknown>;
 }
@@ -234,7 +239,8 @@ async function composeDocument(
   visiting: string[],
   violations: Violation[],
   mode: Mode,
-  isRoot: boolean
+  isRoot: boolean,
+  trace?: BranchTrace
 ): Promise<Record<string, unknown> | null> {
   if (visiting.length > MAX_COMPOSITION_DEPTH) {
     violations.push({
@@ -262,6 +268,7 @@ async function composeDocument(
   // G.5.2: a `kind: mixin` document returns as-is — its own composition (if
   // any) is NOT resolved. Partial mixins MUST carry soul_spec and id (§7.4).
   if (doc.kind === "mixin") {
+    trace?.authored(data, isRoot ? "local" : "reference");
     return checkMixinRequirements(doc, data, mode, violations);
   }
 
@@ -274,6 +281,7 @@ async function composeDocument(
 
   const composition = isRecord(data["composition"]) ? data["composition"] : {};
   const accumulator = await mergeCompositionRefs(composition, {
+    trace,
     doc,
     loadRef,
     visiting,
@@ -287,9 +295,11 @@ async function composeDocument(
   // profile_overrides verbatim. Net effect for the root: its overlays are
   // preserved untouched (never merged with anything — bases were stripped),
   // satisfying "stripping never happens on the root".
+  const delta = stripRootOwned(data);
+  trace?.authored(delta, isRoot ? "local" : "reference");
   const result = merge(
     accumulator,
-    stripRootOwned(data),
+    delta,
     RFC1_MERGE_STRATEGY
   ) as Record<string, unknown>;
   if (Object.hasOwn(data, "profiles")) {
@@ -312,7 +322,8 @@ function applyProfileSelection(
   composed: Record<string, unknown>,
   requestedProfile: string,
   mode: Mode,
-  violations: Violation[]
+  violations: Violation[],
+  trace?: BranchTrace
 ): { profile: string; effective: Record<string, unknown> } | null {
   let profile = requestedProfile;
   const profiles = composed["profiles"];
@@ -342,6 +353,7 @@ function applyProfileSelection(
   if (isRecord(overrides) && Object.hasOwn(overrides, profile)) {
     const overlay = overrides[profile];
     if (isRecord(overlay)) {
+      trace?.authored(overlay, "profile", ["profile_overrides", profile]);
       effective = merge(effective, overlay, RFC1_MERGE_STRATEGY) as Record<string, unknown>;
     } else {
       violations.push({
@@ -365,7 +377,8 @@ function applyStatePhase(
   effective: Record<string, unknown>,
   requestedState: string | null,
   mode: Mode,
-  violations: Violation[]
+  violations: Violation[],
+  trace?: BranchTrace
 ): { activeState: string | null; effective: Record<string, unknown> } | null {
   const stateBlockViolations = validateStateBlock(effective, mode);
   violations.push(...stateBlockViolations);
@@ -381,7 +394,7 @@ function applyStatePhase(
   let activeState: string | null = null;
   if (selection !== null) {
     activeState = selection;
-    effective = applyStateOverlay(effective, selection);
+    effective = applyStateOverlay(effective, selection, trace && (delta => trace.stateApplied(selection, delta)));
   }
   return { activeState, effective };
 }
@@ -397,27 +410,30 @@ function applyStatePhase(
 export async function resolveCompositionDetailed(
   doc: SoulDocument,
   opts: ResolveOptions,
-  loadRef: LoadRef
+  loadRef: LoadRef,
+  request?: TraceRequest
 ): Promise<ResolveOutcome> {
   const violations: Violation[] = [];
   const mode = opts.mode;
   const requestedProfile = opts.profile ?? "default"; // §9.3
 
   // §7.5 steps 1–3 (G.5.2), cycle set seeded with the root's own path.
+  const trace = request && new BranchTrace(request.path, doc.path);
   const composed = await composeDocument(
     doc,
     loadRef,
     [doc.path],
     violations,
     mode,
-    true
+    true,
+    trace
   );
   if (composed === null) {
     return { effective: null, profile: requestedProfile, state: null, violations };
   }
 
   // §7.5 step 4 / G.5.1: profile selection.
-  const profileResult = applyProfileSelection(composed, requestedProfile, mode, violations);
+  const profileResult = applyProfileSelection(composed, requestedProfile, mode, violations, trace);
   if (profileResult === null) {
     return { effective: null, profile: requestedProfile, state: null, violations };
   }
@@ -425,7 +441,7 @@ export async function resolveCompositionDetailed(
   let effective = profileResult.effective;
 
   // §7.5 step 5: state.
-  const stateResult = applyStatePhase(effective, opts.state ?? null, mode, violations);
+  const stateResult = applyStatePhase(effective, opts.state ?? null, mode, violations, trace);
   if (stateResult === null) {
     return { effective: null, profile, state: null, violations };
   }
@@ -441,6 +457,7 @@ export async function resolveCompositionDetailed(
   // materialized config (profiles/state may have contributed criteria).
   violations.push(...validate(effective, mode), ...resolveRuleRefs(effective, mode));
 
+  if (trace && !violations.some(v => v.severity === "error")) request?.capture({ rows: trace.rows });
   return { effective, profile, state: activeState, violations };
 }
 

@@ -61,7 +61,9 @@ import type {
 } from "../core/behavioral/types.js";
 import type { Violation } from "../core/report.js";
 // The single core↔adapter composition point (C-004).
-import { rfc1Adapter } from "../adapters/rfc1/index.js";
+import type { FieldTrace } from "../adapters/rfc1/field-trace.js";
+import { parseExplain, renderExplanation } from "./explain.js";
+import { createFieldTraceAdapter, rfc1Adapter } from "../adapters/rfc1/index.js";
 // Memory adapter registration (FR-001, C-001: only the factory is imported here).
 import { createMemoryAdapter, type AdapterManifest, type AdapterOptions } from "../adapters/memory/index.js";
 import {
@@ -221,7 +223,8 @@ const RESTRICT_REFS_HELP =
 /** Run the static pipeline on one soul file (FR-012, FR-024). */
 async function checkSoulFile(
   soulPath: string,
-  opts: { profile?: string; state?: string; mode: Mode; restrictRefs?: string | true }
+  opts: { profile?: string; state?: string; mode: Mode; restrictRefs?: string | true },
+  adapter = rfc1Adapter
 ): Promise<CheckResult> {
   const abs = toAbsolute(soulPath);
   const raw = await readFileOrThrow(abs, "soul document");
@@ -244,7 +247,7 @@ async function checkSoulFile(
   };
   if (opts.profile !== undefined) checkOpts.profile = opts.profile;
   if (opts.state !== undefined) checkOpts.state = opts.state;
-  return checkSoul(rfc1Adapter, raw, abs, checkOpts, loadRef);
+  return checkSoul(adapter, raw, abs, checkOpts, loadRef);
 }
 
 /** Global flags every subcommand sees via optsWithGlobals(). */
@@ -324,28 +327,40 @@ async function doCheck(
 
 // ─── muster resolve ─────────────────────────────────────────────────────────
 
+interface ResolveOpts extends GlobalOpts {
+  profile?: string;
+  state?: string;
+  outputFormat: string;
+  explain?: string[];
+  restrictRefs?: string | boolean;
+}
+
 async function doResolve(
   soul: string,
-  opts: GlobalOpts & {
-    profile?: string;
-    state?: string;
-    outputFormat: string;
-    restrictRefs?: string | boolean;
-  },
+  opts: ResolveOpts,
   io: Io
 ): Promise<number> {
+  let trace: FieldTrace | undefined;
+  const adapter = opts.explain
+    ? createFieldTraceAdapter(opts.explain, result => { trace = result; })
+    : rfc1Adapter;
   const { report, effective } = await checkSoulFile(soul, {
     mode: opts.mode,
     ...(opts.profile !== undefined && { profile: opts.profile }),
     ...(opts.state !== undefined && { state: opts.state }),
     ...restrictRefsOpt(opts.restrictRefs),
-  });
+  }, adapter);
   if (!report.ok || effective === null) {
     // Contract: resolution errors → report on stderr, exit 1.
     io.errLine(
       opts.json === true ? JSON.stringify(report, null, 2) : formatReportHuman(report)
     );
     return 1;
+  }
+  if (opts.explain) {
+    const explanation = renderExplanation(opts.explain, trace, effective, report);
+    (explanation.ok ? io.outLine : io.errLine)(explanation.text);
+    return explanation.ok ? 0 : 1;
   }
   switch (opts.outputFormat) {
     case "canonical-json":
@@ -2161,6 +2176,7 @@ function buildProgram(
     .argument("<soul>", "path to the Soul.md document")
     .option("--profile <p>", "profile to apply (default: default)")
     .option("--state <s>", "runtime-requested state (§20.1)")
+    .option("--explain <path>", "explain the authored values of one resolved field", parseExplain)
     .addOption(
       new Option(
         "--output-format <format>",
@@ -2173,7 +2189,11 @@ function buildProgram(
     )
     .option("--restrict-refs [dir]", RESTRICT_REFS_HELP)
     .action(async (soul: string, _local, cmd: Command) => {
-      setExit(await doResolve(soul, cmd.optsWithGlobals(), io));
+      const opts = cmd.optsWithGlobals<ResolveOpts>();
+      if (opts.explain && (opts.json || cmd.getOptionValueSource("outputFormat") === "cli")) {
+        throw new ExecutionError("--explain conflicts with --output-format or --json");
+      }
+      setExit(await doResolve(soul, opts, io));
     });
 
   const cts = program
@@ -2431,6 +2451,24 @@ function buildProgram(
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory));
+    });
+
+  skills
+    .command("compare <manifest>")
+    .description("Evaluate how an endpoint routes labeled queries among competing skills")
+    .action(async (manifest: string, _local, cmd: Command) => {
+      const { runSkillsCompare } = await import("./skills-compare.js");
+      const { CompareManifestError } = await import("../adapters/skills/compare-manifest.js");
+      try {
+        setExit(await runSkillsCompare(manifest, Boolean(cmd.optsWithGlobals().json), () => ({
+          baseUrl: endpointBaseUrlFromEnv(io),
+          model: process.env["MUSTER_MODEL"] ?? "gpt-4o-mini",
+          apiKeyEnv: effectiveApiKeyEnv("MUSTER_API_KEY"),
+        }), io.outLine));
+      } catch (error) {
+        if (error instanceof CompareManifestError) throw new ExecutionError(error.message);
+        throw error;
+      }
     });
 
   // ─── muster sop ──────────────────────────────────────────────────────────

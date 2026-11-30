@@ -1,0 +1,149 @@
+{
+  "mission_slug": "resolve-field-provenance-01M8PFY5",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Resolve one supported own-key path and reject malformed or unsupported requests.",
+      "proof_type": "automated_test",
+      "evidence": "Actual CLI tests cover malformed and duplicate options, mapping/list traversal, reserved roots and descendants, missing own fields and scalar/list/null terminals.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-cli.test.ts; reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Render effective value and ordered, safely escaped contributions with their sources.",
+      "proof_type": "automated_test",
+      "evidence": "Independent lane-c built CLI replay printed base 55, local 35, profile 20 and a single winner. CLI suite independently asserts escaping; diamond tests preserve two equal occurrences.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-acceptance.test.ts and tests/unit/resolve-explain-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Distinguish the implicit default from explicitly conflicting format or global JSON flags.",
+      "proof_type": "automated_test",
+      "evidence": "CLI tests exercise explicit formats including canonical, orderings and both positions of global JSON, with failed usage and empty stdout. Ordinary JSON, YAML and canonical output are checked separately.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-cli.test.ts and tests/unit/resolve-explain-acceptance.test.ts."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Distinguish absent, removed, restored and explicitly null fields.",
+      "proof_type": "automated_test",
+      "evidence": "CLI suite checks the authored ancestor that erased the leaf, preserved history after restoration, unsupported paths and actual null. Superseded or nested nonfinite values use the E-001 diagnostic.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-cli.test.ts; contracts/explain.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Gate all lookups on successful resolution and identify actual fallback choices.",
+      "proof_type": "automated_test",
+      "evidence": "Independent reviewer demonstrated a planted report bypass emitted a spurious winner on invalid input. Restored real-CLI checks passed including strict failures, independent permissive fallbacks, errors and channel assertions.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP02-review.md; tests/unit/resolve-explain-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Capture attribution in the same reference walk and preserve merge order and restrictions.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 reviewer reproduced duplicate loads changing the expected count from 4 to 8. Restored tests cover shared occurrences, depth boundary, branch exports, concurrent requests and ordered mixins. Real CLI enforces reference restrictions.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP01-review.md; tests/unit/field-trace.test.ts; tests/unit/resolve-explain-cli.test.ts."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Preserve Standard Merge behavior and omit inactive or stripped assignments.",
+      "proof_type": "automated_test",
+      "evidence": "Unit oracles cover branch-local blockers and no-op exports, duplicate equal writes, restoration, list atomics, terminal mixins and forbidden nested state edits. Acceptance checks compare actual command output and CTS expectations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/field-trace.test.ts and tests/unit/resolve-explain-acceptance.test.ts."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Identify the actual author of selected profile and state assignments.",
+      "proof_type": "automated_test",
+      "evidence": "A planted swapped state author failed WP01 review tests. Built CLI replay reported the inherited quiet state from with-state/states.md at state.states.quiet.voice.verbosity with effective value 10.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP01-review.md; examples/resolve-field-provenance/with-state; tests/unit/resolve-explain-acceptance.test.ts."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "description": "Keep provenance offline, deterministic and outside ordinary config and report outputs.",
+      "proof_type": "automated_test",
+      "evidence": "Counted ordinary and traced loaders prove same walk. Independent reviewer confirmed a single loader site, no adapter I/O or global tracker and lazy request-local delegation. Canonical output is independently byte-checked.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP01-review.md and tests/unit/resolve-explain-acceptance.test.ts."
+    },
+    {
+      "criterion_id": "C-001",
+      "description": "Preserve existing interfaces, normal CLI and CTS while exposing one optional field explanation.",
+      "proof_type": "code_review",
+      "evidence": "CLI binds the request-local RFC-1 adapter only for explanation; ordinary resolution remains covered by the CLI and CTS regressions. Existing source-interface boundaries and loader were reviewed independently.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP01-review.md and reviews/WP02-review.md; src/cli/index.ts."
+    },
+    {
+      "criterion_id": "SC-001",
+      "description": "Locate the winning profile and inherited state edits in shipped files.",
+      "proof_type": "automated_test",
+      "evidence": "Independent built-command runs reproduced 55/35/20 and quiet-state 10 in the referenced source. The end-to-end suite opens printed author paths and verifies their actual YAML fields.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-acceptance.test.ts and examples/resolve-field-provenance."
+    },
+    {
+      "criterion_id": "SC-002",
+      "description": "Verify diamond order, nested composition, fallback and selected overlay origins.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 reviewed 13 passing field-trace tests and two mutation controls; WP02 confirmed fallback output and report gating. State origin tests cover split overlay sources and profile-induced selection.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP01-review.md; reviews/WP02-review.md; tests/unit/field-trace.test.ts."
+    },
+    {
+      "criterion_id": "SC-003",
+      "description": "Exercise lookup distinctions and prevent failed reports from emitting a winner.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 reviewer replayed the 90-test CLI/legacy suite, including parser, restricted references, materialization gate, absence/restoration, null, atomic lists and invalid usage; planted gate bypass failed. Nonfinite raw history is tested separately.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "reviews/WP02-review.md; tests/unit/resolve-explain-cli.test.ts."
+    },
+    {
+      "criterion_id": "SC-004",
+      "description": "Check existing CTS cases, exact ordinary bytes, client-visible winning values and offline gates.",
+      "proof_type": "automated_test",
+      "evidence": "Eight built-CLI acceptance checks passed across the examples and CTS cases, including implicit/explicit canonical bytes, JSON/YAML and win-source/value parity. Lane-c gates cover production/test types, build and full tests.",
+      "pass_fail": "pass",
+      "verified_by": "Independent acceptance analyst (Codex)",
+      "verified_at": "2026-11-30T15:40:50Z",
+      "notes": "tests/unit/resolve-explain-acceptance.test.ts; tasks/WP03-verify-examples.md Activity Log."
+    }
+  ],
+  "negative_invariants": []
+}
