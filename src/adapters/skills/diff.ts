@@ -22,11 +22,17 @@ function equalJson(a: JsonValue, b: JsonValue): boolean {
     keys.every(key => Object.hasOwn(b, key) && equalJson(a[key]!, b[key]!));
 }
 
+function compareStrings(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 function controls(baseline: DiffEvidence, revision: DiffEvidence) {
   const hashes = (e: DiffEvidence) => new Map(e.candidates.map(c => [c.name, c.descriptionSha256]));
   const before = hashes(baseline);
   const after = hashes(revision);
-  const names = [...new Set([...before.keys(), ...after.keys()])].sort();
+  const names = [...new Set([...before.keys(), ...after.keys()])].sort(compareStrings);
   const fingerprints = names.map(name => ({ name, baseline: before.get(name) ?? null, revision: after.get(name) ?? null }));
   const reasons: string[] = [];
   if (fingerprints.some(f => f.baseline === null || f.revision === null)) reasons.push("candidate-membership");
@@ -122,7 +128,7 @@ export function compareEvidence(baseline: DiffEvidence, revision: DiffEvidence, 
   }
   const { reasons, fingerprints } = controls(baseline, revision);
   const names = [...fingerprints.map(f => f.name), "none"];
-  const queries = [...ids].sort().map(id => compareRow(id, byId.get(id) ?? "unassigned",
+  const queries = [...ids].sort(compareStrings).map(id => compareRow(id, byId.get(id) ?? "unassigned",
     observations(before.get(id)), observations(after.get(id)), names, reasons));
   return { schemaVersion: 1 as const, settings: { baseline: baseline.settings, revision: revision.settings },
     fingerprints, reasons, queries, summaries: splits.map(split => summarize(split, queries)) };

@@ -135,3 +135,27 @@ it("retains diagnostic names in repeat order in JSON on excluded rows", () => {
   expect(result.queries[0].revision.attempts).toEqual(expected);
   expect(a.queries[0]!.attempts.map(a => a.repeat)).toEqual([2, 1]);
 });
+
+it("orders query IDs by UTF-16 code units across reordered inputs", () => {
+  const ids = ["\uE000", "ä", "z", "A", "😀", "a", "Z"];
+  const baseline = evidence(ids.map(id => row(id, "track", [])));
+  const revision = evidence([...baseline.queries].reverse(), true);
+  const expected = ["A", "Z", "a", "z", "ä", "😀", "\uE000"];
+  for (const [before, after] of [[baseline, revision], [revision, baseline]]) {
+    expect(compareEvidence(before, after).queries.map(q => q.id)).toEqual(expected);
+  }
+});
+
+it("orders the union of ASCII candidate names by code units", () => {
+  const baseline = evidence([]);
+  const revision = evidence([], true);
+  function setNames(report: DiffEvidence, offered: string[]) {
+    report.settings.offeredOrder = offered;
+    report.candidates = offered.map(name => ({ name, descriptionSha256: "a".repeat(64) }));
+  }
+  setNames(baseline, ["tool-2", "a"]);
+  setNames(revision, ["tool-10", "a"]);
+  for (const [before, after] of [[baseline, revision], [revision, baseline]]) {
+    expect(compareEvidence(before, after).fingerprints.map(f => f.name)).toEqual(["a", "tool-10", "tool-2"]);
+  }
+});
