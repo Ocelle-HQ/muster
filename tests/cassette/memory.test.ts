@@ -386,3 +386,23 @@ it.each([
   expect(replay.exit).toBe(exit);
   expect(JSON.parse(replay.stdout)).toEqual({...JSON.parse(outcome.stdout), replayed:true});
 });
+
+it("blocks normalized endpoint echoes before writing and preserves the previous recording", async () => {
+  const endpoint = "https://Provider.Example:443/team/../V1?tenant=Case";
+  const args = [...flags("--record"), "--base-url", endpoint];
+  const original = await cli(args, scripted);
+  expect(original.exit).toBe(0);
+  const snapshot = () => readdirSync(cassette).map(name => [name, readFileSync(join(cassette,name))]);
+  const before = snapshot();
+  for (const echo of [new URL(endpoint).href, "hTTpS://PROVIDER.EXAMPLE:443/./V1?tenant=Case"]) {
+    const blocked = await cli(args, () => ({chat:async () => "Provider replied (" + echo + ")."}));
+    expect(blocked).toMatchObject({exit:2, stdout:""});
+    expect(blocked.stderr).toContain("Unsafe cassette content");
+    expect(blocked.stderr).not.toContain("tenant");
+    expect(snapshot()).toEqual(before);
+  }
+  const permitted = await cli(args, () => ({chat:async () =>
+    "provider.example https://provider.example/v1?tenant=Case https://provider.example/V1?tenant=case"}));
+  expect(permitted.exit).toBe(1);
+  expect(readFileSync(recorded("rec"), "utf8")).toContain("https://provider.example/v1?tenant=Case");
+});

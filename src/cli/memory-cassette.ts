@@ -193,10 +193,33 @@ function recordTargets(directory: string, ids: string[], suiteId: string, manife
   return targets;
 }
 
-function containsSecret(value: unknown, forbidden: string[]): boolean {
-  if (typeof value === "string") return forbidden.some(token => token.length > 0 && value.includes(token));
+function endpointHref(value: string): string | undefined {
+  try { return new URL(value).href; }
+  catch { return undefined; }
+}
+
+function echoesEndpoint(text: string, configured: string): boolean {
+  // Match URL tokens separately, including an endpoint nested in another URL's query.
+  for (const fragment of text.split(/(?=https?:\/\/)/i)) {
+    const token = /^https?:\/\/[^\s<>"`]+/i.exec(fragment)?.[0];
+    if (!token) continue;
+    const href = endpointHref(token);
+    if (href?.startsWith(configured) && /^[.,;:!?')}\]]*$/.test(href.slice(configured.length))) return true;
+    // Surrounding prose can add punctuation even to a bare origin or an IPv6 literal.
+    let end = token.length;
+    while (end > 0 && ".,;:!?')}".includes(token.charAt(end - 1))) end--;
+    if (end < token.length && endpointHref(token.slice(0, end)) === configured) return true;
+  }
+  return false;
+}
+
+function containsSecret(value: unknown, forbidden: string[], endpoint: string | undefined): boolean {
+  if (typeof value === "string") {
+    return forbidden.some(token => token.length > 0 && value.includes(token)) ||
+      (endpoint !== undefined && echoesEndpoint(value, endpoint));
+  }
   return value !== null && typeof value === "object" &&
-    Object.values(value).some(item => containsSecret(item, forbidden));
+    Object.values(value).some(item => containsSecret(item, forbidden, endpoint));
 }
 
 function filesystemOperation<T>(label: string, operation: () => T): T {
@@ -456,7 +479,7 @@ export class MemoryCassette {
     const index = {schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(), cases:this.recorded};
     const {baseUrl, apiKeyEnv} = this.source.endpoint;
     const forbidden = [baseUrl, process.env[apiKeyEnv] ?? ""];
-    if (containsSecret([files, index], forbidden)) throw new Error("Unsafe cassette content; recording was not published");
+    if (containsSecret([files, index], forbidden, endpointHref(baseUrl))) throw new Error("Unsafe cassette content; recording was not published");
     const targets = this.targets;
     let committed = false;
     try {
