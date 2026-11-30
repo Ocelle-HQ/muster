@@ -906,18 +906,17 @@ describe("FR-013: rubricVersion consistency", () => {
     expect(report.rubricVersion).toBe("1.0.0");
   });
 
-  it("rubricVersion '1.0.0' matches version in docs/rubric/sop-rule-taxonomy.md front matter", async () => {
-    // Read the rubric doc and verify the version field
-    // The rubric doc is at docs/rubric/sop-rule-taxonomy.md relative to the project root.
-    // In the worktree, it lives at <worktree root>/docs/rubric/sop-rule-taxonomy.md.
-    // We locate the project root by walking up from the test file.
+  it("RUBRIC_VERSION equals the version in the sop-rule-taxonomy.md front matter", async () => {
     const projectRoot = resolve(import.meta.dirname, "../../../");
-    const rubricPath = join(projectRoot, "docs/rubric/sop-rule-taxonomy.md");
+    const rubric = await readFile(join(projectRoot, RUBRIC_DOC_PATH), "utf-8");
 
-    const rubricContent = await readFile(rubricPath, "utf-8");
-    // Front matter contains: version: "1.0.0"
-    expect(rubricContent).toContain('version: "1.0.0"');
-    expect(RUBRIC_VERSION).toBe("1.0.0");
+    // Parse the front matter block itself (muster#65). Searching the whole
+    // document would still pass if the version string only survived in the body.
+    const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(rubric);
+    expect(frontMatter, `${RUBRIC_DOC_PATH} has no front matter`).not.toBeNull();
+    const { version } = parseYaml(frontMatter![1]!) as { version?: unknown };
+
+    expect(version).toBe(RUBRIC_VERSION);
   });
 });
 
