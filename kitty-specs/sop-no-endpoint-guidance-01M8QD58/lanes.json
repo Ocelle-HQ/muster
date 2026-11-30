@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "mission_slug": "sop-no-endpoint-guidance-01M8QD58",
+  "mission_id": "01M8QD58Z8DZRWJ0YTTWZ76QQ8",
+  "mission_branch": "kitty/mission-sop-no-endpoint-guidance-01M8QD58",
+  "target_branch": "feat/sop-no-endpoint-guidance",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/rubric/recorded-gaps.md",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/index.ts",
+        "tests/sop/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:43:22.217492+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
