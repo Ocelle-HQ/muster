@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions } from "../../src/cli/report/options.js";
 import { identifyReportInput, writeReport, type ReportIdentity } from "../../src/cli/report/writer.js";
-import { assembleReport } from "../../src/core/report/index.js";
+import { assembleReport, renderJUnit } from "../../src/core/report/index.js";
 import { canonicalJson } from "../../src/core/canonical-json.js";
 import { renderMarkdown } from "../../src/core/report/markdown.js";
 
@@ -82,7 +82,7 @@ describe("report options", () => {
     expect(readReportOptions(opted)).toEqual({ directory, formats: ["json"], includeTiming: true, includeTranscripts: false });
   });
 
-  it.each(["", "junit", "sarif", "json,sarif", "json,", "md,md", "json,json", "md, json"])("rejects unsupported format list %j", (format) => {
+  it.each(["", "JUNIT", "junit,junit", "sarif", "json,sarif", "json,", "md,md", "json,json", "md, json"])("rejects unsupported format list %j", (format) => {
     const command = program();
     expect(() => command.parse(["--report", directory, "--report-format", format], { from: "user" })).toThrow();
   });
@@ -90,6 +90,17 @@ describe("report options", () => {
   it.each(["json,md", "md,json"])("normalizes both format orders: %s", (format) => {
     const opted = program().parse(["--report", directory, "--report-format", format], { from: "user" });
     expect(readReportOptions(opted)?.formats).toEqual(["json", "md"]);
+  });
+
+  it.each([
+    ["junit", ["junit"]],
+    ["json,junit", ["json", "junit"]], ["junit,json", ["json", "junit"]],
+    ["md,junit", ["md", "junit"]], ["junit,md", ["md", "junit"]],
+    ...["json,md,junit", "json,junit,md", "md,json,junit", "md,junit,json", "junit,json,md", "junit,md,json"]
+      .map(format => [format, ["json", "md", "junit"]] as const),
+  ] as const)("normalizes JUnit selections: %s", (format, selected) => {
+    const opted = program().parse(["--report", directory, "--report-format", format], { from: "user" });
+    expect(readReportOptions(opted)?.formats).toEqual(selected);
   });
 
   it("rejects a blank report directory", () => {
@@ -389,4 +400,64 @@ describe("Markdown destination integrity", () => {
     expect(await readFile(destination, "utf8")).toBe("racing Markdown creator");
     expect(await readdir(directory)).toEqual([filename("md")]);
   });
+});
+
+
+it("publishes JUnit as a deterministic protected sibling", async () => {
+  const formats = ["json", "md", "junit"] as const;
+  const old = artifact();
+  await writeReport({directory, identity, report: old, formats});
+  const xml = join(directory, identity.filename.replace(/\.json$/, ".junit.xml"));
+  expect(await readFile(xml, "utf8")).toBe(renderJUnit(old));
+  const next = artifact(identity, "changed");
+  next.suites[0]!.id = "changed suite";
+  await writeReport({directory, identity, report: next, formats: ["junit"]});
+  expect(await readFile(xml, "utf8")).toBe(renderJUnit(next));
+
+  await writeFile(xml, "<unrelated/>");
+  await expect(writeReport({directory, identity, report: next, formats})).rejects.toThrow(/intact JUnit/);
+  expect(await readFile(xml, "utf8")).toBe("<unrelated/>");
+  expect(await readFile(join(directory, identity.filename), "utf8")).toBe(canonicalJson(old));
+});
+
+
+it.each(["tampered", "malformed UTF-8", "symlink", "hardlink"])("keeps a %s JUnit destination and its siblings during preflight", async kind => {
+  const formats = ["json", "md", "junit"] as const;
+  const original = artifact();
+  await writeReport({directory, identity, report: original, formats});
+  const stem = join(directory, identity.filename.slice(0, -5));
+  const xml = stem + ".junit.xml";
+  const body = await readFile(xml);
+  if (kind === "tampered") await writeFile(xml, Buffer.concat([body, Buffer.from("modified")]));
+  if (kind === "malformed UTF-8") await writeFile(xml, Buffer.concat([body, Buffer.from([0xff])]));
+  if (kind === "symlink" || kind === "hardlink") {
+    await unlink(xml);
+    if (kind === "symlink") await symlink(input, xml);
+    else await link(input, xml);
+  }
+  const before = await readFile(xml);
+  await expect(writeReport({directory, identity, report: artifact(identity, "replacement"), formats})).rejects.toThrow();
+  expect(await readFile(xml)).toEqual(before);
+  expect(await readFile(stem + ".json", "utf8")).toBe(canonicalJson(original));
+  expect(await readFile(stem + ".md", "utf8")).toBe(renderMarkdown(original));
+  expect(await readFile(input, "utf8")).toBe("input to preserve");
+});
+
+it.each([false, true])("retains published JSON and Markdown when JUnit publication fails (prior=%s)", async prior => {
+  const formats = ["json", "md", "junit"] as const;
+  const original = artifact();
+  if (prior) await writeReport({directory, identity, report: original, formats});
+  const injectedPublish = prior ? renameFault : publishFault;
+  injectedPublish.mockImplementation(async (_from: string, to: string) => {
+    if (to.endsWith(".junit.xml")) throw new Error("synthetic JUnit publication failure");
+  });
+  const replacement = artifact(identity, "replacement");
+  replacement.suites[0]!.id = "replacement";
+  await expect(writeReport({directory, identity, report: replacement, formats})).rejects.toThrow("synthetic JUnit");
+  const stem = join(directory, identity.filename.slice(0, -5));
+  expect(await readFile(stem + ".json", "utf8")).toBe(canonicalJson(replacement));
+  expect(await readFile(stem + ".md", "utf8")).toBe(renderMarkdown(replacement));
+  if (prior) expect(await readFile(stem + ".junit.xml", "utf8")).toBe(renderJUnit(original));
+  else await expect(readFile(stem + ".junit.xml")).rejects.toMatchObject({code:"ENOENT"});
+  expect((await readdir(directory)).some(name => name.startsWith("."))).toBe(false);
 });

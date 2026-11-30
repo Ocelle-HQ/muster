@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 c90b8da4e033b723da96f8eeccf9d6eaea41ec8c77c47df31644b43524ba8d0c cc662ca2bdab34bc0d56a738f77b8b0ce8288669e44e25db7a01059d5348809f -->
+<testsuites name="behave run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="demo" tests="1" failures="0" errors="0" skipped="0">
+    <properties>
+      <property name="muster.case.1.group.composed.passRate" value="0.3333333333333333"/>
+    </properties>
+    <testcase name="c1" classname="muster.behave">
+      <system-out>Group composed: observed
+Pass rate: 0.3333333333333333
+Run 1: passed
+note [R1]: Observed
+Run 2: failed
+Run 3: errored</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

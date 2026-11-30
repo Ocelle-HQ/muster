@@ -5,10 +5,18 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { setTimeout as delay } from "node:timers/promises";
 
 import { canonicalJson } from "../../core/canonical-json.js";
-import { validateReport, type ReportV1 } from "../../core/report/index.js";
+import { renderJUnit, validateReport, type ReportV1 } from "../../core/report/index.js";
 import { hasMarkdownIdentity, renderMarkdown } from "../../core/report/markdown.js";
 
-export type ReportFormat = "json" | "md";
+import { hasJUnitIdentity } from "../../core/report/projections/junit.js";
+
+export const reportFormats = ["json", "md", "junit"] as const;
+export type ReportFormat = typeof reportFormats[number];
+
+const suffix: Record<ReportFormat, string> = { json: ".json", md: ".md", junit: ".junit.xml" };
+const serializers: Record<ReportFormat, (report: ReportV1) => string> = {
+  json: canonicalJson, md: renderMarkdown, junit: renderJUnit,
+};
 
 export interface ReportIdentity {
   layer: string;
@@ -92,7 +100,7 @@ async function inspect(path: string): Promise<BigIntStats | undefined> {
   }
 }
 
-async function ensureReportDirectory(path: string): Promise<void> {
+export async function ensureReportDirectory(path: string): Promise<void> {
   const parent = dirname(path);
   if (parent !== path) await ensureReportDirectory(parent);
   let info = await inspect(path);
@@ -175,6 +183,12 @@ async function checkExisting(
       }
       return existing;
     }
+    if (format === "junit") {
+      if (!hasJUnitIdentity(await file.readFile(), report)) {
+        throw new Error("existing destination is not an intact JUnit report for this input and command");
+      }
+      return existing;
+    }
     let value: unknown;
     try {
       const bytes = await file.readFile();
@@ -239,7 +253,7 @@ async function publish(staged: StagedOutput): Promise<void> {
 
 /**
  * Cooperating processes serialize on exclusive destination locks. Each
- * sibling is preflighted and staged before publishing either format.
+ * sibling is preflighted and staged before publishing any format.
  * The no-clobber link protects initially absent paths from racing creators.
  * Open handles pin staged files and locks through publication and cleanup.
  * The identity checks assume a trusted directory: Node has no conditional
@@ -255,16 +269,15 @@ export async function writeReport({ directory, identity, report, formats = ["jso
   if (!validateReport(report).valid) throw new Error("report failed v1 validation");
 
   const targetDirectory = resolve(directory);
-  const orderedFormats: readonly ReportFormat[] = ["json", "md"];
-  const selected = orderedFormats.filter(format => formats.includes(format));
+  const selected = reportFormats.filter(format => formats.includes(format));
   if (selected.length === 0) throw new Error("report has no output format");
   const outputs = selected.map((format): PreparedOutput => {
-    const filename = format === "json" ? identity.filename : identity.filename.slice(0, -5) + ".md";
+    const filename = identity.filename.slice(0, -5) + suffix[format];
     const destination = join(targetDirectory, filename);
     if (relative(identity.sourcePath, destination) === "") {
       throw new Error("report destination is the source input");
     }
-    return { format, filename, destination, bytes: format === "json" ? canonicalJson(report) : renderMarkdown(report) };
+    return { format, filename, destination, bytes: serializers[format](report) };
   });
   await ensureReportDirectory(targetDirectory);
 

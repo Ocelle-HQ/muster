@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 acf17b88ef4e75dad05163db36c670b51e611529b980e032c4b3ac4948dab6a5 9bd6944fb9f9be6577520b5e25c861c4f28c024e9a0cd41e2f83b1f804a2e6d0 -->
+<testsuites name="heartbeat run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="heartbeat" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="hb-static-example-001" classname="muster.heartbeat">
+    </testcase>
+  </testsuite>
+</testsuites>

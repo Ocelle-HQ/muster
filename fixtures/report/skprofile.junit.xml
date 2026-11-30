@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 355c08895c8244fd9b2e0bc500ad1d39449a33ddc45b74818a8c4bc85af6aa56 9853506122308825e64410659cd177adac020a253e1a528333a13bec6d7564ed -->
+<testsuites name="skprofile run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="skprofile" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="all-profiles" classname="muster.skprofile">
+      <system-out>warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set
+warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set</system-out>
+    </testcase>
+    <system-out>warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set
+warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set</system-out>
+  </testsuite>
+</testsuites>

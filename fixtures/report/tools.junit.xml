@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 7dfbe3bad1d4354786f3d5541274848d70121d459d6f65b2d2afc8bdc20a8e49 0f38da1fcdb10f951178829a6b55d897564a88852b4f701e69a51823347fd39b -->
+<testsuites name="tools run" tests="1" failures="0" errors="0" skipped="0">
+  <testsuite name="tools" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="tools-example-well-formed" classname="muster.tools">
+    </testcase>
+  </testsuite>
+</testsuites>

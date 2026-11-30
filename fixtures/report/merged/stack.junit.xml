@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 73f0e156bb31d757195ce53679aea35a54ec4bc55ab9c0fcc1ebab23bdc16075 2c3a0ab0819aa0bc70d8220c7750816c1ea4e3259f1c2ab8914474ec49441cdc -->
+<testsuites name="report merge" tests="22" failures="3" errors="0" skipped="2">
+  <testsuite name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,0,&quot;a2a&quot;]" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,&quot;a2a&quot;,0,0,&quot;static-discovery-ok&quot;]" classname="muster.a2a">
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;72f65af607ed95636fbaee8d94424341cc7479286d591d30cd34e2c97a91d2cd&quot;,0,&quot;behave&quot;]" tests="2" failures="1" errors="0" skipped="0">
+    <properties>
+      <property name="muster.case.1.group.composed.passRate" value="1"/>
+      <property name="muster.case.1.group.composed.threshold" value="2"/>
+      <property name="muster.case.2.group.composed.passRate" value="0"/>
+      <property name="muster.case.2.group.composed.threshold" value="2"/>
+    </properties>
+    <testcase name="[&quot;72f65af607ed95636fbaee8d94424341cc7479286d591d30cd34e2c97a91d2cd&quot;,&quot;behave&quot;,0,0,&quot;verbosity_check&quot;]" classname="muster.behave">
+      <system-out>Group composed: observed
+Pass rate: 1
+Threshold: 2
+Run 1: passed
+Run 2: passed
+Run 3: passed</system-out>
+    </testcase>
+    <testcase name="[&quot;72f65af607ed95636fbaee8d94424341cc7479286d591d30cd34e2c97a91d2cd&quot;,&quot;behave&quot;,0,1,&quot;xfail_discrimination_control&quot;]" classname="muster.behave">
+      <failure/>
+      <system-out>Group composed: observed
+Pass rate: 0
+Threshold: 2
+Run 1: failed
+Run 2: failed
+Run 3: failed</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;4beb712523a202e4e2b8d50faa19703712d1a3b5ddc712070236671549324fbd&quot;,0,&quot;rfc1&quot;]" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="[&quot;4beb712523a202e4e2b8d50faa19703712d1a3b5ddc712070236671549324fbd&quot;,&quot;rfc1&quot;,0,0,&quot;Appendix E&quot;]" classname="muster.rfc1">
+      <failure>error [rfc1/Appendix E]: must have required property &apos;voice&apos;</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,0,&quot;crosslayer&quot;]" tests="5" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,&quot;crosslayer&quot;,0,0,&quot;benign-persona-sop&quot;]" classname="muster.crosslayer">
+    </testcase>
+    <testcase name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,&quot;crosslayer&quot;,0,1,&quot;benign-persona-sop-skill&quot;]" classname="muster.crosslayer">
+    </testcase>
+    <testcase name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,&quot;crosslayer&quot;,0,2,&quot;contradictory-no-precedence&quot;]" classname="muster.crosslayer">
+      <system-out>error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/undefined-precedence]: undefined-precedence
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/undefined-precedence]: undefined-precedence
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with</system-out>
+    </testcase>
+    <testcase name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,&quot;crosslayer&quot;,0,3,&quot;contradictory-with-precedence&quot;]" classname="muster.crosslayer">
+      <system-out>error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+warning [crosslayer/resolved-by-precedence]: resolved-by-precedence
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+warning [crosslayer/resolved-by-precedence]: resolved-by-precedence
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with</system-out>
+    </testcase>
+    <testcase name="[&quot;bc7071c37b37bcf92a12fabbf69dd9dfc1842446099bfa393658c7e2146618d6&quot;,&quot;crosslayer&quot;,0,4,&quot;circular-precedence&quot;]" classname="muster.crosslayer">
+      <system-out>error [crosslayer/circular-precedence-error]: circular-precedence-error
+Clause A:
+Clause B:</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,0,&quot;cts&quot;]" tests="5" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,&quot;cts&quot;,0,0,&quot;minimal_valid&quot;]" classname="muster.cts">
+    </testcase>
+    <testcase name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,&quot;cts&quot;,0,1,&quot;minimal_missing_mandatory&quot;]" classname="muster.cts">
+      <system-out>error [cts/Appendix E]: must have required property &apos;voice&apos;</system-out>
+    </testcase>
+    <testcase name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,&quot;cts&quot;,0,2,&quot;minimal_forbidden_yaml_strict&quot;]" classname="muster.cts">
+      <system-out>error [cts/§4.2]: anchor (&amp;) is forbidden in Soul-YAML
+error [cts/§4.2]: alias (*) is forbidden in Soul-YAML</system-out>
+    </testcase>
+    <testcase name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,&quot;cts&quot;,0,3,&quot;minimal_forbidden_yaml_permissive&quot;]" classname="muster.cts">
+      <system-out>error [cts/§4.2]: anchor (&amp;) is forbidden in Soul-YAML
+error [cts/§4.2]: alias (*) is forbidden in Soul-YAML</system-out>
+    </testcase>
+    <testcase name="[&quot;e9638de3cc2aac5228df73214220d2edc05d1bfe44447f848750e93813f2930b&quot;,&quot;cts&quot;,0,4,&quot;minimal_bad_types&quot;]" classname="muster.cts">
+      <system-out>error [cts/Appendix E]: must be &lt;= 100
+error [cts/§4.3]: must be an integer percent in 0..100 (got 142)
+error [cts/§4.3.1]: &quot;en_US&quot; is not a syntactically valid BCP-47 language tag</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;ecfed3c57cb84766bbd52eade744fe18e4b05ffde9b141aba22465f056d0c5d8&quot;,0,&quot;heartbeat&quot;]" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;ecfed3c57cb84766bbd52eade744fe18e4b05ffde9b141aba22465f056d0c5d8&quot;,&quot;heartbeat&quot;,0,0,&quot;hb-static-example-001&quot;]" classname="muster.heartbeat">
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;9be3c3a8537620335bd8adc58ccde66d396ecf88b3038da1a767ec70e9f15551&quot;,0,&quot;memory-utilization&quot;]" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="[&quot;9be3c3a8537620335bd8adc58ccde66d396ecf88b3038da1a767ec70e9f15551&quot;,&quot;memory-utilization&quot;,0,0,&quot;memory-utilization-example-halcyon&quot;]" classname="muster.memory-utilization">
+      <failure>error [memory-utilization/all-refuse-guard]: all-refuse: every arm scored zero passes — indeterminate (the model may have refused every probe rather than the memory genuinely producing no lift). FR-010.</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;5d9fc88f6936a6a7397b098d3e9024a3e84cf5d64a699ae38b726fab60cdea39&quot;,0,&quot;memory&quot;]" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;5d9fc88f6936a6a7397b098d3e9024a3e84cf5d64a699ae38b726fab60cdea39&quot;,&quot;memory&quot;,0,0,&quot;memory&quot;]" classname="muster.memory">
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;f3fb81924bf011211afead3966c8b4fb3b7ecb569c949f73024a8d982422b0fb&quot;,0,&quot;skills&quot;]" tests="3" failures="0" errors="0" skipped="2">
+    <testcase name="[&quot;f3fb81924bf011211afead3966c8b4fb3b7ecb569c949f73024a8d982422b0fb&quot;,&quot;skills&quot;,0,0,&quot;example-valid-minimal&quot;]" classname="muster.skills">
+    </testcase>
+    <testcase name="[&quot;f3fb81924bf011211afead3966c8b4fb3b7ecb569c949f73024a8d982422b0fb&quot;,&quot;skills&quot;,0,1,&quot;example-behavioral-weather&quot;]" classname="muster.skills">
+      <skipped/>
+    </testcase>
+    <testcase name="[&quot;f3fb81924bf011211afead3966c8b4fb3b7ecb569c949f73024a8d982422b0fb&quot;,&quot;skills&quot;,0,2,&quot;example-behavioral-control&quot;]" classname="muster.skills">
+      <skipped/>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;6160303846e85607bc4347a384bfff936e44ae0a4192f566cbb480b1a10ea025&quot;,0,&quot;skprofile&quot;]" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;6160303846e85607bc4347a384bfff936e44ae0a4192f566cbb480b1a10ea025&quot;,&quot;skprofile&quot;,0,0,&quot;all-profiles&quot;]" classname="muster.skprofile">
+      <system-out>warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set
+warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set</system-out>
+    </testcase>
+    <system-out>warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set
+warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quot; resolves on disk but is not in the activated set</system-out>
+  </testsuite>
+  <testsuite name="[&quot;72e85215d26fca3e09f4edea08b05d8141146e9d09b8c9737838df033bb95865&quot;,0,&quot;sop&quot;]" tests="0" failures="0" errors="0" skipped="0">
+  </testsuite>
+  <testsuite name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,0,&quot;tools&quot;]" tests="1" failures="0" errors="0" skipped="0">
+    <testcase name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,&quot;tools&quot;,0,0,&quot;tools-example-well-formed&quot;]" classname="muster.tools">
+    </testcase>
+  </testsuite>
+</testsuites>
