@@ -1,0 +1,5 @@
+# Field trace data
+
+A request carries an immutable array of own mapping-key segments. A source occurrence records loader-reported file, authored key segments and route of ordered extends/mixins edges. A row records phase, assignment or ancestor removal, its source occurrence and raw authored value preserved until the rendering eligibility check. Store source paths as segments until rendering. A branch summary distinguishes an open map without the member, a blocking ancestor, and a present node (including null); it carries surviving assignment rows and the source of a blocking value. Track merged maps as map nodes to determine final unsupported status. Candidate-state summaries are keyed by actual state name. They retain only origin and type information relevant to the path. Selection projects one candidate after applying the selected profile.
+
+Lookups finish as present leaf, absent after removal, never present, or unsupported. Emit a winner only for a present supported terminal with a successful report. Output has no effect on effective-config serialization.

@@ -36,6 +36,8 @@ high-level changelog; detailed per-release notes are published automatically to
   ordinary conformance failure or a silent pass; the rest of the suite still
   completes and the overall exit code stays non-zero.
 
+- **Explain a resolved Soul setting (#140).** Add `--explain voice.verbosity` to `muster resolve` to see each contribution and the file and configuration path that supplied the effective value.
+
 ### Fixed
 
 - The live Skills CTS accepts its discrimination control only when both axes
