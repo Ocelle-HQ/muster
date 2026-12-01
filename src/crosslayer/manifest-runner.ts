@@ -323,6 +323,7 @@ export interface RunManifestOptions {
   runs?: number;
   /** Parse and validate the manifest without running any cases. */
   dryRun?: boolean;
+  onDryRun?: (cases: CompositionManifestCase[], directory: string) => Promise<void>;
   /**
    * Run only cases matching this testClass.
    * When unset, all cases run.
@@ -554,6 +555,15 @@ export async function runManifest(
   return (await runManifestWithEvidence(manifestPath, options)).summary;
 }
 
+function preflightLayerPaths(casesToRun: CompositionManifestCase[], manifestDir: string): void {
+  for (const c of casesToRun) {
+    for (const layer of c.layers) {
+      const resolved = pathResolve(manifestDir, layer.fixturePath);
+      assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
+    }
+  }
+}
+
 export async function runManifestWithEvidence(
   manifestPath: string,
   options?: RunManifestOptions
@@ -578,6 +588,11 @@ export async function runManifestWithEvidence(
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
+    if (options.onDryRun) {
+      const selected = filter ? manifest.cases.filter(c => c.testClass === filter) : manifest.cases;
+      preflightLayerPaths(selected, manifestDir);
+      await options.onDryRun(selected, manifestDir);
+    }
     return { evidence, endpoint: manifest.endpoint, summary: {
       total: manifest.cases.length,
       passed: 0,
@@ -595,12 +610,7 @@ export async function runManifestWithEvidence(
   // before running any case. Traversal violations are security errors — they
   // propagate as throws (not per-case errors) so the manifest as a whole is
   // rejected rather than silently skipping the offending case.
-  for (const c of casesToRun) {
-    for (const layer of c.layers) {
-      const resolved = pathResolve(manifestDir, layer.fixturePath);
-      assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
-    }
-  }
+  preflightLayerPaths(casesToRun, manifestDir);
 
   const eligible = casesToRun.filter(c => c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0]));
   const source = options?.caseSource;

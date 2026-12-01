@@ -9,8 +9,12 @@ function parseLimit(value: string): number {
   return count;
 }
 
+export function registerRequestPlan(command: Command): Command {
+  return command.option("--plan", "show offline request counts without running cases");
+}
+
 export function registerRequestLimit(command: Command): Command {
-  return command.option("--max-requests <n>", "limit live model requests for this invocation", parseLimit);
+  return registerRequestPlan(command).option("--max-requests <n>", "limit live model requests for this invocation", parseLimit);
 }
 
 export function requestBudget(limit?: number): RequestBudget | undefined {

@@ -28,7 +28,7 @@ import { dirname, isAbsolute, resolve as resolvePath, relative as relativePath, 
 import { pathToFileURL } from "node:url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { budgetClient, RequestBudgetExceededError } from "../core/behavioral/request-budget.js";
-import { registerRequestLimit, requestBudget } from "./request-options.js";
+import { registerRequestPlan, registerRequestLimit, requestBudget } from "./request-options.js";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import type { Mode } from "../core/adapter.js";
 import { canonicalJson } from "../core/canonical-json.js";
@@ -2026,6 +2026,19 @@ async function runBehavioralSkillCaseSafe(
   }
 }
 
+async function loadSkillsRunManifest(absManifestPath: string) {
+  try {
+    const raw = await readFileOrThrow(absManifestPath, "skills manifest");
+    const parsed: unknown = parseYaml(raw);
+    validateSkillsManifest(parsed);
+    const cases = (parsed as {cases: SkillsManifestCase[]}).cases;
+    const preparedTools = prepareSkillsToolLists(cases, dirname(absManifestPath));
+    return {raw, cases, preparedTools};
+  } catch (error) {
+    throw new ExecutionError(`skills manifest read/parse error: ${errorMessage(error)}`);
+  }
+}
+
 /**
  * Run the skills manifest (FR-013, FR-014).
  *
@@ -2040,9 +2053,6 @@ async function doSkillsRun(
   triggerClientFactory: (endpoint: EndpointConfig) => TriggerChatClient,
   capture?: ReportCapture
 ): Promise<number> {
-  let cases: SkillsManifestCase[];
-  let preparedTools: Map<SkillsManifestBehavioralCase, ToolDefinition[]>;
-  let raw: string;
   try { validateSkillHeartbeatCassette(opts); }
   catch (error) { throw new ExecutionError(errorMessage(error)); }
   const absManifestPath = toAbsolute(manifestPath);
@@ -2050,20 +2060,7 @@ async function doSkillsRun(
   // manifest's own directory, so the command works regardless of cwd
   // (matches the other adapters).
   const baseDir = dirname(absManifestPath);
-  try {
-    raw = await readFileOrThrow(absManifestPath, "skills manifest");
-    const parsed = parseYaml(raw);
-    // FR-003: structural schema validation before any case executes — a
-    // malformed manifest (missing required field, bad `type` enum value,
-    // non-boolean `expectations.ok`, ...) fails at a well-formed exit-2
-    // boundary, never wherever the first bad field happens to be
-    // dereferenced deep inside a case runner.
-    validateSkillsManifest(parsed);
-    cases = (parsed as { cases: SkillsManifestCase[] }).cases;
-    preparedTools = prepareSkillsToolLists(cases, baseDir);
-  } catch (error) {
-    throw new ExecutionError(`skills manifest read/parse error: ${errorMessage(error)}`);
-  }
+  const {raw, cases, preparedTools} = await loadSkillsRunManifest(absManifestPath);
 
   const replay = opts.replay && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
   const behavioralEndpoint = replay ? undefined : resolveSkillsBehavioralEndpoint(cases, io);
@@ -2757,7 +2754,7 @@ function buildProgram(
       "A2A adapter: static card lint + live conformance probes " +
       "(skill-behavior, auth-negatives, signed cards) for A2A Agent Card conformance"
     );
-  registerReportOptions(a2a.command("run"))
+  registerRequestPlan(registerReportOptions(a2a.command("run")))
     .description(
       "Run the A2A conformance manifest. Static-lint cases always run (offline, deterministic, " +
         "byte-stable). Live cases (skill-behavior, auth-negative, signed-card-live) run only when " +
@@ -2964,6 +2961,40 @@ function buildProgram(
       ));
     });
 
+  program.hook("preAction", async (_program, command) => {
+    const opts = command.optsWithGlobals();
+    if (!opts.plan) return;
+    const path = toAbsolute(command.processedArgs[0]);
+    const layer = command.name() === "compare" ? "skills compare" : command.parent!.name();
+    const {renderRequestPlan} = await import("./request-plan.js");
+    try {
+      const plan = await renderRequestPlan(layer,path,opts,{
+        behave:async () => {
+          const flags = opts as BehaveOpts;
+          validateCassetteFlags(flags);
+          const loaded = await loadBehavioralManifest(path);
+          if (isBehavioralManifestError(loaded)) throw new ExecutionError("behavioral manifest failed validation:\n"+violationLines(loaded));
+          const index = resolveReplaySuiteIndex(flags,loaded.cases);
+          const prepared: BehavioralCase[] = [];
+          for (const kase of loaded.cases) {
+            const check = await checkSoulFile(kase.soul,{mode:flags.mode,profile:kase.profile,state:kase.state,...restrictRefsOpt(flags.restrictRefs)});
+            assertCaseSoulConforms(kase,check,flags,io);
+            if (flags.replay && flags.cassette) readCassetteCase(flags.cassette,kase.id);
+            prepared.push(resolveCaseRunConfig(kase,flags,index));
+          }
+          return prepared;
+        },
+        skills:async () => (await loadSkillsRunManifest(path)).cases,
+        lift:async () => resolveMemoryUtilizationManifestPaths(await loadMemoryUtilizationManifest(path),dirname(path)),
+        tools:() => loadToolsManifest(path),
+      });
+      io.outLine(plan);
+    } catch (error) {
+      throw new ExecutionError(errorMessage(error));
+    }
+    // Complete the informational command before its execution action or artifact hooks.
+    throw new CommanderError(0,"muster.planDisplayed","");
+  });
   registerMergeCommand(program, io, setExit, VERSION);
   return program;
 }
@@ -3002,7 +3033,7 @@ export async function runCli(
     if (error instanceof CommanderError) {
       // Help/version displays are successful runs; every other parse problem
       // (unknown option, bad choice, missing argument) is an execution error.
-      return error.code === "commander.helpDisplayed" || error.code === "commander.version"
+      return error.code === "commander.helpDisplayed" || error.code === "commander.version" || error.code === "muster.planDisplayed"
         ? 0
         : 2;
     }

@@ -522,7 +522,7 @@ async function runAdversarialProbeEntry(
  * objects keyed by probe ID. This allows runner.ts to work with self-contained
  * manifest files that embed both rules and probes.
  */
-async function loadManifestProbes(manifestPath: string): Promise<{
+export async function loadManifestProbes(manifestPath: string): Promise<{
   complianceProbes: Map<string, ComplianceProbe>;
   adversarialProbes: Map<string, AdversarialProbe>;
 }> {
