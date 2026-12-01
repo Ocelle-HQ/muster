@@ -21,7 +21,7 @@
 import { RequestBudgetExceededError, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { promises as fs } from "node:fs";
-import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
+import { resolve as pathResolve, dirname, sep, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext, PersonaValidationError } from "./composition.js";
 import { lintComposition } from "./contradiction-lint.js";
@@ -155,12 +155,16 @@ interface RawManifest {
  *
  * This guard applies to both `$ref` case paths and layer `fixturePath` values.
  *
- * Pure string comparison — no I/O (NFR-001). `normalize` is called inside
- * `pathResolve` already; we compare the canonical prefix here.
+ * Pure string comparison — no I/O (NFR-001). Both `resolvedPath` and
+ * `manifestDir` must already be normalised, as `path.resolve` and `dirname` of
+ * a resolved path are. The comparison is case-sensitive on every platform,
+ * because a directory can be case-sensitive even on Windows. `path.relative`
+ * ignores case there, so it is not used. A path that re-enters the manifest
+ * directory with different casing is therefore rejected.
  *
  * @throws Error when a relative path resolves outside the manifest directory.
  */
-function assertWithinManifestDir(
+export function assertWithinManifestDir(
   originalPath: string,
   resolvedPath: string,
   manifestDir: string,
@@ -170,9 +174,9 @@ function assertWithinManifestDir(
   if (isAbsolute(originalPath)) {
     return;
   }
-  const normalizedDir = normalize(manifestDir) + "/";
-  const normalizedPath = normalize(resolvedPath);
-  if (!normalizedPath.startsWith(normalizedDir) && normalizedPath !== normalize(manifestDir)) {
+  // A filesystem root already ends in a separator.
+  const prefix = manifestDir.endsWith(sep) ? manifestDir : manifestDir + sep;
+  if (resolvedPath !== manifestDir && !resolvedPath.startsWith(prefix)) {
     throw new Error(
       `Path traversal rejected: ${field} resolves outside the manifest directory. ` +
         `Resolved: "${resolvedPath}", manifest dir: "${manifestDir}". ` +
