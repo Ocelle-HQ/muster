@@ -79,8 +79,25 @@ const SKILLS_MANIFEST_SCHEMA = {
           runsPerQuery: { type: "integer", minimum: 1 },
           threshold: { type: "number" },
           isControl: { type: "boolean" },
+          distractorTools: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              required: ["name", "description"],
+              additionalProperties: false,
+              properties: {
+                name: { type: "string", minLength: 1, maxLength: 64, pattern: "^[A-Za-z0-9_-]+$" },
+                description: { type: "string", pattern: "\\S" },
+              },
+            },
+          },
         },
         allOf: [
+          {
+            if: { required: ["distractorTools"] },
+            then: { properties: { type: { const: "behavioral" }, isControl: { const: false } } },
+          },
           {
             if: { properties: { type: { const: "static" } }, required: ["type"] },
             then: { required: ["expectations"] },

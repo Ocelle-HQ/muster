@@ -104,7 +104,7 @@ import {
 } from "../adapters/skills/index.js";
 import { checkLayout } from "../adapters/skills/layout.js";
 import { validateManifest as validateSkillsManifest } from "../adapters/skills/schema.js";
-import type { SkillProfile, AxisVerdict, TriggerCase } from "../adapters/skills/types.js";
+import type { SkillProfile, AxisVerdict, ToolDefinition, TriggerCase } from "../adapters/skills/types.js";
 import {
   makeToolClient,
   adaptToolClient,
@@ -1683,6 +1683,7 @@ interface SkillsManifestBehavioralCase {
   skillDir: string;
   profile: SkillProfile;
   querySetPath: string;
+  distractorTools?: ToolDefinition["function"][];
   runsPerQuery: number;
   threshold: number;
   isControl: boolean;
@@ -1835,6 +1836,41 @@ function frontmatterStringField(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
+const riggedSkillsTool = "rigged-impossible-control";
+
+function skillsTargetTool(c: SkillsManifestBehavioralCase, skillDir: string): ToolDefinition {
+  const {frontmatter} = parseSkill(skillDir);
+  const fields = frontmatter as Record<string, unknown>;
+  return {type:"function", function:{
+    // The grader recognizes the rigged sentinel in slot zero.
+    name:c.isControl ? riggedSkillsTool : frontmatterStringField(fields["name"], "skill"),
+    description:c.isControl ? RIGGED_IMPOSSIBLE_DESCRIPTION : frontmatterStringField(fields["description"], ""),
+  }};
+}
+
+function prepareSkillsToolLists(cases: SkillsManifestCase[], baseDir: string): Map<SkillsManifestBehavioralCase, ToolDefinition[]> {
+  const prepared = new Map<SkillsManifestBehavioralCase, ToolDefinition[]>();
+  for (const [index, item] of cases.entries()) {
+    if (item.type !== "behavioral" || item.distractorTools === undefined) continue;
+    const field = `cases/${index}/distractorTools`;
+    const target = skillsTargetTool(item, resolvePath(baseDir, item.skillDir));
+    const targetName = target.function.name.toLowerCase();
+    if (targetName === riggedSkillsTool) {
+      throw new Error(`${field}: target uses the reserved control name`);
+    }
+    const names = new Set([targetName, riggedSkillsTool]);
+    const tools = [target];
+    for (const [toolIndex, tool] of item.distractorTools.entries()) {
+      const name = tool.name.toLowerCase();
+      if (names.has(name)) throw new Error(`${field}/${toolIndex}/name: duplicate or reserved tool name`);
+      names.add(name);
+      tools.push({type:"function", function:tool});
+    }
+    prepared.set(item, tools);
+  }
+  return prepared;
+}
+
 /**
  * Run one behavioral skills case through the real `runTriggerConformance`
  * grader (FR-001, FR-005). Extracted from `doSkillsRun` to keep its own
@@ -1849,7 +1885,8 @@ function frontmatterStringField(value: unknown, fallback: string): string {
 async function runBehavioralSkillCase(
   c: SkillsManifestBehavioralCase,
   baseDir: string,
-  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]}
+  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]},
+  preparedTools?: ToolDefinition[]
 ): Promise<SkillsCaseResult> {
   const absoluteSkillDir = resolvePath(baseDir, c.skillDir);
   const querySetAbsPath = resolvePath(baseDir, c.querySetPath);
@@ -1859,24 +1896,7 @@ async function runBehavioralSkillCase(
     shouldTrigger: string[];
     nearMiss: string[];
   };
-  const doc = parseSkill(absoluteSkillDir);
-  const fm = doc.frontmatter as Record<string, unknown>;
-  const description = c.isControl
-    ? RIGGED_IMPOSSIBLE_DESCRIPTION
-    : frontmatterStringField(fm["description"], "");
-  // HIGH-1 fix: the tool name fed to `runTriggerConformance` must be
-  // "rigged-impossible-control" for `isControl` cases — `trigger.ts` itself
-  // derives its own `isControl` verdict from this exact tool name
-  // (trigger.ts:420/467). Reporting `isControl: c.isControl` directly here
-  // instead would paper over that: trigger.ts's own model-quality warning
-  // (`if (isControl && passed)`) is keyed off its *internally* derived
-  // isControl, so it would still never fire even if the CLI's reported
-  // field looked correct. Setting the name here keeps trigger.ts's own
-  // logic honest instead of masking its blind spot.
-  const toolName = c.isControl
-    ? "rigged-impossible-control"
-    : frontmatterStringField(fm["name"], "skill");
-
+  const tools = preparedTools ?? [skillsTargetTool(c, absoluteSkillDir)];
   const {client, runs, stale} = buildClient();
   const triggerCase: Omit<TriggerCase, "endpoint"> = {
     id: c.id,
@@ -1890,12 +1910,7 @@ async function runBehavioralSkillCase(
       threshold: c.threshold,
     },
     runsPerQuery: runs,
-    tools: [
-      {
-        type: "function",
-        function: { name: toolName, description },
-      },
-    ],
+    tools,
   };
   const verdict = await runTriggerConformance(triggerCase, client);
   const hasStale = Boolean(stale?.length);
@@ -1937,10 +1952,11 @@ async function runBehavioralSkillCase(
 async function runBehavioralSkillCaseSafe(
   c: SkillsManifestBehavioralCase,
   baseDir: string,
-  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]}
+  buildClient: () => {client: TriggerChatClient; runs: number; stale?: CassetteStaleLookup[]},
+  preparedTools?: ToolDefinition[]
 ): Promise<SkillsCaseResult> {
   try {
-    return await runBehavioralSkillCase(c, baseDir, buildClient);
+    return await runBehavioralSkillCase(c, baseDir, buildClient, preparedTools);
   } catch (error) {
     // FR-007 follow-through: this is the same class of failure the static
     // path's `errored` field now names (a case-level dependency read never
@@ -1975,6 +1991,7 @@ async function doSkillsRun(
   capture?: ReportCapture
 ): Promise<number> {
   let cases: SkillsManifestCase[];
+  let preparedTools: Map<SkillsManifestBehavioralCase, ToolDefinition[]>;
   let raw: string;
   try { validateSkillHeartbeatCassette(opts); }
   catch (error) { throw new ExecutionError(errorMessage(error)); }
@@ -1993,6 +2010,7 @@ async function doSkillsRun(
     // dereferenced deep inside a case runner.
     validateSkillsManifest(parsed);
     cases = (parsed as { cases: SkillsManifestCase[] }).cases;
+    preparedTools = prepareSkillsToolLists(cases, baseDir);
   } catch (error) {
     throw new ExecutionError(`skills manifest read/parse error: ${errorMessage(error)}`);
   }
@@ -2020,14 +2038,15 @@ async function doSkillsRun(
       results.push(await runBehavioralSkillCaseSafe(c, baseDir, () => {
         const attempt = session.start(c.id, behavioralEndpoint ? () => makeClientWithTools(behavioralEndpoint) : undefined);
         return {...attempt, client:adaptToolClient(attempt.client)};
-      }));
+      }, preparedTools.get(c)));
     } else if (behavioralEndpoint === undefined) {
       // No endpoint configured (or manifest has no behavioral case at all):
       // recorded as skipped (not failed) — graceful skip, unchanged shape.
       results.push({ id: c.id, type: "behavioral", passed: true, skipped: true });
     } else {
       results.push(
-        await runBehavioralSkillCaseSafe(c, baseDir, () => ({runs:c.runsPerQuery, client:triggerClientFactory(behavioralEndpoint)}))
+        await runBehavioralSkillCaseSafe(c, baseDir,
+          () => ({runs:c.runsPerQuery, client:triggerClientFactory(behavioralEndpoint)}), preparedTools.get(c))
       );
     }
   }

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "mission_slug": "skills-trigger-distractors-01M8RC67",
+  "mission_id": "01M8RC67AT57JW0WBJE850W68Q",
+  "mission_branch": "kitty/mission-skills-trigger-distractors-01M8RC67",
+  "target_branch": "feat/skills-trigger-distractors",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "site/src/content/docs/reference/cli.md",
+        "src/adapters/skills/schema.ts",
+        "src/cli/index.ts",
+        "tests/cassette/skills.test.ts",
+        "tests/skills/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-01T08:42:55.925028+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
