@@ -15,7 +15,7 @@ import { loadIntervalConfig } from "../adapters/heartbeat/graders/quiet-ack.js";
 import { loadTickState } from "../adapters/heartbeat/tick.js";
 import { loadAndValidateManifest, readSOPFile } from "../adapters/openclaw-sop/manifest.js";
 import { loadManifestProbes } from "../adapters/openclaw-sop/runner.js";
-import { loadEnvironmentDescriptor, parseTOOLSFile, type ToolsManifestCase, type ToolSelectionCase } from "../adapters/tools/index.js";
+import { loadEnvironmentDescriptor, loadMcpCaseInputs, parseTOOLSFile, type ToolsManifestCase, type ToolSelectionCase } from "../adapters/tools/index.js";
 import { loadManifest as loadA2a } from "../adapters/a2a/types.js";
 import { parseAgentCard } from "../adapters/a2a/card.js";
 import { peekManifestKind } from "../adapters/a2a/index.js";
@@ -217,6 +217,11 @@ async function tools(load:Loaders["tools"]): Promise<Row[]> {
   const rows:Row[] = [];
   for (const c of await load()) {
     await parseTOOLSFile(c.toolsFilePath);
+    if (c.mcp !== undefined) {
+      await loadMcpCaseInputs(c);
+      rows.push(row(c.id));
+      continue;
+    }
     if (c.envDescriptorPath) await loadEnvironmentDescriptor(c.envDescriptorPath);
     let runs = 0;
     for (const file of c.selectionScenarioPaths ?? []) runs += positive((await json<ToolSelectionCase>(file)).runs);

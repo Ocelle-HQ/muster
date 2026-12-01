@@ -34,7 +34,7 @@ Exit 0 means the inputs passed or skipped. Exit 1 means a conformance failure an
 
 ## Regenerate the published stack
 
-From a built source checkout, regenerate `fixtures/report/merged/stack.json` using the same command as downstream workflows. The twelve top-level sources include three failed cases, so successful regeneration of this particular artifact returns 1. The control and merged subdirectories are ignored. The temporary file stays outside the inputs.
+From a built source checkout, regenerate `fixtures/report/merged/stack.json` using the same command as downstream workflows. The twelve top-level sources include four failed cases, so successful regeneration of this particular artifact returns 1. The control and merged subdirectories are ignored. The temporary file stays outside the inputs.
 
 ```sh
 scratch=$(mktemp -d)

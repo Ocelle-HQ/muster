@@ -424,6 +424,16 @@ function toolsFindings(
       message: [finding.kind, finding.toolName ?? finding.sectionName].filter(Boolean).join(": "),
       discriminator: canonicalJson([result.id, finding.toolName ?? null, finding.sectionName ?? null]),
     })),
+    ...(result.mcpReport?.findings ?? []).map((finding) => {
+      const identity = finding.toolName ?? ("index" in finding ? finding.index : null);
+      const label = JSON.stringify(identity);
+      return projection.finding({
+        rule: finding.kind, level: "error", citation: finding.citedRubric,
+        location: { logicalPath: `tools[${label}].${finding.field}` },
+        message: `${label}: ${finding.message}`,
+        discriminator: canonicalJson([result.id, identity, finding.kind, finding.field]),
+      });
+    }),
     ...(result.driftReport?.findings ?? []).map((finding) => projection.finding({
       rule: finding.kind, level: "error", citation: finding.citedRubric,
       location: driftLocation, message: `${finding.kind}: ${finding.toolName}`,

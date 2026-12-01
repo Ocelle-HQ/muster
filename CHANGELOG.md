@@ -16,6 +16,10 @@ high-level changelog; detailed per-release notes are published automatically to
   `distractorTools` list to a non-control behavioral case to offer other
   descriptions alongside the target. Existing cases offer the target alone.
 
+- **Review changes to a local MCP tool list (#146).** Generate a pin for tool
+  descriptions and input schemas with `tools pin`. Opt in to descriptor shape
+  checks and pin comparison per `tools run` case, with findings in the tools report.
+
 - **Replay skills and heartbeat checks offline (#161).** Record skill tool
   calls and heartbeat probes with `--cassette <dir> --record`, then reproduce
   the verdicts with `--replay` without an endpoint or API key. Missing

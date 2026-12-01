@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- muster-junit-v1 73f0e156bb31d757195ce53679aea35a54ec4bc55ab9c0fcc1ebab23bdc16075 2c3a0ab0819aa0bc70d8220c7750816c1ea4e3259f1c2ab8914474ec49441cdc -->
-<testsuites name="report merge" tests="22" failures="3" errors="0" skipped="2">
+<!-- muster-junit-v1 73f0e156bb31d757195ce53679aea35a54ec4bc55ab9c0fcc1ebab23bdc16075 908cb7affa73efb09bb41db40cf839199df8886b861961a6768ea522ebcfdced -->
+<testsuites name="report merge" tests="22" failures="4" errors="0" skipped="2">
   <testsuite name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,0,&quot;a2a&quot;]" tests="1" failures="0" errors="0" skipped="0">
     <testcase name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,&quot;a2a&quot;,0,0,&quot;static-discovery-ok&quot;]" classname="muster.a2a">
     </testcase>
@@ -127,8 +127,9 @@ warning [skprofile/reference-not-activated]: tactic id &quot;development-bdd&quo
   </testsuite>
   <testsuite name="[&quot;72e85215d26fca3e09f4edea08b05d8141146e9d09b8c9737838df033bb95865&quot;,0,&quot;sop&quot;]" tests="0" failures="0" errors="0" skipped="0">
   </testsuite>
-  <testsuite name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,0,&quot;tools&quot;]" tests="1" failures="0" errors="0" skipped="0">
-    <testcase name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,&quot;tools&quot;,0,0,&quot;tools-example-well-formed&quot;]" classname="muster.tools">
+  <testsuite name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,0,&quot;tools&quot;]" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="[&quot;f03fc0a389c38d14e9ecb849990691f52257ba62beccd2e1069770a3df5e114e&quot;,&quot;tools&quot;,0,0,&quot;tools-mcp-description-change&quot;]" classname="muster.tools">
+      <failure>error [tools/mcp-pin-description-changed]: &quot;list_files&quot;: Tool description changed.</failure>
     </testcase>
   </testsuite>
 </testsuites>

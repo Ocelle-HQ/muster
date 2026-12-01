@@ -28,8 +28,9 @@ cannot) infer on its own.
 | [`sop-rule-taxonomy.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/sop-rule-taxonomy.md) | `src/adapters/openclaw-sop/` (every SOP manifest entry's `source.normative` field cites this document by path, per FR-009 of the SOP adapter's own spec) | 0 | populated by script |
 | [`spec-kitty-behavioral-axes.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/spec-kitty-behavioral-axes.md) | **Not consumed by any muster adapter.** Written to unblock the downstream M4 mission (Spec Kitty issue `MOES-Media/spec-kitty#24`), which pastes this document's `rubricText` blocks verbatim into its own `JudgeAssertion`s — muster's own `spec-kitty-profile` adapter is entirely static and does not use it. Its Integration Contract section cites muster's own SOP judge (`src/adapters/openclaw-sop/judge.ts`) as prior art for one structural detail, in a comma-separated style the checker doesn't parse (see "Known blind spot" below). | 0 | populated by script |
 | [`spec-kitty-profile-taxonomy.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/spec-kitty-profile-taxonomy.md) | `src/adapters/spec-kitty-profile/` (the Spec Kitty agent-profile static conformance adapter) | 0 | populated by script |
+| [`tools-mcp-pinning.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/tools-mcp-pinning.md) | `src/adapters/tools/mcp.ts` (offline MCP Tool shape and canonical pins) | 0 | populated by script |
 
-These six documents live under `docs/rubric/` in the repository; this
+These documents live under `docs/rubric/` in the repository; this
 Starlight page mirrors `docs/rubric/index.md` in substance and does not
 duplicate them as separate site pages.
 
@@ -51,6 +52,6 @@ this gap.
 
 ## Normative sources
 
-This index itself makes no grading claims — it only points at the six
+This index itself makes no grading claims — it only points at the
 documents that do. See each document's own "Normative Citation" (or
 equivalent) section for its upstream/`[MUSTER-OWN]` provenance.

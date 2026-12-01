@@ -27,7 +27,7 @@ it("regenerates the published stack from all twelve sources in either creation o
     const expected = JSON.parse(expectedBytes) as ReportV1;
     expect(validateReport(expected).valid).toBe(true);
     expect(canonicalJson(expected)).toBe(expectedBytes);
-    expect(expected.counts).toEqual({ total: 22, passed: 17, failed: 3, skipped: 2, errored: 0 });
+    expect(expected.counts).toEqual({ total: 22, passed: 16, failed: 4, skipped: 2, errored: 0 });
     for (const [index, order] of [names, [...names].reverse()].entries()) {
       const dir = join(root, String(index));
       await mkdir(dir);

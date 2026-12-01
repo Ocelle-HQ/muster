@@ -18,9 +18,10 @@ it("merges twelve original report groups into one ordinary v1 envelope", () => {
   expect(sources).toHaveLength(12);
   const result = mergeReports(sources, "test");
   expect(validateReport(result)).toEqual({ valid: true, issues: [] });
-  expect(result.counts).toEqual({total: 22, passed: 17, failed: 3, skipped: 2, errored: 0});
+  expect(result.counts).toEqual({total: 22, passed: 16, failed: 4, skipped: 2, errored: 0});
   expect(result.exitCode).toBe(1);
-  expect(result.rules).toHaveLength(11);
+  expect(result.rules).toHaveLength(12);
+  expect(result.rules.map(rule => rule.id)).toContain("tools/mcp-pin-description-changed");
 });
 
 it("produces the same bytes for reversed sources and counts the three trials as one", () => {
