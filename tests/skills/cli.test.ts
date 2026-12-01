@@ -15,7 +15,7 @@
  * - FR-001, FR-002, C-001 (this mission, skills-behavioral-enablement)
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -354,10 +354,8 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
         const weather = behavioral.find((r) => r.id === "behavioral-weather-skill");
         const control = behavioral.find((r) => r.id === "behavioral-rigged-control");
         expect(weather?.passed).toBe(true);
-        // FR-005/SC-004: the discrimination control must fail (cap-of-zero),
-        // now proven reachable from the CLI itself, not only from trigger.ts's
-        // own unit tests or the CTS reference suite.
-        expect(control?.passed).toBe(false);
+        // The raw control fails as designed and the CLI credits that evidence.
+        expect(control).toMatchObject({passed:true, graderRawPassed:false, controlDiscriminated:true});
       }
     );
   });
@@ -473,9 +471,9 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
           };
           const control = parsed.results.find((r) => r.id === "behavioral-rigged-control");
           expect(control).toBeDefined();
-          // The rigged tool was genuinely invoked for the control's
-          // shouldTrigger queries: the verdict itself must show a pass...
-          expect(control?.passed).toBe(true);
+          // The raw grader passes after invoking the rigged tool. The CLI
+          // fails the control because it did not demonstrate discrimination.
+          expect(control).toMatchObject({passed:false, graderRawPassed:true, controlDiscriminated:false});
           // ...and the CLI-reported isControl must match trigger.ts's own
           // tool-name-derived verdict — true, not the manifest-name mismatch
           // that previously forced this to false unconditionally.
@@ -883,8 +881,209 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     });
   });
 
+  describe("effective discrimination controls (#77)", () => {
+    const controlId = "example-behavioral-control";
+    const exampleQueries = parseYaml(readFileSync(resolvePath(
+      repoRoot, "examples/skills/trigger-queries/rigged-impossible-queries.yaml",
+    ), "utf8")) as {shouldTrigger:string[]; nearMiss:string[]};
+    const endpoint = {MUSTER_ENDPOINT:"http://synthetic-control.invalid/v1"};
+
+    it("counts a clean control as a pass and preserves the raw verdict and rates in the v1 report", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-report-"));
+      try {
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const options = {skillsTriggerClientFactory:createExampleSmartMockTriggerClient};
+          const args = ["skills", "run", exampleSkillsManifest];
+          const native = await run([...args, "--json", "--report", directory], options);
+          expect(native.code).toBe(0);
+          const outcome = JSON.parse(native.stdout);
+          expect(outcome).toMatchObject({ok:true, total:3, passed:3, failed:0, skipped:0});
+          expect(outcome.results.find((item: {id:string}) => item.id === controlId)).toMatchObject({
+            passed:true, isControl:true, graderRawPassed:false, controlDiscriminated:true,
+            shouldTriggerAxis:{passed:false, triggerRate:0},
+            nearMissAxis:{passed:true, triggerRate:0},
+          });
+          expect(outcome.results[1]).not.toHaveProperty("graderRawPassed");
+          expect(outcome.results[1]).not.toHaveProperty("controlDiscriminated");
+          expect((await run(args, options)).stdout).toContain("[PASS] " + controlId);
+          const [name] = readdirSync(directory);
+          const report = JSON.parse(readFileSync(resolvePath(directory, name), "utf8"));
+          const counts = {total:3, passed:3, failed:0, errored:0, skipped:0};
+          expect(report).toMatchObject({exitCode:0, ok:true, counts, suites:[{counts}]});
+          const cases = report.suites[0].cases;
+          const control = cases.find((item: {id:string}) => item.id === controlId);
+          expect(control).toMatchObject({
+            status:"passed", counts:{total:1, passed:1},
+            evidence:{measurements:[
+              {name:"graderRawPassed", value:false}, {name:"controlDiscriminated", value:true},
+            ]},
+          });
+          expect(control.evidence.runGroups[0].measurements).toEqual(expect.arrayContaining([
+            expect.objectContaining({name:"triggerRate", subject:"should-trigger", value:0, passed:false}),
+            expect.objectContaining({name:"triggerRate", subject:"near-miss", value:0, passed:true}),
+          ]));
+          for (const item of cases.filter((entry: {id:string}) => entry.id !== controlId)) {
+            expect(JSON.stringify(item.evidence)).not.toContain("controlDiscriminated");
+          }
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it.each(["raw pass", "wrong axis", "should-trigger error", "near-miss error", "dead"])(
+      "keeps %s red and retains the original control axes", async scenario => {
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const options = {skillsTriggerClientFactory: (): TriggerChatClient => ({
+            async chatWithTools(query, tools) {
+              const name = tools[0]?.function.name;
+              if (name !== "rigged-impossible-control") {
+                return name && exampleWeatherShouldTrigger.has(query) ? name : null;
+              }
+              if (scenario === "dead" ||
+                  (scenario === "should-trigger error" && query === exampleQueries.shouldTrigger[0]) ||
+                  (scenario === "near-miss error" && query === exampleQueries.nearMiss[0])) {
+                throw new Error("synthetic transport failure");
+              }
+              if (scenario === "wrong axis" || (scenario === "raw pass" && exampleQueries.shouldTrigger.includes(query))) {
+                return name;
+              }
+              return null;
+            },
+          })};
+          const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-negative-"));
+          const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+          try {
+            const result = await run(["skills", "run", exampleSkillsManifest, "--json", "--report", directory], options);
+            expect(result.code).toBe(1);
+            const native = JSON.parse(result.stdout);
+            expect(native).toMatchObject({ok:false, passed:2, failed:1, skipped:0});
+            const control = native.results[2];
+            expect(control).toMatchObject({passed:false, skipped:false,
+              graderRawPassed:scenario === "raw pass", controlDiscriminated:false,
+            });
+            const [file] = readdirSync(directory);
+            const report = JSON.parse(readFileSync(resolvePath(directory, file), "utf8"));
+            const counts = {total:3, passed:2, failed:1, errored:0, skipped:0};
+            expect(report).toMatchObject({exitCode:1, ok:false, counts, suites:[{counts}]});
+            expect(report.suites[0].cases.find((item: {id:string}) => item.id === controlId)).toMatchObject({
+              status:"failed", counts:{total:1, failed:1},
+              evidence:{measurements:[
+                {name:"graderRawPassed", value:scenario === "raw pass"},
+                {name:"controlDiscriminated", value:false},
+              ]},
+            });
+            if (scenario === "wrong axis") {
+              expect(control).toMatchObject({shouldTriggerAxis:{passed:true}, nearMissAxis:{passed:false}});
+            }
+            if (scenario.includes("error") || scenario === "dead") {
+              const key = scenario === "near-miss error" ? "nearMissAxis" : "shouldTriggerAxis";
+              expect(control[key].queryBreakdown[0].runsErrored).toBeGreaterThan(0);
+            }
+          } finally {
+            warning.mockRestore();
+            rmSync(directory, {force:true, recursive:true});
+          }
+        });
+      },
+    );
+
+    it("rejects zero-observation controls and omits evidence when grading never starts", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-ungraded-"));
+      try {
+        const manifest = parseYaml(readFileSync(exampleSkillsManifest, "utf8"));
+        const control = manifest.cases.find((item: {id:string}) => item.id === controlId);
+        const querySetPath = resolvePath(directory, "sparse.json");
+        const validSkillDir = resolvePath(repoRoot, "examples/skills", control.skillDir);
+        const custom = resolvePath(directory, "manifest.json");
+        writeFileSync(querySetPath, JSON.stringify({...exampleQueries, nearMiss:[]}));
+        writeFileSync(custom, JSON.stringify({cases:[
+          {...control, skillDir:validSkillDir, querySetPath},
+          {...control, id:"ungraded", skillDir:resolvePath(directory, "missing"), querySetPath},
+        ]}));
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const result = await run(["skills", "run", custom, "--json"], {skillsTriggerClientFactory:createExampleSmartMockTriggerClient});
+          expect(result.code).toBe(1);
+          const [sparse, ungraded] = JSON.parse(result.stdout).results;
+          expect(sparse).toMatchObject({passed:false, graderRawPassed:false, controlDiscriminated:false,
+            shouldTriggerAxis:{queryBreakdown:[]}, nearMissAxis:{queryBreakdown:[]}});
+          expect(ungraded).toMatchObject({passed:false, errored:true, skipped:false});
+          expect(ungraded).not.toHaveProperty("graderRawPassed");
+          expect(ungraded).not.toHaveProperty("controlDiscriminated");
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it("keeps a partly stale control red and continues with clean replayed evidence", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-stale-"));
+      try {
+        const args = ["skills", "run", exampleSkillsManifest, "--json", "--cassette", directory];
+        vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+          const {messages, tools} = JSON.parse(String(init.body));
+          const name = tools[0].function.name;
+          const message = name !== "rigged-impossible-control" && exampleWeatherShouldTrigger.has(messages[0].content)
+            ? {tool_calls:[{function:{name}}]} : {content:"synthetic no call"};
+          return Response.json({choices:[{message}]});
+        });
+        await withSkillsEndpointEnv(endpoint, async () => {
+          expect((await run([...args, "--record"])).code).toBe(0);
+        });
+        const path = resolvePath(directory, controlId + ".json");
+        const saved = JSON.parse(readFileSync(path, "utf8"));
+        const position = saved.exchanges.findIndex((exchange: {request:{messages:{content:string}[]}}) =>
+          exchange.request.messages[0].content === exampleQueries.nearMiss[0]);
+        expect(position).toBeGreaterThan(0);
+        saved.exchanges.splice(position, 1);
+        writeFileSync(path, JSON.stringify(saved));
+        const unexpectedTransport = vi.fn(async () => { throw new Error("Unexpected replay transport"); });
+        vi.stubGlobal("fetch", unexpectedTransport);
+        await withSkillsEndpointEnv({}, async () => {
+          const result = await run([...args, "--replay"]);
+          expect(result.code).toBe(1);
+          const native = JSON.parse(result.stdout);
+          expect(native).toMatchObject({replayed:true, passed:2, failed:1, skipped:0});
+          expect(native.results[2]).toMatchObject({
+            passed:false, stale:true, graderRawPassed:false, controlDiscriminated:false,
+            nearMissAxis:{passed:true},
+          });
+          expect(unexpectedTransport).not.toHaveBeenCalled();
+        });
+      } finally {
+        vi.unstubAllGlobals();
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it("omits evaluated control fields for no-source skips and refuses absent replay", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-empty-"));
+      try {
+        await withSkillsEndpointEnv({}, async () => {
+          const args = ["skills", "run", exampleSkillsManifest, "--json"];
+          const factory = vi.fn(() => throwingTriggerClient);
+          const options = {skillsTriggerClientFactory:factory};
+          const skipped = await run(args, options);
+          expect(skipped.code).toBe(0);
+          expect(JSON.parse(skipped.stdout).results[2]).toEqual({
+            id:controlId, type:"behavioral", passed:true, skipped:true,
+          });
+          const replay = await run([...args, "--cassette", resolvePath(directory, "absent"), "--replay"], options);
+          expect(replay.code).toBe(1);
+          expect(JSON.parse(replay.stdout)).toMatchObject({replayed:true, failed:2, skipped:0});
+          expect(JSON.parse(replay.stdout).results[2]).toMatchObject({
+            id:controlId, passed:false, stale:true, graderRawPassed:false, controlDiscriminated:false,
+          });
+          expect(factory).not.toHaveBeenCalled();
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+  });
+
   describe("FR-006: examples/skills/manifest.yaml behavioral + control cases (T018/T019/T020)", () => {
-    it("should-trigger case passes and the rigged control fails via mock client", async () => {
+    it("should-trigger case and correctly failing raw control pass the example suite", async () => {
       await withSkillsEndpointEnv(
         { MUSTER_ENDPOINT: "http://mock-endpoint.invalid/v1" },
         async () => {
@@ -892,7 +1091,7 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
             ["skills", "run", exampleSkillsManifest, "--json"],
             { skillsTriggerClientFactory: () => createExampleSmartMockTriggerClient() }
           );
-          expect([0, 1]).toContain(code);
+          expect(code).toBe(0);
           const parsed = JSON.parse(stdout) as {
             results: {
               id: string;
@@ -913,9 +1112,8 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
           // passed:true by id — this is the assertion that would catch an
           // undersized query file (T019's MIN_QUERIES_PER_AXIS=8 hard gate).
           expect(weather?.passed).toBe(true);
-          // T020 step 2: the isControl:true case reports passed:false when
-          // the mock client never selects the rigged tool (SC-004 cap-of-zero).
-          expect(control?.passed).toBe(false);
+          // The cap-of-zero raw verdict proves that the control discriminated.
+          expect(control).toMatchObject({passed:true, graderRawPassed:false, controlDiscriminated:true});
           expect(control?.isControl).toBe(true);
         }
       );
