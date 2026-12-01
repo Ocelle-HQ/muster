@@ -1,3 +1,4 @@
+import { comparePopulations } from "./diff-stats.js";
 import { canonicalJson } from "../canonical-json.js";
 import { outerJoin } from "../outer-join.js";
 import type { Finding, ReportCase, ReportExecution, ReportLocation, ReportSuite, ReportV1 } from "./types.js";
@@ -188,4 +189,13 @@ export function compareStaticFindings(base: readonly ReportV1[], head: readonly 
     }
     return rows;
   });
+}
+
+/** Statistical comparison consumes only evidence in the loaded report snapshots. */
+export function compareBehavioralEvidence(base: readonly ReportV1[], head: readonly ReportV1[], currentToolVersion = "0.0.0") {
+  return alignReportEvidence(base,head).flatMap(s => s.cases.flatMap(c =>
+    comparePopulations(c.status, s.base.length === 1 ? s.base[0] : undefined,
+      s.head.length === 1 ? s.head[0] : undefined, c.base, c.head, currentToolVersion).map(result => ({
+      inputId:s.inputId,suiteId:s.suiteId,layer:c.layer,caseId:c.caseId,ruleSubject:c.ruleSubject,...result,
+    }))));
 }
