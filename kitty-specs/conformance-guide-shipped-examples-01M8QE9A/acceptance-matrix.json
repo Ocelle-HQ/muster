@@ -1,0 +1,49 @@
+{
+  "mission_slug": "conformance-guide-shipped-examples-01M8QE9A",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "In both operator guides, document the two existing checkout examples, inputs, execution mode, and observed outcomes. Include clean static skprofile and behavioral-only three-arm memory-utilization; distinguish measured synthetic status from provider-dependent grading.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact archive ran both new example blocks in each guide: static skprofile zero findings and synthetic memory-utilization 90 calls, baseline-invalid exit 1.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:04.535967+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Reconcile headings, counts, endpoint matrix, outage/static-only qualifications, exit table and appendix exclusions on both pages. Bound any count to the guide's enumerated conformance commands; avoid an exhaustive claim about utility subcommands. Preserve accurate existing examples and distinctions.",
+      "proof_type": "automated_test",
+      "evidence": "Independent review executed all 22 shell blocks across both pages. Native outage examples returned Skills 1 and Behave 2; headings and tables match the two guide scopes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:04.535967+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Identify the five shipped M4 sibling manifests with immutable links to actual files, separate behavioral profiles from directives, and distinguish existence from measured live conformance. Keep M6 and M8 pending with linked issues; distinguish status of a workstream from any individual file.",
+      "proof_type": "automated_test",
+      "evidence": "Independent source and hosted verification matched all five pinned M4 links across both pages. External M6 and M8 remain open and are represented as pending.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:04.535967+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Preserve the already-shipped index, register and site navigation; verify both source and published guide render the correction and linked routes still build.",
+      "proof_type": "automated_test",
+      "evidence": "Both canonical gates and the 21-page site build passed. Rendered operator page includes both examples and working rubric and register navigation.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:04.535967+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "mission_slug": "conformance-guide-shipped-examples-01M8QE9A",
+  "mission_id": "01M8QE9A0ZYN3179RFHB8JQQKB",
+  "mission_branch": "kitty/mission-conformance-guide-shipped-examples-01M8QE9A",
+  "target_branch": "feat/conformance-guide-shipped-examples",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/guides/spec-kitty-conformance.md",
+        "site/src/content/docs/guides/spec-kitty-conformance.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "app-shell"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-01T00:01:48.131814+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
