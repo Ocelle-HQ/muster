@@ -185,6 +185,48 @@ describe("checkRubricCorpus", () => {
   });
 });
 
+describe("Skills trigger taxonomy source anchors (muster#80)", () => {
+  const taxonomy = join(repoRoot, "docs/rubric/skills-trigger-taxonomy.md");
+
+  function citedSource(symbol: string, file: string): string[][] {
+    const source = readFileSync(join(repoRoot, file), "utf8").split(/\r?\n/);
+    return extractCitations(readFileSync(taxonomy, "utf8"))
+      .filter((citation) => citation.symbol === symbol && citation.file === file)
+      .map(({ startLine, endLine }) => source.slice(startLine - 1, endLine).map((line) => line.trim()));
+  }
+
+  it("cites the passed field in the finished trigger verdict", () => {
+    const citations = citedSource("passed,", "src/adapters/skills/trigger.ts");
+    expect(citations).toHaveLength(1);
+    const [verdict] = citations;
+    expect(verdict[0]).toBe("return {");
+    expect(verdict.at(-1)).toBe("};");
+    expect(verdict).toEqual(expect.arrayContaining([
+      "id,",
+      "passed,",
+      "shouldTriggerAxis,",
+      "nearMissAxis,",
+      "isControl,",
+    ]));
+  });
+
+  it("checks both citations to the QueryRunResult declaration", () => {
+    const citations = citedSource("QueryRunResult", "src/adapters/skills/types.ts");
+    expect(citations).toHaveLength(2);
+    for (const declaration of citations) {
+      expect(declaration[0]).toBe("export interface QueryRunResult {");
+      expect(declaration.at(-1)).toBe("}");
+      expect(declaration).toEqual(expect.arrayContaining([
+        "query: string;",
+        "runsTotal: number;",
+        "runsTriggered: number;",
+        "runsErrored: number;",
+      ]));
+      expect(declaration.join("\n")).not.toMatch(/^passed\??:/m);
+    }
+  });
+});
+
 describe("check-rubric-citations CLI", () => {
   it("exits 1 and names the unindexed fixture file (FR-002 index-completeness edge case)", () => {
     const { stdout, status } = runCli(["--root", "tests/fixtures/unindexed-rubric-dir/"]);
