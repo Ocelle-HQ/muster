@@ -31,8 +31,10 @@ Full documentation:
 ## The layers
 
 Each layer has a static mode (offline, deterministic, byte-stable) and most add
-a behavioral mode that grades a live model. Static always runs. Behavioral runs
-only when an endpoint is configured, and is skipped otherwise.
+a behavioral mode that grades a live model. Static always runs. Behavioral
+checks use a configured endpoint or, where supported, a replay cassette.
+Without either source, behavior depends on the command. SOP fails if it
+attempts a behavioral check without a source.
 
 | Layer | File / spec | What muster checks | Command |
 | --- | --- | --- | --- |

@@ -280,6 +280,10 @@ Lints an `AGENTS.md` SOP for rule-text presence, precedence, and tool drift.
 Compliance and adversarial probes can use a configured endpoint or a saved
 cassette. The adapter is named `openclaw-sop` internally.
 
+Without `MUSTER_ENDPOINT`, its deprecated alias `MUSTER_BASE_URL`, or a
+cassette replay, probes that attempt to run fail and the command exits 1.
+Static lint still runs. Use a manifest without probes for a static-only check.
+
 ```sh
 muster sop run examples/sop/manifest.yaml
 ```
@@ -453,7 +457,7 @@ Count conflicts and corrupt metadata exit 2 before grading.
 
 ## Environment variables
 
-For static-only skills, SOP, tools, and heartbeat runs, unset both
+For static-only skills, tools, and heartbeat runs, unset both
 `MUSTER_ENDPOINT` and `MUSTER_BASE_URL`.
 
 | Variable | Used by | Meaning |

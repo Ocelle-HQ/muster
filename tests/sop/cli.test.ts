@@ -15,12 +15,14 @@
  * The SOP file it references (agents-wellformed.md) is well-formed → lint passes.
  */
 
-import { writeFileSync, unlinkSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
 import type { ChatClient } from "../../src/core/behavioral/types.js";
+import type { SOPSuiteReport } from "../../src/adapters/openclaw-sop/index.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 // A manifest whose SOP file passes static lint and has no inline probes
@@ -126,8 +128,9 @@ describe("muster sop run (CLI wiring, FR-003, FR-011)", () => {
     const savedEndpoint = process.env["MUSTER_ENDPOINT"];
     delete process.env["MUSTER_ENDPOINT"];
     try {
-      const { code, stdout } = await run(["sop", "run", tmpPath]);
+      const { code, stdout, stderr } = await run(["sop", "run", tmpPath]);
       expect(code).toBe(1);
+      expect(stderr).toBe("");
       expect(stdout).toContain("FAIL");
     } finally {
       unlinkSync(tmpPath);
@@ -146,12 +149,83 @@ describe("muster sop run (CLI wiring, FR-003, FR-011)", () => {
     expect(code).toBe(2);
     expect(stdout).toBe("");
     expect(stderr).toContain("sop manifest");
+    expect(stderr).not.toContain("behavioral probes require");
   });
 
   it("help text documents MUSTER_ENDPOINT env var contract", async () => {
     const { code, stdout } = await run(["sop", "run", "--help"]);
     expect(code).toBe(0);
     expect(stdout).toContain("MUSTER_ENDPOINT");
+    expect(stdout).toContain("Without an endpoint or cassette replay, probes that attempt to run fail.");
+  });
+
+  it("explains missing behavioral configuration once per invocation and preserves failed evidence", async () => {
+    const message = "muster sop: behavioral probes require MUSTER_ENDPOINT, MUSTER_BASE_URL, or a cassette replay";
+    const directory = mkdtempSync(join(tmpdir(), "muster-sop-no-endpoint-"));
+    vi.stubEnv("MUSTER_ENDPOINT", undefined);
+    vi.stubEnv("MUSTER_BASE_URL", undefined);
+    const clientFactory = vi.fn((): ChatClient => { throw new Error("Unexpected live factory"); });
+    const args = ["sop", "run", sopProbeManifest, "--json"];
+
+    try {
+      const plain = await run([...args, "--report", directory], {clientFactory});
+      const override = await run([...args, "--runs", "3"], {clientFactory});
+      const clean = await run(["sop", "run", sopValidManifest, "--json"], {clientFactory});
+      const human = await run(["sop", "run", sopProbeManifest], {clientFactory});
+      for (const [result, count] of [[plain, 1], [override, 3]] as const) {
+        expect(result).toMatchObject({code:1, stderr:message + "\n"});
+        const native: SOPSuiteReport = JSON.parse(result.stdout);
+        expect(native).toMatchObject({passed:false, lintFindings:[]});
+        expect(native.verdicts).toHaveLength(1);
+        expect(native.verdicts[0]).toMatchObject({passed:false, totalRuns:count, passCount:0});
+        expect(native.verdicts[0].runs.map(item => ({passed:item.passed,error:item.error})))
+          .toEqual(Array.from({length:count}, () => ({passed:false,error:message})));
+      }
+      expect(clean).toMatchObject({code:0, stderr:""});
+      expect(JSON.parse(clean.stdout)).toMatchObject({passed:true, verdicts:[]});
+      expect(human).toMatchObject({code:1, stderr:message + "\n", stdout:expect.stringContaining("sop: FAIL")});
+      expect(clientFactory).not.toHaveBeenCalled();
+
+      const [report] = readdirSync(directory);
+      expect(JSON.parse(readFileSync(join(directory, report), "utf8"))).toMatchObject({
+        schemaVersion:"1", exitCode:1, counts:{failed:1, total:1},
+        suites:[{cases:[{status:"failed", evidence:{trials:[{status:"errored", error:message}]}}]}],
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(directory, {force:true, recursive:true});
+    }
+  });
+
+  it("distinguishes configured transport failure and endpoint-free replay", async () => {
+    vi.stubEnv("MUSTER_ENDPOINT", undefined);
+    vi.stubEnv("MUSTER_BASE_URL", "https://synthetic-sop-alias.invalid/v1");
+    vi.stubEnv("MUSTER_API_KEY", undefined);
+    vi.stubEnv("OPENAI_API_KEY", undefined);
+    const failure = "Synthetic configured transport failure";
+    const clientFactory = vi.fn((_endpoint: Parameters<NonNullable<RunCliOptions["clientFactory"]>>[0]): ChatClient =>
+      ({async chat() { throw new Error(failure); }}));
+
+    try {
+      const configured = await run(["sop", "run", sopProbeManifest, "--json"], {clientFactory});
+      expect(configured).toMatchObject({code:1, stderr:expect.stringContaining("MUSTER_BASE_URL is deprecated")});
+      expect(configured.stderr).not.toContain("behavioral probes require");
+      expect(JSON.parse(configured.stdout)).toMatchObject({verdicts:[{passed:false, runs:[{passed:false, error:failure}]}]});
+      expect(clientFactory).toHaveBeenCalledOnce();
+      expect(clientFactory.mock.calls[0]).toEqual([expect.objectContaining({baseUrl:"https://synthetic-sop-alias.invalid/v1"})]);
+
+      clientFactory.mockClear();
+      vi.stubEnv("MUSTER_BASE_URL", undefined);
+      const replay = await run([
+        "sop", "run", resolvePath(repoRoot, "fixtures/cassettes/sop/manifest.yaml"), "--json",
+        "--cassette", resolvePath(repoRoot, "fixtures/cassettes/sop/recording"), "--replay",
+      ], {clientFactory});
+      expect(replay).toMatchObject({code:0, stderr:""});
+      expect(JSON.parse(replay.stdout)).toMatchObject({passed:true, replayed:true});
+      expect(clientFactory).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("FR-001/WP01-C1-001: endpoint configured — injected clientFactory's real model/baseUrl reach transcript provenance (not the mock literal)", async () => {
