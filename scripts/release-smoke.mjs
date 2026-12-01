@@ -1,0 +1,206 @@
+// Exercise a clean, tarball-installed CLI. Evidence has a closed, secret-free vocabulary.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { parse, stringify } from "yaml";
+
+const qa = fileURLToPath(new URL("../qa/release-smoke/",import.meta.url));
+const names = ["valid_persona","invalid_persona","cts_suite","graded_behavior"];
+const packageName = "@ocelle/muster";
+const caseId = "smoke-opening-hours";
+function requireThat(value) {
+  if (!value) throw new Error("Smoke assertion failed");
+}
+
+export function settings(mode, env) {
+  if (mode === "rehearsal") {
+    const transport = env.MUSTER_SMOKE_SIMULATION ?? "short";
+    requireThat(["short","long","dead"].includes(transport));
+    return {transport, endpoint:"https://smoke.invalid/v1", model:"fixture", key:"synthetic"};
+  }
+  requireThat(mode === "controlled" && env.MUSTER_SMOKE_ENABLED === "true" && !env.MUSTER_SMOKE_SIMULATION);
+  const url = new URL(env.MUSTER_SMOKE_ENDPOINT);
+  requireThat(url.protocol === "https:" && !url.search && !url.hash && !url.username && !url.password &&
+    url.origin === env.MUSTER_SMOKE_APPROVED_ORIGIN && env.MUSTER_SMOKE_MODEL?.trim() && env.MUSTER_SMOKE_KEY?.trim());
+  return {transport:"controlled", endpoint:url.href.replace(/\/+$/,""), model:env.MUSTER_SMOKE_MODEL, key:env.MUSTER_SMOKE_KEY};
+}
+
+function child(cmd,args,cwd,env,timeout = 90_000) {
+  const result = spawnSync(cmd,args,{cwd,env,timeout,killSignal:"SIGKILL",maxBuffer:8*1024*1024,encoding:"utf8"});
+  requireThat(!result.error && result.signal === null && Number.isInteger(result.status));
+  return {code:result.status, out:result.stdout};
+}
+function success(cmd,args,cwd,env,timeout) {
+  const result = child(cmd,args,cwd,env,timeout);
+  requireThat(result.code === 0);
+  return result.out.trim();
+}
+function json(file) { return JSON.parse(readFileSync(file,"utf8")); }
+
+function prepare(cwd, temp, sha, version, store, env) {
+  requireThat(success("git",["rev-parse","HEAD"],cwd,env) === sha);
+  const src = join(temp,"source"), consumer = join(temp,"consumer");
+  mkdirSync(src); mkdirSync(consumer);
+  const archive = join(temp,"source.tar");
+  success("git",["archive","--format=tar","-o",archive,sha],cwd,env);
+  success("tar",["-xf",archive,"-C",src],temp,env);
+  const manifestFile = join(src,"package.json");
+  const pkg = json(manifestFile);
+  requireThat(pkg.name === packageName && pkg.bin.muster === "dist/cli/index.js");
+  writeFileSync(manifestFile,JSON.stringify({...pkg,version},null,2)+"\n");
+  const install = ["install","--offline","--frozen-lockfile","--ignore-scripts","--ignore-workspace","--store-dir",store];
+  success("pnpm",install,src,env,180_000);
+  success("pnpm",["build"],src,env,180_000);
+  success("pnpm",["pack","--pack-destination",temp],src,env);
+  const filename = `ocelle-muster-${version}.tgz`;
+  const integrity = "sha512-"+createHash("sha512").update(readFileSync(join(temp,filename))).digest("base64");
+  const lock = parse(readFileSync(join(src,"pnpm-lock.yaml"),"utf8"));
+  const file = "file:../"+filename;
+  const key = packageName+"@"+file;
+  const deps = Object.fromEntries(Object.entries(lock.importers["."].dependencies).map(([name,d])=>[name,d.version]));
+  lock.importers = {".":{dependencies:{[packageName]:{specifier:file,version:file}}}};
+  lock.packages[key] = {resolution:{integrity,tarball:file},version,hasBin:true};
+  lock.snapshots[key] = {dependencies:deps};
+  writeFileSync(join(consumer,"pnpm-lock.yaml"),stringify(lock));
+  writeFileSync(join(consumer,"package.json"),JSON.stringify({name:"muster-release-smoke",private:true,type:"module",
+    pnpm:{overrides:lock.overrides},dependencies:{[packageName]:file}}));
+  success("pnpm",install,consumer,env,180_000);
+  requireThat(json(join(consumer,"node_modules",packageName,"package.json")).version === version);
+  return {consumer,integrity};
+}
+
+// The public validator checks v1 structure and semantics first. Also reconcile the
+// native verdict with this particular axis rather than accepting a failed aggregate.
+export function graded(code, native, report, version) {
+  requireThat((code === 0 || code === 1) && report.toolVersion === version && report.toolName === packageName &&
+    report.command === "behave run" && report.exitCode === code && report.ok === (code === 0) && report.suites.length === 1);
+  const passed = code === 0, status = passed ? "passed" : "failed";
+  const suite = report.suites[0], kase = suite.cases[0], groups = kase.evidence.runGroups;
+  const execs = suite.binding?.executions;
+  requireThat(report.counts.total === 1 && report.counts[status] === 1 && suite.cases.length === 1 &&
+    kase.id === caseId && kase.status === status && kase.evidence.layer === "behave" && execs?.length === 1 &&
+    execs[0].method === "live" && execs[0].caseIndex === 0 && groups.length === 1);
+  const group = groups[0], trial = group.runs[0];
+  requireThat(group.kind === "observed" && group.label === "composed" && group.runs.length === 1 &&
+    group.passRate === Number(passed) && group.threshold?.value === 1 && trial.status === status && !("error" in trial));
+  const axes = trial.measurements.filter(m=>m.name === "verbosity");
+  requireThat(axes.length === 1);
+  const axis = axes[0];
+  requireThat(axis.subject === "0" && Number.isSafeInteger(axis.value) && axis.value > 0 && axis.threshold === 35 &&
+    axis.passed === passed && (axis.value <= axis.threshold) === passed);
+  const verdict = native[0], run = verdict?.runs[0], observed = run?.axes[0];
+  requireThat(Array.isArray(native) && native.length === 1 && verdict.id === caseId &&
+    verdict.passed === passed && verdict.passCount === Number(passed) && verdict.passRate === Number(passed) &&
+    verdict.runs.length === 1 && run.run === 1 && run.passed === passed && !("error" in run) &&
+    run.axes.length === 1 && observed.axis === "verbosity" && observed.turn === 0 && observed.passed === passed &&
+    observed.measured === axis.value && observed.limit === axis.threshold);
+  return {nativeExit:code, grade:status, words:axis.value, limit:axis.threshold};
+}
+
+export async function inspectCandidate(consumer, version, mode, env, configEnv, rows) {
+  const bin = join(consumer,"node_modules/.bin/muster"), root = join(consumer,"node_modules",packageName);
+  requireThat(success(bin,["--version"],consumer,env) === version);
+  const fixture = path => join(root,path);
+  const run = (index,args,extra={}) => {
+    const result = child(bin,["--json",...args],consumer,{...env,...extra});
+    rows[index].nativeExit = result.code;
+    return result;
+  };
+  const checks = [
+    () => {
+      const result = run(0,["check",fixture("souls/voice-frontdesk/Soul.md")]);
+      const value = JSON.parse(result.out);
+      requireThat(result.code === 0 && value.ok === true && value.mode === "strict" && value.soul_id === "dev.garrison-hq.voice-frontdesk" &&
+        Array.isArray(value.errors) && value.errors.length === 0);
+      return {nativeExit:0};
+    },
+    () => {
+      const result = run(1,["check",fixture("cts/fixtures/minimal/missing_mandatory/Soul.md")]);
+      const value = JSON.parse(result.out);
+      requireThat(result.code === 1 && value.ok === false && value.mode === "strict" &&
+        value.soul_id === "org.example.cts.minimal.missing-mandatory" && value.errors.some(e => e.path === "voice" &&
+        e.section === "Appendix E" && e.message === "must have required property 'voice'"));
+      return {nativeExit:1};
+    },
+    () => {
+      const manifest = fixture("cts/manifest.yaml");
+      const expected = parse(readFileSync(manifest,"utf8")).map(k=>k.id);
+      const result = run(2,["cts","run",manifest]);
+      const cases = JSON.parse(result.out);
+      requireThat(result.code === 0 && expected.length > 0 && cases.length === expected.length &&
+        cases.every((k,i)=>k.id === expected[i] && k.passed === true && k.mismatches.length === 0));
+      return {nativeExit:0,cases:cases.length};
+    },
+    async () => {
+      const config = settings(mode,configEnv);
+      const manifest = parse(readFileSync(join(qa,"behave.yaml"),"utf8"));
+      manifest.endpoint = {base_url:config.endpoint,model:config.model};
+      const folder = mkdtempSync(join(consumer,"behavior-"));
+      manifest.cases[0].soul = fixture("souls/voice-frontdesk/Soul.md");
+      const path = join(folder,"manifest.yaml"), reports = join(folder,"reports"), observation = join(folder,"dispatch");
+      writeFileSync(path,stringify(manifest),{mode:0o600});
+      const result = run(3,["behave","run",path,"--max-requests","1","--report",reports], {
+        NODE_OPTIONS:"--import="+pathToFileURL(join(qa,"controlled-fetch.mjs")).href,
+        SMOKE_OBSERVATION:observation, SMOKE_CHAT_URL:config.endpoint+"/chat/completions", SMOKE_TRANSPORT:config.transport, SMOKE_EXPECTED_MODEL:config.model,
+        MUSTER_API_KEY:config.key,
+      });
+      const files = readdirSync(reports);
+      requireThat(files.length === 1 && files[0].endsWith(".json") && readFileSync(observation,"utf8") === "received");
+      const report = json(join(reports,files[0]));
+      // Resolve the public export in the installed consumer instead of importing source-tree code.
+      const validation = child(process.execPath,["--input-type=module","-e",
+        'import {validateReport} from "@ocelle/muster/report/validate"; import {readFileSync} from "node:fs"; process.exitCode = validateReport(JSON.parse(readFileSync(process.argv[1]))).valid ? 0 : 1;',
+        join(reports,files[0])],consumer,env);
+      requireThat(validation.code === 0);
+      return graded(result.code,JSON.parse(result.out),report,version);
+    },
+  ];
+  for (const [i,check] of checks.entries()) {
+    try { Object.assign(rows[i],await check(),{status:"passed"}); }
+    catch { Object.assign(rows[i],{status:"failed",reason:"assertion-failed"}); }
+  }
+}
+
+export function emitEvidence(dir, facts) {
+  const failure = facts.rows.filter(r=>r.status === "failed").length;
+  const skipped = facts.rows.filter(r=>r.status === "skipped").length;
+  const cases = facts.rows.map(r => {
+    const child = r.status === "failed" ? '<failure message="Smoke assertion failed"/>' :
+      r.status === "skipped" ? "<skipped/>" : "";
+    return `  <testcase classname="MusterReleaseSmoke" name="${r.name}">${child}</testcase>`;
+  });
+  const xml = `<testsuite name="MusterReleaseSmoke" timestamp="${facts.started}" tests="4" failures="${failure}" skipped="${skipped}">\n${cases.join("\n")}\n</testsuite>\n`;
+  writeFileSync(join(dir,"cases.xml"),xml);
+  writeFileSync(join(dir,"smoke.json"),JSON.stringify(facts,null,2)+"\n");
+}
+
+async function main(args) {
+  const {values} = parseArgs({args,options:Object.fromEntries(["source-sha","version","store-dir","evidence","mode"].map(k=>[k,{type:"string"}]))});
+  const sha = values["source-sha"], version = values.version, mode = values.mode;
+  requireThat(typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha) &&
+    typeof version === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) &&
+    ["controlled","rehearsal"].includes(mode) && values["store-dir"] && values.evidence);
+  const output = resolve(values.evidence), store = resolve(values["store-dir"]);
+  mkdirSync(output,{mode:0o700});
+  const facts = {schema:"muster-release-smoke/v1",source:sha,version,mode,started:new Date().toISOString(),
+    commands:["check frontdesk","check missing_mandatory","cts run packaged manifest","behave run single verbosity case"],
+    rows:names.map(name=>({name,status:"skipped"})),ok:false};
+  const temp = mkdtempSync(join(tmpdir(),"muster-smoke-"));
+  try {
+    const env = {PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_offline:"true",npm_config_userconfig:join(temp,"empty.npmrc")};
+    const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env);
+    facts.integrity = integrity;
+    await inspectCandidate(consumer,version,mode,env,process.env,facts.rows);
+    facts.ok = facts.rows.every(row=>row.status === "passed");
+  } catch { facts.reason = "candidate-preparation-failed"; }
+  finally { rmSync(temp,{recursive:true,force:true}); emitEvidence(output,facts); }
+  return facts.ok ? 0 : 1;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try { process.exitCode = await main(process.argv.slice(2)); }
+  catch { console.error("Invalid release smoke invocation or evidence destination"); process.exitCode = 2; }
+}
