@@ -141,6 +141,10 @@ export function validateMcpDescriptor(value: unknown): McpValidation {
   return findings.length ? { ok: false, findings } : { ok: true, tools };
 }
 
+function compareToolNames(left: string, right: string): number {
+  return left < right ? -1 : Number(left > right);
+}
+
 function digest(value: unknown): string {
   return createHash("sha256").update(canonicalJson(value), "utf8").digest("hex");
 }
@@ -166,7 +170,7 @@ function pinValidatedTools(validated: readonly McpTool[]): McpPinResult {
   const tools = validated.map(({ name, description, inputSchema }) => ({
     name, descriptionSha256: digest(description ?? null), inputSchemaSha256: digest(inputSchema),
   }));
-  tools.sort((left, right) => left.name < right.name ? -1 : Number(left.name > right.name));
+  tools.sort((left, right) => compareToolNames(left.name, right.name));
   return { ok: true, pin: { schemaVersion: 1, protocolVersion: "2025-06-18", tools } };
 }
 
@@ -246,6 +250,6 @@ export function compareMcpPin(validated: readonly McpTool[], approved: McpPin): 
 
   const before = new Map(approved.tools.map((tool) => [tool.name, tool]));
   const after = new Map(current.pin.tools.map((tool) => [tool.name, tool]));
-  const names = [...new Set([...before.keys(), ...after.keys()])].sort();
+  const names = [...new Set([...before.keys(), ...after.keys()])].sort(compareToolNames);
   return names.flatMap((name) => findToolChanges(name, before.get(name), after.get(name)));
 }

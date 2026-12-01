@@ -136,6 +136,13 @@ describe("approved MCP pin comparison", () => {
     expect(compare(approved, [...tools].reverse())).toEqual(changes);
   });
 
+  it("orders generated pins and findings by UTF-16 code units", () => {
+    const tools = ["é", "a", "Z", "ä"].map((name) => ({ name, inputSchema }));
+    const expected = ["Z", "a", "ä", "é"];
+    expect(pin(...tools).tools.map(({ name }) => name)).toEqual(expected);
+    expect(compare(pin(), tools).map(({ toolName }) => toolName)).toEqual(expected);
+  });
+
   it("keeps unchanged tools clean after list and nested-key reordering", () => {
     const list = { name: "list", inputSchema };
     const before = { ...search, inputSchema: { type: "object", properties: { query: { type: "string", minLength: 2 } } } };
