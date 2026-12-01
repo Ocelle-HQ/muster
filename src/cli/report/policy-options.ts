@@ -36,7 +36,7 @@ export function hasFindingPolicyOptions(command: Command): boolean {
     pruneWaivers === true || asOf !== undefined;
 }
 
-function verifyPassiveRoute(command: Command, route: string): void {
+function verifyPassiveRoute(command: Command, route: string, repository = false): void {
   const options = command.optsWithGlobals<{
     plan?: boolean; replay?: boolean; record?: boolean; cassette?: string; behavioral?: boolean;
     baseUrl?: string; staticOnly?: boolean; pruneWaivers?: boolean; filter?: string;
@@ -51,10 +51,10 @@ function verifyPassiveRoute(command: Command, route: string): void {
   if (options.pruneWaivers && rfcCheck && options.mode !== "strict") {
     throw new Error("Finding policy prune needs strict mode for an RFC check.");
   }
-  const endpoint = options.baseUrl || process.env.MUSTER_ENDPOINT || process.env.MUSTER_BASE_URL || process.env.MUSTER_A2A_ENDPOINT;
+  const endpoint = !repository && (options.baseUrl || process.env.MUSTER_ENDPOINT || process.env.MUSTER_BASE_URL || process.env.MUSTER_A2A_ENDPOINT);
   const passive = route === "check" || route === "cts run" || route === "skprofile run" ||
     route === "heartbeat run" || route === "skills run" || route === "tools run" || route === "a2a run" ||
-    (route === "memory run" && !options.behavioral) || (route === "crosslayer run" && options.staticOnly);
+    (route === "memory run" && !options.behavioral) || (route === "crosslayer run" && (options.staticOnly || repository));
   if (!passive || endpoint || options.record || options.replay || options.cassette !== undefined) {
     throw new Error(policyRouteError());
   }
@@ -143,9 +143,9 @@ export interface LoadedFindingPolicy {
   pruning?: PolicyFileSnapshot;
 }
 
-export async function loadFindingPolicy(command: Command, route: string, primaryInput: string): Promise<LoadedFindingPolicy | undefined> {
+export async function loadFindingPolicy(command: Command, route: string, primaryInput: string, repository = false): Promise<LoadedFindingPolicy | undefined> {
   if (!hasFindingPolicyOptions(command)) return undefined;
-  verifyPassiveRoute(command, route);
+  verifyPassiveRoute(command, route, repository);
   const flags = command.optsWithGlobals<PolicyFlags>();
   if (flags.writeBaseline !== undefined && (flags.baseline !== undefined || flags.waivers !== undefined || flags.pruneWaivers)) {
     throw new Error("Finding policy baseline generation cannot be combined with policy application or prune.");

@@ -133,6 +133,12 @@ async function lift(load:Loaders["lift"], opts:PlanOptions): Promise<Row[]> {
 type SkillCase = {id:string; skillDir:string} & (
   {type:"static"} | {type:"behavioral"; querySetPath:string; runsPerQuery:number}
 );
+export async function readValidSkillQueries(path:string,id:string,read= utf8) {
+  const querySet=parseYaml(await read(path)) as {shouldTrigger:string[];nearMiss:string[]};
+  if (![querySet.shouldTrigger,querySet.nearMiss].every(axis=>Array.isArray(axis) && axis.every(q=>typeof q==="string"))) throw new Error("Invalid trigger queries: "+id);
+  return querySet;
+}
+
 async function skills(path:string, opts:PlanOptions, load:Loaders["skills"]): Promise<Row[]> {
   const cases = await load();
   const behavioral = cases.filter(c => c.type === "behavioral").map(c=>({id:c.id,runs:c.runsPerQuery}));
@@ -141,14 +147,22 @@ async function skills(path:string, opts:PlanOptions, load:Loaders["skills"]): Pr
   return Promise.all(cases.map(async c => {
     parseSkill(resolve(dirname(path),c.skillDir));
     if (c.type === "static") return row(c.id);
-    const querySet = parseYaml(await utf8(resolve(dirname(path),c.querySetPath))) as {shouldTrigger:string[]; nearMiss:string[]};
-    if (![querySet.shouldTrigger,querySet.nearMiss].every(axis=>Array.isArray(axis) && axis.every(q=>typeof q === "string"))) throw new Error("Invalid trigger queries: "+c.id);
+    const querySet=await readValidSkillQueries(resolve(dirname(path),c.querySetPath),c.id);
     const {shouldTrigger, nearMiss} = querySet;
     const runs = positive(recorded?.get(c.id) ?? c.runsPerQuery);
     // runTriggerConformance returns an ungraded query population below its eight-per-axis minimum.
     const queries = shouldTrigger.length < 8 || nearMiss.length < 8 ? 0 : shouldTrigger.length + nearMiss.length;
     return row(c.id,runs,{tool:bounds(queries*runs)});
   }));
+}
+
+export async function checkHeartbeatInputs(c:ReturnType<typeof loadManifestFile>["cases"][number],local:(p:string)=>string,behavioral:boolean,read=utf8) {
+  if (c.gradingClass !== "interval-config") {
+    const file=local(c.checklistPath);
+    parseHeartbeat(file,await read(file));
+  }
+  if (c.gradingClass !== "static-lint") loadIntervalConfig(local(c.intervalConfig));
+  if (behavioral) loadTickState(local(c.tickState!));
 }
 
 async function heartbeat(path:string, opts:PlanOptions): Promise<Row[]> {
@@ -160,13 +174,8 @@ async function heartbeat(path:string, opts:PlanOptions): Promise<Row[]> {
     ? readSkillHeartbeatPopulation(opts.cassette,inputs,"chat",opts).counts
     : new Map(inputs.map(c=>[c.id,c.runs]));
   return Promise.all(cases.map(async c => {
-    if (c.gradingClass !== "interval-config") {
-      const file = local(c.checklistPath);
-      parseHeartbeat(file,await utf8(file));
-    }
-    if (c.gradingClass !== "static-lint") loadIntervalConfig(local(c.intervalConfig));
+    await checkHeartbeatInputs(c,local,effective.has(c.id));
     if (!effective.has(c.id)) return row(c.id);
-    loadTickState(local(c.tickState!));
     const runs = positive(effective.get(c.id)!);
     return row(c.id,runs,{primary:bounds(runs)});
   }));

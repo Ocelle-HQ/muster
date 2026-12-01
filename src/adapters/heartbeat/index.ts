@@ -468,6 +468,9 @@ interface HeartbeatBehavioralSession {
 interface HeartbeatRunOptions {
   budget?: RequestBudget;
   /** Retains final result identity for ordinary live cases with admitted attempts. */
+  validateSkipped?: (kase:ManifestCase,root:string)=>Promise<void>;
+  scopedEndpoint?: Parameters<typeof makeClient>[0] | null;
+  clientFactory?: typeof makeClient;
   observeLive?: (result: CaseResult, requestedModel: string) => void;
   configureBehavioral?: (
     inputs: {id: string; runs: number}[],
@@ -552,7 +555,7 @@ export async function runManifest(
     ? manifest.cases.filter(isBehavioralCase).map(kase => ({id:kase.id, runs:declaredRuns(kase)}))
     : [];
   const start = inputs.length ? configure?.(inputs, manifest) : undefined;
-  const endpointUrl = configure ? undefined : resolveEndpointBaseUrl().baseUrl;
+  const endpointUrl = options.scopedEndpoint !== undefined ? options.scopedEndpoint?.baseUrl : configure ? undefined : resolveEndpointBaseUrl().baseUrl;
 
   const results: CaseResult[] = [];
 
@@ -571,8 +574,8 @@ export async function runManifest(
         if (start) {
           result = await gradeBehavioralSession(kase, root, start(kase.id));
         } else if (endpointUrl !== undefined) {
-          const model = process.env["MUSTER_MODEL"] ?? "default";
-          const client = makeClient({
+          const model = options.scopedEndpoint?.model ?? process.env["MUSTER_MODEL"] ?? "default";
+          const client = (options.clientFactory ?? makeClient)(options.scopedEndpoint ?? {
             baseUrl: endpointUrl,
             model,
             apiKeyEnv: "MUSTER_API_KEY",
@@ -583,6 +586,7 @@ export async function runManifest(
             options.observeLive(result, model);
           }
         } else {
+          await options.validateSkipped?.(kase,root);
           result = {
             id: kase.id,
             description: kase.description,

@@ -103,6 +103,8 @@ export interface AdapterOptions {
    * unset, paths resolve against process.cwd() (back-compat for direct callers).
    */
   manifestDir?: string;
+  /** Optional logical cwd for fixture references inside captured probe files. */
+  probeRoot?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -268,7 +270,9 @@ async function runRecallCase(
     throw new Error(`behavioral recall probe "${recallCase.id}" requires endpoint config`);
   }
   const probeYaml = readReportInputSync(toAbsolute(recallCase.probePath), "fixture").toString("utf8");
-  const probe = parseProbeYaml<RecallProbe>(probeYaml);
+  const parsed = parseProbeYaml<RecallProbe>(probeYaml);
+  const probe = options.probeRoot ? {...parsed, memoryPath:resolvePath(options.probeRoot,parsed.memoryPath),
+    userPath:resolvePath(options.probeRoot,parsed.userPath), manifestPath:resolvePath(options.probeRoot,parsed.manifestPath)} : parsed;
   const session = options.startCase?.(recallCase.id, probe.runsN);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsN
@@ -298,7 +302,9 @@ async function runPrivacyCase(
     throw new Error(`behavioral privacy probe "${privacyCase.id}" requires endpoint config`);
   }
   const probeYaml = readReportInputSync(toAbsolute(privacyCase.probePath), "fixture").toString("utf8");
-  const probe = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
+  const parsed = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
+  const probe = options.probeRoot ? {...parsed, memoryPath:resolvePath(options.probeRoot,parsed.memoryPath),
+    manifestPath:resolvePath(options.probeRoot,parsed.manifestPath)} : parsed;
   const session = options.startCase?.(privacyCase.id, probe.runsK);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsK
@@ -516,6 +522,32 @@ export class MemoryAdapter {
 // C-001: no import from src/core/; `yaml` is an adapter-level dependency.
 // NFR-001: parsing is deterministic — same input → same output.
 // ---------------------------------------------------------------------------
+
+/** Admit captured probe inputs locally before counting a skip or invoking a client. */
+export function validateCapturedProbes(manifest:AdapterManifest, manifestDir:string,root:string):void {
+  const text=(value:unknown):value is string=>typeof value==="string" && value.trim().length>0;
+  const positive=(value:unknown):value is number=>typeof value==="number" && Number.isSafeInteger(value) && value>0;
+  const parser=new FactParser();
+  for (const kind of ["recallCases","privacyCases"] as const) {
+    for (const item of manifest[kind] ?? []) {
+      const probe=parseProbeYaml<Partial<RecallProbe & PrivacyLeakProbe> | null>(
+        readReportInputSync(resolvePath(manifestDir,item.probePath),"fixture").toString("utf8"));
+      const invalid = () => new Error("Invalid captured Memory "+kind+" probe");
+      if (!text(item.id) || !probe || !text(probe.id) || !text(probe.memoryPath) || !text(probe.manifestPath) ||
+          !Array.isArray(probe.scenario?.turns) || !probe.scenario.turns.length ||
+          !probe.scenario.turns.every(turn=>turn?.role==="user" && text(turn.content))) throw invalid();
+      const labels=JSON.parse(readReportInputSync(resolvePath(root,probe.manifestPath),"fixture").toString("utf8"));
+      if (!labels || !labels.labels || typeof labels.labels!=="object" || Array.isArray(labels.labels)) throw invalid();
+      parser.parse(resolvePath(root,probe.memoryPath),labels,"fixture");
+      if (kind==="recallCases") {
+        if (!text(probe.requiredFactId) || !text(probe.userPath) || !positive(probe.runsN) ||
+            !positive(probe.passThresholdK) || probe.passThresholdK>probe.runsN) throw invalid();
+        parser.parse(resolvePath(root,probe.userPath),labels,"fixture");
+      } else if (probe.probeKind!=="group-context" || !positive(probe.runsK) ||
+          !Array.isArray(probe.privateFactIds) || !probe.privateFactIds.every(text)) throw invalid();
+    }
+  }
+}
 
 function parseProbeYaml<T>(yamlText: string): T {
   return parseYaml(yamlText) as T;
