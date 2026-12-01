@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { parse } from "yaml";
 import { runCli } from "../../src/cli/index.js";
 import { makeClientWithTools } from "../../src/core/behavioral/client.js";
-import type { CassetteCaseFile, CassetteSuiteIndex } from "../../src/core/cassette/index.js";
+import { computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
 
 vi.mock("../../src/core/behavioral/client.js", async importActual => {
   const clients = await importActual<typeof import("../../src/core/behavioral/client.js")>();
@@ -147,6 +147,55 @@ it("round-trips full raw call and no-call bytes and uses tools and indexed repea
   expect(never).not.toHaveBeenCalled();
   expect(makeClientWithTools).not.toHaveBeenCalled();
   expect(await cli([...flag("--replay"), "--runs", "1"])).toMatchObject({exit:2, stdout:"", stderr:expect.stringContaining("conflicts")});
+});
+
+it("offers ordered competitors on both axes, replays exact requests and fails closed on a changed description", async () => {
+  const distractorTools = [
+    {name:"trip-planner", description:"Suggest travel itineraries."},
+    {name:"calendar-helper", description:"Find dates for meetings."},
+  ];
+  cases[1] = {...cases[1], distractorTools};
+  write(manifest, {cases});
+  const provider = scriptedProvider();
+  const recorded = await cli(flag("--record"));
+  expect(recorded).toMatchObject({exit:0, stderr:""});
+  const weather = read<CassetteCaseFile>(tape("weather")).exchanges;
+  const expected = [
+    {type:"function", function:expect.objectContaining({name:"weather-lookup"})},
+    ...distractorTools.map(tool => ({type:"function", function:tool})),
+  ];
+  const requests = weather.map(exchange => {
+    if (exchange.kind !== "chatWithTools") throw new Error("Expected raw tool requests");
+    expect(exchange.request.tools).toEqual(expected);
+    expect(computeRequestHash(exchange.request)).toBe(exchange.requestHash);
+    return exchange.request;
+  });
+  const first = requests[0]!;
+  expect(first.messages[0]?.content).toBe(queries.shouldTrigger[0]);
+  expect(requests.some(r => r.messages[0]?.content === queries.nearMiss[0])).toBe(true);
+  expect(provider).toHaveBeenCalledTimes(80);
+
+  const never = offline();
+  const replayed = await cli(flag("--replay"));
+  expect(replayed).toMatchObject({exit:0, stderr:""});
+  expect(JSON.parse(replayed.stdout)).toEqual({...JSON.parse(recorded.stdout), replayed:true});
+  const changedTools = [{...distractorTools[0]!, description:"Suggest routes for short trips."}, distractorTools[1]!];
+  cases[1] = {...cases[1], distractorTools:changedTools};
+  write(manifest, {cases});
+  const changedRequest = {...first, tools:[
+    first.tools[0], ...changedTools.map(tool => ({type:"function", function:tool})),
+  ]};
+  const changedHash = computeRequestHash(changedRequest);
+  expect(changedHash).not.toBe(weather[0]?.requestHash);
+  const stale = await cli(flag("--replay"));
+  expect(stale).toMatchObject({exit:1, stderr:""});
+  const result = JSON.parse(stale.stdout);
+  expect(result.results[1]).toMatchObject({id:"weather", passed:false, stale:true,
+    staleExchanges:expect.arrayContaining([{kind:"chatWithTools", ordinal:1, requestHash:changedHash}]),
+  });
+  expect(result.results[2]).toEqual(JSON.parse(recorded.stdout).results[2]);
+  expect(never).not.toHaveBeenCalled();
+  expect(makeClientWithTools).not.toHaveBeenCalled();
 });
 
 it("forces a native-compliant near-miss stale case to fail and preserves the later sibling", async () => {

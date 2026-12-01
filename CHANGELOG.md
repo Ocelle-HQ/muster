@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Offer competing tools in Skills conformance (#82).** Add an ordered
+  `distractorTools` list to a non-control behavioral case to offer other
+  descriptions alongside the target. Existing cases offer the target alone.
+
 - **Replay skills and heartbeat checks offline (#161).** Record skill tool
   calls and heartbeat probes with `--cassette <dir> --record`, then reproduce
   the verdicts with `--replay` without an endpoint or API key. Missing

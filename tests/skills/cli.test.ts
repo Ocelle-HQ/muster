@@ -1120,3 +1120,107 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     });
   });
 });
+
+describe("skills run with competing tool descriptions", () => {
+  const skillDir = resolvePath(repoRoot, "examples/skills/valid/weather-lookup");
+  const querySetPath = resolvePath(repoRoot, "examples/skills/trigger-queries/weather-skill-queries.yaml");
+  const queries = parseYaml(readFileSync(querySetPath, "utf8")) as {shouldTrigger:string[]; nearMiss:string[]};
+  const baseCase = {id:"target", type:"behavioral", skillDir, profile:"base", querySetPath,
+    runsPerQuery:1, threshold:0.5, isControl:false};
+  const competitors = [{name:"trip-planner", description:"Suggest travel itineraries."},
+    {name:"calendar-helper", description:"Find dates for meetings."}];
+
+  it("counts the target alone with the same ordered tool list on both axes", async () => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-competitors-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(manifest, JSON.stringify({cases:[{...baseCase, distractorTools:competitors}]}));
+      const chatWithTools = vi.fn<TriggerChatClient["chatWithTools"]>(async (query, tools) => {
+        if (query === queries.shouldTrigger[0] || query === queries.nearMiss[1]) return "trip-planner";
+        if (query === queries.shouldTrigger[1]) throw new Error("Synthetic transport error");
+        if (query === queries.nearMiss[0] || queries.shouldTrigger.includes(query)) return tools[0]!.function.name;
+        return null;
+      });
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        const result = await run(["skills", "run", manifest, "--json"],
+          {skillsTriggerClientFactory:() => ({chatWithTools})});
+        expect(result).toMatchObject({code:0, stderr:""});
+        const verdict = JSON.parse(result.stdout).results[0];
+        expect(verdict.shouldTriggerAxis.triggerRate).toBe((queries.shouldTrigger.length - 2) / queries.shouldTrigger.length);
+        expect(verdict.nearMissAxis.triggerRate).toBe(1 / queries.nearMiss.length);
+        expect(verdict.shouldTriggerAxis.queryBreakdown.slice(0, 2)).toMatchObject([
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:1},
+        ]);
+        expect(verdict.nearMissAxis.queryBreakdown.slice(0, 3)).toMatchObject([
+          {runsTotal:1, runsTriggered:1, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+        ]);
+        expect(chatWithTools.mock.calls.map(([query]) => query)).toEqual([...queries.shouldTrigger, ...queries.nearMiss]);
+        for (const [, tools] of chatWithTools.mock.calls) {
+          expect(tools).toEqual([
+            {type:"function", function:expect.objectContaining({name:"weather-lookup"})},
+            ...competitors.map(tool => ({type:"function", function:tool})),
+          ]);
+        }
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
+  });
+
+  it.each<[string, unknown, Record<string, unknown>?]>([
+    ["empty", []],
+    ["not a list", {}],
+    ["blank", [{name:"trip-planner", description:" \t"}]],
+    ["missing required", [{name:"trip-planner"}]],
+    ["malformed with private description", [{name:"bad name", description:"private-inline-description-marker"}]],
+    ["extra properties", [{...competitors[0], unexpected:true}]],
+    ["duplicate", [competitors[0], {...competitors[0], name:"TRIP-PLANNER"}]],
+    ["target collision", [{...competitors[0], name:"WEATHER-LOOKUP"}]],
+    ["reserved competitor", [{...competitors[0], name:"RiGgEd-ImPoSsIbLe-CoNtRoL"}]],
+    ["control", competitors, {isControl:true}],
+    ["static", competitors, {type:"static", expectations:{ok:true}}],
+  ])("rejects %s competitor configuration before dispatching an earlier case", async (_label, distractorTools, options) => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-competitor-input-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(manifest, JSON.stringify({cases:[baseCase,
+        {...baseCase, id:"invalid", distractorTools, ...options}]}));
+      const factory = vi.fn(() => ({chatWithTools:async () => null}));
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        const result = await run(["skills", "run", manifest, "--json"], {skillsTriggerClientFactory:factory});
+        expect(result).toMatchObject({code:2, stdout:""});
+        expect(result.stderr).toMatch(/cases\/1|distractorTools/u);
+        expect(result.stderr).not.toContain("private-inline-description-marker");
+        expect(factory).not.toHaveBeenCalled();
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
+  });
+
+  it("rejects the reserved effective target before live or replay work but preserves a legacy no-field case", async () => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-reserved-target-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(resolvePath(root,"SKILL.md"), "---\nname: rigged-impossible-control\ndescription: Synthetic description\n---\nUse for local tests.\n");
+      const reservedCase = {...baseCase, skillDir:root};
+      writeFileSync(manifest, JSON.stringify({cases:[baseCase, {...reservedCase, distractorTools:competitors}]}));
+      const factory = vi.fn(() => ({chatWithTools:async () => null}));
+      const cassette = resolvePath(root, "cassette");
+      mkdirSync(cassette);
+      writeFileSync(resolvePath(cassette, "_suite-index.json"), "malformed fixture");
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        for (const options of [[], ["--cassette", cassette, "--replay"]]) {
+          const result = await run(["skills", "run", manifest, "--json", ...options], {skillsTriggerClientFactory:factory});
+          expect(result).toMatchObject({code:2, stdout:""});
+          expect(result.stderr).toContain("target uses the reserved control name");
+          expect(factory).not.toHaveBeenCalled();
+        }
+        writeFileSync(manifest, JSON.stringify({cases:[reservedCase]}));
+        const legacy = await run(["skills", "run", manifest, "--json"], {skillsTriggerClientFactory:factory});
+        expect(legacy).toMatchObject({code:1, stderr:""});
+        expect(JSON.parse(legacy.stdout).results[0]).toMatchObject({id:"target", passed:false, isControl:true});
+        expect(factory).toHaveBeenCalledTimes(1);
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
+  });
+});

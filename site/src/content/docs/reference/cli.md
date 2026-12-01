@@ -263,6 +263,27 @@ verdict and discrimination check remain available in `graderRawPassed` and
 muster skills run examples/skills/manifest.yaml
 ```
 
+For a non-control behavioral case, add an ordered `distractorTools` list
+alongside `skillDir` and `querySetPath` to offer competing descriptions.
+
+```yaml
+distractorTools:
+  - name: trip-planner
+    description: Suggest itineraries and packing lists for a trip.
+```
+
+Names must be 1–64 ASCII letters, digits, underscores or hyphens. Each
+description must contain non-whitespace text. Names must be unique regardless
+of case and distinct from the target and `rigged-impossible-control`. A target
+using that reserved name cannot opt in.
+
+The skill under test stays first in the tool list. On should-trigger queries,
+only selecting that skill counts toward its rate. On near-miss queries, an
+accidental target selection counts as a false positive; other selections and
+abstentions both count as target non-selections. Record a compatible cassette
+after changing the offered tools or their order. Use `skills compare` to see
+which competitor was selected and `skills diff` to compare revisions.
+
 ### `muster skills compare <manifest.yaml>`
 
 Offer each candidate skill to the configured endpoint for each labeled query. The command prints observed routes, errors, and confusion pairs. Add `--json` for versioned per-attempt evidence. Run the bundled `examples/skills-compare/scripted.mjs` with Node for a credential-free example. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
