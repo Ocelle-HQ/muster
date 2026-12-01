@@ -505,6 +505,16 @@ A missing or stale exchange fails its case (exit 1). The remaining cases still
 run, and the report retains the affected case’s native rule-survival verdict.
 Count conflicts and corrupt metadata exit 2 before grading.
 
+### `muster claude-subagent check <directory>`
+
+Checks the front matter of regular `.md` files in the selected directory and its subdirectories. Duplicate names produce one error listing the affected files. Unknown fields produce warnings. Exit 0 means the directory passed, including warnings; exit 1 means it contains errors; exit 2 means the check could not complete.
+
+```bash
+muster claude-subagent check .claude/agents --json --report build/subagent-report
+```
+
+The check runs offline. JSON stdout contains `ok` and `findings`. The usual report formats record static findings and SHA-256 digests of files actually read. Markdown output requires a destination outside the checked directory so a later scan still sees only the source definitions. JSON and JUnit output may be written inside it.
+
 ## Environment variables
 
 For static-only skills, tools, and heartbeat runs, unset both

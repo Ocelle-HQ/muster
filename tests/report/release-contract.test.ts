@@ -9,7 +9,7 @@ import { reportFixtureInputs } from "../../scripts/generate-report-fixtures.mjs"
 import { runCli } from "../../src/cli/index.js";
 
 const groups = [
-  "a2a", "behave", "check", "crosslayer", "cts", "heartbeat", "memory", "memory-utilization",
+  "a2a", "behave", "check", "claude-subagent", "crosslayer", "cts", "heartbeat", "memory", "memory-utilization",
   "skills", "skprofile", "sop", "tools",
 ];
 

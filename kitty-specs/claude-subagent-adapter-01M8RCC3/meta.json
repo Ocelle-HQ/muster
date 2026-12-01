@@ -1,0 +1,17 @@
+{
+  "baseline_merge_commit": "afa7591105d02b6120c46c396bece82b74654530",
+  "coordination_branch": "kitty/mission-claude-subagent-adapter-01M8RCC3",
+  "created_at": "2026-12-01T08:43:36.102550+00:00",
+  "flattened": false,
+  "friendly_name": "Validate Claude subagent files offline",
+  "mission_id": "01M8RCC3S61RN99E70ZF0JAX5X",
+  "mission_number": 15,
+  "mission_slug": "claude-subagent-adapter-01M8RCC3",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "Offline work for Ocelle-HQ/muster#149; report wiring awaits the layer reserved in #144.",
+  "purpose_tldr": "Prepare the independent static-adapter work for Muster #149",
+  "slug": "claude-subagent-adapter-01M8RCC3",
+  "target_branch": "feat/claude-subagent-adapter",
+  "topology": "lanes_with_coord"
+}

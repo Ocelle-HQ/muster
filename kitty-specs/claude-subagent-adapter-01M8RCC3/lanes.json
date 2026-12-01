@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mission_slug": "claude-subagent-adapter-01M8RCC3",
+  "mission_id": "01M8RCC3S61RN99E70ZF0JAX5X",
+  "mission_branch": "kitty/mission-claude-subagent-adapter-01M8RCC3",
+  "target_branch": "feat/claude-subagent-adapter",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/claude-subagent.md",
+        "docs/rubric/index.md",
+        "docs/rubric/recorded-gaps.md",
+        "site/src/content/docs/rubric/index.md",
+        "site/src/content/docs/rubric/recorded-gaps.md",
+        "src/adapters/claude-subagent/index.ts",
+        "tests/claude-subagent/static.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/cli/index.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T08:46:25.190447+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

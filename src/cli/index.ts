@@ -22,6 +22,8 @@
  * exit code 2 instead of killing the process.
  */
 
+import { createHash } from "node:crypto";
+import { checkClaudeSubagentDirectory } from "../adapters/claude-subagent/index.js";
 import { readFileSync, realpathSync } from "node:fs";
 import { createReportInputCapture, readReportInput, readReportInputSync } from "../core/report/binding.js";
 import { createReportExecutionCapture, observeReportDispatch, withReportExecutionCase, withReportExecutionSource, observeReportResult, importReportCaseObservations, type ReportExecutionObservation, type ReportDispatchSource } from "../core/report/executions.js";
@@ -174,7 +176,7 @@ import {
 import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { bindOriginalSuite, identifyReportInput } from "./report/writer.js";
 import {
-  portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
+  portableStaticProjection, projectA2aCheck, projectCts, projectClaudeSubagents, projectHeartbeatCheck, projectMemory,
   projectMemoryUtilization, projectRfcCheck, projectSkProfile, projectTools,
   type StaticProjection,
 } from "./report/static.js";
@@ -333,6 +335,7 @@ async function runReported(
   inputPath: string,
   defer: DeferReport,
   run: (capture?: ReportCapture) => Promise<number>,
+  inputKind: "file" | "directory" = "file",
 ): Promise<number> {
   const options = readReportOptions(cliCommand);
   if (options === undefined) return run();
@@ -362,7 +365,16 @@ async function runReported(
     const primaryPath = isAbsolute(inputPath) ? inputPath : resolvePath(root,inputPath);
     const primaryRole = command === "check" ? "checked-file" : "manifest";
     const primary = inputs.find(input => input.role === primaryRole && input.path === primaryPath);
-    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate, primary?.sha256);
+    let digest = primary?.sha256;
+    if (inputKind === "directory") {
+      const paths = inputs.filter(input => input.role === "checked-file").map(input => {
+        const name = relativePath(primaryPath, input.path).split(pathSeparator).join("/");
+        return [scrub(name), input.sha256] as const;
+      });
+      const inventory = paths.sort(compareDirectoryEntries);
+      digest = createHash("sha256").update(canonicalJson(["muster-directory-v1", graded, inventory])).digest("hex");
+    }
+    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate, digest);
     const location = safeLocation(identity.sourcePath);
     const projectId = (id:string) => isPrivate(id) ? null : id;
     const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
@@ -371,13 +383,14 @@ async function runReported(
     const allowModel = (value:string) => safeModel(value) === value &&
       !/([a-z][a-z0-9+.-]*:\/\/|^[/\\]|^[A-Z]:[/\\]|(?:^|[/\\])\.\.(?:[/\\]|$))/iu.test(value);
     const producer = {toolName:PACKAGE.name,toolVersion:VERSION};
+    const artifactRoot = inputKind === "directory" && !locate(primaryPath) ? primaryPath : root;
     for (const suite of projection.suites) {
       const observed: ReportExecutionObservation[] = [...events];
-      if ((command === "check" || layer === "skprofile") && graded) {
+      if ((command === "check" || layer === "skprofile" || inputKind === "directory") && graded) {
         observed.push({method:"static"});
         suite.cases.forEach((_,caseIndex)=>observed.push({method:"static",caseIndex}));
       }
-      suite.binding = bindOriginalSuite(suite,identity,root,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema);
+      suite.binding = bindOriginalSuite(suite,identity,artifactRoot,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema);
     }
     return {
       directory: options.directory, formats: options.formats,
@@ -3111,6 +3124,41 @@ function buildProgram(
     // Complete the informational command before its execution action or artifact hooks.
     throw new CommanderError(0,"muster.planDisplayed","");
   });
+  const subagents = program.command("claude-subagent").description("Check local Claude subagent definitions");
+  registerReportOptions(subagents.command("check"))
+    .argument("<directory>", "directory containing Markdown definitions")
+    .description("Check front matter and duplicate names offline")
+    .action(async (directory: string, _local, cmd: Command) => {
+      const report = readReportOptions(cmd);
+      if (report?.formats.includes("md")) {
+        const input = resolveExistingPrefix(resolvePath(directory));
+        const output = resolveExistingPrefix(resolvePath(report.directory));
+        const child = relativePath(input, output);
+        if (!isAbsolute(child) && child !== ".." && !child.startsWith(".." + pathSeparator)) {
+          throw new ExecutionError("Markdown report output must be outside the checked agent directory.");
+        }
+      }
+      setExit(await runReported(cmd, "claude-subagent check", directory, deferReport, async capture => {
+        let findings: Awaited<ReturnType<typeof checkClaudeSubagentDirectory>>;
+        try {
+          findings = await checkClaudeSubagentDirectory(directory);
+        } catch (error) {
+          throw new ExecutionError(`Cannot check agent directory: ${errorMessage(error)}`);
+        }
+        const ok = !findings.some(finding => finding.severity === "error");
+        if (cmd.optsWithGlobals().json) {
+          io.outLine(JSON.stringify({ok, findings}));
+        } else {
+          for (const finding of findings) {
+            io.outLine(`${finding.path}: ${finding.severity} [${finding.rule}] ${finding.message} (${finding.helpUri})`);
+          }
+          io.outLine(`Claude subagent check: ${ok ? "passed" : "failed"} (${findings.length} findings)`);
+        }
+        capture?.("claude-subagent", locate => projectClaudeSubagents(findings,
+          filename => locate(resolvePath(directory, filename))));
+        return ok ? 0 : 1;
+      }, "directory"));
+    });
   registerMergeCommand(program, io, setExit, VERSION);
   return program;
 }
@@ -3180,5 +3228,25 @@ if (isMain) {
   } catch (error: unknown) {
     process.stderr.write(`muster: ${errorMessage(error)}\n`);
     process.exitCode = 2;
+  }
+}
+
+
+function compareDirectoryEntries(left: readonly [string, string], right: readonly [string, string]): number {
+  const [a, b] = left[0] === right[0] ? [left[1], right[1]] : [left[0], right[0]];
+  return a < b ? -1 : Number(a > b);
+}
+
+/** Resolve existing aliases while retaining the suffix the report writer would create. */
+function resolveExistingPrefix(path: string): string {
+  let existing = path;
+  for (;;) {
+    try {
+      return resolvePath(realpathSync(existing), relativePath(existing, path));
+    } catch (error) {
+      const parent = dirname(existing);
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT" || parent === existing) throw error;
+      existing = parent;
+    }
   }
 }

@@ -85,7 +85,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-007
 - **title**: `behave`/`a2a` and `skills`/`sop` disagree on what a dead endpoint means for the exit code
-- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`return 2` (`src/cli/index.ts:827-836`)) and `doA2aBehavioralRun` (`return 2` (`src/cli/index.ts:1693-1697`)) vs. no such special case, exit 1 on any failure in `doSkillsRun` (`return ok ? 0 : 1` (`src/cli/index.ts:2232`)) and `doSopRun` (`report.passed ? 0 : 1` (`src/cli/index.ts:2363`)); garrison-hq/muster#78, reproduced live against `skills run` (`skills: FAIL — 1/3 cases passed, 2 failed`, `$?` = 1).
+- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`return 2` (`src/cli/index.ts:840-849`)) and `doA2aBehavioralRun` (`return 2` (`src/cli/index.ts:1706-1710`)) vs. no such special case, exit 1 on any failure in `doSkillsRun` (`return ok ? 0 : 1` (`src/cli/index.ts:2245`)) and `doSopRun` (`report.passed ? 0 : 1` (`src/cli/index.ts:2376`)); garrison-hq/muster#78, reproduced live against `skills run` (`skills: FAIL — 1/3 cases passed, 2 failed`, `$?` = 1).
 - **what-was-tried**: none — discovered during this mission's own verification pass; not previously reconciled.
 - **why-left**: **this is not "two valid per-adapter designs" left as an intentional divergence.** `contracts/cli.md`'s own uniform exit-code rule (`execution error` (`kitty-specs/cts1-conformance-harness-01KTS86B/contracts/cli.md:8`)) specifies that an endpoint unreachable for the entire run is an execution fault, exit 2. `behave` and `a2a` implement that contract; `skills` and `sop` do not — they exit 1 for the same condition, indistinguishable from an ordinary graded failure. That makes this an **open product question, not a closed design decision**: either the contract should be amended to bless a documented per-adapter divergence, or `skills`/`sop` should be fixed to match the contract they already claim to implement (garrison-hq/muster#78). Reconciling either way is a behavior change to four adapters, out of this docs-only mission's `write_scope` — recorded here, not resolved here.
 - **closes-when**: a muster FR either (a) amends `contracts/cli.md` to explicitly document a per-adapter exception for `skills`/`sop`, or (b) migrates `skills`/`sop` to exit 2 on total-endpoint-failure, matching `behave`/`a2a` and the contract's current uniform wording. Either resolution closes this entry; leaving the contract and the code disagreeing does not.
@@ -115,7 +115,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-010
 - **title**: Skills static cases never compare `expectations.violations`
-- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1869`).
+- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1882`).
 - **what-was-tried**: none — the static runner's `ok`-only comparison predates this mission; no comparison logic for `expectations.violations` has been attempted despite fixtures already declaring violation shapes.
 - **why-left**: adding a violations-shape comparison is a behavioral change to the static skills runner, out of this docs-only mission's scope.
 - **closes-when**: `runStaticSkillCase` additionally compares `c.expectations.violations` (when present) against the actual `allViolations` and fails the case on a mismatch.
@@ -132,3 +132,13 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 - **why-left**: promoting static drift to `error` (making it manifest-run-blocking) is a severity-policy decision out of this docs-only mission's scope, and would need its own discrimination-control-style justification per the charter.
 - **closes-when**: a muster FR either affirms `warning`-only as intentional (converting this entry to `accepted-tradeoff`) or promotes drift findings to `error` severity and updates `checkRuleTextPresence`/`checkToolDrift` accordingly.
 - **status**: tracked-defect
+
+### RG-013 — Claude Code subagent documentation can change
+
+- **id**: RG-013
+- **title**: Claude Code subagent documentation can change
+- **evidence**: The [Claude Code subagents guide](https://code.claude.com/docs/en/sub-agents), reviewed 2026-12-01 UTC, supplies the [static rule excerpts](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/claude-subagent.md). The repository's 21 tracked agent definitions produce 17 `unknown-field` warnings for the local `roles` field and zero error findings.
+- **what-was-tried**: Verified the published rule text, recorded its fetch date and tested passing and failing controls offline. The project metadata exceptions are `architect-alphonso.md`, `curator-carla.md`, `debugger-debbie.md`, `designer-dagmar.md`, `doctrine-daphne.md`, `frontend-freddy.md`, `generic-agent.md`, `implementer-ivan.md`, `java-jenny.md`, `node-norris.md`, `paula-patterns.md`, `planner-priti.md`, `python-pedro.md`, `randy-reducer.md`, `researcher-robbie.md`, `retrospective-facilitator.md`, and `reviewer-renata.md` under `.claude/agents/`.
+- **why-left**: The vendor can update the guide independently. The offline checker intentionally retains the compatibility warnings for local metadata so that authors can see which field Claude Code ignores. Project definitions retain that metadata.
+- **closes-when**: A versioned vendor contract covers these fields and the rubric and fixtures cite it.
+- **status**: accepted-tradeoff
