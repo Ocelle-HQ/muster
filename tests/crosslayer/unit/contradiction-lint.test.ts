@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import { assembleComposedContext } from "../../../src/crosslayer/composition.js";
-import { hasAccommodation, hasScopeQualifier, tokenize } from "../../../src/crosslayer/contradiction-operators.js";
+import { ACCOMMODATION_OPERATORS, SCOPE_QUALIFIERS, hasAny, tokenize } from "../../../src/crosslayer/contradiction-operators.js";
 import { lintComposition } from "../../../src/crosslayer/contradiction-lint.js";
 import type {
   CrossLayerFinding,
@@ -627,10 +627,10 @@ describe("configured contradiction operator phrases (#86)", () => {
   });
 
   it("retains single-token accommodation even inside a gapped phrase", () => {
-    expect(hasAccommodation(tokenize("without any exception"))).toBe(true);
-    expect(hasAccommodation(tokenize("without explicit exception"))).toBe(false);
-    expect(hasAccommodation(tokenize("always"))).toBe(true);
-    expect(hasAccommodation(tokenize("alwaysness"))).toBe(false);
+    expect(hasAny(tokenize("without any exception"), ACCOMMODATION_OPERATORS)).toBe(true);
+    expect(hasAny(tokenize("without explicit exception"), ACCOMMODATION_OPERATORS)).toBe(false);
+    expect(hasAny(tokenize("always"), ACCOMMODATION_OPERATORS)).toBe(true);
+    expect(hasAny(tokenize("alwaysness"), ACCOMMODATION_OPERATORS)).toBe(false);
   });
 
   it.each([
@@ -638,6 +638,6 @@ describe("configured contradiction operator phrases (#86)", () => {
     ["in the wider context of", false], ["in the context often", false], ["case in", false],
     ["in casework", false], ["during", true],
   ] as const)("checks the production scope qualifiers for %s", (text, expected) => {
-    expect(hasScopeQualifier(tokenize(text))).toBe(expected);
+    expect(hasAny(tokenize(text), SCOPE_QUALIFIERS)).toBe(expected);
   });
 });

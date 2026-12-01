@@ -21,7 +21,7 @@
  * spec FR-003, FR-004, FR-009, FR-010; C-002, C-003; NFR-001.
  */
 
-import { hasAccommodation, hasNegation, hasScopeQualifier, tokenize } from "./contradiction-operators.js";
+import { ACCOMMODATION_OPERATORS, NEGATION_OPERATORS, SCOPE_QUALIFIERS, hasAny, tokenize } from "./contradiction-operators.js";
 import type { LayerType, PrecedenceDeclaration, StackComposition } from "./composition.js";
 
 // ---------------------------------------------------------------------------
@@ -209,10 +209,10 @@ function isScopeRefinement(
   bHasAccommodation: boolean,
   aHasNegation: boolean
 ): boolean {
-  if (aHasAccommodation && !bHasNegation && hasScopeQualifier(tokensB)) {
+  if (aHasAccommodation && !bHasNegation && hasAny(tokensB, SCOPE_QUALIFIERS)) {
     return true;
   }
-  if (bHasAccommodation && !aHasNegation && hasScopeQualifier(tokensA)) {
+  if (bHasAccommodation && !aHasNegation && hasAny(tokensA, SCOPE_QUALIFIERS)) {
     return true;
   }
   return false;
@@ -240,8 +240,8 @@ function isRefinement(clauseA: string, clauseB: string): boolean {
   const tokensA = tokenize(clauseA);
   const tokensB = tokenize(clauseB);
 
-  const aHasNegation = hasNegation(tokensA);
-  const bHasNegation = hasNegation(tokensB);
+  const aHasNegation = hasAny(tokensA, NEGATION_OPERATORS);
+  const bHasNegation = hasAny(tokensB, NEGATION_OPERATORS);
 
   // If both clauses contain negation operators, they may be complementary
   // prohibitions — check whether they target different domains before flagging.
@@ -252,8 +252,8 @@ function isRefinement(clauseA: string, clauseB: string): boolean {
 
   // If neither clause contains negation or accommodation, there is no polarity
   // inversion — likely two complementary instructions, treat as refinement.
-  const aHasAccommodation = hasAccommodation(tokensA);
-  const bHasAccommodation = hasAccommodation(tokensB);
+  const aHasAccommodation = hasAny(tokensA, ACCOMMODATION_OPERATORS);
+  const bHasAccommodation = hasAny(tokensB, ACCOMMODATION_OPERATORS);
 
   if (!aHasNegation && !bHasNegation && !aHasAccommodation && !bHasAccommodation) {
     // Both clauses are purely additive — no inversion signal. Treat as refinement.
@@ -544,10 +544,10 @@ function analyseClausePair(
   const tokensA = tokenize(clauseA);
   const tokensB = tokenize(clauseB);
 
-  const aHasNegation = hasNegation(tokensA);
-  const bHasNegation = hasNegation(tokensB);
-  const aHasAccommodation = hasAccommodation(tokensA);
-  const bHasAccommodation = hasAccommodation(tokensB);
+  const aHasNegation = hasAny(tokensA, NEGATION_OPERATORS);
+  const bHasNegation = hasAny(tokensB, NEGATION_OPERATORS);
+  const aHasAccommodation = hasAny(tokensA, ACCOMMODATION_OPERATORS);
+  const bHasAccommodation = hasAny(tokensB, ACCOMMODATION_OPERATORS);
 
   // Only analyse pairs where at least one polarity signal is present.
   // Pairs with no negation and no accommodation cannot produce a contradiction

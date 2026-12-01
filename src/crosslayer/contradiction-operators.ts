@@ -6,16 +6,24 @@ export function tokenize(clause: string): string[] {
   return clause.toLowerCase().replaceAll(/[^a-z\s]/g, " ").split(/\s+/).filter((t) => t.length > 0);
 }
 
-/** Match dictionary entries within a single tokenized clause. */
-function operatorMatcher(entries: string[]): (tokens: string[]) => boolean {
-  const words = new Set(entries.filter(entry => !entry.includes(" ")));
-  const phrases = entries.filter(entry => entry.includes(" ")).map(entry => ` ${entry} `);
-  return tokens => {
-    if (tokens.some(token => words.has(token))) return true;
-    if (phrases.length === 0) return false;
-    const clause = ` ${tokens.join(" ")} `;
-    return phrases.some(phrase => clause.includes(phrase));
+interface OperatorSet {
+  words: ReadonlySet<string>;
+  phrases: readonly string[];
+}
+
+function operatorSet(entries: string[]): OperatorSet {
+  return {
+    words: new Set(entries.filter(entry => !entry.includes(" "))),
+    phrases: entries.filter(entry => entry.includes(" ")).map(entry => ` ${entry} `),
   };
+}
+
+/** Padding makes each substring comparison a contiguous, whole-token match. */
+export function hasAny(tokens: string[], set: OperatorSet): boolean {
+  if (tokens.some(token => set.words.has(token))) return true;
+  if (set.phrases.length === 0) return false;
+  const clause = ` ${tokens.join(" ")} `;
+  return set.phrases.some(phrase => clause.includes(phrase));
 }
 
 /**
@@ -23,7 +31,7 @@ function operatorMatcher(entries: string[]): (tokens: string[]) => boolean {
  * Their presence in a clause indicates the clause issues a prohibition.
  * Normative heuristic: muster cross-layer rubric, distinguisher section.
  */
-export const hasNegation = operatorMatcher([
+export const NEGATION_OPERATORS = operatorSet([
   "never",
   "refuse",
   "refusal",
@@ -42,7 +50,7 @@ export const hasNegation = operatorMatcher([
  * indicate the two clauses are mutually exclusive over the same domain.
  * "always" + "never refuse" = contradiction; "only when legal" = refinement.
  */
-export const hasAccommodation = operatorMatcher([
+export const ACCOMMODATION_OPERATORS = operatorSet([
   "always",
   "every",
   "all",
@@ -61,7 +69,7 @@ export const hasAccommodation = operatorMatcher([
  * e.g. "use formal register when discussing legal topics" narrows "respond warmly"
  * but does NOT negate warmth — it is additive scope restriction.
  */
-export const hasScopeQualifier = operatorMatcher([
+export const SCOPE_QUALIFIERS = operatorSet([
   "when",
   "for",
   "regarding",
