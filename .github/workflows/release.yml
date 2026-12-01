@@ -1,25 +1,35 @@
 name: Release
 
-# Runs semantic-release after the CI workflow succeeds on main. semantic-release
-# reads Conventional Commit messages to compute the next version, updates the
-# CHANGELOG, publishes to npm, and creates the GitHub release + tag.
-#
-# Required repository secrets:
-#   NPM_TOKEN  — an npm automation token with publish rights to @garrison-hq/*
-#                (GITHUB_TOKEN is provided automatically by Actions).
+# Publish @ocelle/muster after successful main CI. The first public release
+# requires an explicit main dispatch. Subsequent releases use npm OIDC.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: Authorize the first public release under the new scope
+        required: true
+        type: boolean
+        default: false
+      expected_version:
+        description: Reviewed first public version (must match the configured analyzer)
+        required: true
+        type: string
+      approved_sha:
+        description: Full SHA of the reviewed main commit with successful push CI
+        required: true
+        type: string
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  contents: write       # create tags/releases and commit CHANGELOG + version
+  actions: read         # confirm successful push CI for manual bootstrap
+  contents: write       # create tags and releases
   issues: write         # comment on released issues
   pull-requests: write  # comment on released PRs
   id-token: write       # npm provenance
@@ -28,14 +38,17 @@ jobs:
   release:
     name: semantic-release
     runs-on: ubuntu-latest
-    # Only release when the triggering CI run actually succeeded (workflow_dispatch
-    # has no workflow_run payload, so allow it through too).
+    timeout-minutes: 30
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.repository == 'Ocelle-HQ/muster' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0          # full history for commit analysis
           persist-credentials: false
 
@@ -45,7 +58,7 @@ jobs:
       - name: Set up Node 22
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '22'
+          node-version: '22.23.5'
           cache: pnpm
           # No registry-url here: it writes an .npmrc expecting NODE_AUTH_TOKEN,
           # which conflicts with @semantic-release/npm's own NPM_TOKEN auth.
@@ -56,8 +69,46 @@ jobs:
       - name: Build (tsc strict)
         run: pnpm build
 
-      - name: Release
+      - name: Pin the npm executable used by semantic-release
+        run: |
+          pinned="$PWD/node_modules/.pnpm/npm@11.17.0/node_modules/npm/bin/npm-cli.js"
+          ln -sf "$pinned" node_modules/.bin/npm
+          test "$(node_modules/.bin/npm --version)" = 11.17.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+          node_modules/.bin/npm --version
+
+      - name: Select and validate release
+        id: plan
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm exec semantic-release
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-guard.mjs plan
+
+      - name: Publish with npm trusted publishing
+        id: oidc
+        if: steps.plan.outputs.action == 'oidc'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MODE: oidc
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node scripts/release-guard.mjs publish
+
+      - name: Bootstrap the approved new package with provenance
+        id: bootstrap
+        if: github.event_name == 'workflow_dispatch' && steps.plan.outputs.action == 'bootstrap'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          NPM_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+          RELEASE_MODE: bootstrap
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node scripts/release-guard.mjs publish
+
+      - name: Verify published release or same-SHA retry
+        if: steps.plan.outputs.action == 'verify' || steps.oidc.outputs.action == 'verify' || steps.bootstrap.outputs.action == 'verify'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: node scripts/release-guard.mjs verify

@@ -1,0 +1,146 @@
+import { readFileSync } from "node:fs";
+import { expect, it, vi } from "vitest";
+
+const workflow = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+
+it("guards the false-green semantic-release exit and isolates the bootstrap credential", () => {
+  expect(workflow).toContain("node scripts/release-guard.mjs verify");
+  expect(workflow.match(/secrets\.NPM_BOOTSTRAP_TOKEN/g)).toHaveLength(1);
+  expect(workflow).not.toContain("secrets.NPM_TOKEN");
+});
+
+const guard = await import(new URL("../../scripts/release-guard.mjs", import.meta.url).href);
+const sha = "a".repeat(40);
+const legacySha = "af23d14946efa353b27f6ba67740463a315cf718";
+const orphanSha = "ae3b38fc546734abb00c04360375f7f1aa7fac8b";
+const name = "@ocelle/muster";
+const version = "1.5.0";
+const input = {sha, checkout:sha, eventSha:sha, manual:true, expectedVersion:version, name};
+const expected = {action:"bootstrap",version};
+const dist = {integrity:"sha512-"+Buffer.alloc(64,7).toString("base64"), tarball:"fixture",
+  attestations:{url:"fixture", provenance:{predicateType:"https://slsa.dev/provenance/v1"}}};
+const record = {name,"dist-tags":{latest:version},versions:{[version]:{name,version,dist}}};
+function fake() {
+  return {
+    main:vi.fn(() => sha), ci:vi.fn(() => true), previous:vi.fn(() => ({tag:"v1.4.0",sha:orphanSha})),
+    registry:vi.fn<()=>unknown>(() => undefined), legacy:vi.fn(() => true), abandoned:vi.fn(()=>true),
+    analyze:vi.fn<()=>string|null>(() => "minor"), tag:vi.fn<()=>string|undefined>(),
+    publish:vi.fn<()=>unknown>(() => ({nextRelease:{version,gitHead:sha}})),
+  };
+}
+
+it("selects only the exact official successful push or explicit dispatch", () => {
+  const env = {GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"Ocelle-HQ/muster",GITHUB_EVENT_NAME:"workflow_run"};
+  const run = {head_repository:{full_name:"Ocelle-HQ/muster"},head_branch:"main",event:"push",conclusion:"success",head_sha:sha};
+  expect(guard.sourceFor({workflow_run:run},env).sha).toBe(sha);
+  for (const change of [{head_repository:{full_name:"example/muster"}},{head_branch:"branch"},{event:"pull_request"},
+    {conclusion:"failure"},{head_sha:"main"}]) expect(()=>guard.sourceFor({workflow_run:{...run,...change}},env)).toThrow();
+  const manual = {...env,GITHUB_EVENT_NAME:"workflow_dispatch"};
+  const inputs = {approved_sha:sha,expected_version:version,bootstrap:"true"};
+  expect(guard.sourceFor({inputs},manual)).toMatchObject({sha,manual:true,expectedVersion:version});
+  expect(()=>guard.sourceFor({inputs:{...inputs,bootstrap:"false"}},manual)).toThrow();
+  expect(()=>guard.sourceFor({inputs},{...manual,GITHUB_REF:"refs/heads/other"})).toThrow();
+});
+
+it("requires the reviewed identity, source, CI, analyzer forecast and historical scope", async () => {
+  expect(await guard.decide(input,fake())).toEqual(expected);
+  for (const change of [{name:"@garrison-hq/muster"},{checkout:legacySha},{eventSha:legacySha},{manual:false},{expectedVersion:"1.4.0"}])
+    await expect(guard.decide({...input,...change},fake())).rejects.toThrow();
+  for (const key of ["ci","legacy","abandoned"] as const) {
+    const io = fake(); io[key].mockReturnValue(false);
+    await expect(guard.decide(input,io)).rejects.toThrow();
+  }
+  const io = fake();
+  io.previous.mockReturnValue({tag:"v1.4.0",sha:legacySha});
+  await expect(guard.decide(input,io)).rejects.toThrow(/partial/);
+  io.previous.mockReturnValue({tag:"v1.3.0",sha:legacySha});
+  expect(await guard.decide({...input,expectedVersion:"1.4.0"},io)).toMatchObject({version:"1.4.0"});
+  io.tag.mockReturnValue(sha);
+  await expect(guard.decide(input,io)).rejects.toThrow(/already exists/);
+});
+
+it("distinguishes no-release, supersession, actual publish, current false green and genuine failures", async () => {
+  const io = fake();
+  io.main.mockReturnValueOnce(legacySha);
+  expect(await guard.decide(input,io)).toEqual({action:"superseded"});
+  expect(io.analyze).not.toHaveBeenCalled();
+  io.analyze.mockReturnValueOnce(null);
+  expect(await guard.decide({...input,manual:false},io)).toEqual({action:"no-release"});
+  expect(await guard.execute(expected,input,io)).toEqual({action:"verify",version});
+  io.publish.mockReturnValueOnce(false);
+  await expect(guard.execute(expected,input,io)).rejects.toThrow(/Current releasable/);
+  io.publish.mockReturnValueOnce(false);
+  io.main.mockReturnValueOnce(sha).mockReturnValueOnce(sha).mockReturnValueOnce(legacySha);
+  expect(await guard.execute(expected,input,io)).toEqual({action:"superseded"});
+  io.publish.mockReturnValueOnce({nextRelease:{version:"9.0.0",gitHead:sha}});
+  await expect(guard.execute(expected,input,io)).rejects.toThrow(/unexpected/);
+  io.publish.mockImplementationOnce(()=>{throw new Error("provider timeout");});
+  await expect(guard.execute(expected,input,io)).rejects.toThrow("provider timeout");
+});
+
+it("retries same-SHA via independent verification and only selects OIDC for later releases", async () => {
+  const io = fake(); io.previous.mockReturnValue({tag:"v"+version,sha});
+  await expect(guard.decide(input,io)).rejects.toThrow(/partial/);
+  io.registry.mockReturnValue(record);
+  expect(await guard.decide(input,io)).toEqual({action:"verify",version});
+  expect(io.publish).not.toHaveBeenCalled();
+  io.previous.mockReturnValue({tag:"v"+version,sha:legacySha});
+  await expect(guard.decide(input,io)).rejects.toThrow(/existing package/);
+  const complete = priorRelease();
+  expect(await guard.decide({...input,manual:false},complete)).toEqual({action:"oidc",version:"1.6.0"});
+  expect(complete.smoke).toHaveBeenCalledWith(version,dist,false);
+  io.registry.mockReturnValue({...record,"dist-tags":{latest:"1.6.0"}});
+  await expect(guard.decide({...input,manual:false},io)).rejects.toThrow(/disagree/);
+});
+
+it.each(["missing GitHub release","missing signed proof","wrong signed SHA"])(
+  "blocks a next-head OIDC release after a partial publication: %s", async failure => {
+    const io = priorRelease();
+    if (failure === "missing GitHub release") io.release.mockReturnValue(false);
+    if (failure === "missing signed proof") io.smoke.mockReturnValue({verified:[]});
+    if (failure === "wrong signed SHA") io.smoke.mockReturnValue(verification().smoke());
+    const next = {...input,manual:false};
+    await expect(guard.decide(next,io)).rejects.toThrow();
+    await expect(guard.execute({action:"oidc",version:"1.6.0"},next,io)).rejects.toThrow();
+    expect(io.publish).not.toHaveBeenCalled();
+  });
+
+function priorRelease() {
+  const io = {...fake(), ...verification(legacySha)};
+  io.previous.mockReturnValue({tag:"v"+version,sha:legacySha});
+  return io;
+}
+
+function statement(source = sha) {
+  return {predicateType:"https://slsa.dev/provenance/v1",subject:[{name:"pkg:npm/%40ocelle/muster@"+version,digest:{sha512:Buffer.alloc(64,7).toString("hex")}}],
+    predicate:{buildDefinition:{externalParameters:{workflow:{repository:"https://github.com/Ocelle-HQ/muster",path:".github/workflows/release.yml",ref:"refs/heads/main"}},
+      resolvedDependencies:[{uri:"git+https://github.com/Ocelle-HQ/muster@refs/heads/main",digest:{gitCommit:source}}]}}};
+}
+function verification(source = sha) {
+  const payload = Buffer.from(JSON.stringify(statement(source))).toString("base64");
+  return {registry:vi.fn<()=>unknown>(()=>record),tag:vi.fn((requested:string)=>requested === version ? source : undefined),release:vi.fn(()=>true),
+    smoke:vi.fn<()=>unknown>(()=>({verified:[{name,version,attestationBundles:[{predicateType:"https://slsa.dev/provenance/v1",bundle:{dsseEnvelope:{payload}}}]}]}))};
+}
+it("requires verified registry, tag, release, signed subject, workflow, SHA, tarball and installed CLI", async () => {
+  const good = verification(); await guard.verifyPublication(version,sha,good);
+  expect(good.smoke).toHaveBeenCalledWith(version,dist,true);
+  for (const mutate of [
+    (io:ReturnType<typeof verification>)=>io.registry.mockReturnValue(null),
+    (io:ReturnType<typeof verification>)=>io.registry.mockReturnValue({...record,"dist-tags":{latest:"1.3.0"}}),
+    (io:ReturnType<typeof verification>)=>io.registry.mockReturnValue({...record,versions:{[version]:{name,version,dist:{...dist,attestations:undefined}}}}),
+    (io:ReturnType<typeof verification>)=>io.tag.mockReturnValue(orphanSha),
+    (io:ReturnType<typeof verification>)=>io.release.mockReturnValue(false),
+    (io:ReturnType<typeof verification>)=>io.smoke.mockReturnValue({verified:[{name:"other",version,attestationBundles:[]}]}),
+    (io:ReturnType<typeof verification>)=>io.smoke.mockImplementation(()=>{throw new Error("invalid signature or tarball");}),
+  ]) {
+    const io = verification(); mutate(io); await expect(guard.verifyPublication(version,sha,io)).rejects.toThrow();
+  }
+  for (const field of ["workflow","sha","digest","subject"]) {
+    const proof = statement();
+    if (field === "workflow") proof.predicate.buildDefinition.externalParameters.workflow.path = ".github/workflows/other.yml";
+    if (field === "sha") proof.predicate.buildDefinition.resolvedDependencies[0]!.digest.gitCommit = orphanSha;
+    if (field === "digest") proof.subject[0]!.digest.sha512 = "bad";
+    if (field === "subject") proof.subject[0]!.name = "pkg:npm/muster";
+    expect(()=>guard.verifyStatement(proof,version,sha,dist.integrity)).toThrow(/provenance/);
+  }
+});

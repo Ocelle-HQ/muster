@@ -28,11 +28,15 @@ it("regenerates the published stack from all twelve sources in either creation o
     expect(validateReport(expected).valid).toBe(true);
     expect(canonicalJson(expected)).toBe(expectedBytes);
     expect(expected.counts).toEqual({ total: 22, passed: 16, failed: 4, skipped: 2, errored: 0 });
+    const { version } = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    const releaseBytes = expected.toolVersion === version ? expectedBytes : canonicalJson({ ...expected, toolVersion: version });
     for (const [index, order] of [names, [...names].reverse()].entries()) {
       const dir = join(root, String(index));
       await mkdir(dir);
       for (const name of order) await cp(new URL(name, fixtures), join(dir, name));
-      expect(await merge(dir)).toEqual({ status: 1, stdout: expectedBytes, stderr: "" });
+      const actual = await merge(dir);
+      expect(actual).toEqual({ status: 1, stdout: releaseBytes, stderr: "" });
+      expect((JSON.parse(actual.stdout) as ReportV1).toolVersion).toBe(version);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
 });
