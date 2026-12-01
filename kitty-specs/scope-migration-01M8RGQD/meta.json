@@ -1,0 +1,18 @@
+{
+  "baseline_merge_commit": "238fc82ecd4bf5dde1b241a7ce02a91e7bf5709d",
+  "coordination_branch": "kitty/mission-scope-migration-01M8RGQD",
+  "created_at": "2026-12-01T09:59:41.211209+00:00",
+  "flattened": false,
+  "friendly_name": "Move the Muster package to the Ocelle npm scope",
+  "mission_id": "01M8RGQDWT1PBHE8KW4689HAD2",
+  "mission_number": 13,
+  "mission_slug": "scope-migration-01M8RGQD",
+  "mission_type": "software-dev",
+  "purpose_context": "Source migration for Ocelle-HQ/muster#154. Registry bootstrap and provenance follow #143.",
+  "purpose_tldr": "Prepare the @ocelle/muster package identity and installation guidance",
+  "slug": "scope-migration-01M8RGQD",
+  "target_branch": "feat/ocelle-npm-scope",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-01T10:03:34.970156+00:00"
+}
