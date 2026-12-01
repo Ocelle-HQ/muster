@@ -2902,6 +2902,18 @@ function buildProgram(
       "Tools adapter: static TOOLS.md lint, environment descriptor drift checks, " +
       "and optional behavioral tool-selection probes — FR-010"
     );
+  tools.command("pin")
+    .description("Write a canonical pin from a local MCP tool descriptor.")
+    .argument("<descriptor>", "path to a local MCP tool descriptor JSON")
+    .requiredOption("--out <pin>", "path to a new pin file")
+    .action(async (descriptor: string, opts: { out: string }) => {
+      const { writeToolsPin } = await import("./tools-pin.js");
+      try {
+        setExit(await writeToolsPin(descriptor, opts.out, io.errLine));
+      } catch (error) {
+        throw new ExecutionError(`tools pin failed: ${errorMessage(error)}`);
+      }
+    });
   registerRequestLimit(registerReportOptions(tools.command("run")))
     .description(
       "Run the tools conformance manifest. Static lint and drift checks always " +
