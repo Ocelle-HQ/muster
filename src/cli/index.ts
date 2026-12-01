@@ -21,7 +21,7 @@
  * calls it; Commander runs with `exitOverride()` so parse errors map to
  * exit code 2 instead of killing the process.
  */
-
+import { checkCursorRulesDirectory } from "../adapters/cursor-rules/index.js";
 import { createHash } from "node:crypto";
 import { checkClaudeSubagentDirectory } from "../adapters/claude-subagent/index.js";
 import { readFileSync, realpathSync } from "node:fs";
@@ -182,7 +182,7 @@ import {
   policyRouteError, publishFindingPolicy, type LoadedFindingPolicy,
 } from "./report/policy-options.js";
 import {
-  portableStaticProjection, projectA2aCheck, projectCts, projectClaudeSubagents, projectHeartbeatCheck, projectMemory,
+  portableStaticProjection, projectA2aCheck, projectCts, projectClaudeSubagents, projectCursorRules, projectHeartbeatCheck, projectMemory,
   projectMemoryUtilization, projectRfcCheck, projectSkProfile, projectTools,
   type StaticProjection,
 } from "./report/static.js";
@@ -3185,15 +3185,7 @@ function buildProgram(
     .argument("<directory>", "directory containing Markdown definitions")
     .description("Check front matter and duplicate names offline")
     .action(async (directory: string, _local, cmd: Command) => {
-      const report = readReportOptions(cmd);
-      if (report?.formats.includes("md")) {
-        const input = resolveExistingPrefix(resolvePath(directory));
-        const output = resolveExistingPrefix(resolvePath(report.directory));
-        const child = relativePath(input, output);
-        if (!isAbsolute(child) && child !== ".." && !child.startsWith(".." + pathSeparator)) {
-          throw new ExecutionError("Markdown report output must be outside the checked agent directory.");
-        }
-      }
+      checkDirectoryReportDestination(cmd,directory,"agent");
       setExit(await runReported(cmd, "claude-subagent check", directory, deferReport, io, async capture => {
         let findings: Awaited<ReturnType<typeof checkClaudeSubagentDirectory>>;
         try {
@@ -3215,9 +3207,46 @@ function buildProgram(
         return ok ? 0 : 1;
       }, "directory"));
     });
+  const cursor = program.command("cursor-rules").description("Check local Cursor project rules");
+  registerReportOptions(cursor.command("check"))
+    .argument("<directory>", "directory containing project rules")
+    .description("Check rule activation and file format offline")
+    .action(async (directory:string, _local, cmd:Command) => {
+      checkDirectoryReportDestination(cmd,directory,"rules");
+      setExit(await runReported(cmd,"cursor-rules check",directory,deferReport,io,async capture => {
+        let inventory: Awaited<ReturnType<typeof checkCursorRulesDirectory>>;
+        try {
+          inventory = await checkCursorRulesDirectory(directory);
+        } catch (error) {
+          throw new ExecutionError("Cannot check project rules directory: " + errorMessage(error));
+        }
+        if (cmd.optsWithGlobals().json) io.outLine(JSON.stringify(inventory));
+        else {
+          for (const file of inventory.files) io.outLine(file.path + ": " + file.type);
+          for (const finding of inventory.findings) {
+            io.outLine(`${finding.path}: ${finding.severity} [${finding.rule}] ${finding.message} (${finding.helpUri})`);
+          }
+          io.outLine(`Cursor rules check: ${inventory.ok ? "passed" : "failed"} (${inventory.findings.length} findings)`);
+        }
+        capture?.("cursor-rules",locate => projectCursorRules(inventory,
+          filename => locate(resolvePath(directory,filename))));
+        return inventory.ok ? 0 : 1;
+      },"directory"));
+    });
   registerReportCommands(program, io, setExit, VERSION);
   registerAttestCommand(program, io, setExit);
   return program;
+}
+
+function checkDirectoryReportDestination(cmd:Command, directory:string, kind:string) {
+  const report = readReportOptions(cmd);
+  if (!report?.formats.includes("md")) return;
+  const input = resolveExistingPrefix(resolvePath(directory));
+  const output = resolveExistingPrefix(resolvePath(report.directory));
+  const child = relativePath(input,output);
+  if (!isAbsolute(child) && child !== ".." && !child.startsWith(".." + pathSeparator)) {
+    throw new ExecutionError(`Markdown report output must be outside the checked ${kind} directory.`);
+  }
 }
 
 /**

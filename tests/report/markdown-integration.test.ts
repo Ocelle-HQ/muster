@@ -52,7 +52,7 @@ function plain(markdown: string): string {
 }
 
 describe("packaged Markdown fixtures", () => {
-  it("renders all thirteen shipped envelopes to exact Markdown bytes twice", async () => {
+  it("renders all fourteen shipped envelopes to exact Markdown bytes twice", async () => {
     const names = (await readdir(fixtureDirectory)).filter(name => name.endsWith(".md")).sort();
     expect(names).toEqual(reportFixtureInputs.map(([name]) => name + ".md").sort());
     for (const name of names) {

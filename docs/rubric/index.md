@@ -42,6 +42,7 @@ These rubrics cite published vendor product documentation for the feature and re
 | rubric-file | cited-by | citation-count (informational) | drift-check-status |
 |---|---|---|---|
 | [`claude-subagent.md`](claude-subagent.md) | `src/adapters/claude-subagent/` (offline Claude Code subagent definitions) | 0 | populated by script |
+| [`cursor-rules.md`](cursor-rules.md) | `src/adapters/cursor-rules/` (offline Agents Window project rules) | 0 | populated by script |
 
 ## Known blind spot
 

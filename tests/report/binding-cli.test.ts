@@ -64,8 +64,9 @@ it.each(reportFixtureInputs)("binds the actual main input for %s without changin
   expect(suite.binding).toMatchObject({
     inputId:report.inputId,toolName:manifest.name,toolVersion:manifest.version,
   });
-  if (group === "claude-subagent") {
-    const expected = await Promise.all(["first.md", "second.md"].map(async filename => ({
+  if (group === "claude-subagent" || group === "cursor-rules") {
+    const files = group === "claude-subagent" ? ["first.md", "second.md"] : ["always.mdc","ignored.md","manual.mdc","nested/bad-globs.mdc"];
+    const expected = await Promise.all(files.map(async filename => ({
       role: "checked-file", id: input + "/" + filename, sha256: sha256(await readFile(join(input, filename))),
     })));
     expect(suite.binding?.artifacts).toEqual(expected);
