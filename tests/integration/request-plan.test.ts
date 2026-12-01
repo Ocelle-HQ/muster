@@ -38,6 +38,54 @@ it("validates Skills distractors before replay metadata and counts each query on
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
+it("plans opted-in MCP cases offline and validates runtime configuration", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "muster-mcp-plan-"));
+  try {
+    cpSync("examples/tools/mcp", dir, {recursive:true});
+    const manifest = join(dir, "manifest.json");
+    const pin = join(dir, "tools.pin.json");
+    const descriptor = join(dir, "current-tools.json");
+    const base = {id:"mcp",envDescriptorPath:"current-tools.json",mcp:{pinPath:"tools.pin.json"}};
+    cpSync("tests/tools/fixtures/tools-md/well-formed.md", join(dir, "TOOLS.md"));
+    const write = (fields: Record<string, unknown> = {}) => writeFileSync(manifest, JSON.stringify({
+      cases:[{...base,toolsFilePath:"TOOLS.md",...fields}],
+    }));
+    write();
+    for (const flags of [[], ["--max-requests","0"]]) {
+      const valid = await plan("tools","run",manifest,...flags);
+      expect(valid.code, valid.stderr).toBe(0);
+      expect(JSON.parse(valid.stdout)).toMatchObject({caseCount:1, liveModel:{min:0,max:0}, totals:{tool:{min:0,max:0}}});
+    }
+    const assertInvalid = async (message: string | RegExp) => {
+      const invalid = await plan("tools","run",manifest);
+      expect(invalid.code).toBe(2);
+      expect(invalid.stdout).toBe("");
+      expect(invalid.stderr).toMatch(message);
+    };
+    writeFileSync(join(dir,"probe.json"), JSON.stringify({runs:3}));
+    write({selectionScenarioPaths:["probe.json"]});
+    await assertInvalid("selectionScenarioPaths");
+    write({selectionScenarioPaths:[]});
+    await assertInvalid("selectionScenarioPaths");
+    write({envDescriptorPath:undefined});
+    await assertInvalid("requires envDescriptorPath");
+    write();
+    writeFileSync(descriptor, JSON.stringify({tools:[{name:"sample",inputSchema:{type:"array"}}]}));
+    const conformance = await plan("tools","run",manifest);
+    expect(conformance.code, conformance.stderr).toBe(0);
+    expect(JSON.parse(conformance.stdout).liveModel).toEqual({min:0,max:0});
+    writeFileSync(pin, JSON.stringify({schemaVersion:1,tools:[]}));
+    await assertInvalid("Invalid MCP pin");
+    rmSync(pin);
+    await assertInvalid("tools.pin.json");
+    write({mcp:{}});
+    writeFileSync(descriptor, Buffer.from([0xff]));
+    await assertInvalid(/utf-8/i);
+    writeFileSync(descriptor, "{");
+    await assertInvalid(/JSON/i);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
 it("plans every Skills compare query without an endpoint, matching a complete scripted run", async () => {
   const path = "examples/skills-compare/support-routing.yaml";
   const result = await plan("skills","compare",path,"--max-requests","2");

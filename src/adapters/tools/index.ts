@@ -253,26 +253,37 @@ function resolveExpectation(
   return rawPassed;
 }
 
-async function runMcpCase(
-  testCase: ToolsManifestCase,
-  toolsFile: import("./lint.js").TOOLSFile,
-  lintReport: LintReport
-): Promise<ToolsManifestResult> {
-  if (testCase.envDescriptorPath === undefined) {
+/** Load opted-in local inputs for both request planning and conformance. */
+export async function loadMcpCaseInputs(testCase: ToolsManifestCase): Promise<{
+  descriptorPath: string;
+  descriptor: ReturnType<typeof validateMcpDescriptor>;
+  approved: ReturnType<typeof parseMcpPin> | undefined;
+}> {
+  const descriptorPath = testCase.envDescriptorPath;
+  if (descriptorPath === undefined) {
     throw new Error("An MCP tools case requires envDescriptorPath.");
   }
   if (testCase.selectionScenarioPaths !== undefined) {
     throw new Error("An MCP tools case cannot include selectionScenarioPaths.");
   }
 
-  const descriptor = validateMcpDescriptor(await readMcpJson(testCase.envDescriptorPath));
+  const descriptor = validateMcpDescriptor(await readMcpJson(descriptorPath));
   const pinPath = testCase.mcp?.pinPath;
   const approved = pinPath === undefined ? undefined : parseMcpPin(await readMcpJson(pinPath));
+  return { descriptorPath, descriptor, approved };
+}
+
+async function runMcpCase(
+  testCase: ToolsManifestCase,
+  toolsFile: import("./lint.js").TOOLSFile,
+  lintReport: LintReport
+): Promise<ToolsManifestResult> {
+  const { descriptorPath, descriptor, approved } = await loadMcpCaseInputs(testCase);
   if (!descriptor.ok) {
     return { id: testCase.id, passed: false, lintReport, mcpReport: { ok: false, findings: descriptor.findings } };
   }
 
-  const driftReport = runDriftCheck(toolsFile, projectMcpEnvironment(testCase.envDescriptorPath, descriptor.tools));
+  const driftReport = runDriftCheck(toolsFile, projectMcpEnvironment(descriptorPath, descriptor.tools));
   const findings = approved === undefined ? [] : compareMcpPin(descriptor.tools, approved);
   const ok = findings.length === 0;
   return {
