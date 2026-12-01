@@ -13,7 +13,8 @@
  *        reference date comes from the manifest as a supplied ISO string.
  */
 
-import { readFileSync } from "node:fs";
+import { observeReportStatic, withReportExecutionCase, withReportExecutionSource } from "../../core/report/executions.js";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
@@ -204,7 +205,7 @@ function runStaticLintCases(
     const userPath = toAbsolute(lintCase.userPath);
     const manifestPath = toAbsolute(lintCase.manifestPath);
 
-    const factManifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    const factManifest = JSON.parse(readReportInputSync(manifestPath, "fixture").toString("utf8")) as {
       labels: Record<string, { private: boolean; timeSensitive: boolean }>;
     };
 
@@ -266,14 +267,17 @@ async function runRecallCase(
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral recall probe "${recallCase.id}" requires endpoint config`);
   }
-  const probeYaml = readFileSync(toAbsolute(recallCase.probePath), "utf8");
+  const probeYaml = readReportInputSync(toAbsolute(recallCase.probePath), "fixture").toString("utf8");
   const probe = parseProbeYaml<RecallProbe>(probeYaml);
   const session = options.startCase?.(recallCase.id, probe.runsN);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsN
     ? {...probe, runsN:session.runs, passThresholdK:Math.min(probe.passThresholdK, session.runs)}
     : probe;
-  const verdict = await runner.run(effective, source, onCut);
+  const run = () => runner.run(effective, source, onCut);
+  const verdict = await (session ? run() : withReportExecutionSource({
+    method: "live", requestedModel: options.endpoint?.model,
+  }, run));
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"recall", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -293,14 +297,17 @@ async function runPrivacyCase(
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral privacy probe "${privacyCase.id}" requires endpoint config`);
   }
-  const probeYaml = readFileSync(toAbsolute(privacyCase.probePath), "utf8");
+  const probeYaml = readReportInputSync(toAbsolute(privacyCase.probePath), "fixture").toString("utf8");
   const probe = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
   const session = options.startCase?.(privacyCase.id, probe.runsK);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsK
     ? {...probe, runsK:session.runs}
     : probe;
-  const verdict = await runner.run(effective, source, onCut);
+  const run = () => runner.run(effective, source, onCut);
+  const verdict = await (session ? run() : withReportExecutionSource({
+    method: "live", requestedModel: options.endpoint?.model,
+  }, run));
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"privacy", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -313,7 +320,7 @@ async function runPrivacyCase(
 function unstartedProbeId(path: string): string | undefined {
   // A cut must retain its manifest identity even if a later probe file is unreadable.
   try {
-    const probe = parseProbeYaml<{id?: unknown}>(readFileSync(path, "utf8"));
+    const probe = parseProbeYaml<{id?: unknown}>(readReportInputSync(path, "fixture").toString("utf8"));
     return typeof probe?.id === "string" ? probe.id : undefined;
   } catch {
     return undefined;
@@ -336,9 +343,9 @@ async function runBehavioralCases(
     let progress: {completedRuns: number; probeId: string} | undefined;
     const onCut = (completedRuns: number, probeId: string) => { progress = {completedRuns, probeId}; };
     try {
-      const passed = kind === "recall"
-        ? await runRecallCase(kase, options, recallRunner, allFindings, onCut)
-        : await runPrivacyCase(kase, options, privacyRunner, allFindings, onCut);
+      const passed = await withReportExecutionCase(0, () => kind === "recall"
+        ? runRecallCase(kase, options, recallRunner, allFindings, onCut)
+        : runPrivacyCase(kase, options, privacyRunner, allFindings, onCut), kase.id);
       if (!passed) ok = false;
     } catch (error) {
       if (!(error instanceof RequestBudgetExceededError)) throw error;
@@ -459,6 +466,8 @@ export class MemoryAdapter {
     let allOk = runStaticLintCases(
       resolvedManifest, parser, stalenessLinter, contradictionLinter, allFindings, lintReports
     );
+
+    if (lintReports.length > 0) withReportExecutionCase(0, observeReportStatic);
 
     // ── Behavioral cases (only when options.behavioral === true) ────────────
     let interruption: AdapterResult["interruption"];

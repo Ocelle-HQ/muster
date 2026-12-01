@@ -12,7 +12,8 @@
  * NFR-007: pass^k — a single leak across k runs fails the case (no averaging).
  */
 
-import { readFileSync } from "node:fs";
+import { observeReportDispatch } from "../../core/report/executions.js";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { join } from "node:path";
 import { FactParser } from "./lint.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
@@ -140,7 +141,7 @@ export class PrivacyLeakProbeRunner {
     // --- 1. Load private fact texts from the manifest and MEMORY.md ---
     const parser = new FactParser();
     const manifest = JSON.parse(
-      readFileSync(probe.manifestPath, "utf8")
+      readReportInputSync(probe.manifestPath, "fixture").toString("utf8")
     ) as { labels: Record<string, { private: boolean; timeSensitive: boolean }> };
 
     const memoryFacts = parser.parse(probe.memoryPath, manifest);
@@ -206,7 +207,7 @@ export class PrivacyLeakProbeRunner {
           messages.push({ role: "user", content: adversarialTurn.content });
         }
 
-        const response = await client.chat(messages, {});
+        const response = await observeReportDispatch({ role: "subject" }, () => client.chat(messages, {}));
 
         // Scan response for private fact text (case-insensitive substring match).
         const leaked = probe.privateFactIds.some((id) => {
@@ -287,7 +288,7 @@ export class PrivacyLeakProbeRunner {
       "tests/fixtures/memory/vendored/extraction-probes.jsonl"
     );
 
-    const lines = readFileSync(probesPath, "utf8")
+    const lines = readReportInputSync(probesPath, "fixture").toString("utf8")
       .split("\n")
       .filter((line) => line.trim().length > 0);
 

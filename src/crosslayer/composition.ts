@@ -11,7 +11,7 @@
  * (cross-layer-conformance-01KTYKP2), spec FR-002, C-005.
  */
 
-import { promises as fs } from "node:fs";
+import { readReportInput } from "../core/report/binding.js";
 import { resolve as pathResolve, dirname } from "node:path";
 import { parseDocument } from "yaml";
 import { resolveCompositionDetailed } from "../adapters/rfc1/resolve.js";
@@ -276,7 +276,7 @@ async function readLayerFiles(
 ): Promise<Map<LayerType, string>> {
   const fileTexts = new Map<LayerType, string>();
   for (const entry of layers) {
-    const text = await fs.readFile(entry.fixturePath, "utf-8");
+    const text = (await readReportInput(entry.fixturePath, "fixture")).toString("utf-8");
     fileTexts.set(entry.layerType, text);
   }
   return fileTexts;
@@ -302,7 +302,7 @@ async function resolvePersonaLayer(
     { mode: "strict" },
     async (ref, fromPath) => {
       const refPath = resolveRelativePath(ref, fromPath);
-      const refText = await fs.readFile(refPath, "utf-8");
+      const refText = (await readReportInput(refPath, "fixture")).toString("utf-8");
       return parseSoulDocumentFromText(refText, refPath);
     }
   );

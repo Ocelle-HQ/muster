@@ -18,9 +18,10 @@
  * (cross-layer-conformance-01KTYKP2), FR-008, FR-011, FR-012.
  */
 
+import { observeReportStatic, withReportExecutionCase } from "../core/report/executions.js";
 import { RequestBudgetExceededError, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
-import { promises as fs } from "node:fs";
+import { readReportInput } from "../core/report/binding.js";
 import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext, PersonaValidationError } from "./composition.js";
@@ -202,7 +203,7 @@ async function resolveCase(
   }
   const refPath = pathResolve(manifestDir, entry.$ref);
   assertWithinManifestDir(entry.$ref, refPath, manifestDir, `$ref "${entry.$ref}"`);
-  const raw = await fs.readFile(refPath, "utf-8");
+  const raw = (await readReportInput(refPath, "fixture")).toString("utf-8");
   return yamlParse(raw) as CompositionManifestCase;
 }
 
@@ -218,7 +219,7 @@ interface LoadedManifest extends CompositionManifest {
  */
 async function loadManifest(manifestPath: string): Promise<LoadedManifest> {
   const absPath = pathResolve(manifestPath);
-  const raw = await fs.readFile(absPath, "utf-8");
+  const raw = (await readReportInput(absPath, "manifest")).toString("utf-8");
   const parsed = yamlParse(raw) as RawManifest;
   const manifestDir = dirname(absPath);
 
@@ -638,7 +639,11 @@ export async function runManifestWithEvidence(
   for (const [index, c] of casesToRun.entries()) {
     const started = options?.budget?.used ?? 0;
     try {
-      const detail = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs, options?.liveClient);
+      const detail = await withReportExecutionCase(index, async () => {
+        const observed = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs, options?.liveClient);
+        if (observed.evidence?.kind === "static") observeReportStatic();
+        return observed;
+      }, c.id);
       results.push(detail.result);
       evidence.push(detail.evidence);
     } catch (err) {

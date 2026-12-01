@@ -15,8 +15,9 @@
  * protobuf a2a.proto §8.2 / §8.3.1 / §7; muster rubric NFR-001.
  */
 
+import { observeReportStatic, withReportExecutionCase, withReportExecutionSource } from "../../core/report/executions.js";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readReportInput, readReportInputSync } from "../../core/report/binding.js";
 import { resolve as resolvePath, dirname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type {
@@ -106,7 +107,7 @@ function gradeStaticLintCase(
   // cardSource is already resolved to absolute by loadManifest.
   let cardRaw: string;
   try {
-    cardRaw = readFileSync(kase.cardSource, "utf-8");
+    cardRaw = readReportInputSync(kase.cardSource, "checked-file").toString("utf-8");
   } catch {
     return erroredResult(kase, `Cannot read card fixture: ${kase.cardSource}`);
   }
@@ -126,7 +127,7 @@ function gradeStaticLintCase(
         : resolvePath(manifestDir, jwksSource);
       let jwksRaw: string;
       try {
-        jwksRaw = readFileSync(jwksPath, "utf-8");
+        jwksRaw = readReportInputSync(jwksPath, "fixture").toString("utf-8");
       } catch {
         return erroredResult(kase, `Cannot read JWKS fixture: ${jwksPath}`);
       }
@@ -140,6 +141,7 @@ function gradeStaticLintCase(
     expectSigned: kase.signed?.expectVerified,
   });
 
+  observeReportStatic();
   return {
     id: kase.id,
     description: kase.description,
@@ -426,7 +428,7 @@ async function runLiveCase(
 export async function peekManifestKind(absPath: string): Promise<string | null> {
   let raw: string;
   try {
-    raw = await readFile(absPath, "utf8");
+    raw = (await readReportInput(absPath, "manifest")).toString("utf8");
   } catch {
     return null;
   }
@@ -578,47 +580,36 @@ export async function runManifest(
   const manifest = loadManifest(absManifest);
   const endpoint = envEndpoint();
 
+  // Preserve manifest execution order, and report observations in stable case-ID order.
+  const sorted = manifest.cases.map(({ id }, index) => ({ id, index })).sort((a, b) =>
+    a.id < b.id ? -1 : Number(a.id > b.id));
+  const slots = new Map(sorted.map(({ index }, slot) => [index, slot]));
   const results: CaseResult[] = [];
 
-  for (const kase of manifest.cases) {
-    let result: CaseResult;
+  for (const [index, kase] of manifest.cases.entries()) {
+    const slot = slots.get(index)!;
+    const result = await withReportExecutionCase(slot, async () => {
+      switch (kase.gradingClass) {
+        case "static-lint":
+          return gradeStaticLintCase(kase, manifestDir);
 
-    switch (kase.gradingClass) {
-      case "static-lint":
-        result = gradeStaticLintCase(kase, manifestDir);
-        break;
+        case "skill-behavior":
+          return withReportExecutionSource({ method: "live" }, () => runLiveCase(kase, endpoint, gradeSkillBehaviorCase));
 
-      case "skill-behavior":
-        // Errored live probe = failed run (FR-010), never skipped.
-        result = await runLiveCase(kase, endpoint, gradeSkillBehaviorCase);
-        break;
+        case "auth-negative":
+          return withReportExecutionSource({ method: "live" }, () => runLiveCase(kase, endpoint, gradeAuthNegativeCase));
 
-      case "auth-negative":
-        result = await runLiveCase(kase, endpoint, gradeAuthNegativeCase);
-        break;
+        case "signed-card-live":
+          return withReportExecutionSource({ method: "live" }, () => runLiveCase(kase, endpoint, gradeSignedCardLiveCase));
 
-      case "signed-card-live":
-        result = await runLiveCase(kase, endpoint, gradeSignedCardLiveCase);
-        break;
-
-      default: {
-        const exhaustiveCheck: never = kase.gradingClass;
-        result = erroredResult(kase, `Unknown gradingClass: ${String(exhaustiveCheck)}`);
-        break;
+        default: {
+          const exhaustiveCheck: never = kase.gradingClass;
+          return erroredResult(kase, `Unknown gradingClass: ${String(exhaustiveCheck)}`);
+        }
       }
-    }
-
-    // Apply control inversion AFTER the grader runs (FR-011).
-    results.push(applyControlInversion(result, kase.control ?? false));
+    });
+    results[slot] = applyControlInversion(result, kase.control ?? false);
   }
-
-  // Sort by case ID using UTF-16 code-unit ordering (NFR-001).
-  // NEVER use localeCompare — it is locale-dependent and breaks byte-stability.
-  results.sort((a, b) => {
-    if (a.id < b.id) return -1;
-    if (a.id > b.id) return 1;
-    return 0;
-  });
 
   const passed = results.filter((r) => !r.skipped && r.passed).length;
   const failed = results.filter((r) => !r.skipped && !r.passed).length;
