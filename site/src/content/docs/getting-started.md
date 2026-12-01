@@ -16,12 +16,23 @@ time. Behavioral checks talk to any OpenAI-compatible endpoint.
 
 ## Install
 
-Install the published package and use the `muster` binary:
+Until the first public `@ocelle/muster` release has been verified, install
+the existing package and use the `muster` binary.
 
 ```sh
 npm install -g @garrison-hq/muster
 muster --help
 ```
+
+After verification of the first public release under the new scope, use:
+
+```sh
+npm install -g @ocelle/muster
+muster --help
+```
+
+For a global migration, remove the old global package before installing the
+verified new package. The executable remains `muster`.
 
 Or work from a source checkout with [pnpm](https://pnpm.io):
 

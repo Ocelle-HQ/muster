@@ -64,6 +64,10 @@ ever committed, which is the kind of guard rail I wish more projects had.
 
 ## Try it
 
+The original release used `@garrison-hq/muster`. Use that package until the
+first public `@ocelle/muster` release has been verified. After verification,
+install with `npm install -g @ocelle/muster`; the executable remains `muster`.
+
 ```sh
 npm install -g @garrison-hq/muster
 

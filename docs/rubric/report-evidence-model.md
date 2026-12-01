@@ -12,8 +12,12 @@ status: "normative"
 
 [NORMATIVE] The published `schemas/report-v1.json` uses JSON Schema Draft 7. Closed objects and alternatives constrain structure, including the structural separation between cases and trial evidence. Relational validation checks exclusive outcome counts at every case aggregation boundary, unique rule IDs, references from all findings, and run group labels. Both stages must pass. Consumers can use a stock Draft 7 validator for structure; the package's public function runs both stages in order. An invalid structure prevents semantic traversal. Diagnostics include the stage and an RFC 6901 instance path.
 
+The imports below apply after the first public `@ocelle/muster` release has
+been verified. For an existing installation, use `@garrison-hq/muster`
+with the same module paths.
+
 ```js
-import { validateReport, loadReportSchema } from "@garrison-hq/muster/dist/core/report/index.js";
+import { validateReport, loadReportSchema } from "@ocelle/muster/dist/core/report/index.js";
 import { readFileSync } from "node:fs";
 
 const schema = loadReportSchema(); // The installed schemas/report-v1.json

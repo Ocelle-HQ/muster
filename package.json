@@ -1,5 +1,5 @@
 {
-  "name": "@garrison-hq/muster",
+  "name": "@ocelle/muster",
   "version": "0.0.0",
   "description": "Conformance harness for the agent-file stack — static validation and behavioral grading across Soul.md personas (RFC-1/CTS-1), Agent Skills, OpenClaw SOPs (AGENTS.md), tool manifests (TOOLS.md), agent memory, heartbeat checklists, A2A Agent Cards, Spec Kitty agent profiles, and cross-layer composition.",
   "type": "module",
