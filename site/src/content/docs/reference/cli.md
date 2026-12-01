@@ -24,6 +24,20 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 | `1` | violations found, or at least one case failed |
 | `2` | execution error (unreadable file, bad manifest, endpoint down) |
 
+## Repository configuration
+
+Use `muster init` from the repository root to discover existing inputs and
+write `muster.yaml`. Init can create static CTS, Skills, and Tools manifests.
+It preserves existing files and requires no interactive input.
+
+Use `muster run [--config <file>] [--report <directory>]` to run configured
+layers sequentially. A complete run saves one JSON report per layer and
+`merged.json` in a fresh directory under `.muster/reports/` by default.
+Run exits with the highest effective layer status. The merged report retains
+native verdicts, including failures accepted by a waiver. With no authorized
+endpoint, static work still runs and declared behavioral work is counted as
+skipped on supported routes.
+
 ## Save a report
 
 Use `--report <dir>` to save a versioned report alongside the usual CLI output.

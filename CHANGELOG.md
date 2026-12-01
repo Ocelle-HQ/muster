@@ -12,6 +12,10 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Run repository conformance checks together (#155).** Use `muster init`
+  to discover local inputs, then `muster run` to evaluate configured layers
+  and save individual reports and a merged result.
+
 - **Export static findings as SARIF (#96).** Use `--report-format sarif` on a layer check or report merge to retain available locations, fingerprints and waiver metadata in a local SARIF 2.1.0 file.
 
 - **Check Cursor project rule activation (#153).** Run `muster cursor-rules check <directory>` to see which rules apply automatically, require a manual mention, or have a file format error in the Agents Window.

@@ -25,7 +25,7 @@ test("consumer goldens cover every report group and preserve canonical bytes", a
   }
 });
 
-test("ships the portable schemas, rule pack example and only the report fixture collection", async () => {
+test("ships portable schemas and examples and only the report fixture collection", async () => {
   const cache = await mkdtemp(join(tmpdir(), "report-pack-cache-"));
   try {
     const packed: {files: {path: string}[]}[] = JSON.parse(execFileSync("npm",
@@ -36,6 +36,8 @@ test("ships the portable schemas, rule pack example and only the report fixture 
     expect(paths).toEqual(expect.arrayContaining([
       "schemas/rule-pack-v1.json", "examples/rule-pack/AGENTS.md",
       "examples/rule-pack/rules.yaml", "examples/rule-pack/policy.md",
+      "schemas/muster-config-v1.json", "examples/repo-run/agents/Soul.md",
+      "examples/repo-run/skills/review/SKILL.md", "examples/repo-run/tools/TOOLS.md",
     ]));
     expect(paths).not.toContain(".env");
     const manifest = JSON.parse(await readFile("package.json", "utf8"));

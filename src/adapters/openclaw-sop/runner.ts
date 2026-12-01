@@ -751,7 +751,8 @@ async function dispatchProbeVerdicts(
  */
 export async function runManifestSuite(
   manifestPath: string,
-  options: SuiteRunOptions | EnrolledSopOptions
+  options: SuiteRunOptions | EnrolledSopOptions,
+  offlineProbes?: (ids:string[])=>void
 ): Promise<BudgetAwareSopReport> {
   // Step 1a: Load and validate manifest
   const loadResult = await loadManifestPhase(manifestPath);
@@ -778,7 +779,8 @@ export async function runManifestSuite(
     select = () => session;
   }
   const cutProbes: CutSopProbe[] = [];
-  const verdicts = await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options, cutProbes);
+  if (offlineProbes) offlineProbes(manifest.rules.flatMap(rule=>rule.probeIds.filter(id=>complianceProbes.has(id) || adversarialProbes.has(id))));
+  const verdicts = offlineProbes ? [] : await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options, cutProbes);
 
   if (verdicts.length === 0 && cutProbes.length === 0) observeReportStatic();
 

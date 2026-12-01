@@ -43,7 +43,7 @@ async function readMarkdown(path: string): Promise<string> {
   }
 }
 
-export async function prepareRulePackCheck(input: string, packPath: string, adapter: string, mode: string): Promise<RulePackCheck> {
+export async function prepareRulePackCheck(input: string, packPath: string, adapter: string, mode: string, projectRoot = process.cwd()): Promise<RulePackCheck> {
   if (adapter !== "markdown" && adapter !== "rfc1") throw new Error("Rule pack check requires the markdown or rfc1 adapter.");
   const pack = await loadRulePack(packPath, (path, bytes) => observeReportInput(path, "rule-pack", bytes));
   if (pack.overrides.length && (adapter !== "rfc1" || mode !== "strict")) {
@@ -51,7 +51,7 @@ export async function prepareRulePackCheck(input: string, packPath: string, adap
   }
   const path = resolve(input);
   if (!/\.(?:md|markdown)$/iu.test(path)) throw new Error("Rule pack check requires a Markdown file.");
-  const fromRoot = relative(process.cwd(), path);
+  const fromRoot = relative(projectRoot, path);
   const portablePath = fromRoot.split(sep).join("/");
   if (!portablePath || isAbsolute(fromRoot) || portablePath === ".." || portablePath.startsWith("../")) {
     throw new Error("Rule pack check requires a project-relative Markdown file.");

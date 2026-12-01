@@ -1,0 +1,56 @@
+{
+  "event_count": 50,
+  "last_event_id": "01M8SA6J6YQ19GHSAVR4KB41H4",
+  "materialized_at": "2026-12-01T17:24:51.550786+00:00",
+  "mission_number": "17",
+  "mission_slug": "repo-config-and-run-01M8S4VQ",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 5,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8SA6E48S5RBBXX6D9FM7XX8",
+      "last_transition_at": "2026-12-01T17:24:47.368608+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8SA6GDMS7DMW5N0V12GVQDK",
+      "last_transition_at": "2026-12-01T17:24:49.716861+00:00"
+    },
+    "WP03": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8SA6FDTJHBSC3DBMF98J8F5",
+      "last_transition_at": "2026-12-01T17:24:48.698214+00:00"
+    },
+    "WP04": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8SA6HBF6TH5GRJ14R0RFF1C",
+      "last_transition_at": "2026-12-01T17:24:50.671772+00:00"
+    },
+    "WP05": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8SA6J6YQ19GHSAVR4KB41H4",
+      "last_transition_at": "2026-12-01T17:24:51.550786+00:00"
+    }
+  }
+}

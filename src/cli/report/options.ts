@@ -54,7 +54,7 @@ export type DeferReport = (prepare: (
   exitCode: ReportExitCode
 ) => ReportWriteRequest | Promise<ReportWriteRequest>) => void;
 
-export function createReportFinalizer(errLine: (line: string) => void) {
+export function createReportFinalizer(errLine: (line: string) => void, publish = writeReport) {
   let pending: Parameters<DeferReport>[0] | undefined;
   const defer: DeferReport = (prepare) => { pending = prepare; };
   async function finish(exitCode: number): Promise<number> {
@@ -65,7 +65,7 @@ export function createReportFinalizer(errLine: (line: string) => void) {
         if (exitCode !== 0 && exitCode !== 1 && exitCode !== 2) {
           throw new Error("unexpected command exit status");
         }
-        await writeReport(await prepare(exitCode));
+        await publish(await prepare(exitCode));
       } catch (error) {
         errLine(`muster: could not write report: ${error instanceof Error ? error.message : String(error)}`);
       }
