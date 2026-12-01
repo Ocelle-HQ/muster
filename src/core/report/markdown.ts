@@ -89,6 +89,7 @@ function renderSpecificEvidence(evidence: ReportEvidence): string[] {
     case "skprofile":
     case "claude-subagent":
     case "cursor-rules":
+    case "rule-pack":
       return [];
     default: {
       const unhandled: never = evidence;

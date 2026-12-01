@@ -20,6 +20,7 @@ export interface FindingPolicyTarget {
   readonly ruleId: string;
   /** A verified project-root-relative source location, if available. */
   readonly path?: string;
+  readonly waiverOnly?: boolean;
   readonly eligibility: "eligible" | "not-actionable" | "behavioral" | "errored";
 }
 
@@ -103,19 +104,19 @@ export function parseFindingBaseline(source: string): FindingBaseline {
 }
 
 export function serializeFindingBaseline(targets: readonly FindingPolicyTarget[]): string {
-  const eligible = targets.filter((item) => item.eligibility === "eligible").map((item) => item.fingerprint);
+  const eligible = targets.filter((item) => item.eligibility === "eligible" && !item.waiverOnly).map((item) => item.fingerprint);
   if (!eligible.every(isFingerprint)) throw new Error("Cannot generate a baseline from an invalid fingerprint.");
   const fingerprints = [...new Set(eligible)].sort((left, right) => left < right ? -1 : Number(left > right));
   return canonicalJson({ fingerprintScheme: FINGERPRINT_SCHEME, fingerprints }) + "\n";
 }
 
-function portableComponents(path: string): string[] | undefined {
+export function portableComponents(path: string): string[] | undefined {
   if (/(?:^(?:[/\\]|[a-z]:))|[\\\u0000-\u001f\u007f]/iu.test(path)) return undefined;
   const parts = path.split("/");
   return parts.some((part) => part === "" || part === "." || part === "..") ? undefined : parts;
 }
 
-function globComponents(pattern: string): string[] | undefined {
+export function globComponents(pattern: string): string[] | undefined {
   if (/(?:^!)|[{}\[\]]|[?*+@!]\(/u.test(pattern)) return undefined;
   const parts = portableComponents(pattern);
   return parts?.some((part) => part !== "**" && part.includes("**")) ? undefined : parts;
@@ -183,7 +184,7 @@ function matchComponent(pattern: string, value: string): boolean {
   return matched[characters.length] === 1;
 }
 
-function matchPath(pattern: readonly string[], path: readonly string[]): boolean {
+export function matchPath(pattern: readonly string[], path: readonly string[]): boolean {
   let matched = new Uint8Array(path.length + 1);
   matched[0] = 1;
   for (const part of pattern) {
@@ -254,7 +255,7 @@ export function evaluateFindingPolicy(options: FindingPolicyOptions): FindingPol
   const fingerprints = new Set(baseline?.fingerprints);
   const annotations: FindingPolicyAnnotation[] = [];
   let exitCode = residualExit;
-  for (const { key, fingerprint, eligibility } of targets) {
+  for (const { key, fingerprint, eligibility, waiverOnly } of targets) {
     if (eligibility !== "eligible") continue;
     const unchanged = fingerprints.has(fingerprint);
     const index = policy.matches.get(key);
@@ -263,7 +264,7 @@ export function evaluateFindingPolicy(options: FindingPolicyOptions): FindingPol
     if (baseline !== undefined) annotation.baselineState = unchanged ? "unchanged" : "new";
     if (waiver !== undefined) annotation.suppression = { owner: waiver.owner, reason: waiver.reason, expires: waiver.expires };
     if (annotation.baselineState !== undefined || annotation.suppression !== undefined) annotations.push(annotation);
-    if (!unchanged && waiver === undefined) exitCode = 1;
+    if ((!unchanged || waiverOnly) && waiver === undefined) exitCode = 1;
   }
   if (!prune && policy.stale.length > 0) exitCode = 1;
   return { status: "evaluated", exitCode, annotations, stale: policy.stale, survivingWaivers: policy.survivingWaivers,

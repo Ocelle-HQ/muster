@@ -235,3 +235,20 @@ describe("additive report v1 binding contract", () => {
     expect(validateReport(report).valid).toBe(true);
   });
 });
+
+it("rejects a pack revision and case that borrow a native RFC catalog rule", () => {
+  const ordinary = readReport("check");
+  expect(validateReport(ordinary)).toEqual({ valid: true, issues: [] });
+  const report = structuredClone(ordinary);
+  const suite = report.suites[0]!;
+  const item = suite.cases[0]!;
+  const ruleId = item.evidence.findings![0]!.ruleId;
+  expect(report.rules.find(rule => rule.id === ruleId)?.layer).toBe("rfc1");
+
+  item.evidence = { ...item.evidence, layer: "rule-pack" };
+  suite.binding!.artifacts.push({ role: "rule-pack", id: "rules/local.yaml", sha256: digest });
+  suite.binding!.ruleRevisions = [{ ruleId, rulePackSha256: digest }];
+
+  expectRejected(report, "semantics", "/suites/0/cases/0/evidence/findings/0/ruleId");
+  expectRejected(report, "semantics", "/suites/0/binding/ruleRevisions/0/ruleId");
+});

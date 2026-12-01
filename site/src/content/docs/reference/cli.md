@@ -101,6 +101,17 @@ reports uses the native verdicts. The
 [baselines and waivers guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/baseline-and-waivers.md)
 walks through a local example.
 
+### Apply a declarative rule pack
+
+Use `muster check AGENTS.md --adapter markdown --rule-pack rules.yaml` for
+a Markdown file. The default RFC adapter runs applicable pack rules
+alongside its native check. A strict RFC override that lowers an error needs
+an active waiver for every affected finding. Reports retain the unwaived
+verdict and identify the loaded policy revision.
+
+The [rule pack guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/declarative-rule-packs.md)
+shows an offline example and the supported matchers.
+
 ### Validate a JSON report
 
 JSON consumers can read the root `schemaVersion` (currently `"1"`),

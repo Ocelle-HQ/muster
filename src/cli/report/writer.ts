@@ -339,6 +339,7 @@ export function bindOriginalSuite(
   producer: {toolName:string; toolVersion:string}, rules: readonly Rule[],
   inputs: readonly ReportInputObservation[], observations: readonly ReportExecutionObservation[],
   privateText: (value:string)=>boolean, allowModel: (value:string)=>boolean, includeModel: boolean, verifiedProfileSchema?: string,
+  packRevisions?: ReadonlyMap<string, string>,
 ): ReportSuiteBinding {
   const artifacts = projectReportArtifacts(inputs, input => {
     // A symlink followed by ".." can reach a different file than lexical normalization.
@@ -380,7 +381,13 @@ export function bindOriginalSuite(
     if (models.size) row.models = [...models.values()].sort((a,b)=>cmp(a.role,b.role)||cmp(canonicalJson(a),canonicalJson(b)));
     return row;
   }).sort((a,b)=>a.caseIndex-b.caseIndex||cmp(a.method,b.method));
+  const packRules = packRevisions && new Set(suite.cases.flatMap(item =>
+    item.evidence.layer === "rule-pack" ? (item.evidence.findings ?? []).map(finding => finding.ruleId) : []));
   const ruleRevisions = rules.flatMap(rule => {
+    if (rule.layer === "rule-pack") {
+      const digest = packRevisions?.get(rule.id);
+      return digest !== undefined && packRules?.has(rule.id) ? [{ ruleId: rule.id, rulePackSha256: digest }] : [];
+    }
     let reference = lookupReportAuthority(rule.shortDescription) ?? (rule.helpUri ? lookupReportAuthority(rule.helpUri) : undefined);
     if (!reference && ["cts","rfc1","behave"].includes(rule.layer)) {
       const rfc = lookupReportAuthority("src/adapters/rfc1/schema.json");

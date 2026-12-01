@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { reportFixtureInputs } from "../../scripts/generate-report-fixtures.mjs";
 import { runCli } from "../../src/cli/index.js";
-import { renderSARIF, type ReportV1 } from "../../src/core/report/index.js";
+import { mergeReports, renderSARIF, validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 const fixtures = "fixtures/report";
 const valid = ["check", "cts/fixtures/minimal/valid/Soul.md"];
@@ -78,6 +78,36 @@ it("projects Cursor findings at their actual files and logical fields without fa
     logicalLocations:[{fullyQualifiedName:"globs"}]}]);
   expect(run.invocations[0].toolExecutionNotifications).toBeUndefined();
   expect(validate(JSON.parse(bytes)),JSON.stringify(validate.errors)).toBe(true);
+});
+
+it("retains a verified static rule-pack finding when optional execution rows are absent", async () => {
+  const output = join(root, "pack");
+  const input = "examples/rule-pack/AGENTS.md";
+  const invocation = await invoke(["check", input, "--adapter", "markdown", "--rule-pack",
+    "examples/rule-pack/rules.yaml", "--report", output, "--report-format", "json,sarif"]);
+  expect(invocation.status).toBe(1);
+  const files = await readdir(output);
+  const read = async (suffix: string) => JSON.parse(await readFile(join(output, files.find(n => n.endsWith(suffix))!), "utf8"));
+  const report: ReportV1 = await read(".json");
+  const expected = (await read(".sarif")).runs[0].results;
+  const finding = report.suites[0]!.cases[0]!.evidence.findings![0]!;
+  expect(expected).toHaveLength(1);
+  expect(expected[0]).toMatchObject({ruleId: "org.example/escalation",
+    partialFingerprints: {"musterFinding/v1": finding.fingerprint}});
+  expect(expected[0].locations[0].physicalLocation).toEqual({artifactLocation: {uri: input}});
+  const suite = report.suites[0]!;
+  const binding = suite.binding!;
+  delete binding.method;
+  delete binding.executions;
+  expect(validateReport(report).valid).toBe(true);
+  expect(JSON.parse(renderSARIF(report)).runs[0].results).toEqual(expected);
+  const merge = () => mergeReports([{filename: "pack.json", report}], "1");
+  const merged = JSON.parse(renderSARIF(merge())).runs[0];
+  expect(merged.results).toHaveLength(1);
+  expect(merged.results[0].partialFingerprints).toEqual(expected[0].partialFingerprints);
+  delete suite.binding;
+  expect(validateReport(report).valid).toBe(false);
+  expect(merge).toThrow(/originating revision binding/);
 });
 
 it("preserves policy exits, recognizes SARIF aliases and protects the whole requested sibling set",async()=>{

@@ -16,7 +16,7 @@ describe("report-v1 portable contract", () => {
   it("pins the installed portable schema bytes and absolute ID", () => {
     const bytes = readFileSync(new URL("../../schemas/report-v1.json", import.meta.url));
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(
-      "297c8603019cfbedfc990ceb5428ffae29f8c83a668e6d012fd6301a610014db",
+      "a4cda8ef03a83713f8e700824716cfbf9770d540d1c64c962b7eb0ced8d5117d",
     );
     expect(loadReportSchema()).toMatchObject({
       $id:"https://ocelle-hq.github.io/muster/schemas/report-v1.json",

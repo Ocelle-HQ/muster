@@ -261,7 +261,8 @@ export function decideFindingPolicy(
     throw new Error("Finding policy cannot update a file after incomplete static evaluation.");
   }
   if (policy.writeBaseline) {
-    return { exitCode: attribution.residualExit, mutation: {
+    const protectedError = attribution.targets.some(target => target.waiverOnly);
+    return { exitCode: protectedError && attribution.residualExit === 0 ? 1 : attribution.residualExit, mutation: {
       snapshot: policy.writeBaseline, content: serializeFindingBaseline(attribution.targets),
     } };
   }
