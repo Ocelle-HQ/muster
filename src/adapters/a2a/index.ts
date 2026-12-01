@@ -81,6 +81,15 @@ const LIVE_SKIP_REASON =
 // Internal grading helpers
 // ---------------------------------------------------------------------------
 
+const staticPolicyEvidence = new WeakMap<CaseResult, {
+  path: string;
+  findings: ReturnType<typeof lintCard>["findings"];
+}>();
+
+export function a2aStaticPolicyEvidence(result: CaseResult) {
+  return staticPolicyEvidence.get(result);
+}
+
 /**
  * Grade a static-lint case: runs lintCard offline against the card fixture.
  *
@@ -142,7 +151,7 @@ function gradeStaticLintCase(
   });
 
   observeReportStatic();
-  return {
+  const result: CaseResult = {
     id: kase.id,
     description: kase.description,
     gradingClass: kase.gradingClass,
@@ -155,6 +164,8 @@ function gradeStaticLintCase(
       schemaValidation: report.detail.schemaValidation,
     },
   };
+  staticPolicyEvidence.set(result, { path: kase.cardSource, findings: report.findings });
+  return result;
 }
 
 /**
@@ -608,7 +619,10 @@ export async function runManifest(
         }
       }
     });
-    results[slot] = applyControlInversion(result, kase.control ?? false);
+    const final = applyControlInversion(result, kase.control ?? false);
+    const evidence = staticPolicyEvidence.get(result);
+    if (evidence) staticPolicyEvidence.set(final, evidence);
+    results[slot] = final;
   }
 
   const passed = results.filter((r) => !r.skipped && r.passed).length;

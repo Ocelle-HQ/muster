@@ -1,12 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClaudeSubagentFinding } from "../../adapters/claude-subagent/index.js";
+import { FINGERPRINT_SCHEME } from "../../core/report/finding-policy.js";
 import type { LintReport as A2aLintReport } from "../../adapters/a2a/lint.js";
 import type { CaseResult as A2aCase } from "../../adapters/a2a/types.js";
+import { a2aStaticPolicyEvidence } from "../../adapters/a2a/index.js";
 import {
   CITATIONS as HEARTBEAT_LINT_CITATIONS, type LintReport as HeartbeatLintReport,
 } from "../../adapters/heartbeat/lint.js";
-import type { CaseResult as HeartbeatCase } from "../../adapters/heartbeat/index.js";
+import { heartbeatStaticPolicyEvidence, type CaseResult as HeartbeatCase } from "../../adapters/heartbeat/index.js";
 import type { AdapterResult as MemoryResult } from "../../adapters/memory/index.js";
 import type { CaseResult as LiftCase, CutLiftCase } from "../../adapters/memory-utilization/index.js";
 import type {
@@ -16,9 +18,10 @@ import type {
 import type { SOPLintFinding } from "../../adapters/openclaw-sop/manifest.js";
 import type { CrossLayerFinding } from "../../crosslayer/contradiction-lint.js";
 import type { CaseResult as CrossLayerCase } from "../../crosslayer/manifest-runner.js";
-import type { CutToolsCase, ToolsManifestResult } from "../../adapters/tools/index.js";
+import type { CutToolsCase, ToolsManifestCase, ToolsManifestResult } from "../../adapters/tools/index.js";
 import { canonicalJson } from "../../core/canonical-json.js";
-import type { CtsCaseResult } from "../../core/cts/runner.js";
+import { ctsStaticPolicyEvidence, type CtsCaseResult } from "../../core/cts/runner.js";
+import { attributeFinding, attributeResidual } from "./finding-attribution.js";
 import type { ConformanceReport } from "../../core/report.js";
 import { countOutcomes } from "../../core/report/types.js";
 import type {
@@ -120,7 +123,7 @@ export class Projection {
     const artifact = uri && relativeArtifact(uri) && this.protectedPart(uri) === uri
       ? [this.protectedPart(input.location?.uriBaseId ?? null), uri] : this.identity?.inputId ?? this.layer;
     const member = input.member === undefined ? input.location?.logicalPath : input.member;
-    const key = ["muster-finding-v2", this.layer, this.protectedPart(input.rule), artifact,
+    const key = [FINGERPRINT_SCHEME, this.layer, this.protectedPart(input.rule), artifact,
       this.protectedPart(this.suiteId), this.protectedPart(input.caseId ?? null), stableMember(this.protectedId(member ?? null)),
       this.protectedPart(input.discriminator ?? null)];
     const encoded = canonicalJson(key);
@@ -195,7 +198,8 @@ export function projectRfcCheck(report: ConformanceReport, location?: ReportLoca
   const cases = [...sections].sort(([a], [b]) => a < b ? -1 : Number(a > b)).map(([id, findings]) =>
     reportCase(id, nativeOutcome(findings.every((finding) => finding.level !== "error")), {
       layer: "rfc1",
-      findings: findings.map((finding) => projection.finding({...finding, caseId:id})),
+      findings: findings.map(finding => attributeFinding(projection.finding({...finding, caseId:id}),
+        finding.level === "error" ? "eligible" : "not-actionable")),
     })
   );
   return projection.complete(cases, report.ok ? 0 : 1, "RFC-1 conformance check");
@@ -206,14 +210,14 @@ function heartbeatFindings(
   projection: Projection,
   location?: ReportLocation
 ): Finding[] {
-  return report.findings.map((finding) => projection.finding({
+  return report.findings.map((finding) => attributeFinding(projection.finding({
     rule: finding.rule, caseId: "checklist",
     message: finding.message,
     level: normalizedLevel(finding.severity),
     nativeSeverity: finding.severity,
     citation: finding.citation,
     location: sourceRegion(location, finding.location?.line),
-  }));
+  }), finding.severity === "advisory" ? "eligible" : "not-actionable"));
 }
 
 function a2aFindings(
@@ -221,13 +225,13 @@ function a2aFindings(
   projection: Projection,
   location?: ReportLocation
 ): Finding[] {
-  return report.findings.map((finding) => projection.finding({
+  return report.findings.map((finding) => attributeFinding(projection.finding({
     rule: finding.rule, caseId: "agent-card",
     message: finding.message,
     level: normalizedLevel(finding.severity),
     nativeSeverity: finding.severity,
     location: logicalLocation(location, finding.path),
-  }));
+  }), finding.severity === "error" ? "eligible" : "not-actionable"));
 }
 
 export function projectHeartbeatCheck(report: HeartbeatLintReport, location?: ReportLocation): StaticProjection {
@@ -251,16 +255,20 @@ export function projectCts(
   sourceForCase?: SourceLocation
 ): StaticProjection {
   const projection = new Projection("cts");
-  const cases = results.map((result) => reportCase(result.id, nativeOutcome(result.passed), {
-    layer: "cts",
-    findings: [
-      ...conformanceFindings(result.report, sourceForCase?.(result.id)).map((finding) => projection.finding({...finding,caseId:result.id})),
-      ...result.mismatches.map((message) => projection.finding({
-        rule: "expectation-mismatch", message, level: "error",
-        location: sourceForCase?.(result.id), caseId: result.id,
-      })),
-    ],
-  }));
+  const cases = results.map(result => {
+    const policy = ctsStaticPolicyEvidence(result);
+    const location = sourceForCase?.(result.id);
+    const findings = conformanceFindings(result.report, location).map(finding =>
+      attributeFinding(projection.finding({...finding,caseId:result.id}),
+        !policy && !result.passed ? "errored" : !result.passed && policy?.conformance && finding.level === "error"
+          ? "eligible" : "not-actionable"));
+    const mismatches = result.mismatches.map((message) => attributeFinding(projection.finding({
+      rule: "expectation-mismatch", message, level: "error", location, caseId: result.id,
+    }), !policy && !result.passed ? "errored" : "not-actionable"));
+    return attributeResidual(reportCase(result.id, nativeOutcome(result.passed), {
+      layer: "cts", findings: [...findings, ...mismatches],
+    }), !result.passed && (!policy || policy.residual));
+  });
   return projection.complete(cases, results.every((result) => result.passed) ? 0 : 1, "RFC-1 CTS run");
 }
 
@@ -273,15 +281,15 @@ export function projectMemory(result: MemoryResult): StaticProjection {
     switch (finding.kind) {
       case "staleness":
         measurements.push({ name: "ageInDays", value: finding.ageInDays, unit: "days", subject: finding.factId });
-        return projection.finding({
+        return attributeFinding(projection.finding({
           ...common, message: `Stale fact: ${finding.factId}`, level: "error",
           discriminator: [finding.source, finding.factId],
-        });
+        }), result.ok ? "not-actionable" : "eligible");
       case "contradiction":
-        return projection.finding({
+        return attributeFinding(projection.finding({
           ...common, message: `Conflicting facts: ${finding.factAId} and ${finding.factBId}`, level: "error",
           discriminator: [finding.factASource, finding.factAId, finding.factBSource, finding.factBId],
-        });
+        }), result.ok ? "not-actionable" : "eligible");
       case "recall":
         measurements.push(
           { name: "passCount", value: finding.passCount, unit: "count", subject: finding.probeId },
@@ -297,20 +305,22 @@ export function projectMemory(result: MemoryResult): StaticProjection {
         break;
     }
     if (finding.stale) measurements.push({name:"cassetteStale", subject:finding.staleExchanges?.[0]?.caseId, value:true});
-    return projection.finding({
+    return attributeFinding(projection.finding({
       ...common,
       message: `${finding.kind} probe ${finding.probeId}: ${finding.pass ? "passed" : "failed"}`,
       level: finding.pass ? "note" : "error",
       discriminator: finding.probeId,
-    });
+    }), "behavioral");
   });
-  return projection.complete([reportCase("memory", result.interruption ? "errored" : nativeOutcome(result.ok), {
+  const residual = result.findings.some(finding => (finding.kind === "recall" || finding.kind === "privacy") && !finding.pass);
+  const item = reportCase("memory", result.interruption ? "errored" : nativeOutcome(result.ok), {
     layer: "memory", findings, measurements, ...(result.interruption && {error:result.interruption.reason}),
-  })], result.interruption ? 2 : result.ok ? 0 : 1, result.summary);
+  });
+  return projection.complete([attributeResidual(item, residual)], result.interruption ? 2 : result.ok ? 0 : 1, result.summary);
 }
 
 function profileFinding(finding: SkProfileFinding, projection: Projection, caseId?: string): Finding {
-  return projection.finding({
+  return attributeFinding(projection.finding({
     rule: finding.kind,
     message: finding.message,
     level: finding.severity,
@@ -318,7 +328,7 @@ function profileFinding(finding: SkProfileFinding, projection: Projection, caseI
     location: logicalLocation(undefined, finding.path),
     caseId, discriminator: finding.profileId,
     citation: finding.source.normative,
-  });
+  }), finding.severity === "error" ? "eligible" : "not-actionable");
 }
 
 export function projectSkProfile(
@@ -335,7 +345,8 @@ export function projectSkProfile(
       }),
     })
   );
-  return projection.complete(cases, result.exitCode, result.summary, result.rubricDocPath, findings);
+  return attributeResidual(projection.complete(cases, result.exitCode, result.summary, result.rubricDocPath, findings),
+    result.exitCode === 1 && result.findings.every(finding => finding.severity !== "error"));
 }
 
 type LiftReport = {
@@ -465,41 +476,48 @@ function toolsTrials(result: ToolsManifestResult): Trial[] | undefined {
 }
 
 function toolsFindings(
-  result: ToolsManifestResult, projection: Projection, locate?: SourceLocation
+  result: ToolsManifestResult, projection: Projection, locate?: SourceLocation, native?: ToolsManifestCase
 ): Finding[] {
   const lintLocation = result.lintReport ? locate?.(result.lintReport.toolsFilePath) : undefined;
   const driftLocation = result.driftReport ? locate?.(result.driftReport.toolsFilePath) : undefined;
+  const failed = !result.passed;
+  // A rejected MCP shape or pin decides the verdict before the native expectation.
+  const ordinary = native?.expect !== "fail" && result.mcpReport?.ok !== false;
+  const lintBlocks = failed && ordinary && result.lintReport?.ok === false;
+  const driftBlocks = failed && ordinary && result.driftReport?.clean === false;
+  const mcpBlocks = failed && result.mcpReport?.ok === false;
   return [
-    ...(result.lintReport?.findings ?? []).map((finding) => projection.finding({
+    ...(result.lintReport?.findings ?? []).map((finding) => attributeFinding(projection.finding({
       rule: finding.kind, level: "error", citation: finding.citedRubric, location: lintLocation,
       message: [finding.kind, finding.toolName ?? finding.sectionName].filter(Boolean).join(": "),
       member: finding.kind === "missing-required-section" &&
         (finding.sectionName === "overview" || finding.sectionName === "tools") ? finding.sectionName : null,
       caseId: result.id, discriminator: finding.toolName ?? null,
-    })),
+    }), lintBlocks ? "eligible" : "not-actionable")),
     ...(result.mcpReport?.findings ?? []).map((finding) => {
       const identity = finding.toolName ?? ("index" in finding ? finding.index : null);
       const label = JSON.stringify(identity);
-      return projection.finding({
+      return attributeFinding(projection.finding({
         rule: finding.kind, level: "error", citation: finding.citedRubric,
         location: { logicalPath: `tools[${label}].${finding.field}` },
         message: `${label}: ${finding.message}`,
         caseId: result.id, member: finding.field, discriminator: finding.toolName ?? null,
-      });
+      }), mcpBlocks ? "eligible" : "not-actionable", native?.envDescriptorPath ? locate?.(native.envDescriptorPath)?.uri : undefined);
     }),
-    ...(result.driftReport?.findings ?? []).map((finding) => projection.finding({
+    ...(result.driftReport?.findings ?? []).map((finding) => attributeFinding(projection.finding({
       rule: finding.kind, level: "error", citation: finding.citedRubric,
       location: driftLocation, message: `${finding.kind}: ${finding.toolName}`,
       caseId: result.id, discriminator: [finding.toolName, finding.direction ?? null, finding.fields ?? null],
-    })),
+    }), driftBlocks ? "eligible" : "not-actionable")),
   ];
 }
 
 export function projectTools(
-  results: readonly (ToolsManifestResult | CutToolsCase)[], locate?: SourceLocation, includeTiming = false
+  results: readonly (ToolsManifestResult | CutToolsCase)[], locate?: SourceLocation, includeTiming = false,
+  sourceCases?: readonly ToolsManifestCase[],
 ): StaticProjection & Pick<ReportV1, "nondeterministic"> {
   const projection = new Projection("tools");
-  const cases = results.map((result) => {
+  const cases = results.map((result, index) => {
     if ("status" in result) {
       const trials = result.observedRuns?.map(({scenario, axis, run}): Trial => ({
         status:nativeOutcome(run.passed, false, run.error !== undefined),
@@ -513,11 +531,16 @@ export function projectTools(
       { name: "passCount", value: selection.passCount, unit: "count", passed: selection.passed, subject: selection.id },
       { name: "totalRuns", value: selection.runs.length, unit: "count", subject: selection.id },
     ]);
-    return reportCase(result.id, nativeOutcome(result.passed), {
-      layer: "tools", findings: toolsFindings(result, projection, locate),
+    const native = sourceCases?.[index];
+    const declarationFailed = result.mcpReport?.ok !== false && native?.expect === "fail" &&
+      result.lintReport?.ok === true && result.driftReport?.clean !== false &&
+      (result.selectionVerdicts ?? []).every(selection => selection.passed);
+    const item = reportCase(result.id, nativeOutcome(result.passed), {
+      layer: "tools", findings: toolsFindings(result, projection, locate, native),
       ...(measurements.length > 0 && { measurements }),
       ...(trials !== undefined && { trials }),
     });
+    return attributeResidual(item, !result.passed && (declarationFailed || (result.selectionVerdicts ?? []).some(selection => !selection.passed)));
   });
   const exit = cases.some(c => c.status === "errored") ? 2 : cases.every(c => c.status === "passed") ? 0 : 1;
   const completed = projection.complete(cases, exit, "Tools manifest run");
@@ -537,7 +560,7 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
 }
 
-export function projectHeartbeatStaticCase(result: HeartbeatCase, projection: Projection): ReportCase {
+export function projectHeartbeatStaticCase(result: HeartbeatCase, projection: Projection, locate?: SourceLocation): ReportCase {
   if (result.status === "errored") return reportCase(result.id, "errored", {layer:"heartbeat", error:result.reason});
   const error = nativeString(result.detail?.["error"]);
   const measured: Measurement[] = [];
@@ -551,20 +574,23 @@ export function projectHeartbeatStaticCase(result: HeartbeatCase, projection: Pr
       });
     }
   }
-  return reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, error !== undefined), {
+  const policy = heartbeatStaticPolicyEvidence(result);
+  const item = reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, error !== undefined), {
     layer: "heartbeat",
-    findings: stringList(result.detail?.["findingRules"]).map((rule) => projection.finding({
+    findings: stringList(result.detail?.["findingRules"]).map((rule, index) => attributeFinding(projection.finding({
       rule, message: rule, level: result.detail?.["ok"] === false ? "error" : "note",
       citation: Object.hasOwn(HEARTBEAT_LINT_CITATIONS, rule)
         ? HEARTBEAT_LINT_CITATIONS[rule as keyof typeof HEARTBEAT_LINT_CITATIONS] : undefined,
       caseId: result.id,
-    })),
+    }), !result.passed && policy && (policy.blocksEmpty || (policy.blocksOk && policy.findings[index]?.severity === "advisory"))
+      ? "eligible" : "not-actionable", policy ? locate?.(policy.path)?.uri : undefined)),
     ...(measured.length > 0 && { measurements: measured }),
     ...(error !== undefined && { error }),
   });
+  return attributeResidual(item, !result.passed && policy?.residual === true);
 }
 
-export function projectA2aStaticCase(result: A2aCase, projection: Projection): ReportCase {
+export function projectA2aStaticCase(result: A2aCase, projection: Projection, locate?: SourceLocation): ReportCase {
   const error = nativeString(result.detail?.["error"]);
   const measurements: Measurement[] = [];
   for (const key of ["ok", "signature", "schemaValidation"] as const) {
@@ -573,10 +599,14 @@ export function projectA2aStaticCase(result: A2aCase, projection: Projection): R
       measurements.push({ name: key, value });
     }
   }
+  const policy = a2aStaticPolicyEvidence(result);
+  const canAttribute = !result.passed && result.detail?.["controlInverted"] !== true;
   return reportCase(result.id, nativeOutcome(result.passed, result.skipped, result.errored), {
     layer: "a2a",
-    findings: stringList(result.detail?.["findings"]).map((rule) =>
-      projection.finding({ rule, message: rule, level: result.detail?.["ok"] === false ? "error" : "note", caseId: result.id })
+    findings: stringList(result.detail?.["findings"]).map((rule, index) =>
+      attributeFinding(projection.finding({ rule, message: rule, level: result.detail?.["ok"] === false ? "error" : "note", caseId: result.id }),
+        canAttribute && policy?.findings[index]?.severity === "error" ? "eligible" : "not-actionable",
+        policy ? locate?.(policy.path)?.uri : undefined)
     ),
     ...(measurements.length > 0 && { measurements }),
     ...(error !== undefined && { error }),
@@ -590,8 +620,9 @@ type SkillsStaticResult = {
   violations?: readonly { path: string; message: string; severity: string; section?: string }[];
 };
 
-export function projectSkillsStaticCase(result: SkillsStaticResult, projection: Projection): ReportCase {
-  const findings = (result.violations ?? []).map((finding) => projection.finding({
+export function projectSkillsStaticCase(result: SkillsStaticResult, projection: Projection,
+  policy?: { conformance: boolean; residual: boolean; path?: string }): ReportCase {
+  const findings = (result.violations ?? []).map((finding) => attributeFinding(projection.finding({
     rule: finding.section ?? "(unsectioned)",
     level: finding.severity === "warning" ? "warning" : "error",
     nativeSeverity: finding.severity,
@@ -599,32 +630,33 @@ export function projectSkillsStaticCase(result: SkillsStaticResult, projection: 
     location: logicalLocation(undefined, finding.path),
     caseId: result.id,
     citation: finding.section,
-  }));
-  return reportCase(result.id, nativeOutcome(result.passed, false, result.errored), {
+  }), !result.passed && policy?.conformance && finding.severity === "error" ? "eligible" : "not-actionable", policy?.path));
+  return attributeResidual(reportCase(result.id, nativeOutcome(result.passed, false, result.errored), {
     layer: "skills", findings,
-  });
+  }), !result.passed && policy?.residual === true);
 }
 
 export function projectSopLintFindings(
   findings: readonly SOPLintFinding[], projection: Projection, location?: ReportLocation
 ): Finding[] {
-  return findings.map((finding) => projection.finding({
+  return findings.map((finding) => attributeFinding(projection.finding({
     rule: finding.kind,
     level: finding.severity,
     nativeSeverity: finding.severity,
     message: finding.message,
     citation: finding.source,
     location: logicalLocation(location, finding.location),
-  }));
+  }), finding.severity === "error" ? "eligible" : "not-actionable"));
 }
 
 export function projectCrossLayerStaticCase(
-  result: CrossLayerCase, findings: readonly CrossLayerFinding[], projection: Projection
+  result: CrossLayerCase, findings: readonly CrossLayerFinding[], projection: Projection,
+  policy?: { conformance: boolean; residual: boolean }
 ): ReportCase {
-  return reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, result.error !== undefined && !result.skipped), {
+  return attributeResidual(reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, result.error !== undefined && !result.skipped), {
     layer: "crosslayer",
     ...(result.error !== undefined && { error: result.error }),
-    findings: findings.map((finding) => ({
+    findings: findings.map((finding) => attributeFinding({
       ...projection.finding({
         rule: finding.type,
         level: finding.severity,
@@ -641,8 +673,8 @@ export function projectCrossLayerStaticCase(
         ...(finding.winner !== undefined && { winner: finding.winner }),
         citedSource: finding.citedSource,
       },
-    })),
-  });
+    }, !result.passed && policy?.conformance && finding.severity === "error" ? "eligible" : "not-actionable")),
+  }), !result.passed && policy?.residual === true);
 }
 
 /**

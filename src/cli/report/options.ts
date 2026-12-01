@@ -1,5 +1,6 @@
 import { InvalidArgumentError, type Command } from "commander";
 
+import { registerFindingPolicyOptions } from "./policy-options.js";
 import { reportFormats, writeReport, type ReportFormat, type ReportWriteRequest } from "./writer.js";
 
 export interface ReportOptions {
@@ -10,7 +11,8 @@ export interface ReportOptions {
   includeModel?: boolean;
 }
 
-export function registerReportOptions(command: Command): Command {
+export function registerReportOptions(command: Command, policy = false): Command {
+  if (policy) registerFindingPolicyOptions(command);
   return command
     .option("--report <dir>", "write a separate v1 report to this directory", (value: string) => {
       if (value.trim() === "") throw new InvalidArgumentError("must specify a nonempty directory");

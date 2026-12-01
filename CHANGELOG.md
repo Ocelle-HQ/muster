@@ -20,6 +20,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 - Compare saved report-v1 files or directories offline with `muster report diff` (#151). The default gate detects new static findings. Add `--fail-on-inconclusive` to also gate on incomplete or descriptive evidence.
 
+- **Gate on new static findings (#147).** Record reviewed findings with
+  `--write-baseline`, apply them with `--baseline`, and use `--waivers` for
+  expiring exceptions. Policy commands return the gate result while reports
+  retain the native conformance verdict.
+
 - **Bind v1 reports to their inputs and rule sources (#144).** Reports identify the producer package, record digests of consumed inputs and distinguish observed live, replay and static work. Merged suites retain their originating evidence. Use `--report-include-model` with `--report` to include available requested model settings.
 
 - **Offer competing tools in Skills conformance (#82).** Add an ordered

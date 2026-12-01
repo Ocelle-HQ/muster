@@ -85,6 +85,21 @@ check's original status.
     exit "$status"
 ```
 
+### Gate on new static findings
+
+Run an eligible offline check with `--write-baseline <file>` to record its
+actionable findings, then use `--baseline <file>` to gate on new findings.
+Use `--waivers <file>` for exceptions with an owner, reason and expiry.
+Set `--as-of YYYY-MM-DD` to evaluate them on a fixed UTC date.
+`--prune-waivers` requires a complete static population and strict mode for
+RFC checks. Policy mode rejects live and replay routes.
+
+The command exits with the gate result. A side report retains the native
+verdict and makes policy decisions visible on its findings. Merging
+reports uses the native verdicts. The
+[baselines and waivers guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/baseline-and-waivers.md)
+walks through a local example.
+
 ### Validate a JSON report
 
 JSON consumers can read the root `schemaVersion` (currently `"1"`),

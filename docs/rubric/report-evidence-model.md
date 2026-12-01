@@ -84,6 +84,19 @@ suppression with `owner`, `reason` and a calendar-date `expires`.
 suites, the report-level value sums those counts. Old reports can omit these
 fields, and merging does not manufacture origin, baseline or waiver facts.
 
+An explicit static finding policy writes `new` or `unchanged` on actionable
+findings when a baseline is supplied. An applicable waiver adds suppression
+metadata and counts once per visible finding, including a finding also marked
+`unchanged`. The report retains the native verdict. The CLI reports and returns
+the separate gate result. Merging retains the annotations and the native
+verdicts. Sum `waivedFindings` only when all merged suites supply it.
+
+A SARIF consumer can preserve `fingerprint` in a named
+`result.partialFingerprints` entry, copy `baselineState`, and represent waiver
+metadata as an `external` suppression with reason in `justification` and owner
+and expiry in the suppression property bag. Omit suppression `status` unless
+there is separate evidence of a workflow decision. [SARIF 2.1.0 §3.27.17, §3.27.23, §3.27.24 and §3.35](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+
 ## Existing report mappings
 
 | Native field | Memory utilization | Spec Kitty profile |

@@ -98,6 +98,12 @@ export type NativeCaseEvidence =
   | { kind: "static"; findings: CrossLayerFinding[] }
   | { kind: "behavioral"; survival: RuleSurvivalResult; stale?: true };
 
+const staticPolicyEvidence = new WeakMap<NativeCaseEvidence, { conformance: boolean; residual: boolean }>();
+
+export function crossLayerStaticPolicyEvidence(evidence: NativeCaseEvidence | undefined) {
+  return evidence && staticPolicyEvidence.get(evidence);
+}
+
 interface DetailedCase {
   result: CaseResult;
   evidence?: NativeCaseEvidence;
@@ -217,10 +223,13 @@ interface LoadedManifest extends CompositionManifest {
  * Load a manifest YAML file, resolve any `$ref` case entries, and return the
  * fully materialised CompositionManifest together with its directory.
  */
-async function loadManifest(manifestPath: string): Promise<LoadedManifest> {
+async function loadManifest(manifestPath: string, requirePassivePolicy = false): Promise<LoadedManifest> {
   const absPath = pathResolve(manifestPath);
   const raw = (await readReportInput(absPath, "manifest")).toString("utf-8");
   const parsed = yamlParse(raw) as RawManifest;
+  if (requirePassivePolicy && parsed.endpoint !== undefined) {
+    throw new Error("Finding policy requires an offline static manifest without an inline endpoint.");
+  }
   const manifestDir = dirname(absPath);
 
   const cases = await Promise.all(
@@ -318,6 +327,7 @@ export interface CrossLayerSource {
 
 /** Options for runManifest. */
 export interface RunManifestOptions {
+  requirePassivePolicy?: boolean;
   budget?: RequestBudget;
   liveClient?: (endpoint: EndpointConfig) => ChatClient;
   caseSource?: CrossLayerSource;
@@ -375,26 +385,22 @@ async function runStaticCase(c: CompositionManifestCase, manifestDir: string): P
 
   const emittedTypes = new Set(report.findings.map((f) => f.type));
 
-  let passed = true;
-
-  if (c.expected.ok !== undefined && report.ok !== c.expected.ok) {
-    passed = false;
-  }
-
+  const expectedOk = c.expected.ok;
+  const okMatches = expectedOk === undefined || report.ok === expectedOk;
+  let findingsMatch = true;
   if (c.expected.findingTypes !== undefined) {
     for (const expectedType of c.expected.findingTypes) {
       if (!emittedTypes.has(expectedType)) {
-        passed = false;
+        findingsMatch = false;
         break;
       }
     }
   }
-
-  return { result: {
-    id: c.id,
-    passed,
-    findings: Array.from(emittedTypes),
-  }, evidence: { kind: "static", findings: report.findings } };
+  const passed = okMatches && findingsMatch;
+  const conformance = expectedOk === true && !report.ok;
+  const evidence: NativeCaseEvidence = { kind: "static", findings: report.findings };
+  staticPolicyEvidence.set(evidence, { conformance, residual: (!okMatches && !conformance) || !findingsMatch });
+  return { result: { id: c.id, passed, findings: Array.from(emittedTypes) }, evidence };
 }
 
 // ---------------------------------------------------------------------------
@@ -573,7 +579,7 @@ export async function runManifestWithEvidence(
     throw new Error("Crosslayer runs must be a positive safe integer");
   }
   const evidence: DetailedManifestRun["evidence"] = [];
-  const loaded = await loadManifest(manifestPath);
+  const loaded = await loadManifest(manifestPath, options?.requirePassivePolicy);
   const { manifestDir } = loaded;
 
   // Apply endpoint override: when the manifest carries no endpoint block and
