@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import type { StaticProjection } from "./static.js";
+import { portableDiagnosticText, type StaticProjection } from "./static.js";
+import type { Finding, ReportLocation } from "../../core/report/types.js";
 import type { EndpointConfig } from "../../core/behavioral/types.js";
 
 export interface EndpointIdentity {
@@ -96,4 +97,14 @@ export function scrubProjection<T extends StaticProjection>(projection: T, scrub
     return value;
   }
   return visit(projection, "") as T;
+}
+
+/** Waiver text is attached after ordinary report privacy projection. */
+export function scrubWaiverSuppression(
+  suppression: NonNullable<Finding["suppression"]>,
+  scrub: (value: string) => string,
+  locate: (value: string) => ReportLocation | undefined,
+): NonNullable<Finding["suppression"]> {
+  const clean = (value: string) => scrub(portableDiagnosticText(value, locate));
+  return { owner: clean(suppression.owner), reason: clean(suppression.reason), expires: suppression.expires };
 }

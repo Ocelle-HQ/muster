@@ -223,10 +223,13 @@ interface LoadedManifest extends CompositionManifest {
  * Load a manifest YAML file, resolve any `$ref` case entries, and return the
  * fully materialised CompositionManifest together with its directory.
  */
-async function loadManifest(manifestPath: string): Promise<LoadedManifest> {
+async function loadManifest(manifestPath: string, requirePassivePolicy = false): Promise<LoadedManifest> {
   const absPath = pathResolve(manifestPath);
   const raw = (await readReportInput(absPath, "manifest")).toString("utf-8");
   const parsed = yamlParse(raw) as RawManifest;
+  if (requirePassivePolicy && parsed.endpoint !== undefined) {
+    throw new Error("Finding policy requires an offline static manifest without an inline endpoint.");
+  }
   const manifestDir = dirname(absPath);
 
   const cases = await Promise.all(
@@ -324,6 +327,7 @@ export interface CrossLayerSource {
 
 /** Options for runManifest. */
 export interface RunManifestOptions {
+  requirePassivePolicy?: boolean;
   budget?: RequestBudget;
   liveClient?: (endpoint: EndpointConfig) => ChatClient;
   caseSource?: CrossLayerSource;
@@ -575,7 +579,7 @@ export async function runManifestWithEvidence(
     throw new Error("Crosslayer runs must be a positive safe integer");
   }
   const evidence: DetailedManifestRun["evidence"] = [];
-  const loaded = await loadManifest(manifestPath);
+  const loaded = await loadManifest(manifestPath, options?.requirePassivePolicy);
   const { manifestDir } = loaded;
 
   // Apply endpoint override: when the manifest carries no endpoint block and

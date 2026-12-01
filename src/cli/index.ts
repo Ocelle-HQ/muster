@@ -166,8 +166,8 @@ import { registerAttestCommand } from "./report/attest.js";
 import { registerReportCommands } from "./report/diff.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
-import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
-import { Projection, withFindingIdentity, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { endpointIdentity, reportTextRedactor, scrubProjection, scrubWaiverSuppression, type EndpointIdentity } from "./report/privacy.js";
+import { portableDiagnosticText, Projection, withFindingIdentity, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
 import { CrossLayerCassette, SopCassette } from "./sop-crosslayer-cassette.js";
 import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
 import {
@@ -175,7 +175,12 @@ import {
   type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
 } from "./skill-heartbeat-cassette.js";
 import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
-import { bindOriginalSuite, identifyReportInput } from "./report/writer.js";
+import { bindOriginalSuite, identifyReportInput, writeReport } from "./report/writer.js";
+import { collectFindingAttribution } from "./report/finding-attribution.js";
+import {
+  checkFindingPolicyDestinations, decideFindingPolicy, hasFindingPolicyOptions, loadFindingPolicy,
+  policyRouteError, publishFindingPolicy, type LoadedFindingPolicy,
+} from "./report/policy-options.js";
 import {
   portableStaticProjection, projectA2aCheck, projectCts, projectClaudeSubagents, projectHeartbeatCheck, projectMemory,
   projectMemoryUtilization, projectRfcCheck, projectSkProfile, projectTools,
@@ -334,11 +339,23 @@ async function runReported(
   command: string,
   inputPath: string,
   defer: DeferReport,
-  run: (capture?: ReportCapture) => Promise<number>,
+  io: Io,
+  run: (capture?: ReportCapture, withPolicy?: boolean) => Promise<number>,
   inputKind: "file" | "directory" = "file",
 ): Promise<number> {
-  const options = readReportOptions(cliCommand);
-  if (options === undefined) return run();
+  const reportOptions = readReportOptions(cliCommand);
+  let policy: LoadedFindingPolicy | undefined;
+  const policyError = (error: unknown) =>
+    new ExecutionError(reportTextRedactor([])(portableDiagnosticText(errorMessage(error), () => undefined)));
+  try {
+    if (hasFindingPolicyOptions(cliCommand)) policy = await loadFindingPolicy(cliCommand, command, inputPath);
+  } catch (error) {
+    throw policyError(error);
+  }
+  if (reportOptions === undefined && policy === undefined) return run();
+  const options: ReportOptions = reportOptions ?? { directory: "", formats: [], includeTiming: false, includeTranscripts: false };
+  let pending: Parameters<DeferReport>[0] | undefined;
+  let policyExit: number | undefined;
   const bytes = createReportInputCapture();
   const executions = createReportExecutionCapture();
   const root = process.cwd();
@@ -349,7 +366,8 @@ async function runReported(
     return { uri: relative.split(pathSeparator).join("/"), uriBaseId: "projectRoot" };
   };
 
-  const capture: ReportCapture = (layer, build, endpoints = [], verifiedProfileSchema, graded = true) => defer(async exitCode => {
+  const schedule: DeferReport = policy === undefined ? defer : prepare => { pending = prepare; };
+  const capture: ReportCapture = (layer, build, endpoints = [], verifiedProfileSchema, graded = true) => schedule(async exitCode => {
     const events = executions.snapshot();
     const identities = [...endpoints, ...events.flatMap(event => [
       ...(event.model?.requestedModel ? [{model:event.model.requestedModel}] : []),
@@ -379,12 +397,14 @@ async function runReported(
     const projectId = (id:string) => isPrivate(id) ? null : id;
     const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
     const projection = scrubProjection(portableStaticProjection(original,safeLocation),scrub);
+    const decision = policy && decideFindingPolicy(policy, collectFindingAttribution(original, projection, exitCode, isPrivate),
+      projection, value => scrubWaiverSuppression(value, scrub, safeLocation), io.errLine);
     const safeModel = reportTextRedactor(identities,true);
     const allowModel = (value:string) => safeModel(value) === value &&
       !/([a-z][a-z0-9+.-]*:\/\/|^[/\\]|^[A-Z]:[/\\]|(?:^|[/\\])\.\.(?:[/\\]|$))/iu.test(value);
     const producer = {toolName:PACKAGE.name,toolVersion:VERSION};
     const artifactRoot = inputKind === "directory" && !locate(primaryPath) ? primaryPath : root;
-    for (const suite of projection.suites) {
+    for (const suite of reportOptions ? projection.suites : []) {
       const observed: ReportExecutionObservation[] = [...events];
       if ((command === "check" || layer === "skprofile" || inputKind === "directory") && graded) {
         observed.push({method:"static"});
@@ -392,21 +412,46 @@ async function runReported(
       }
       suite.binding = bindOriginalSuite(suite,identity,artifactRoot,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema);
     }
-    return {
+    const request = {
       directory: options.directory, formats: options.formats,
       identity,
       report: assembleReport({
         ...projection,
         ...producer, command: identity.command,
         inputId: identity.inputId, ok: exitCode === 0, exitCode, ...(location !== undefined && { location }),
+        ...(decision?.waivedFindings !== undefined && { waivedFindings: decision.waivedFindings }),
       }),
     };
+    if (policy && decision) {
+      await checkFindingPolicyDestinations(policy, [primaryPath, ...inputs.map(input => input.path)], reportOptions ? request : undefined);
+      if (reportOptions) {
+        try {
+          await writeReport(request);
+        } catch (error) {
+          throw new Error(`Finding policy could not publish the requested report: ${errorMessage(error)}`);
+        }
+      }
+      if (decision.mutation) await publishFindingPolicy(decision.mutation.snapshot, decision.mutation.content);
+      policyExit = decision.exitCode;
+      io.errLine(`muster: finding policy gate exit ${policyExit} (native exit ${exitCode})`);
+    }
+    return request;
   });
   // A preflight exception can precede the first native result. Count only executed cases.
   const [group] = command.split(" ");
   const layer = group === "check" ? cliCommand.optsWithGlobals().adapter ?? "rfc1" : group;
   capture(layer, () => new Projection(layer).complete([], 2, "Execution stopped before grading"),[],undefined,false);
-  return bytes.run(() => executions.run(() => run(capture)));
+  const nativeExit = await bytes.run(() => executions.run(() => run(capture, policy !== undefined)));
+  if (!policy) return nativeExit;
+  try {
+    if (!pending || (nativeExit !== 0 && nativeExit !== 1 && nativeExit !== 2)) {
+      throw new Error("Finding policy did not receive a native static verdict.");
+    }
+    await pending(nativeExit);
+    return policyExit ?? 2;
+  } catch (error) {
+    throw policyError(error);
+  }
 }
 
 // ─── muster check ───────────────────────────────────────────────────────────
@@ -1356,11 +1401,12 @@ async function doCrossLayerStaticOnly(
   absManifestPath: string,
   opts: GlobalOpts,
   io: Io,
-  capture?: ReportCapture
+  capture?: ReportCapture,
+  withPolicy = false
 ): Promise<number> {
   let summary: ManifestRunSummary;
   try {
-    summary = await runCrossLayerManifest(absManifestPath, { testClassFilter: "static" }, capture);
+    summary = await runCrossLayerManifest(absManifestPath, { testClassFilter: "static", requirePassivePolicy: withPolicy }, capture);
   } catch (error) {
     throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
   }
@@ -1430,13 +1476,14 @@ async function doCrossLayerRun(
   opts: GlobalOpts & MemoryCassetteOptions & { staticOnly?: boolean },
   io: Io,
   clientFactory: (config: EndpointConfig) => ChatClient,
-  capture?: ReportCapture
+  capture?: ReportCapture,
+  withPolicy = false
 ): Promise<number> {
   validateMemoryCassette(opts);
   const absManifestPath = toAbsolute(manifestPath);
 
   if (opts.staticOnly === true) {
-    return doCrossLayerStaticOnly(absManifestPath, opts, io, capture);
+    return doCrossLayerStaticOnly(absManifestPath, opts, io, capture, withPolicy);
   }
 
   const budget = requestBudget(opts.maxRequests);
@@ -1733,7 +1780,8 @@ async function doA2aRun(
   manifestPath: string,
   opts: GlobalOpts,
   io: Io,
-  capture?: ReportCapture
+  capture?: ReportCapture,
+  withPolicy = false
 ): Promise<number> {
   const absManifestPath = toAbsolute(manifestPath);
 
@@ -1744,6 +1792,7 @@ async function doA2aRun(
   const manifestKind = await peekManifestKind(absManifestPath);
 
   if (manifestKind === "behavioral") {
+    if (withPolicy) throw new ExecutionError(policyRouteError());
     return doA2aBehavioralRun(absManifestPath, opts, io, capture);
   }
 
@@ -2657,7 +2706,7 @@ function buildProgram(
       writeErr: (text) => io.errLine(text.replace(/\n$/, "")),
     });
 
-  registerReportOptions(program.command("check"))
+  registerReportOptions(program.command("check"), true)
     .description(
       "Static conformance of one Soul.md document (§25.1 report). Never touches the network."
     )
@@ -2667,7 +2716,7 @@ function buildProgram(
     .option("--state <s>", "runtime-requested state (§20.1)")
     .option("--restrict-refs [dir]", RESTRICT_REFS_HELP)
     .action(async (soul: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "check", soul, deferReport, capture =>
+      setExit(await runReported(cmd, "check", soul, deferReport, io, capture =>
         doCheck(soul, cmd.optsWithGlobals(), io, capture)));
     });
 
@@ -2700,7 +2749,7 @@ function buildProgram(
   const cts = program
     .command("cts")
     .description("CTS-1 static fixture suite (RFC-1 Appendix F)");
-  registerReportOptions(cts.command("run"))
+  registerReportOptions(cts.command("run"), true)
     .description("Run the fixture suite described by a CTS manifest (Appendix F.1).")
     .argument("<manifest>", "path to cts/manifest.yaml")
     .option("--filter <glob>", "run only case ids matching the glob (* wildcard)")
@@ -2711,7 +2760,7 @@ function buildProgram(
         "with <dir>: restrict every case to that directory, resolved from cwd)"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "cts run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "cts run", manifest, deferReport, io, capture =>
         doCtsRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
@@ -2760,7 +2809,7 @@ function buildProgram(
         "key file — credentials never appear in argv, manifests, or transcripts."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "behave run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "behave run", manifest, deferReport, io, capture =>
         doBehaveRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
@@ -2771,7 +2820,7 @@ function buildProgram(
       "Memory adapter: static lint (staleness/contradiction) and behavioral probes " +
       "for MEMORY.md / USER.md conformance (FR-001, FR-011, FR-012)"
     );
-  registerRequestLimit(registerMemoryCassette(registerReportOptions(memory.command("run")), parsePositiveInt))
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(memory.command("run"), true), parsePositiveInt))
     .description(
       "Run the memory conformance manifest (static lint by default; " +
         "--behavioral adds recall and privacy probe cases)."
@@ -2784,7 +2833,7 @@ function buildProgram(
     .option("--base-url <url>", "behavioral endpoint base URL (default: http://localhost:11434/v1)")
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "memory run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "memory run", manifest, deferReport, io, capture =>
         doMemoryRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
@@ -2825,7 +2874,7 @@ function buildProgram(
         "  2  manifest could not be read/parsed, or the adapter run itself errored"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "memory-utilization run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "memory-utilization run", manifest, deferReport, io, capture =>
         doMemoryUtilizationRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
@@ -2836,7 +2885,7 @@ function buildProgram(
       "Cross-layer conformance: static composition/lint and behavioral rule-survival " +
       "cases across persona/SOP layer stacks (FR-011, C-004, cross-layer-conformance-01KTYKP2)"
     );
-  registerRequestLimit(registerMemoryCassette(registerReportOptions(crosslayer.command("run")), parsePositiveInt))
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(crosslayer.command("run"), true), parsePositiveInt))
     .description(
       "Run the cross-layer conformance manifest. Static cases run offline. " +
         "Behavioral cases use the manifest endpoint block or an endpoint from the environment. " +
@@ -2860,8 +2909,8 @@ function buildProgram(
         "Credentials never appear in argv or the manifest value field."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "crosslayer run", manifest, deferReport, capture =>
-        doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
+      setExit(await runReported(cmd, "crosslayer run", manifest, deferReport, io, (capture, withPolicy) =>
+        doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture, withPolicy)));
     });
 
   // ─── muster a2a ──────────────────────────────────────────────────────────
@@ -2871,7 +2920,7 @@ function buildProgram(
       "A2A adapter: static card lint + live conformance probes " +
       "(skill-behavior, auth-negatives, signed cards) for A2A Agent Card conformance"
     );
-  registerRequestPlan(registerReportOptions(a2a.command("run")))
+  registerRequestPlan(registerReportOptions(a2a.command("run"), true))
     .description(
       "Run the A2A conformance manifest. Static-lint cases always run (offline, deterministic, " +
         "byte-stable). Live cases (skill-behavior, auth-negative, signed-card-live) run only when " +
@@ -2894,8 +2943,8 @@ function buildProgram(
         "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "a2a run", manifest, deferReport, capture =>
-        doA2aRun(manifest, cmd.optsWithGlobals(), io, capture)));
+      setExit(await runReported(cmd, "a2a run", manifest, deferReport, io, (capture, withPolicy) =>
+        doA2aRun(manifest, cmd.optsWithGlobals(), io, capture, withPolicy)));
     });
 
   // ─── muster heartbeat ─────────────────────────────────────────────────────
@@ -2905,7 +2954,7 @@ function buildProgram(
       "Heartbeat adapter: static lint, interval-config checks, and behavioral " +
       "probes (action-diff / idempotency / quiet-ack) for HEARTBEAT.md conformance"
     );
-  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run"))))
+  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run"), true)))
     .description(
       "Run the heartbeat conformance manifest. Static-lint and interval-config " +
         "cases always run (offline, deterministic). Behavioral cases " +
@@ -2920,7 +2969,7 @@ function buildProgram(
     .action(async (manifest: string, _local, cmd: Command) => {
       // Heartbeat opens this resolved manifest; other native readers can preserve parent traversal.
       const nativeManifest = resolvePath(manifest);
-      setExit(await runReported(cmd, "heartbeat run", nativeManifest, deferReport, capture =>
+      setExit(await runReported(cmd, "heartbeat run", nativeManifest, deferReport, io, capture =>
         doHeartbeatRun(nativeManifest, cmd.optsWithGlobals(), io, capture)));
     });
 
@@ -2931,7 +2980,7 @@ function buildProgram(
       "Skills adapter: static SKILL.md lint and behavioral trigger-routing " +
       "conformance for Agent Skills (agentskills.io spec) — FR-013, FR-014"
     );
-  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(skills.command("run"))))
+  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(skills.command("run"), true)))
     .description(
       "Run the skills conformance manifest. Static lint cases always run " +
         "(offline, deterministic). Behavioral trigger-routing cases run only " +
@@ -2952,7 +3001,7 @@ function buildProgram(
         "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "skills run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "skills run", manifest, deferReport, io, capture =>
         doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory, capture)));
     });
 
@@ -3014,7 +3063,7 @@ function buildProgram(
         "The adapter name is 'openclaw-sop'; the CLI command is 'sop' (short form)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "sop run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "sop run", manifest, deferReport, io, capture =>
         doSopRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
@@ -3037,7 +3086,7 @@ function buildProgram(
         throw new ExecutionError(`tools pin failed: ${errorMessage(error)}`);
       }
     });
-  registerRequestLimit(registerReportOptions(tools.command("run")))
+  registerRequestLimit(registerReportOptions(tools.command("run"), true))
     .description(
       "Run the tools conformance manifest. Static lint and drift checks always " +
         "run (offline, deterministic). Behavioral selection probes run only when " +
@@ -3060,7 +3109,7 @@ function buildProgram(
         "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "tools run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "tools run", manifest, deferReport, io, capture =>
         doToolsRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
@@ -3073,7 +3122,7 @@ function buildProgram(
       "resolution, context-sources integrity, profile-id legality, and " +
       "projection-drift re-verification (FR-001..FR-010)."
     );
-  registerReportOptions(skProfile.command("run"))
+  registerReportOptions(skProfile.command("run"), true)
     .description(
       "Run a spec-kitty-profile manifest against a *.agent.yaml profile " +
       "set. Fully static and offline — no endpoint, no ChatClient."
@@ -3092,13 +3141,14 @@ function buildProgram(
         "is declared but structurally missing"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await runReported(cmd, "skprofile run", manifest, deferReport, capture =>
+      setExit(await runReported(cmd, "skprofile run", manifest, deferReport, io, capture =>
         doSkProfileRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   program.hook("preAction", async (_program, command) => {
     const opts = command.optsWithGlobals();
     if (!opts.plan) return;
+    if (hasFindingPolicyOptions(command)) throw new ExecutionError("Finding policy cannot be combined with --plan.");
     const path = toAbsolute(command.processedArgs[0]);
     const layer = command.name() === "compare" ? "skills compare" : command.parent!.name();
     const {renderRequestPlan} = await import("./request-plan.js");
@@ -3144,7 +3194,7 @@ function buildProgram(
           throw new ExecutionError("Markdown report output must be outside the checked agent directory.");
         }
       }
-      setExit(await runReported(cmd, "claude-subagent check", directory, deferReport, async capture => {
+      setExit(await runReported(cmd, "claude-subagent check", directory, deferReport, io, async capture => {
         let findings: Awaited<ReturnType<typeof checkClaudeSubagentDirectory>>;
         try {
           findings = await checkClaudeSubagentDirectory(directory);
