@@ -2,7 +2,7 @@
 
 All notable changes to muster are documented here. This file is a curated,
 high-level changelog; detailed per-release notes are published automatically to
-[GitHub Releases](https://github.com/garrison-hq/muster/releases) by
+[GitHub Releases](https://github.com/Ocelle-HQ/muster/releases) by
 [semantic-release](https://semantic-release.gitbook.io/) from
 [Conventional Commits](https://www.conventionalcommits.org/). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
@@ -11,6 +11,48 @@ high-level changelog; detailed per-release notes are published automatically to
 ## Unreleased
 
 ### Added
+
+- **Offer competing tools in Skills conformance (#82).** Add an ordered
+  `distractorTools` list to a non-control behavioral case to offer other
+  descriptions alongside the target. Existing cases offer the target alone.
+
+- **Review changes to a local MCP tool list (#146).** Generate a pin for tool
+  descriptions and input schemas with `tools pin`. Opt in to descriptor shape
+  checks and pin comparison per `tools run` case, with findings in the tools report.
+
+- **Replay skills and heartbeat checks offline (#161).** Record skill tool
+  calls and heartbeat probes with `--cassette <dir> --record`, then reproduce
+  the verdicts with `--replay` without an endpoint or API key. Missing
+  exchanges fail their cases as stale while later cases continue.
+
+- **Replay SOP and crosslayer behavioral checks offline (#162).** Record SOP
+  probes and crosslayer rule-survival comparisons with `--cassette <dir> --record`.
+  Replay them with their recorded sample counts and judge replies using
+  `--replay`, without a provider connection or credentials.
+
+- **Publish conformance status as JUnit XML (#160).** Add
+  `--report <dir> --report-format junit` to a conformance command or
+  `muster report merge` to write XML for CI test viewers. JUnit preserves case
+  outcomes and suite counts. Keep the JSON envelope for the full evidence.
+
+- **Replay memory checks offline (#159).** Record recall, privacy, and
+  memory-utilization exchanges with `--cassette <dir> --record`. Replay them
+  with `--replay` to reproduce the measured results without provider credentials.
+
+- **Save readable conformance reports as Markdown (#158).** Use
+  `--report-format md`, or request JSON and Markdown together. The Markdown
+  puts verdicts and counts first and keeps trial details with their cases.
+
+- **Combine a CI run’s reports into one JSON result (#157).** Run
+  `muster report merge <dir>` to collect case totals and evidence across steps.
+  The merged report preserves failed checks and execution errors.
+
+- **Save versioned JSON reports from conformance commands (#92).** Add
+  `--report <dir>` to write a separate file with the command outcome, case
+  totals and evidence. Existing CLI output stays intact. Transcripts and
+  timing are opt-in.
+- **See which queries improve or regress after a skill description edit (#156).** Run `muster skills diff` on two saved routing reports to compare per-query selections, abstentions and errors. Tuning and held-out results have separate totals.
+- **Compare overlapping skill descriptions (#139).** Run `muster skills compare` to see which skill the model chose for each query, including valid abstentions and the queries behind each mix-up.
 
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
   --record` captures a behavioral suite's chat exchanges against a live,
@@ -30,12 +72,43 @@ high-level changelog; detailed per-release notes are published automatically to
   ordinary conformance failure or a silent pass; the rest of the suite still
   completes and the overall exit code stays non-zero.
 
+- **Explain a resolved Soul setting (#140).** Add `--explain voice.verbosity` to `muster resolve` to see each contribution and the file and configuration path that supplied the effective value.
+
 ### Fixed
 
+- Spec Kitty profile findings could cite a schema revision that did not match
+  the local schema. `muster skprofile run` now rejects an altered schema file
+  or an unknown commit before emitting findings. Reviewed schema copies
+  continue to work with their matching pins, including offline (#66).
+- The live Skills CTS accepts its discrimination control only when both axes
+  record runs without errors, the verdict fails, and the should-trigger rate
+  falls below a valid threshold (#76, #109).
+- Commands that read `MUSTER_ENDPOINT` now honor `MUSTER_BASE_URL` as its
+  deprecated fallback. Clear both variables to keep optional behavioral probes
+  offline (#125).
+- Crosslayer contradiction checks now recognize complete operator phrases
+  such as “without exception” within a clause (#86).
 - `sop run` transcripts no longer stamp `model: "mock"`, `baseUrl:
   "mock://test"`, or `durationMs: 0` regardless of the endpoint actually
   used. They now carry the real endpoint's model and hostname and a measured
   `durationMs`, so recorded provenance is trustworthy (#90).
+- Crosslayer runs now stop with exit 2 and a field diagnostic when a selected
+  persona fails RFC-1 strict validation. Completed grading failures still exit 1 (#70).
+- `sop run --json` preserves judge replies and judge failure details in
+  an optional `reason` field on each judge grade (#118).
+- **See when SOP probes need an endpoint or cassette (#98).** When probes run
+  without either source, `sop run` explains the missing configuration once
+  on stderr and in the failed attempts. Static lint still runs.
+- `skills run` now checks that each declared static violation matches an
+  actual finding by both path and severity. A fixture fails when an expected
+  violation is missing, even if the overall lint outcome matches (#129).
+- **Credit Skills controls that demonstrate discrimination (#77).** A declared
+  control passes when a clean run shows that the grader can detect the expected
+  failure. Controls with an unexpected raw pass, run errors, or stale evidence
+  fail. JSON preserves the raw verdict and both grading axes.
+- **A2A controls fail when grading cannot reach a verdict (#120).** Missing
+  fixtures and inconclusive probe errors now produce a failed case with
+  `errored: true` in the JSON report. The run exits 1.
 
 ## 1.0.0
 

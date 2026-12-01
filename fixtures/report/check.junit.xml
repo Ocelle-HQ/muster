@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 e332141a0063bda6aaaf60171c07a13e0ccbbe93d4a3cfd4720dea4567ee8d38 e3ba04613a4ac5376b10328bad10eae8920d2732020321140059b933714cd076 -->
+<testsuites name="check" tests="1" failures="1" errors="0" skipped="0">
+  <testsuite name="rfc1" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="Appendix E" classname="muster.rfc1">
+      <failure>error [rfc1/Appendix E]: must have required property &apos;voice&apos;</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

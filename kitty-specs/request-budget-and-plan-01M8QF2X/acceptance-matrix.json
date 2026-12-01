@@ -1,0 +1,69 @@
+{
+  "mission_slug": "request-budget-and-plan-01M8QF2X",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "One explicit nonnegative safe integer limit per invocation, shared by every live model, arm, worker, tool and judge. Reserve immediately before forwarding once. Rejected/failed forwarded attempts consume one; refused dispatches consume zero. Fresh invocation starts fresh. Unlimited default preserves behavior.",
+      "proof_type": "automated_test",
+      "evidence": "Independent counter tests verified exact zero/one limits, charge-on-forwarding, receiver/method/error/redactor identity, and per-invocation isolation.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:23:15.059104+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Register shared flags on behave, memory, memory-utilization, crosslayer, heartbeat, skills, sop and tools run, and skills compare. Tools selection is a model call even though its private sender uses FetchFn. A2A run offers plan only. Purely static commands and Skills diff retain their interfaces.",
+      "proof_type": "automated_test",
+      "evidence": "Independently ran nineteen tests across all ten offline planning routes, preserving the nine registered model caps and A2A planning-only boundary.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:55:41.174112+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "On first denied call stop the affected execution, retain final outcomes of completed cases; report the interrupted case and all remaining selected cases cut off by the budget as errored in original order with stable reason request-budget-exhausted. Never fabricate trial outcomes, downgrade the error to a vote, invert it for controls, or claim a completed cassette. Emit nonzero execution-error status. Reaching the exact allowance after the last required call succeeds. Independently skipped and filtered cases retain their existing semantics.",
+      "proof_type": "automated_test",
+      "evidence": "Independent final 24 cap/replay integration tests verified exact outbound counts, interrupted/remaining errors, native status and v1 evidence limited to actual observed trials.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:43:21.552188+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "--plan runs local selection, input validation and enrollment without constructing a client, reading endpoint credentials, contacting a service, recording/replaying exchanges or grading. Count selected cases, effective runs, primary/tool/judge/A2A requests per layer and totals. Distinguish exact scheduled requests on normal completion from conditional ranges and zero live replay spend. No spurious execution report.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact plan tests verified local validation, no factories/network/artifact writes, actual scheduled and bounded totals, and read-only replay metadata. Full local suite passed 2714 tests with three skips.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:55:41.174112+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Replay contributes zero even with limit zero; missing, stale and malformed replay retain their existing diagnostics/dispositions and never fall back to live. Record mode counts live dispatches and preserves publication guarantees. No flag changes native output or report bytes when omitted.",
+      "proof_type": "automated_test",
+      "evidence": "Independent replay-zero and transactional capped recording controls preserved prior tapes byte-for-byte, skipped unresolved or stale input correctly, and kept old uncapped paths. Current full suite passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:43:21.552188+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Document both options, examples, units, conditional gates, replay, Tools selection and A2A scope; use the existing optional v1 reason when #144 is available, otherwise existing evidence.error.",
+      "proof_type": "automated_test",
+      "evidence": "Guide and 21-page site verified both shared options, distinct A2A transport coverage and scripted conditional examples. Local package smoke verified the plan command.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:55:41.174112+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

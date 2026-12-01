@@ -57,8 +57,10 @@ regardless of whether tests pass:
   dependence in resolution or grading paths.
 - **No baked-in providers or credentials.** The behavioral checker talks to any
   OpenAI-compatible endpoint; the API key is read from the environment at
-  request time. No key flag, no key file, no provider hardcoded. The
-  `tests/unit/invariants.test.ts` guards scan for committed secrets.
+  request time. No key flag, no key file, no provider hardcoded. The NI-001
+  test scans working-tree contents for tracked and unignored new files,
+  subject to its documented exclusions. In CI it scans the committed
+  checkout. Locally the staged snapshot is outside the test’s coverage.
 - **Minimal dependencies.** Runtime deps are `ajv`, `commander`, `yaml`. Adding
   a direct runtime dependency requires a justification paragraph in the PR
   explaining what it does, why the standard library or an existing dep is
@@ -86,11 +88,13 @@ regardless of whether tests pass:
   bundled "while I'm here" refactors — they make review slower and are the most
   common reason a PR stalls.
 
-Run before pushing:
+Run before pushing. The full suite requires Git and a Git worktree
+for NI-001.
 
 ```bash
-pnpm build      # tsc strict — must be clean
-pnpm test       # full suite incl. the CTS fixture suite — must be green, runs offline
+pnpm typecheck:tests  # strict type check of production code and all TypeScript test files
+pnpm build            # tsc strict — must be clean
+pnpm test             # full suite incl. the CTS fixture suite — must be green, runs offline
 ```
 
 ---
@@ -116,7 +120,7 @@ One logical change per commit.
 The [PR template](./.github/pull_request_template.md) asks you to confirm:
 
 - [ ] Linked issue (or an explanation why it didn't need one).
-- [ ] `pnpm build` (tsc strict) and `pnpm test` pass locally.
+- [ ] `pnpm typecheck:tests`, `pnpm build` (tsc strict), and `pnpm test` pass locally.
 - [ ] New/changed conformance behavior cites its RFC-1 section in code and test
   names.
 - [ ] No new runtime dependency without justification.

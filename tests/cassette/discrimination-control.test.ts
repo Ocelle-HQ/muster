@@ -55,10 +55,7 @@ function neverCalledClientFactory(_endpoint: EndpointConfig): ChatClient {
 // hand-duplicated), so a future rename of any of these fields — especially
 // `stale`, the field this file's core anti-vacuity assertion reads — would
 // fail to satisfy `keyof CaseVerdict` under a tests-inclusive TypeScript
-// project. Note this repo's current tsconfig.json excludes tests/, so no
-// command in today's pipeline (`pnpm typecheck`, `vitest run`) actually
-// type-checks this file; the Pick<> is still the correct shape to keep, but
-// it is not, today, a compile-time guarantee enforced by CI.
+// project. CI enforces this check through `pnpm typecheck:tests`.
 type ReplayVerdict = Pick<CaseVerdict, "id" | "passed" | "stale">;
 
 async function replayDiscriminationControl(

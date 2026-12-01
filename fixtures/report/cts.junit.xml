@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 135b641d2fb4d7ce9eb48011f59ae44d746c3e0cac5d962a9ae61092fa617bcd 73376722a078b86707ed1eb654a73f8276aba05ff10aa6ecfdabd7871454871a -->
+<testsuites name="cts run" tests="5" failures="0" errors="0" skipped="0">
+  <testsuite name="cts" tests="5" failures="0" errors="0" skipped="0">
+    <testcase name="minimal_valid" classname="muster.cts">
+    </testcase>
+    <testcase name="minimal_missing_mandatory" classname="muster.cts">
+      <system-out>error [cts/Appendix E]: must have required property &apos;voice&apos;</system-out>
+    </testcase>
+    <testcase name="minimal_forbidden_yaml_strict" classname="muster.cts">
+      <system-out>error [cts/§4.2]: anchor (&amp;) is forbidden in Soul-YAML
+error [cts/§4.2]: alias (*) is forbidden in Soul-YAML</system-out>
+    </testcase>
+    <testcase name="minimal_forbidden_yaml_permissive" classname="muster.cts">
+      <system-out>error [cts/§4.2]: anchor (&amp;) is forbidden in Soul-YAML
+error [cts/§4.2]: alias (*) is forbidden in Soul-YAML</system-out>
+    </testcase>
+    <testcase name="minimal_bad_types" classname="muster.cts">
+      <system-out>error [cts/Appendix E]: must be &lt;= 100
+error [cts/§4.3]: must be an integer percent in 0..100 (got 142)
+error [cts/§4.3.1]: &quot;en_US&quot; is not a syntactically valid BCP-47 language tag</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

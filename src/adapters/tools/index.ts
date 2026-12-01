@@ -74,11 +74,13 @@ export {
 // Manifest runner types (T023)
 // ---------------------------------------------------------------------------
 
+import { RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import type { LintReport } from "./lint.js";
 import type { DriftReport } from "./drift.js";
-import type { ToolSelectionVerdict, FetchFn, ToolSelectionCase } from "./selection.js";
+import type { ToolSelectionRunResult, ToolSelectionVerdict, FetchFn, ToolSelectionCase } from "./selection.js";
 import { parseTOOLSFile, lintTOOLSFile } from "./lint.js";
-import { loadEnvironmentDescriptor, runDriftCheck } from "./drift.js";
+import { loadEnvironmentDescriptor, projectMcpEnvironment, runDriftCheck } from "./drift.js";
+import { compareMcpPin, parseMcpPin, readMcpJson, validateMcpDescriptor, type McpRunFinding } from "./mcp.js";
 import { readFile } from "node:fs/promises";
 import { runSelectionCase } from "./selection.js";
 
@@ -100,6 +102,7 @@ export interface ToolsManifestCase {
    * Absent: only static lint is run for this case.
    */
   readonly envDescriptorPath?: string;
+  readonly mcp?: { readonly pinPath?: string };
   /**
    * Optional list of selection-scenario fixture paths.
    * When present, behavioral probes are run for this case (only if opts.endpoint is set).
@@ -138,6 +141,7 @@ export interface ToolsManifestResult {
   readonly lintReport?: LintReport;
   /** Drift report for this case. Present only when envDescriptorPath was provided. */
   readonly driftReport?: DriftReport;
+  readonly mcpReport?: { readonly ok: boolean; readonly findings: readonly McpRunFinding[] };
   /** Selection verdicts for this case. Present only when selectionScenarioPaths was provided and opts.endpoint is set. */
   readonly selectionVerdicts?: readonly ToolSelectionVerdict[];
 }
@@ -186,11 +190,25 @@ async function runCaseDrift(
   return runDriftCheck(toolsFile, envDescriptor);
 }
 
+interface ObservedToolRun {
+  scenario: string;
+  axis: ToolSelectionCase["expectedAxis"];
+  run: ToolSelectionRunResult;
+}
+
+export interface CutToolsCase {
+  id: string;
+  status: "errored";
+  reason: string;
+  observedRuns?: ObservedToolRun[];
+}
+
 /** Run selection probes for a case if scenarioPaths and endpoint are present. */
 async function runCaseSelectionProbes(
   toolsFile: import("./lint.js").TOOLSFile,
   testCase: ToolsManifestCase,
-  opts: ManifestRunOptions | undefined
+  opts: ManifestRunOptions | undefined,
+  observed?: ObservedToolRun[]
 ): Promise<ToolSelectionVerdict[] | undefined> {
   if (
     testCase.selectionScenarioPaths === undefined ||
@@ -216,7 +234,7 @@ async function runCaseSelectionProbes(
       // Thread the injected fetcher (if any) so callers and tests can
       // keep the selection path fully offline (C-003, NFR-001).
       fetcher: opts.fetcher,
-    });
+    }, observed && (run => observed.push({scenario:scenario.id, axis:scenario.expectedAxis, run})));
     verdicts.push(verdict);
   }
   return verdicts;
@@ -235,14 +253,58 @@ function resolveExpectation(
   return rawPassed;
 }
 
+/** Load opted-in local inputs for both request planning and conformance. */
+export async function loadMcpCaseInputs(testCase: ToolsManifestCase): Promise<{
+  descriptorPath: string;
+  descriptor: ReturnType<typeof validateMcpDescriptor>;
+  approved: ReturnType<typeof parseMcpPin> | undefined;
+}> {
+  const descriptorPath = testCase.envDescriptorPath;
+  if (descriptorPath === undefined) {
+    throw new Error("An MCP tools case requires envDescriptorPath.");
+  }
+  if (testCase.selectionScenarioPaths !== undefined) {
+    throw new Error("An MCP tools case cannot include selectionScenarioPaths.");
+  }
+
+  const descriptor = validateMcpDescriptor(await readMcpJson(descriptorPath));
+  const pinPath = testCase.mcp?.pinPath;
+  const approved = pinPath === undefined ? undefined : parseMcpPin(await readMcpJson(pinPath));
+  return { descriptorPath, descriptor, approved };
+}
+
+async function runMcpCase(
+  testCase: ToolsManifestCase,
+  toolsFile: import("./lint.js").TOOLSFile,
+  lintReport: LintReport
+): Promise<ToolsManifestResult> {
+  const { descriptorPath, descriptor, approved } = await loadMcpCaseInputs(testCase);
+  if (!descriptor.ok) {
+    return { id: testCase.id, passed: false, lintReport, mcpReport: { ok: false, findings: descriptor.findings } };
+  }
+
+  const driftReport = runDriftCheck(toolsFile, projectMcpEnvironment(descriptorPath, descriptor.tools));
+  const findings = approved === undefined ? [] : compareMcpPin(descriptor.tools, approved);
+  const ok = findings.length === 0;
+  return {
+    id: testCase.id,
+    passed: ok && resolveExpectation(lintReport.ok && driftReport.clean, testCase.expect),
+    lintReport,
+    driftReport,
+    mcpReport: { ok, findings },
+  };
+}
+
 /** Run a single ToolsManifestCase through lint → drift → selection. */
 async function runManifestCase(
   testCase: ToolsManifestCase,
-  opts: ManifestRunOptions | undefined
+  opts: ManifestRunOptions | undefined,
+  observed?: ObservedToolRun[]
 ): Promise<ToolsManifestResult> {
   // Step 1: Parse and lint TOOLS.md
   const toolsFile = await parseTOOLSFile(testCase.toolsFilePath);
   const lintReport = lintTOOLSFile(toolsFile);
+  if (testCase.mcp !== undefined) return runMcpCase(testCase, toolsFile, lintReport);
 
   // Step 2: Drift check (if envDescriptorPath present)
   const driftReport = await runCaseDrift(toolsFile, testCase);
@@ -251,7 +313,8 @@ async function runManifestCase(
   const selectionVerdicts = await runCaseSelectionProbes(
     toolsFile,
     testCase,
-    opts
+    opts,
+    observed
   );
 
   // Step 4: Determine raw outcome
@@ -304,6 +367,31 @@ export async function runManifest(
   const results: ToolsManifestResult[] = [];
   for (const testCase of cases) {
     results.push(await runManifestCase(testCase, opts));
+  }
+  return results;
+}
+
+/** Preserve the ungraded suffix and the actual trials completed inside the interrupted case. */
+export async function runBudgetedManifest(
+  cases: readonly ToolsManifestCase[],
+  opts: ManifestRunOptions,
+  budget: RequestBudget,
+): Promise<(ToolsManifestResult | CutToolsCase)[]> {
+  const results: (ToolsManifestResult | CutToolsCase)[] = [];
+  const send: FetchFn = opts.fetcher ?? globalThis.fetch;
+  const limited = {...opts, fetcher: (...args: Parameters<FetchFn>) => budget.dispatch(() => send(...args))};
+  for (const [index, kase] of cases.entries()) {
+    const observed: ObservedToolRun[] = [];
+    try {
+      results.push(await runManifestCase(kase, limited, observed));
+    } catch (error) {
+      if (!(error instanceof RequestBudgetExceededError)) throw error;
+      results.push(...cases.slice(index).map((remaining, offset) => ({
+        id:remaining.id, status:"errored" as const, reason:error.message,
+        ...(offset === 0 && observed.length && {observedRuns:observed}),
+      })));
+      break;
+    }
   }
   return results;
 }

@@ -1,0 +1,39 @@
+{
+  "mission_slug": "crosslayer-operator-phrases-01M8QD58",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Match each configured operator against a contiguous sequence of complete tokenizer output tokens, within one extracted clause. Preserve the existing tokenizer’s lowercasing and punctuation/whitespace behavior. Preserve all single-token matches. No substring, reversed, gapped or cross-clause match.",
+      "proof_type": "automated_test",
+      "evidence": "Independent tests verified contiguous whole tokens, punctuation normalization, case, boundary, gapped and divided controls. Mutation reverting to single-token lookup caused four expected failures.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:50:47.142343+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Activate the existing entries `without exception`, `in the context of` and `in case` wherever their respective sets are queried. Preserve the operator lists, subject gate, comment removal, precedence, clause extraction, classification, severities, citations and finding order apart from observable phrase-dependent findings.",
+      "proof_type": "automated_test",
+      "evidence": "Independent real-set checks exercised all three phrases and preserved the single-token behavior, classifier filters, reversals, precedence and ordered findings.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:50:47.142343+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Compare the same identified corpus through real `lintComposition` before and after the change. Review every added, removed or altered finding, retaining the actual clauses and the reason it is correct. A false positive or unexplained delta blocks acceptance.",
+      "proof_type": "automated_test",
+      "evidence": "Independent six-file corpus comparison verified 73 captured executions and 140 ordered findings identical before and after. Separate synthetic phrase-only positive produced the intended new contradiction on both orientations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:50:47.142343+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

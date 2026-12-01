@@ -1,0 +1,5 @@
+# Schema provenance evidence
+
+Retrieved both raw files independently via the GitHub Contents API for `Priivacy-ai/spec-kitty` at `src/doctrine/schemas/agent-profile.schema.yaml` with the full immutable commit as `ref`. Both files are 8,666 bytes and have SHA-256 `8111d1952ee5fb9890fbcdaa51ab9bd1c38c6b1a610b9e173a129da65bafc6ff`. [Current upstream file](https://github.com/Priivacy-ai/spec-kitty/blob/ebfbaddd653789417f89b040320ccfe452f15424/src/doctrine/schemas/agent-profile.schema.yaml) · [Historical upstream file](https://github.com/Priivacy-ai/spec-kitty/blob/c425bc188995b5b9a04bece05b511ba81896ce7f/src/doctrine/schemas/agent-profile.schema.yaml)
+
+The two files in Muster at `5d1855f` end with those exact upstream bytes. Each prefix consists of reviewed vendoring comments and blank lines. Git reports `eol: lf` for both files. Their complete-file hashes and allowed commit bindings are in the spec. The remote lookups were development evidence. The installed CLI uses the reviewed digests offline.

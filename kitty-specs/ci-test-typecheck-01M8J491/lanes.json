@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "mission_slug": "ci-test-typecheck-01M8J491",
+  "mission_id": "01M8J491BHQG895CTACCEW9P06",
+  "mission_branch": "kitty/mission-ci-test-typecheck-01M8J491",
+  "target_branch": "feat/ci-test-typecheck",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        ".github/workflows/ci.yml",
+        "AGENTS.md",
+        "package.json",
+        "scripts/check-register-schema.d.mts",
+        "scripts/check-rubric-citations.d.mts",
+        "tests/a2a/behavioral-runner.test.ts",
+        "tests/adapters/openclaw-sop/runner.test.ts",
+        "tests/cassette/assert-tool-client.ts",
+        "tests/cassette/client-tools.test.ts",
+        "tests/cassette/client.test.ts",
+        "tests/cassette/discrimination-control.test.ts",
+        "tests/scripts/check-register-schema.test.ts",
+        "tests/scripts/check-rubric-citations.test.ts",
+        "tests/tools/unit/selection.test.ts",
+        "tests/unit/canonical-json.test.ts",
+        "tests/unit/keyspace.test.ts",
+        "tests/unit/memory/privacy.test.ts",
+        "tests/unit/skills-adapter.test.ts",
+        "tests/unit/skills-trigger.test.ts",
+        "tsconfig.tests.json",
+        "vitest.config.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-28T22:36:10.704321+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

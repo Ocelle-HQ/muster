@@ -1,0 +1,17 @@
+{
+  "baseline_merge_commit": "93245d3c5cc01e8cb5bf8b8a9d3a85cef3cccabd",
+  "coordination_branch": "kitty/mission-ci-test-typecheck-01M8J491",
+  "created_at": "2026-11-28T22:26:40.114027+00:00",
+  "flattened": false,
+  "friendly_name": "Check test TypeScript in CI",
+  "mission_id": "01M8J491BHQG895CTACCEW9P06",
+  "mission_number": 5,
+  "mission_slug": "ci-test-typecheck-01M8J491",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances Check test TypeScript in CI on feat/ci-test-typecheck so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Catch TypeScript errors in the Muster test suite before merge.",
+  "slug": "ci-test-typecheck-01M8J491",
+  "target_branch": "feat/ci-test-typecheck",
+  "topology": "lanes_with_coord"
+}

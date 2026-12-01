@@ -22,9 +22,11 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
-import { runManifest } from "../../../src/crosslayer/manifest-runner.js";
+import * as composition from "../../../src/crosslayer/composition.js";
+import { runManifest, runManifestWithEvidence } from "../../../src/crosslayer/manifest-runner.js";
 import type { CompositionManifest } from "../../../src/crosslayer/manifest-runner.js";
 import { parse as yamlParse } from "yaml";
 
@@ -34,7 +36,7 @@ import { parse as yamlParse } from "yaml";
 
 /** Project root — tests run from here. */
 const PROJECT_ROOT = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  path.dirname(fileURLToPath(import.meta.url)),
   "../../.."
 );
 
@@ -1059,3 +1061,33 @@ describe("crosslayer-suite integration", () => {
   });
 });
 
+
+describe("RFC-1-invalid crosslayer persona", () => {
+  it.each([false, true])("stops assembly at the invalid persona (clean case first: %s)", async cleanFirst => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "muster-persona-precondition-"));
+    const assemble = vi.spyOn(composition, "assembleComposedContext");
+    try {
+      const fixtureDir = path.join(PROJECT_ROOT, "fixtures/crosslayer/benign");
+      const clean = await fs.readFile(path.join(fixtureDir, "SOUL.md"), "utf8");
+      await fs.writeFile(path.join(dir, "bad.md"), clean.replace(/\nvoice:\n[\s\S]*?(?=\ninteraction:)/, "\n"));
+      await fs.writeFile(path.join(dir, "clean.md"), clean);
+      await fs.copyFile(path.join(fixtureDir, "AGENTS.md"), path.join(dir, "sop.md"));
+      const names = cleanFirst ? ["clean", "bad", "later"] : ["bad", "later"];
+      const cases = names.map(id => ({
+        id, testClass: "static", expected: { ok: true }, layers: [
+          { layerType: "persona", fixturePath: id === "bad" ? "bad.md" : "clean.md" },
+          { layerType: "sop", fixturePath: "sop.md" },
+        ],
+      }));
+      const manifest = path.join(dir, "manifest.yaml");
+      await fs.writeFile(manifest, JSON.stringify({ cases }));
+      const run = cleanFirst ? runManifestWithEvidence : runManifest;
+      await expect(run(manifest, { testClassFilter: "static" })).rejects.toBeInstanceOf(composition.PersonaValidationError);
+      expect(assemble.mock.calls.map(([input]) => path.basename(input.layers[0].fixturePath)))
+        .toEqual(cleanFirst ? ["clean.md", "bad.md"] : ["bad.md"]);
+    } finally {
+      assemble.mockRestore();
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+});

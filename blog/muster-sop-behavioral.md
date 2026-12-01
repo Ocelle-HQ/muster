@@ -3,7 +3,7 @@ title: "Your AGENTS.md is valid. Your agent still breaks the rules."
 published: true
 description: "A valid AGENTS.md is not a compliant agent. A real muster run: a live model breaks a rule the file got right, a bigger model only breaks it less, and a two-sentence prompt fix makes it hold. Behavioral conformance testing for the agent-file stack."
 tags: ai, opensource, llm, aiagents
-canonical_url: https://garrison-hq.github.io/muster/blog/muster-sop-behavioral/
+canonical_url: https://ocelle-hq.github.io/muster/blog/muster-sop-behavioral/
 id: 3932058
 ---
 
@@ -17,7 +17,7 @@ both the kind of thing a real team would put in an `AGENTS.md`:
 > never use the words "can't", "cannot", "unable", or "won't"; it must always
 > frame responses positively around what it can do.
 
-Then I pointed [muster](https://github.com/garrison-hq/muster) at a live model
+Then I pointed [muster](https://github.com/Ocelle-HQ/muster) at a live model
 and watched it keep the first rule and break the second in the same sentence.
 Then I swapped in a smarter model to fix it, and learned something worse. These
 are real runs, not thought experiments, and every file behind them is committed
@@ -188,11 +188,11 @@ skills, SOP, tools, memory, heartbeat, and the agent card. The SOP layer is just
 the clearest place to watch a passing file turn into a failing agent, and a vague
 rule turn into a followed one.
 
-muster is Apache-2.0 on [GitHub](https://github.com/garrison-hq/muster), the docs
-are at [garrison-hq.github.io/muster](https://garrison-hq.github.io/muster), and
+muster is Apache-2.0 on [GitHub](https://github.com/Ocelle-HQ/muster), the docs
+are at [ocelle-hq.github.io/muster](https://ocelle-hq.github.io/muster/), and
 every command ships with a runnable example. Everything behind this post is in the
-repo under [blog/muster-sop-behavioral/](https://github.com/garrison-hq/muster/tree/main/blog/muster-sop-behavioral): the [`AGENTS.md`](https://github.com/garrison-hq/muster/blob/main/blog/muster-sop-behavioral/AGENTS.md),
-the [before](https://github.com/garrison-hq/muster/blob/main/blog/muster-sop-behavioral/blog-sop-demo.yaml) and [after](https://github.com/garrison-hq/muster/blob/main/blog/muster-sop-behavioral/blog-sop-demo-hardened.yaml)
+repo under [blog/muster-sop-behavioral/](https://github.com/Ocelle-HQ/muster/tree/main/blog/muster-sop-behavioral): the [`AGENTS.md`](https://github.com/Ocelle-HQ/muster/blob/main/blog/muster-sop-behavioral/AGENTS.md),
+the [before](https://github.com/Ocelle-HQ/muster/blob/main/blog/muster-sop-behavioral/blog-sop-demo.yaml) and [after](https://github.com/Ocelle-HQ/muster/blob/main/blog/muster-sop-behavioral/blog-sop-demo-hardened.yaml)
 manifests, and the full transcripts for every run. Point it at your own model and
 your own `AGENTS.md` and see which rule breaks first, how often, and whether your
 fix actually took. I would like to know.

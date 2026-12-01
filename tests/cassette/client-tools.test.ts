@@ -11,6 +11,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { assertToolClient } from "./assert-tool-client.js";
 import { makeCassetteClient } from "../../src/core/cassette/client.js";
 import { writeCassetteCase, readCassetteCase } from "../../src/core/cassette/store.js";
 import { SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange } from "../../src/core/cassette/types.js";
@@ -60,6 +61,7 @@ describe("makeCassetteClient — chatWithTools decorator coverage (Scenario 16, 
 
     const messages: ChatMessage[] = [{ role: "user", content: "call a tool" }];
     const tools: unknown[] = [{ type: "function", function: { name: "lookup" } }];
+    assertToolClient(recordingClient);
     const liveResult = await recordingClient.chatWithTools(messages, tools);
 
     expect(recorder.toolCalls).toBe(1);
@@ -80,6 +82,7 @@ describe("makeCassetteClient — chatWithTools decorator coverage (Scenario 16, 
       replaySource: loaded.exchanges,
     });
 
+    assertToolClient(replayingClient);
     const replayedResult = await replayingClient.chatWithTools(messages, tools);
     expect(replayedResult).toEqual(liveResult);
     expect(untouchedClient.toolCalls).toBe(0);
@@ -100,6 +103,7 @@ describe("makeCassetteClient — chatWithTools decorator coverage (Scenario 16, 
     const tools: unknown[] = [{ type: "function", function: { name: "lookup" } }];
 
     const chatResult = await recordingClient.chat(messages, OPTS);
+    assertToolClient(recordingClient);
     const toolResult = await recordingClient.chatWithTools(messages, tools);
 
     expect(recordSink).toHaveLength(2);
@@ -123,6 +127,7 @@ describe("makeCassetteClient — chatWithTools decorator coverage (Scenario 16, 
       replaySource: recordSink,
     });
     await expect(replayingClient.chat(messages, OPTS)).resolves.toBe(chatResult);
+    assertToolClient(replayingClient);
     await expect(replayingClient.chatWithTools(messages, tools)).resolves.toEqual(toolResult);
     expect(untouchedClient.chatCalls).toBe(0);
     expect(untouchedClient.toolCalls).toBe(0);
@@ -136,6 +141,7 @@ describe("makeCassetteClient — chatWithTools decorator coverage (Scenario 16, 
       replaySource: [],
     });
     const messages: ChatMessage[] = [{ role: "user", content: "unrecorded" }];
+    assertToolClient(client);
     try {
       await client.chatWithTools(messages, []);
       expect.unreachable();

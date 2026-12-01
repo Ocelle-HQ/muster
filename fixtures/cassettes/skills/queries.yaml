@@ -1,0 +1,20 @@
+id: scripted-weather-routing
+source: docs/rubric/skills-trigger-taxonomy.md
+shouldTrigger:
+  - "Weather: Rotterdam"
+  - "Weather: Denver"
+  - "Weather: Lisbon"
+  - "Weather: Singapore"
+  - "Weather: Chicago"
+  - "Weather: Seattle"
+  - "Weather: Cairo"
+  - "Weather: Dallas"
+nearMiss:
+  - "Time zone: Rotterdam"
+  - "Time zone: Denver"
+  - "Time zone: Lisbon"
+  - "Time zone: Singapore"
+  - "Time zone: Chicago"
+  - "Time zone: Seattle"
+  - "Time zone: Cairo"
+  - "Time zone: Dallas"

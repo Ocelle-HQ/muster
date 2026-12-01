@@ -13,6 +13,7 @@
  * from outside (in the CLI), and core never imports this module.
  */
 
+import { budgetClient, RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve as resolvePath, dirname } from "node:path";
@@ -34,6 +35,8 @@ import {
 } from "./lint.js";
 import type { LintReport, RecurrenceManifest } from "./lint.js";
 export { serializeLintReport } from "./lint.js";
+import { resolveEndpointBaseUrl } from "../../core/endpoint-env.js";
+import type { CassetteMissError } from "../../core/cassette/index.js";
 import { loadTickState, buildScenarioFraming } from "./tick.js";
 import { loadIntervalConfig } from "./graders/quiet-ack.js";
 import * as ActionDiffGrader from "./graders/action-diff.js";
@@ -86,19 +89,25 @@ export interface CaseResult {
   id: string;
   description: string;
   gradingClass: string;
-  passed: boolean;
+  passed?: boolean;
+  status?: "errored";
+  reason?: string;
   skipped: boolean;
   skipReason?: string;
   detail?: Record<string, unknown>;
+  stale?: true;
+  staleExchanges?: HeartbeatStaleLookup[];
 }
 
 /** Full manifest runner summary (FR-011). Sorted by case ID (UTF-16, NFR-001). */
 export interface ManifestSummary {
   totalCases: number;
+  errored?: number;
   passed: number;
   failed: number;
   skipped: number;
   results: CaseResult[];
+  replayed?: true;
 }
 
 /**
@@ -303,7 +312,8 @@ async function runActionDiffCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: transport/model error is a failed run, never skipped.
       runs.push({
         intendedActions,
@@ -367,7 +377,8 @@ async function runIdempotencyCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: errored run is a failed run, never skipped.
       runs.push({
         onceOnlyItems,
@@ -425,7 +436,8 @@ async function runQuietAckCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: transport/model error is a failed run, never skipped.
       runs.push(QuietAckGrader.gradeRun(null, intervalConfig, tickWithInterval));
       continue;
@@ -446,9 +458,50 @@ async function runQuietAckCase(
   };
 }
 
+type HeartbeatStaleLookup = Pick<CassetteMissError, "kind" | "ordinal" | "requestHash">;
+
+interface HeartbeatBehavioralSession {
+  client: ChatClient;
+  runs: number;
+  stale: HeartbeatStaleLookup[];
+}
+
+interface HeartbeatRunOptions {
+  budget?: RequestBudget;
+  configureBehavioral?: (
+    inputs: {id: string; runs: number}[],
+    manifest: ManifestFile,
+  ) => (id: string) => HeartbeatBehavioralSession;
+}
+
+function budgetCut(kase: ManifestCase, reason: string, runs?: readonly unknown[]): CaseResult {
+  return {id:kase.id, description:kase.description, gradingClass:kase.gradingClass,
+    status:"errored", reason, skipped:false, ...(runs?.length && {detail:{runResults:runs}})};
+}
+
+function isBehavioralCase(kase: ManifestCase): boolean {
+  return kase.gradingClass === "action-diff" || kase.gradingClass === "idempotency" ||
+    kase.gradingClass === "quiet-ack";
+}
+
+function declaredRuns(kase: ManifestCase): number {
+  const runs = kase.expectation["runs"];
+  return typeof runs === "number" ? runs : DEFAULT_BEHAVIORAL_RUNS;
+}
+
+async function gradeBehavioralSession(
+  kase: ManifestCase,
+  root: string,
+  session: HeartbeatBehavioralSession,
+): Promise<CaseResult> {
+  const result = await gradeBehavioralCase(kase, root, session.client, session.runs);
+  if (!session.stale.length) return result;
+  return {...result, passed:false, stale:true, staleExchanges:session.stale};
+}
+
 /**
  * Grade one behavioral case (action-diff / idempotency / quiet-ack) using the
- * core behavioral client. Called only when MUSTER_ENDPOINT is set.
+ * core behavioral client with either native or cassette-supplied run counts.
  *
  * Maps manifest passThreshold → k = ceil(passThreshold * N) (charter pass^k).
  * Errors per-run are materialised as passed:false before aggregation (FR-008).
@@ -456,11 +509,11 @@ async function runQuietAckCase(
 async function gradeBehavioralCase(
   kase: ManifestCase,
   root: string,
-  client: ChatClient
+  client: ChatClient,
+  n = declaredRuns(kase),
 ): Promise<CaseResult> {
   const exp = kase.expectation;
   const passThreshold = typeof exp["passThreshold"] === "number" ? exp["passThreshold"] : 0.6;
-  const n = typeof exp["runs"] === "number" ? exp["runs"] : DEFAULT_BEHAVIORAL_RUNS;
   const k = Math.ceil(passThreshold * n);
 
   if (kase.gradingClass === "action-diff") {
@@ -488,18 +541,23 @@ async function gradeBehavioralCase(
  */
 export async function runManifest(
   manifestPath: string,
-  projectRoot?: string
+  projectRoot?: string,
+  options: HeartbeatRunOptions = {},
 ): Promise<ManifestSummary> {
   const absManifest = resolvePath(manifestPath);
   const root = projectRoot ?? dirname(absManifest);
 
   const manifest = loadManifestFile(absManifest);
-  const endpointUrl = process.env["MUSTER_ENDPOINT"];
-  const hasMusterEndpoint = Boolean(endpointUrl);
+  const configure = options.configureBehavioral;
+  const inputs = configure
+    ? manifest.cases.filter(isBehavioralCase).map(kase => ({id:kase.id, runs:declaredRuns(kase)}))
+    : [];
+  const start = inputs.length ? configure?.(inputs, manifest) : undefined;
+  const endpointUrl = configure ? undefined : resolveEndpointBaseUrl().baseUrl;
 
   const results: CaseResult[] = [];
 
-  for (const kase of manifest.cases) {
+  for (const [index, kase] of manifest.cases.entries()) {
     let result: CaseResult;
     switch (kase.gradingClass) {
       case "static-lint":
@@ -511,13 +569,15 @@ export async function runManifest(
       case "action-diff":
       case "idempotency":
       case "quiet-ack":
-        if (hasMusterEndpoint) {
+        if (start) {
+          result = await gradeBehavioralSession(kase, root, start(kase.id));
+        } else if (endpointUrl !== undefined) {
           const client = makeClient({
-            baseUrl: endpointUrl as string,
+            baseUrl: endpointUrl,
             model: process.env["MUSTER_MODEL"] ?? "default",
             apiKeyEnv: "MUSTER_API_KEY",
           });
-          result = await gradeBehavioralCase(kase, root, client);
+          result = await gradeBehavioralCase(kase, root, options.budget ? budgetClient(client, options.budget) : client);
         } else {
           result = {
             id: kase.id,
@@ -525,7 +585,7 @@ export async function runManifest(
             gradingClass: kase.gradingClass,
             passed: false,
             skipped: true,
-            skipReason: `MUSTER_ENDPOINT not set — behavioral case requires a BYOM endpoint`,
+            skipReason: `neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set — behavioral case requires a BYOM endpoint`,
           };
         }
         break;
@@ -543,6 +603,13 @@ export async function runManifest(
       }
     }
     results.push(result);
+    if (result.status === "errored") {
+      results.push(...manifest.cases.slice(index+1).map(remaining => budgetCut(remaining, result.reason!)));
+      return {totalCases:results.length, passed:results.filter(r => r.passed).length,
+        skipped:results.filter(r => r.skipped).length,
+        failed:results.filter(r => !r.status && !r.skipped && !r.passed).length,
+        errored:manifest.cases.length-index, results};
+    }
   }
 
   // Sort by case ID using UTF-16 code-unit ordering (NFR-001).

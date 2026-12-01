@@ -11,6 +11,7 @@
 
 import { readFileSync } from "node:fs";
 import { FactParser } from "./lint.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import type { ChatClient, EndpointConfig } from "../../core/behavioral/types.js";
 
@@ -91,12 +92,12 @@ export class RecallProbeRunner {
    * FR-008: errored run counts as failed run — totalRuns always equals runsN.
    * NFR-005: no provider SDK; endpoint config from argument only.
    */
-  async run(probe: RecallProbe, endpoint: EndpointConfig): Promise<RecallVerdict>;
+  async run(probe: RecallProbe, endpoint: EndpointConfig | ChatClient, onCut?: (runs: number, probeId: string) => void): Promise<RecallVerdict>;
   /**
    * Overload for tests: accepts a pre-built ChatClient instead of an
    * EndpointConfig, so tests can inject a mock without touching the network.
    */
-  async run(probe: RecallProbe, endpointOrClient: EndpointConfig | ChatClient): Promise<RecallVerdict> {
+  async run(probe: RecallProbe, endpointOrClient: EndpointConfig | ChatClient, onCut?: (runs: number, probeId: string) => void): Promise<RecallVerdict> {
     const rubricCitation = probe.rubricCitation || RECALL_RUBRIC_CITATION;
 
     // Resolve the required fact from memory files.
@@ -146,7 +147,11 @@ export class RecallProbeRunner {
             break; // Fact recalled — this run passes.
           }
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof RequestBudgetExceededError) {
+          onCut?.(i, probe.id);
+          throw error;
+        }
         // FR-008: errored run counts as failed run — do not retry or skip.
         // passCount is not incremented; totalRuns will equal runsN.
       }

@@ -1,0 +1,29 @@
+{
+  "tools": [
+    {
+      "name": "send_email",
+      "description": "Deliver a message to a specified address.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "recipient": { "type": "string" },
+          "subject": { "type": "string" },
+          "body": { "type": "string" }
+        },
+        "required": ["recipient", "subject"]
+      }
+    },
+    {
+      "name": "list_files",
+      "description": "List files in a directory!",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "directory": { "type": "string" },
+          "extension": { "type": "string" }
+        },
+        "required": ["directory"]
+      }
+    }
+  ]
+}

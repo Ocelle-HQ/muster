@@ -5,13 +5,13 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "Jeroen Nouws",
-  "homepage": "https://garrison-hq.github.io/muster",
+  "homepage": "https://ocelle-hq.github.io/muster/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/garrison-hq/muster.git"
+    "url": "git+https://github.com/Ocelle-HQ/muster.git"
   },
   "bugs": {
-    "url": "https://github.com/garrison-hq/muster/issues"
+    "url": "https://github.com/Ocelle-HQ/muster/issues"
   },
   "keywords": [
     "conformance",
@@ -48,6 +48,8 @@
   },
   "files": [
     "dist",
+    "schemas",
+    "fixtures/report",
     "src",
     "cts",
     "souls",
@@ -74,8 +76,10 @@
   "scripts": {
     "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\"",
     "test": "vitest run",
+    "fixtures:report": "tsx scripts/generate-report-fixtures.mts",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc --noEmit -p tsconfig.tests.json",
     "dev": "tsx src/cli/index.ts",
     "prepublishOnly": "pnpm build && pnpm test"
   },

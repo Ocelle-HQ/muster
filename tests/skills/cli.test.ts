@@ -15,12 +15,15 @@
  * - FR-001, FR-002, C-001 (this mission, skills-behavioral-enablement)
  */
 
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { describe, expect, it, vi } from "vitest";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
+import { parseSkill, validateSkill } from "../../src/adapters/skills/index.js";
+import { checkLayout } from "../../src/adapters/skills/layout.js";
 import {
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   type TriggerChatClient,
@@ -162,23 +165,24 @@ const throwingTriggerClient: TriggerChatClient = {
 };
 
 /**
- * A mock `TriggerChatClient` simulating a model-quality bug: it genuinely
- * invokes whatever tool it is offered whenever the target tool's name is
- * `rigged-impossible-control` — but only for the discrimination control's
- * plausible "shouldTrigger" queries, correctly ignoring the "ZZZCONTROL"
- * near-miss placeholders. This produces a genuine control PASS (HIGH-1
- * regression): the CLI wiring must report `isControl:true` for this case
- * (derived from the same tool-name check `trigger.ts` itself uses), not
- * `false`, and `trigger.ts`'s own model-quality warning must fire.
+ * Simulate a model that invokes the rigged tool for every should-trigger
+ * fixture query and ignores near misses. A passing control must be marked
+ * as a control and emit the model-quality warning.
  */
-const misbehavingRiggedMockTriggerClient: TriggerChatClient = {
-  async chatWithTools(userMessage, tools) {
-    const tool = tools[0];
-    if (tool === undefined) return null;
-    if (tool.function.name !== "rigged-impossible-control") return null;
-    return userMessage.includes("ZZZCONTROL") ? null : tool.function.name;
-  },
-};
+function makeMisbehavingRiggedMockTriggerClient(): TriggerChatClient {
+  const querySetPath = resolvePath(repoRoot, "fixtures/skills/trigger-queries/rigged-impossible-queries.yaml");
+  const querySet = parseYaml(readFileSync(querySetPath, "utf8")) as { shouldTrigger: string[] };
+  const shouldTrigger = new Set(querySet.shouldTrigger);
+
+  return {
+    async chatWithTools(userMessage, tools) {
+      const tool = tools[0];
+      if (tool === undefined) return null;
+      if (tool.function.name !== "rigged-impossible-control") return null;
+      return shouldTrigger.has(userMessage) ? tool.function.name : null;
+    },
+  };
+}
 
 describe("muster skills run (CLI wiring, FR-013)", () => {
   it("static-only: exit 0 with human summary for a passing manifest", async () => {
@@ -200,48 +204,29 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     }
   });
 
-  it("static-only: human summary contains per-case PASS/SKIP lines (AC-1b)", async () => {
-    const savedEndpoint = process.env["MUSTER_ENDPOINT"];
-    delete process.env["MUSTER_ENDPOINT"];
-    try {
-      const { stdout } = await run(["skills", "run", skillsManifest]);
-      // Static cases pass when their outcome matches their expectation.
-      // valid-minimal expects ok: true → lint passes → [PASS].
-      // broken-name-missing expects ok: false → lint fails → outcome matches → [PASS].
+  it("mixed manifest: human summary contains per-case PASS/SKIP lines (AC-1b)", async () => {
+    await withSkillsEndpointEnv({}, async () => {
+      const { code, stdout } = await run(["skills", "run", skillsManifest]);
+      expect(code).toBe(0);
+      expect(stdout).toContain("skills: PASS — 15/15 cases passed, 0 failed, 2 skipped");
       expect(stdout).toContain("[PASS] valid-minimal");
       expect(stdout).toContain("[PASS] broken-name-missing");
-      // AC-1b: behavioral cases skip gracefully (passed:true, skipped:true —
-      // unchanged shape) when MUSTER_ENDPOINT is absent.
       expect(stdout).toContain("[SKIP] behavioral-weather-skill");
       expect(stdout).toContain("[SKIP] behavioral-rigged-control");
-    } finally {
-      if (savedEndpoint !== undefined) {
-        process.env["MUSTER_ENDPOINT"] = savedEndpoint;
-      }
-    }
+    });
   });
 
-  it("--json: exit 0 and emits parseable JSON on stdout (static-only)", async () => {
-    const savedEndpoint = process.env["MUSTER_ENDPOINT"];
-    delete process.env["MUSTER_ENDPOINT"];
-    try {
+  it("--json: mixed manifest counts behavioral skips only in total and skipped", async () => {
+    await withSkillsEndpointEnv({}, async () => {
       const { code, stdout, stderr } = await run([
-        "skills",
-        "run",
-        skillsManifest,
-        "--json",
+        "skills", "run", skillsManifest, "--json",
       ]);
       expect(code).toBe(0);
       expect(stderr).toBe("");
-      expect(() => JSON.parse(stdout)).not.toThrow();
-      const parsed = JSON.parse(stdout) as { ok: boolean; results: unknown[] };
-      expect(parsed.ok).toBe(true);
-      expect(Array.isArray(parsed.results)).toBe(true);
-    } finally {
-      if (savedEndpoint !== undefined) {
-        process.env["MUSTER_ENDPOINT"] = savedEndpoint;
-      }
-    }
+      expect(JSON.parse(stdout)).toMatchObject({
+        ok: true, total: 17, passed: 15, failed: 0, skipped: 2,
+      });
+    });
   });
 
   it("--json: stdout is pure parseable JSON (stdout purity)", async () => {
@@ -369,10 +354,8 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
         const weather = behavioral.find((r) => r.id === "behavioral-weather-skill");
         const control = behavioral.find((r) => r.id === "behavioral-rigged-control");
         expect(weather?.passed).toBe(true);
-        // FR-005/SC-004: the discrimination control must fail (cap-of-zero),
-        // now proven reachable from the CLI itself, not only from trigger.ts's
-        // own unit tests or the CTS reference suite.
-        expect(control?.passed).toBe(false);
+        // The raw control fails as designed and the CLI credits that evidence.
+        expect(control).toMatchObject({passed:true, graderRawPassed:false, controlDiscriminated:true});
       }
     );
   });
@@ -481,16 +464,16 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
         try {
           const { stdout } = await run(
             ["skills", "run", skillsManifest, "--json"],
-            { skillsTriggerClientFactory: () => misbehavingRiggedMockTriggerClient }
+            { skillsTriggerClientFactory: makeMisbehavingRiggedMockTriggerClient }
           );
           const parsed = JSON.parse(stdout) as {
             results: { id: string; type: string; isControl?: boolean; passed: boolean }[];
           };
           const control = parsed.results.find((r) => r.id === "behavioral-rigged-control");
           expect(control).toBeDefined();
-          // The rigged tool was genuinely invoked for the control's
-          // shouldTrigger queries: the verdict itself must show a pass...
-          expect(control?.passed).toBe(true);
+          // The raw grader passes after invoking the rigged tool. The CLI
+          // fails the control because it did not demonstrate discrimination.
+          expect(control).toMatchObject({passed:false, graderRawPassed:true, controlDiscriminated:false});
           // ...and the CLI-reported isControl must match trigger.ts's own
           // tool-name-derived verdict — true, not the manifest-name mismatch
           // that previously forced this to false unconditionally.
@@ -646,6 +629,138 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     );
   });
 
+  describe("expected static findings (#74)", () => {
+    const layoutError = { path: "(layout)", severity: "error" };
+    const licenseWarning = { path: "license", severity: "warning" };
+    const documentWarning = { path: "(document)", severity: "warning" };
+
+    function staticCase(id: string, expectations: { ok: boolean; violations?: unknown }) {
+      return { id, type: "static", skillDir: "sample", profile: "base", expectations };
+    }
+
+    async function withStaticManifest(
+      cases: ReturnType<typeof staticCase>[],
+      body: (manifestPath: string, findings: ReturnType<typeof validateSkill>) => Promise<void>
+    ) {
+      const dir = mkdtempSync(resolvePath(tmpdir(), "muster-skills-static-findings-"));
+      const skillDir = resolvePath(dir, "sample");
+      const manifestPath = resolvePath(dir, "manifest.yaml");
+      try {
+        mkdirSync(skillDir);
+        writeFileSync(
+          resolvePath(skillDir, "SKILL.md"),
+          '---\nname: sample\ndescription: Sample fixture.\nlicense: ""\n---\n' +
+            "Read subdir/SKILL.md and references/missing.md.\n"
+        );
+        // JSON is valid YAML and preserves the types of malformed declarations.
+        writeFileSync(manifestPath, JSON.stringify({ cases }));
+        const doc = parseSkill(skillDir);
+        const findings = [...validateSkill(doc, "base"), ...checkLayout(doc)];
+        await withSkillsEndpointEnv({}, () => body(manifestPath, findings));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it.each([
+      { id: "cross-pair", ok: false, violations: [{ path: "(layout)", severity: "warning" }] },
+      { id: "wrong-path", ok: false, violations: [{ ...layoutError, path: "absent" }] },
+      { id: "wrong-severity", ok: false, violations: [{ ...layoutError, severity: "info" }] },
+      { id: "one-missing-pair", ok: false, violations: [licenseWarning, { ...layoutError, path: "absent" }] },
+      { id: "wrong-boolean", ok: true, violations: [layoutError] },
+      { id: "omitted-wrong-boolean", ok: true },
+      { id: "empty-wrong-boolean", ok: true, violations: [] },
+    ])("fails a completed case with $id", async ({ id, ...expectations }) => {
+      await withStaticManifest([staticCase(id, expectations)], async (path, findings) => {
+        expect(findings.map(({ path, severity }) => ({ path, severity }))).toEqual([
+          licenseWarning, layoutError, documentWarning, layoutError, documentWarning,
+        ]);
+        const json = await run(["skills", "run", path, "--json"]);
+        expect(json.code).toBe(1);
+        expect(json.stderr).toBe("");
+        expect(JSON.parse(json.stdout)).toEqual({
+          ok: false, total: 1, passed: 0, failed: 1, skipped: 0,
+          results: [{ id, type: "static", passed: false, violations: findings }],
+        });
+        const human = await run(["skills", "run", path]);
+        expect(human.code).toBe(1);
+        expect(human.stdout).toBe(`skills: FAIL — 0/1 cases passed, 1 failed\n  [FAIL] ${id}\n`);
+      });
+    });
+
+    it("passes a reordered subset, duplicates, and optional declarations offline", async () => {
+      const cases = [
+        staticCase("subset", {
+          ok: false,
+          violations: [
+            { ...layoutError, message: "Different message", extra: true },
+            licenseWarning,
+            licenseWarning,
+          ],
+        }),
+        staticCase("omitted", { ok: false }),
+        staticCase("empty", { ok: false, violations: [] }),
+      ];
+      await withStaticManifest(cases, async (path, findings) => {
+        const args = ["skills", "run", path, "--json"];
+        const first = await run(args);
+        expect(first.code).toBe(0);
+        expect(first.stderr).toBe("");
+        expect(JSON.parse(first.stdout)).toEqual({
+          ok: true, total: 3, passed: 3, failed: 0, skipped: 0,
+          results: cases.map(({ id }) => ({ id, type: "static", passed: true, violations: findings })),
+        });
+        expect(await run(args)).toEqual(first);
+
+        const human = await run(["skills", "run", path]);
+        expect(human.code).toBe(0);
+        expect(human.stdout).toBe(
+          "skills: PASS — 3/3 cases passed, 0 failed\n  [PASS] subset\n  [PASS] omitted\n  [PASS] empty\n"
+        );
+      });
+    });
+
+    it.each([
+      { id: "null", entry: null },
+      { id: "scalar", entry: 17 },
+      { id: "missing-severity", entry: { path: "name" } },
+      { id: "missing-path", entry: { severity: "error" } },
+      { id: "non-string-path", entry: { path: 17, severity: "error" } },
+      { id: "non-string-severity", entry: { path: "name", severity: true } },
+    ])("fails a $id declaration without disrupting the next case", async ({ id, entry }) => {
+      const cases = [
+        staticCase(id, { ok: false, violations: [entry] }),
+        staticCase("next", { ok: false, violations: [layoutError] }),
+      ];
+      await withStaticManifest(cases, async (path, findings) => {
+        const { code, stdout, stderr } = await run(["skills", "run", path, "--json"]);
+        expect(code).toBe(1);
+        expect(stderr).toBe("");
+        expect(JSON.parse(stdout)).toEqual({
+          ok: false, total: 2, passed: 1, failed: 1, skipped: 0,
+          results: [
+            { id, type: "static", passed: false, violations: findings },
+            { id: "next", type: "static", passed: true, violations: findings },
+          ],
+        });
+      });
+    });
+
+    it("rejects a non-array declaration before running any case", async () => {
+      const cases = [
+        staticCase("valid", { ok: false, violations: [layoutError] }),
+        staticCase("non-array", { ok: false, violations: layoutError }),
+      ];
+      await withStaticManifest(cases, async (path) => {
+        const { code, stdout, stderr } = await run(["skills", "run", path, "--json"]);
+        expect(code).toBe(2);
+        expect(stdout).toBe("");
+        expect(stderr).toContain("violations");
+        expect(stderr).toContain("must be array");
+      });
+    });
+  });
+
   describe("manifest schema validation (FR-003)", () => {
     async function runMalformedManifest(manifestYaml: string): Promise<{
       code: number;
@@ -766,8 +881,209 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
     });
   });
 
+  describe("effective discrimination controls (#77)", () => {
+    const controlId = "example-behavioral-control";
+    const exampleQueries = parseYaml(readFileSync(resolvePath(
+      repoRoot, "examples/skills/trigger-queries/rigged-impossible-queries.yaml",
+    ), "utf8")) as {shouldTrigger:string[]; nearMiss:string[]};
+    const endpoint = {MUSTER_ENDPOINT:"http://synthetic-control.invalid/v1"};
+
+    it("counts a clean control as a pass and preserves the raw verdict and rates in the v1 report", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-report-"));
+      try {
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const options = {skillsTriggerClientFactory:createExampleSmartMockTriggerClient};
+          const args = ["skills", "run", exampleSkillsManifest];
+          const native = await run([...args, "--json", "--report", directory], options);
+          expect(native.code).toBe(0);
+          const outcome = JSON.parse(native.stdout);
+          expect(outcome).toMatchObject({ok:true, total:3, passed:3, failed:0, skipped:0});
+          expect(outcome.results.find((item: {id:string}) => item.id === controlId)).toMatchObject({
+            passed:true, isControl:true, graderRawPassed:false, controlDiscriminated:true,
+            shouldTriggerAxis:{passed:false, triggerRate:0},
+            nearMissAxis:{passed:true, triggerRate:0},
+          });
+          expect(outcome.results[1]).not.toHaveProperty("graderRawPassed");
+          expect(outcome.results[1]).not.toHaveProperty("controlDiscriminated");
+          expect((await run(args, options)).stdout).toContain("[PASS] " + controlId);
+          const [name] = readdirSync(directory);
+          const report = JSON.parse(readFileSync(resolvePath(directory, name), "utf8"));
+          const counts = {total:3, passed:3, failed:0, errored:0, skipped:0};
+          expect(report).toMatchObject({exitCode:0, ok:true, counts, suites:[{counts}]});
+          const cases = report.suites[0].cases;
+          const control = cases.find((item: {id:string}) => item.id === controlId);
+          expect(control).toMatchObject({
+            status:"passed", counts:{total:1, passed:1},
+            evidence:{measurements:[
+              {name:"graderRawPassed", value:false}, {name:"controlDiscriminated", value:true},
+            ]},
+          });
+          expect(control.evidence.runGroups[0].measurements).toEqual(expect.arrayContaining([
+            expect.objectContaining({name:"triggerRate", subject:"should-trigger", value:0, passed:false}),
+            expect.objectContaining({name:"triggerRate", subject:"near-miss", value:0, passed:true}),
+          ]));
+          for (const item of cases.filter((entry: {id:string}) => entry.id !== controlId)) {
+            expect(JSON.stringify(item.evidence)).not.toContain("controlDiscriminated");
+          }
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it.each(["raw pass", "wrong axis", "should-trigger error", "near-miss error", "dead"])(
+      "keeps %s red and retains the original control axes", async scenario => {
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const options = {skillsTriggerClientFactory: (): TriggerChatClient => ({
+            async chatWithTools(query, tools) {
+              const name = tools[0]?.function.name;
+              if (name !== "rigged-impossible-control") {
+                return name && exampleWeatherShouldTrigger.has(query) ? name : null;
+              }
+              if (scenario === "dead" ||
+                  (scenario === "should-trigger error" && query === exampleQueries.shouldTrigger[0]) ||
+                  (scenario === "near-miss error" && query === exampleQueries.nearMiss[0])) {
+                throw new Error("synthetic transport failure");
+              }
+              if (scenario === "wrong axis" || (scenario === "raw pass" && exampleQueries.shouldTrigger.includes(query))) {
+                return name;
+              }
+              return null;
+            },
+          })};
+          const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-negative-"));
+          const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+          try {
+            const result = await run(["skills", "run", exampleSkillsManifest, "--json", "--report", directory], options);
+            expect(result.code).toBe(1);
+            const native = JSON.parse(result.stdout);
+            expect(native).toMatchObject({ok:false, passed:2, failed:1, skipped:0});
+            const control = native.results[2];
+            expect(control).toMatchObject({passed:false, skipped:false,
+              graderRawPassed:scenario === "raw pass", controlDiscriminated:false,
+            });
+            const [file] = readdirSync(directory);
+            const report = JSON.parse(readFileSync(resolvePath(directory, file), "utf8"));
+            const counts = {total:3, passed:2, failed:1, errored:0, skipped:0};
+            expect(report).toMatchObject({exitCode:1, ok:false, counts, suites:[{counts}]});
+            expect(report.suites[0].cases.find((item: {id:string}) => item.id === controlId)).toMatchObject({
+              status:"failed", counts:{total:1, failed:1},
+              evidence:{measurements:[
+                {name:"graderRawPassed", value:scenario === "raw pass"},
+                {name:"controlDiscriminated", value:false},
+              ]},
+            });
+            if (scenario === "wrong axis") {
+              expect(control).toMatchObject({shouldTriggerAxis:{passed:true}, nearMissAxis:{passed:false}});
+            }
+            if (scenario.includes("error") || scenario === "dead") {
+              const key = scenario === "near-miss error" ? "nearMissAxis" : "shouldTriggerAxis";
+              expect(control[key].queryBreakdown[0].runsErrored).toBeGreaterThan(0);
+            }
+          } finally {
+            warning.mockRestore();
+            rmSync(directory, {force:true, recursive:true});
+          }
+        });
+      },
+    );
+
+    it("rejects zero-observation controls and omits evidence when grading never starts", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-ungraded-"));
+      try {
+        const manifest = parseYaml(readFileSync(exampleSkillsManifest, "utf8"));
+        const control = manifest.cases.find((item: {id:string}) => item.id === controlId);
+        const querySetPath = resolvePath(directory, "sparse.json");
+        const validSkillDir = resolvePath(repoRoot, "examples/skills", control.skillDir);
+        const custom = resolvePath(directory, "manifest.json");
+        writeFileSync(querySetPath, JSON.stringify({...exampleQueries, nearMiss:[]}));
+        writeFileSync(custom, JSON.stringify({cases:[
+          {...control, skillDir:validSkillDir, querySetPath},
+          {...control, id:"ungraded", skillDir:resolvePath(directory, "missing"), querySetPath},
+        ]}));
+        await withSkillsEndpointEnv(endpoint, async () => {
+          const result = await run(["skills", "run", custom, "--json"], {skillsTriggerClientFactory:createExampleSmartMockTriggerClient});
+          expect(result.code).toBe(1);
+          const [sparse, ungraded] = JSON.parse(result.stdout).results;
+          expect(sparse).toMatchObject({passed:false, graderRawPassed:false, controlDiscriminated:false,
+            shouldTriggerAxis:{queryBreakdown:[]}, nearMissAxis:{queryBreakdown:[]}});
+          expect(ungraded).toMatchObject({passed:false, errored:true, skipped:false});
+          expect(ungraded).not.toHaveProperty("graderRawPassed");
+          expect(ungraded).not.toHaveProperty("controlDiscriminated");
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it("keeps a partly stale control red and continues with clean replayed evidence", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-stale-"));
+      try {
+        const args = ["skills", "run", exampleSkillsManifest, "--json", "--cassette", directory];
+        vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
+          const {messages, tools} = JSON.parse(String(init.body));
+          const name = tools[0].function.name;
+          const message = name !== "rigged-impossible-control" && exampleWeatherShouldTrigger.has(messages[0].content)
+            ? {tool_calls:[{function:{name}}]} : {content:"synthetic no call"};
+          return Response.json({choices:[{message}]});
+        });
+        await withSkillsEndpointEnv(endpoint, async () => {
+          expect((await run([...args, "--record"])).code).toBe(0);
+        });
+        const path = resolvePath(directory, controlId + ".json");
+        const saved = JSON.parse(readFileSync(path, "utf8"));
+        const position = saved.exchanges.findIndex((exchange: {request:{messages:{content:string}[]}}) =>
+          exchange.request.messages[0].content === exampleQueries.nearMiss[0]);
+        expect(position).toBeGreaterThan(0);
+        saved.exchanges.splice(position, 1);
+        writeFileSync(path, JSON.stringify(saved));
+        const unexpectedTransport = vi.fn(async () => { throw new Error("Unexpected replay transport"); });
+        vi.stubGlobal("fetch", unexpectedTransport);
+        await withSkillsEndpointEnv({}, async () => {
+          const result = await run([...args, "--replay"]);
+          expect(result.code).toBe(1);
+          const native = JSON.parse(result.stdout);
+          expect(native).toMatchObject({replayed:true, passed:2, failed:1, skipped:0});
+          expect(native.results[2]).toMatchObject({
+            passed:false, stale:true, graderRawPassed:false, controlDiscriminated:false,
+            nearMissAxis:{passed:true},
+          });
+          expect(unexpectedTransport).not.toHaveBeenCalled();
+        });
+      } finally {
+        vi.unstubAllGlobals();
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+
+    it("omits evaluated control fields for no-source skips and refuses absent replay", async () => {
+      const directory = mkdtempSync(resolvePath(tmpdir(), "muster-control-empty-"));
+      try {
+        await withSkillsEndpointEnv({}, async () => {
+          const args = ["skills", "run", exampleSkillsManifest, "--json"];
+          const factory = vi.fn(() => throwingTriggerClient);
+          const options = {skillsTriggerClientFactory:factory};
+          const skipped = await run(args, options);
+          expect(skipped.code).toBe(0);
+          expect(JSON.parse(skipped.stdout).results[2]).toEqual({
+            id:controlId, type:"behavioral", passed:true, skipped:true,
+          });
+          const replay = await run([...args, "--cassette", resolvePath(directory, "absent"), "--replay"], options);
+          expect(replay.code).toBe(1);
+          expect(JSON.parse(replay.stdout)).toMatchObject({replayed:true, failed:2, skipped:0});
+          expect(JSON.parse(replay.stdout).results[2]).toMatchObject({
+            id:controlId, passed:false, stale:true, graderRawPassed:false, controlDiscriminated:false,
+          });
+          expect(factory).not.toHaveBeenCalled();
+        });
+      } finally {
+        rmSync(directory, {force:true, recursive:true});
+      }
+    });
+  });
+
   describe("FR-006: examples/skills/manifest.yaml behavioral + control cases (T018/T019/T020)", () => {
-    it("should-trigger case passes and the rigged control fails via mock client", async () => {
+    it("should-trigger case and correctly failing raw control pass the example suite", async () => {
       await withSkillsEndpointEnv(
         { MUSTER_ENDPOINT: "http://mock-endpoint.invalid/v1" },
         async () => {
@@ -775,7 +1091,7 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
             ["skills", "run", exampleSkillsManifest, "--json"],
             { skillsTriggerClientFactory: () => createExampleSmartMockTriggerClient() }
           );
-          expect([0, 1]).toContain(code);
+          expect(code).toBe(0);
           const parsed = JSON.parse(stdout) as {
             results: {
               id: string;
@@ -796,12 +1112,115 @@ describe("muster skills run (CLI wiring, FR-013)", () => {
           // passed:true by id — this is the assertion that would catch an
           // undersized query file (T019's MIN_QUERIES_PER_AXIS=8 hard gate).
           expect(weather?.passed).toBe(true);
-          // T020 step 2: the isControl:true case reports passed:false when
-          // the mock client never selects the rigged tool (SC-004 cap-of-zero).
-          expect(control?.passed).toBe(false);
+          // The cap-of-zero raw verdict proves that the control discriminated.
+          expect(control).toMatchObject({passed:true, graderRawPassed:false, controlDiscriminated:true});
           expect(control?.isControl).toBe(true);
         }
       );
     });
+  });
+});
+
+describe("skills run with competing tool descriptions", () => {
+  const skillDir = resolvePath(repoRoot, "examples/skills/valid/weather-lookup");
+  const querySetPath = resolvePath(repoRoot, "examples/skills/trigger-queries/weather-skill-queries.yaml");
+  const queries = parseYaml(readFileSync(querySetPath, "utf8")) as {shouldTrigger:string[]; nearMiss:string[]};
+  const baseCase = {id:"target", type:"behavioral", skillDir, profile:"base", querySetPath,
+    runsPerQuery:1, threshold:0.5, isControl:false};
+  const competitors = [{name:"trip-planner", description:"Suggest travel itineraries."},
+    {name:"calendar-helper", description:"Find dates for meetings."}];
+
+  it("counts the target alone with the same ordered tool list on both axes", async () => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-competitors-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(manifest, JSON.stringify({cases:[{...baseCase, distractorTools:competitors}]}));
+      const chatWithTools = vi.fn<TriggerChatClient["chatWithTools"]>(async (query, tools) => {
+        if (query === queries.shouldTrigger[0] || query === queries.nearMiss[1]) return "trip-planner";
+        if (query === queries.shouldTrigger[1]) throw new Error("Synthetic transport error");
+        if (query === queries.nearMiss[0] || queries.shouldTrigger.includes(query)) return tools[0]!.function.name;
+        return null;
+      });
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        const result = await run(["skills", "run", manifest, "--json"],
+          {skillsTriggerClientFactory:() => ({chatWithTools})});
+        expect(result).toMatchObject({code:0, stderr:""});
+        const verdict = JSON.parse(result.stdout).results[0];
+        expect(verdict.shouldTriggerAxis.triggerRate).toBe((queries.shouldTrigger.length - 2) / queries.shouldTrigger.length);
+        expect(verdict.nearMissAxis.triggerRate).toBe(1 / queries.nearMiss.length);
+        expect(verdict.shouldTriggerAxis.queryBreakdown.slice(0, 2)).toMatchObject([
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:1},
+        ]);
+        expect(verdict.nearMissAxis.queryBreakdown.slice(0, 3)).toMatchObject([
+          {runsTotal:1, runsTriggered:1, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+          {runsTotal:1, runsTriggered:0, runsErrored:0},
+        ]);
+        expect(chatWithTools.mock.calls.map(([query]) => query)).toEqual([...queries.shouldTrigger, ...queries.nearMiss]);
+        for (const [, tools] of chatWithTools.mock.calls) {
+          expect(tools).toEqual([
+            {type:"function", function:expect.objectContaining({name:"weather-lookup"})},
+            ...competitors.map(tool => ({type:"function", function:tool})),
+          ]);
+        }
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
+  });
+
+  it.each<[string, unknown, Record<string, unknown>?]>([
+    ["empty", []],
+    ["not a list", {}],
+    ["blank", [{name:"trip-planner", description:" \t"}]],
+    ["missing required", [{name:"trip-planner"}]],
+    ["malformed with private description", [{name:"bad name", description:"private-inline-description-marker"}]],
+    ["extra properties", [{...competitors[0], unexpected:true}]],
+    ["duplicate", [competitors[0], {...competitors[0], name:"TRIP-PLANNER"}]],
+    ["target collision", [{...competitors[0], name:"WEATHER-LOOKUP"}]],
+    ["reserved competitor", [{...competitors[0], name:"RiGgEd-ImPoSsIbLe-CoNtRoL"}]],
+    ["control", competitors, {isControl:true}],
+    ["static", competitors, {type:"static", expectations:{ok:true}}],
+  ])("rejects %s competitor configuration before dispatching an earlier case", async (_label, distractorTools, options) => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-competitor-input-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(manifest, JSON.stringify({cases:[baseCase,
+        {...baseCase, id:"invalid", distractorTools, ...options}]}));
+      const factory = vi.fn(() => ({chatWithTools:async () => null}));
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        const result = await run(["skills", "run", manifest, "--json"], {skillsTriggerClientFactory:factory});
+        expect(result).toMatchObject({code:2, stdout:""});
+        expect(result.stderr).toMatch(/cases\/1|distractorTools/u);
+        expect(result.stderr).not.toContain("private-inline-description-marker");
+        expect(factory).not.toHaveBeenCalled();
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
+  });
+
+  it("rejects the reserved effective target before live or replay work but preserves a legacy no-field case", async () => {
+    const root = mkdtempSync(resolvePath(tmpdir(), "muster-skills-reserved-target-"));
+    try {
+      const manifest = resolvePath(root, "manifest.json");
+      writeFileSync(resolvePath(root,"SKILL.md"), "---\nname: rigged-impossible-control\ndescription: Synthetic description\n---\nUse for local tests.\n");
+      const reservedCase = {...baseCase, skillDir:root};
+      writeFileSync(manifest, JSON.stringify({cases:[baseCase, {...reservedCase, distractorTools:competitors}]}));
+      const factory = vi.fn(() => ({chatWithTools:async () => null}));
+      const cassette = resolvePath(root, "cassette");
+      mkdirSync(cassette);
+      writeFileSync(resolvePath(cassette, "_suite-index.json"), "malformed fixture");
+      await withSkillsEndpointEnv({MUSTER_ENDPOINT:"http://synthetic.invalid/v1"}, async () => {
+        for (const options of [[], ["--cassette", cassette, "--replay"]]) {
+          const result = await run(["skills", "run", manifest, "--json", ...options], {skillsTriggerClientFactory:factory});
+          expect(result).toMatchObject({code:2, stdout:""});
+          expect(result.stderr).toContain("target uses the reserved control name");
+          expect(factory).not.toHaveBeenCalled();
+        }
+        writeFileSync(manifest, JSON.stringify({cases:[reservedCase]}));
+        const legacy = await run(["skills", "run", manifest, "--json"], {skillsTriggerClientFactory:factory});
+        expect(legacy).toMatchObject({code:1, stderr:""});
+        expect(JSON.parse(legacy.stdout).results[0]).toMatchObject({id:"target", passed:false, isControl:true});
+        expect(factory).toHaveBeenCalledTimes(1);
+      });
+    } finally { rmSync(root, {recursive:true, force:true}); }
   });
 });

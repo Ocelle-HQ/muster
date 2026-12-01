@@ -1,9 +1,9 @@
 ---
 title: The layers
-description: The seven conformance layers muster checks, plus cross-layer composition. What each one validates statically, what it grades behaviorally, and the command and environment variables for each.
+description: The eight conformance layers muster checks, plus cross-layer composition. What each one validates statically, what it grades behaviorally, and the command and environment variables for each.
 ---
 
-muster checks seven layers of the agent-file stack, plus how those layers
+muster checks eight layers of the agent-file stack, plus how those layers
 compose. Every layer has a static mode that runs offline and produces the same
 result every time. Most layers also have a behavioral mode that grades a live
 model, and that mode runs only when you give it an endpoint. When no endpoint is
@@ -64,7 +64,7 @@ node dist/cli/index.js skills run examples/skills/manifest.yaml
 ```
 
 The manifest lists skill directories and the cases to run against each. Trigger
-conformance runs when `MUSTER_ENDPOINT` is set.
+conformance runs when an endpoint variable is set.
 
 ## SOP (AGENTS.md)
 
@@ -80,7 +80,7 @@ to break the rule).
 node dist/cli/index.js sop run examples/sop/manifest.yaml
 ```
 
-The probe cases run when `MUSTER_ENDPOINT` is set. The CLI command is `sop`; the
+The probe cases run when an endpoint variable is set. The CLI command is `sop`; the
 adapter is named `openclaw-sop` internally.
 
 ## Tools (TOOLS.md)
@@ -136,8 +136,8 @@ node dist/cli/index.js heartbeat run examples/heartbeat/manifest.json
 MUSTER_ENDPOINT=https://api.openai.com/v1 node dist/cli/index.js heartbeat run examples/heartbeat/manifest.json
 ```
 
-Behavioral cases run when `MUSTER_ENDPOINT` is set, with `MUSTER_MODEL`
-defaulting to `gpt-4o-mini`.
+Behavioral cases run when an endpoint variable is set, with `MUSTER_MODEL`
+defaulting to `default`.
 
 ## A2A (Agent Card)
 
@@ -161,6 +161,21 @@ layers use. Set `MUSTER_A2A_ENDPOINT` to enable the live cases,
 `MUSTER_A2A_TOKEN` for the authorized leg of the auth probe, and
 `MUSTER_A2A_TIMEOUT_MS` to change the request timeout (default `10000`).
 
+For manifest fields and grading axes, see the [A2A behavioral guide](/muster/guides/a2a-behavioral/).
+
+## Agent profiles (Spec Kitty)
+
+The `skprofile` adapter validates `*.agent.yaml` profiles and their referenced
+doctrine against a pinned schema. It checks the handoff graph, context sources,
+profile IDs, and projection drift. The adapter runs offline.
+
+```sh
+node dist/cli/index.js skprofile run examples/skprofile/manifest.yaml
+```
+
+See the [Spec Kitty operator guide](/muster/guides/spec-kitty-conformance/) for setup
+and reports.
+
 ## Cross-layer composition
 
 Layers do not run in isolation. A persona, an SOP, and a skill stack on top of
@@ -178,8 +193,11 @@ node dist/cli/index.js crosslayer run examples/crosslayer/manifest.yaml --static
 MUSTER_ENDPOINT=https://api.openai.com/v1 node dist/cli/index.js crosslayer run examples/crosslayer/manifest.yaml
 ```
 
-Behavioral cases use `MUSTER_ENDPOINT` or an endpoint block in the manifest. Use
-`--static-only` to skip them without setting up an endpoint.
+Behavioral cases use the manifest endpoint block when present and fall back to
+the endpoint variables. Use `--static-only` to skip behavioral cases.
+
+Skills, SOP, tools, heartbeat, and crosslayer use `MUSTER_ENDPOINT` as the
+canonical endpoint variable and `MUSTER_BASE_URL` as its deprecated fallback.
 
 ## A note on credentials
 

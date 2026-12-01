@@ -2,62 +2,39 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightBlog from 'starlight-blog';
+import { codeThemes } from './src/styles/code-theme.mjs';
 
 // Deployed as a GitHub Pages project site, hence the /muster base path.
 // When a custom domain arrives, change `site` and drop `base`.
 export default defineConfig({
-  site: 'https://garrison-hq.github.io',
+  site: 'https://ocelle-hq.github.io',
   base: '/muster',
   integrations: [
     starlight({
-      title: 'muster',
+      title: 'Ocelle Muster',
       description:
         'Conformance harness for the agent-file stack: static validation and behavioral grading across Soul.md personas, Agent Skills, SOPs, tools, memory, heartbeat, A2A cards, and cross-layer composition.',
       social: [
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/garrison-hq/muster',
+          href: 'https://github.com/Ocelle-HQ/muster',
         },
       ],
       editLink: {
-        baseUrl: 'https://github.com/garrison-hq/muster/edit/main/site/',
+        baseUrl: 'https://github.com/Ocelle-HQ/muster/edit/main/site/',
       },
-      // Google Analytics 4 with Consent Mode v2. analytics_storage defaults to
-      // denied, so until the visitor accepts in the consent banner GA sends no
-      // cookies. The banner (see ConsentBanner.astro) updates consent to
-      // granted on accept. Order matters: the default-denied call runs before
-      // config so the first hit already respects the denied state.
-      head: [
-        {
-          tag: 'script',
-          content:
-            "window.dataLayer=window.dataLayer||[];" +
-            "function gtag(){dataLayer.push(arguments);}" +
-            "gtag('consent','default',{analytics_storage:'denied'});",
+      customCss: ['./src/styles/docs.css'],
+      expressiveCode: {
+        themes: codeThemes,
+        styleOverrides: {
+          borderColor: 'var(--sl-color-hairline-light)',
+          borderRadius: 'var(--radius)',
+          focusBorder: 'var(--sl-color-accent)',
+          frames: { frameBoxShadowCssValue: 'none' },
         },
-        {
-          tag: 'script',
-          attrs: {
-            async: true,
-            src: 'https://www.googletagmanager.com/gtag/js?id=G-VTTFT7JE73',
-          },
-        },
-        {
-          tag: 'script',
-          // cookie_domain is pinned to the current host because *.github.io is
-          // on the Public Suffix List: GA4's automatic domain detection picks an
-          // invalid domain there and the browser rejects the _ga cookies.
-          content:
-            "gtag('js',new Date());" +
-            "gtag('config','G-VTTFT7JE73',{cookie_domain:location.hostname});",
-        },
-      ],
-      components: {
-        // Renders the default footer plus the cookie consent banner, which
-        // gates Google Analytics behind an explicit choice (see ConsentBanner).
-        Footer: './src/components/Footer.astro',
       },
+      components: { SiteTitle: './src/components/SiteTitle.astro' },
       plugins: [
         starlightBlog({
           authors: {
@@ -78,6 +55,7 @@ export default defineConfig({
           items: [
             { slug: 'guides/static-conformance' },
             { slug: 'guides/behavioral-conformance' },
+            { slug: 'guides/a2a-behavioral' },
             { slug: 'guides/reference-resolution' },
             { slug: 'guides/spec-kitty-conformance' },
           ],

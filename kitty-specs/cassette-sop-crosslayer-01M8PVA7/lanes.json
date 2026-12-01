@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "mission_slug": "cassette-sop-crosslayer-01M8PVA7",
+  "mission_id": "01M8PVA7XBF0ZJAGMS3VCDCBRD",
+  "mission_branch": "kitty/mission-cassette-sop-crosslayer-01M8PVA7",
+  "target_branch": "feat/cassette-sop-crosslayer",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP02"
+      ],
+      "write_scope": [
+        "src/adapters/openclaw-sop/manifest.ts",
+        "src/adapters/openclaw-sop/runner.ts",
+        "src/cli/index.ts",
+        "src/cli/memory-cassette.ts",
+        "src/cli/report/behavioral.ts",
+        "src/cli/sop-crosslayer-cassette.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "src/crosslayer/rule-survival.ts",
+        "tests/cassette/crosslayer.test.ts",
+        "tests/cassette/sop.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "docs/sop-crosslayer-cassettes.md",
+        "fixtures/cassettes/crosslayer/AGENTS.md",
+        "fixtures/cassettes/crosslayer/SOUL.md",
+        "fixtures/cassettes/crosslayer/manifest.yaml",
+        "fixtures/cassettes/crosslayer/recording/_suite-index.json",
+        "fixtures/cassettes/crosslayer/recording/baseline-82f75e3eee8b4d955d1dfe7d53d70f6b2eb3f8d94029d89173fa1944483a260f.json",
+        "fixtures/cassettes/crosslayer/recording/baseline-ef19660d87061068394ccdfc71962974d5ffc47dad83e46be6a5558ba9f3b356.json",
+        "fixtures/cassettes/crosslayer/recording/treatment-82f75e3eee8b4d955d1dfe7d53d70f6b2eb3f8d94029d89173fa1944483a260f.json",
+        "fixtures/cassettes/crosslayer/recording/treatment-ef19660d87061068394ccdfc71962974d5ffc47dad83e46be6a5558ba9f3b356.json",
+        "fixtures/cassettes/sop/AGENTS.md",
+        "fixtures/cassettes/sop/manifest.yaml",
+        "fixtures/cassettes/sop/recording/_suite-index.json",
+        "fixtures/cassettes/sop/recording/sop-2c5005502c32fa87aabd14f4c4ee412b4a4766b16ecb707d596f2fe8659c91c3.json",
+        "fixtures/cassettes/sop/recording/sop-5fdbf1804b74514188acd3d923d67e1e6408943fec498c303b8c21e8294160b6.json",
+        "scripts/generate-sop-crosslayer-cassettes.mts",
+        "tests/cassette/sop-crosslayer-fixtures.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-30T18:33:46.673053+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP02",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts', 'src/cli/report/behavioral.ts' vs 'src/cli/report/behavioral.ts', 'src/cli/sop-crosslayer-cassette.ts' vs 'src/cli/sop-crosslayer-cassette.ts'; WP02 depends on WP01"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

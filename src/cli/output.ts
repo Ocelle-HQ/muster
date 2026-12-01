@@ -5,7 +5,8 @@
  * Every function here turns an already-computed core result into human text.
  * Machine output (--json) never passes through this module: the CLI prints
  * core data structures verbatim via JSON.stringify so the §25.1 report,
- * CtsCaseResult[] and CaseVerdict[] shapes stay byte-honest.
+ * CtsCaseResult[] and CaseVerdict[] shapes stay byte-honest. The optional
+ * --report side file uses its own versioned schema and canonical serializer.
  */
 
 import type { ConformanceReport } from "../core/report.js";

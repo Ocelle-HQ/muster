@@ -1,0 +1,95 @@
+# review-refute/v1 — canonical format for refuter-batch verdicts.
+schema: review-refute/v1
+complete: true
+phase: pr
+batch: 1
+round: 2
+tree: 3d196d4
+verdicts:
+  - id: PR-BOUNDARY-001
+    verdict: confirmed
+    reason: >-
+      Verified live: tests/skills/cli.test.ts:464-468 still contains the pre-existing
+      inline `const totalErrored = (...).reduce((sum, q) => sum + q.runsErrored, 0)`,
+      untouched by this diff, and `git diff origin/main...HEAD -- docs/rubric/recorded-gaps.md`
+      shows exactly one hunk that only bumps RG-001's cited line numbers
+      (422-425 -> 425-428) with no new entry for the cli.test.ts duplication — matching the
+      finding's claim verbatim. Round-1's own remediation explicitly asked for this paper trail
+      and it was not added. Severity 1 (nit) is right: the two reduces cannot silently
+      double-define anything (cli.test.ts's local const merely shares a name, it does not
+      import trigger.ts's export), so nothing is functionally at risk — only the promised
+      recurring-gaps note is missing.
+  - id: PR-CONTRACT-001
+    verdict: confirmed
+    reason: >-
+      Verified against AGENTS.md:30-34 ("test: ... do not release") and :55-56 ("Shipped code
+      keeps releasing as normal: use an unscoped fix: or feat:, or a source-area scope"),
+      package.json:49-59 (files whitelist includes "src"), and `gh pr view 109` (title
+      "test: make live-model discrimination control fail by discriminating, not erroring";
+      body: "title retitled fix: -> test: (non-releasing): the diff touches no shipped files'
+      behavior"). src/adapters/skills/trigger.ts:505-513 confirms a genuine new exported
+      function (totalErrored) was added in this diff to a file inside the shipped src/ tree.
+      AGENTS.md's rule keys off which files changed, not whether existing exports' behavior
+      changed, so the PR body's own stated rationale is not a valid exemption under the
+      repo's documented rule — a test: title on a diff that adds a new public export to
+      shipped src/ will let that export ship with no changelog entry from semantic-release's
+      release-notes-generator. .releaserc.json confirms no scope exemption applies (only
+      site/blog/no-release scopes are release:false). Severity 3 as filed is appropriate —
+      this is a real, bounded release-hygiene defect (silently-shipped addition, no changelog
+      attribution) rather than a functional break, consistent with the round-1 refuter's own
+      prior note that CONTRACT-001's rubric fit is closer to 3 than 4.
+  - id: PR-CONTRACT-002
+    verdict: refuted
+    reason: >-
+      Evidence checks out individually (tests/unit/skills-trigger.test.ts:739-760 does add
+      two unconditional its for totalErrored with no skipIf, confirmed by direct read; grep
+      for MUSTER in .github/workflows/*.yml returns zero matches, confirmed), but this finding
+      is a duplicate of PR-TESTS-001 in this same batch — both claims are the identical
+      underlying defect (the corrected SC-004 discriminator at tests/cts/skills-suite.test.ts:434-446
+      remains inside the it.skipIf(!MUSTER_ENDPOINT && !MUSTER_BASE_URL) wrapper at line 347,
+      and no CI workflow ever sets those env vars, so the live discriminator itself has zero
+      CI-enforced coverage), cited via the same evidence lines in both findings. The
+      orchestrator's own round-2 merge note (kitty-ops/01M03CFJJJAPR87G63WCZ9VTPK/reviews/decisions.md,
+      "R2 merged 5 -> pr.merged.yaml (round 2)" entry) explicitly labels this exact pair
+      "CONTRACT-002 / TESTS-001 sev 2 (live gate still CI-dark, duplicate pair)" and states
+      it was kept only by mechanical dedup, no judgment. Refuting this one and keeping
+      PR-TESTS-001 (whose "would-these-tests-catch-it / CI reachability" framing is the more
+      precise statement of the actual gap: only the new manifest-count guard runs in CI, not
+      the discriminator).
+  - id: PR-TESTS-001
+    verdict: confirmed
+    reason: >-
+      Verified live: tests/cts/skills-suite.test.ts:459-465 contains the new unconditional
+      `it("manifest declares at least one isControl behavioral case", ...)`, confirmed present
+      and outside the skipIf loop; running `pnpm exec vitest run tests/cts/skills-suite.test.ts
+      --reporter=verbose` with no MUSTER_ENDPOINT/MUSTER_BASE_URL set shows this test executes
+      and passes (not skipped). The actual SC-004 fix assertions (totalErrored(...) === 0 and
+      triggerRate < threshold) at lines 434-445 remain inside `it.skipIf(!process.env["MUSTER_ENDPOINT"]
+      && !process.env["MUSTER_BASE_URL"])` at line 347 — confirmed unchanged from round 1 by
+      reading the block. `grep -n "MUSTER" .github/workflows/*.yml` returns zero matches
+      (only "pnpm test" / "pnpm test:coverage" lines found), confirming no CI job ever sets
+      either env var. Severity 2 as filed is right: this is a real, non-hypothetical CI gap
+      (the P0 fix's own gate has zero automated regression protection today) but it does not
+      produce a wrong implementation — the fix is empirically correct when run manually, only
+      unenforced in CI, which matches "small gap; implementation would still come out right."
+  - id: PR-TESTS-002
+    verdict: confirmed
+    reason: >-
+      Empirically verified via mutation. Temporarily edited tests/cts/skills-suite.test.ts:434-437
+      to `totalErrored(verdict.shouldTriggerAxis, verdict.shouldTriggerAxis)` (swapping out
+      nearMissAxis for a duplicate shouldTriggerAxis — same line count, so no incidental
+      line-citation drift) and ran, with MUSTER_ENDPOINT/MUSTER_BASE_URL unset (matching what
+      CI's `pnpm test` runs): `pnpm exec tsc --noEmit` exited 0 (no type error — totalErrored's
+      variadic `...axes: AxisVerdict[]` signature does not statically enforce arity or which
+      axes are passed), and `pnpm test` (vitest run, the exact command .github/workflows/ci.yml:39
+      invokes) reported "Test Files 198 passed (198), Tests 3948 passed | 3 skipped (3951)" —
+      zero failures. The mis-wired call site is dead code under skipIf in CI (per PR-TESTS-001),
+      so it never even executes there, and the isolated unit test at tests/unit/skills-trigger.test.ts:739-760
+      calls totalErrored directly with hand-built fixtures, never through the actual
+      skills-suite.test.ts call site, so it cannot catch a call-site wiring regression either.
+      Restored the file afterward (`git checkout -- tests/cts/skills-suite.test.ts`; `git diff`
+      confirms zero lines changed). Severity 3 as filed is appropriate, not inflated: this is
+      a real, confirmed-by-experiment testability gap one level removed from the actual SC-004
+      fix, matching "ambiguity or gap likely to cause rework" (a future edit to the call site
+      could silently regress the exact discrimination this whole PR exists to fix, and nothing
+      offline would flag it) rather than a currently-wrong implementation (severity 4).

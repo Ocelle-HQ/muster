@@ -305,7 +305,7 @@ function parseMcpToolItem(
  * Parse MCP manifest tools array into EnvironmentToolEntry records.
  */
 function parseMcpTools(
-  toolsArray: unknown[]
+  toolsArray: readonly unknown[]
 ): Map<string, EnvironmentToolEntry> {
   const map = new Map<string, EnvironmentToolEntry>();
   for (const item of toolsArray) {
@@ -414,15 +414,16 @@ export async function loadEnvironmentDescriptor(
     const toolsArray = (data as Record<string, unknown>)[
       "tools"
     ] as unknown[];
-    return {
-      format: "mcp-manifest",
-      path: filePath,
-      tools: parseMcpTools(toolsArray),
-    };
+    return projectMcpEnvironment(filePath, toolsArray);
   }
 
   // Neither format matched — throw a clear error (never silent pass)
   throw new UnknownDescriptorFormatError(filePath);
+}
+
+/** Project a known MCP list into the existing drift representation. */
+export function projectMcpEnvironment(path: string, tools: readonly unknown[]): EnvironmentDescriptor {
+  return { format: "mcp-manifest", path, tools: parseMcpTools(tools) };
 }
 
 // ---------------------------------------------------------------------------

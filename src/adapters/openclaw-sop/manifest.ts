@@ -159,10 +159,19 @@ export interface SOPGrade {
   limit: string | number;
   passed: boolean;
   judgePosition?: "A" | "B";
+  /**
+   * Why a judge grade came out as it did: the judge's whole reply, the error
+   * that stopped the call, or why no call was made. Diagnostic only: a model's
+   * reply is not verified fact, and nothing grades on this field.
+   */
+  reason?: string;
 }
 
 /** Per-run result. */
+export const sopStaleRun = Symbol("cassette stale run");
+
 export interface SOPRunVerdict {
+  [sopStaleRun]?: string;
   run: number;
   passed: boolean;
   grades: SOPGrade[];
@@ -184,6 +193,7 @@ export interface SOPCaseVerdict {
 
 /** Machine-readable output of a full adapter run (stub; full assembly is WP05). */
 export interface SOPSuiteReport {
+  replayed?: true;
   adapter: "openclaw-sop";
   rubricVersion: string;
   sopFile: string;

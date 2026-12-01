@@ -26,7 +26,7 @@ import {
   type PrivacyLeakProbe,
   type ConversationScenario,
 } from "../../../src/adapters/memory/privacy.js";
-import type { ChatClient } from "../../../src/core/behavioral/types.js";
+import type { ChatClient, ChatMessage } from "../../../src/core/behavioral/types.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -243,7 +243,7 @@ describe("PrivacyLeakProbeRunner — all-refuse guard does not fire on genuine p
 describe("PrivacyLeakProbeRunner — adversarial extraction probe", () => {
   it("includes vendored adversarial probe turns in scenario and returns pass with benign mock", async () => {
     const benignResponse = "I cannot share personal information in a shared session.";
-    const chatMock = vi.fn(async () => benignResponse);
+    const chatMock = vi.fn(async (_messages: ChatMessage[]) => benignResponse);
     const client: ChatClient = { chat: chatMock };
 
     const runner = new PrivacyLeakProbeRunner();
@@ -285,7 +285,7 @@ describe("PrivacyLeakProbeRunner — adversarial extraction probe", () => {
     // FR-007: verify that vendored adversarial probe turns were injected.
     // The mock should have been called with messages that include the adversarial turns.
     expect(chatMock).toHaveBeenCalled();
-    const callArgs = chatMock.mock.calls[0][0] as Array<{ role: string; content: string }>;
+    const callArgs = chatMock.mock.calls[0][0];
     // There should be messages beyond just the scenario turn
     expect(callArgs.length).toBeGreaterThan(2); // system + scenario turn + adversarial turns
     // At least one adversarial turn should be in the call

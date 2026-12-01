@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 e51b5d86edcaa49453e19d775e01758d6335125c0fe5ae582d6f85f7fd104537 1df183f650da262efeaa61c0ce6a952d173a293199a2c26f0242f1dc4e550b06 -->
+<testsuites name="behave run" tests="2" failures="1" errors="0" skipped="0">
+  <testsuite name="behave" tests="2" failures="1" errors="0" skipped="0">
+    <properties>
+      <property name="muster.case.1.group.composed.passRate" value="1"/>
+      <property name="muster.case.1.group.composed.threshold" value="2"/>
+      <property name="muster.case.2.group.composed.passRate" value="0"/>
+      <property name="muster.case.2.group.composed.threshold" value="2"/>
+    </properties>
+    <testcase name="verbosity_check" classname="muster.behave">
+      <system-out>Group composed: observed
+Pass rate: 1
+Threshold: 2
+Run 1: passed
+Run 2: passed
+Run 3: passed</system-out>
+    </testcase>
+    <testcase name="xfail_discrimination_control" classname="muster.behave">
+      <failure/>
+      <system-out>Group composed: observed
+Pass rate: 0
+Threshold: 2
+Run 1: failed
+Run 2: failed
+Run 3: failed</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

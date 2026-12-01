@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "b82d363afcf2ba05c6428a51af77119d8462ffe5",
+  "coordination_branch": "kitty/mission-report-merge-aggregation-01M8PP26",
+  "created_at": "2026-11-30T16:54:27.772936+00:00",
+  "flattened": false,
+  "friendly_name": "Aggregate versioned reports",
+  "mission_id": "01M8PP265WX0X7B2XAQ0CYFASE",
+  "mission_number": 8,
+  "mission_slug": "report-merge-aggregation-01M8PP26",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances Aggregate versioned reports on feat/report-merge-aggregation so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Aggregate versioned reports",
+  "slug": "report-merge-aggregation-01M8PP26",
+  "target_branch": "feat/report-merge-aggregation",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-30T17:04:28.313939+00:00"
+}

@@ -53,7 +53,7 @@ These are enforced by tests, not convention:
 muster was built with a spec-driven, multi-agent workflow. The complete trail
 for every layer (specification, plan, work-package tasks, acceptance matrices,
 and a post-merge review) is preserved under
-[`kitty-specs/`](https://github.com/garrison-hq/muster/tree/main/kitty-specs)
+[`kitty-specs/`](https://github.com/Ocelle-HQ/muster/tree/main/kitty-specs)
 in the repository, and doubles as a worked example of the methodology. The
 vendored Soul.md RFC-1 spec text is the single normative source for every RFC-1
 check; each test cites the section it enforces.

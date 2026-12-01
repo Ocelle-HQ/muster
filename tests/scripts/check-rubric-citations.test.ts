@@ -97,8 +97,10 @@ describe("resolveCitation", () => {
       { symbol: "target", file: "example.ts", startLine: 3, endLine: 3 },
       scratchRoot
     );
-    expect(result.resolved).toBe(false);
-    expect(result.reason).toContain("not found in lines 3-3");
+    expect(result).toMatchObject({
+      resolved: false,
+      reason: expect.stringContaining("not found in lines 3-3"),
+    });
   });
 
   it("fails when the cited line range is out of bounds", () => {
@@ -107,8 +109,10 @@ describe("resolveCitation", () => {
       { symbol: "target", file: "example.ts", startLine: 10, endLine: 12 },
       scratchRoot
     );
-    expect(result.resolved).toBe(false);
-    expect(result.reason).toContain("out of bounds");
+    expect(result).toMatchObject({
+      resolved: false,
+      reason: expect.stringContaining("out of bounds"),
+    });
   });
 
   it("fails when the cited file does not exist anywhere in the tree", () => {
@@ -177,6 +181,48 @@ describe("checkRubricCorpus", () => {
       expect(result.errors[0]).toContain('"ghost"');
     } finally {
       rmSync(scratchRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Skills trigger taxonomy source anchors (muster#80)", () => {
+  const taxonomy = join(repoRoot, "docs/rubric/skills-trigger-taxonomy.md");
+
+  function citedSource(symbol: string, file: string): string[][] {
+    const source = readFileSync(join(repoRoot, file), "utf8").split(/\r?\n/);
+    return extractCitations(readFileSync(taxonomy, "utf8"))
+      .filter((citation) => citation.symbol === symbol && citation.file === file)
+      .map(({ startLine, endLine }) => source.slice(startLine - 1, endLine).map((line) => line.trim()));
+  }
+
+  it("cites the passed field in the finished trigger verdict", () => {
+    const citations = citedSource("passed,", "src/adapters/skills/trigger.ts");
+    expect(citations).toHaveLength(1);
+    const [verdict] = citations;
+    expect(verdict[0]).toBe("return {");
+    expect(verdict.at(-1)).toBe("};");
+    expect(verdict).toEqual(expect.arrayContaining([
+      "id,",
+      "passed,",
+      "shouldTriggerAxis,",
+      "nearMissAxis,",
+      "isControl,",
+    ]));
+  });
+
+  it("checks both citations to the QueryRunResult declaration", () => {
+    const citations = citedSource("QueryRunResult", "src/adapters/skills/types.ts");
+    expect(citations).toHaveLength(2);
+    for (const declaration of citations) {
+      expect(declaration[0]).toBe("export interface QueryRunResult {");
+      expect(declaration.at(-1)).toBe("}");
+      expect(declaration).toEqual(expect.arrayContaining([
+        "query: string;",
+        "runsTotal: number;",
+        "runsTriggered: number;",
+        "runsErrored: number;",
+      ]));
+      expect(declaration.join("\n")).not.toMatch(/^passed\??:/m);
     }
   });
 });

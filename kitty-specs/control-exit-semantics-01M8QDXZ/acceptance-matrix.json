@@ -1,0 +1,59 @@
+{
+  "mission_slug": "control-exit-semantics-01M8QDXZ",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "In `skills run`, count a declared behavioral control as passed only when the existing `checkControlDiscriminated` accepts its raw verdict and cassette attempts have no staleness. Count a misbehaving control as failed even when the underlying grader reports a raw pass.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact product tests exercised healthy discrimination and a raw-pass model that remains an effective failure, with matching native and v1 aggregate outcomes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:07:04.392281+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Preserve the raw boolean and full existing axis evidence for any control that reaches grading. Expose additive booleans `graderRawPassed` and `controlDiscriminated` only for declared controls that produce a raw verdict. `controlDiscriminated` equals `checkControlDiscriminated(raw).discriminated && !hasStale`. Omit both fields before grading, on skips and on undeclared cases. Native case `passed`, totals, human verdict and effective exit use the control outcome. The optional v1 report uses that same outcome and keeps raw evidence through named boolean measurements `graderRawPassed` and `controlDiscriminated` in the case’s `evidence.measurements`. Retain axis rates in the existing aggregate group.",
+      "proof_type": "automated_test",
+      "evidence": "Independent tests verified additive fields only with actual graded controls, raw axis evidence retained, and consistent status/counts across native and v1 projections.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:07:04.392281+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Controls with zero observed runs on either axis, invalid thresholds, errors on either axis, stale replay, malformed dependencies, and a raw failure caused only by the near-miss axis cannot pass. An unavailable endpoint preserves the current skipped case, reason/shape, totals and exit. Other cases follow their established semantics.",
+      "proof_type": "automated_test",
+      "evidence": "Independent controls for wrong axis, error, dead endpoint, stale cassette and absent provider confirmed no undeserved control pass and preserved skip behavior.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:07:04.392281+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Preserve the Skills grader's public raw verdict and warning, the direct CTS acceptance assertions (#76), and the fixture intent and data addressed by #73. A2A native and v1 outcomes remain unchanged, including #120's non-inversion of skipped, errored or inconclusive controls.",
+      "proof_type": "automated_test",
+      "evidence": "Independent 439 passing checks and two skips include original CTS and A2A behavior; source diff does not modify either grader or A2A.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:07:04.392281+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Document effective Skills control outcomes and the compatibility change to native `passed` and exit. Update only the affected legacy goldens, preserving exact unrelated bytes.",
+      "proof_type": "automated_test",
+      "evidence": "Legacy suite passed all 76 cases. Independent comparison found four intended stdout-only deltas and matching stderr and exits. CLI reference and canonical validators passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:07:04.392281+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

@@ -2,6 +2,7 @@
  * FR-007..011 — makeCassetteClient's record/replay/live mode contracts.
  */
 import { describe, expect, it, vi } from "vitest";
+import { assertToolClient } from "./assert-tool-client.js";
 import { makeCassetteClient } from "../../src/core/cassette/client.js";
 import { CassetteMissError } from "../../src/core/cassette/errors.js";
 import { computeRequestHash } from "../../src/core/cassette/hash.js";
@@ -68,6 +69,7 @@ describe("makeCassetteClient — live mode (FR-010)", () => {
     const client = makeCassetteClient(inner, { mode: "live" });
     const messages: ChatMessage[] = [{ role: "user", content: "hi" }];
     const tools = [{ type: "function", function: { name: "lookup" } }];
+    assertToolClient(client);
     const result = await client.chatWithTools(messages, tools);
     expect(result).toEqual({ toolResult: "unchanged" });
     expect(inner.toolCalls).toEqual([tools]);
@@ -213,7 +215,11 @@ describe("makeCassetteClient — record mode (FR-008)", () => {
       mutableOpts.temperature = 0.9;
 
       expect(recordSink).toHaveLength(1);
-      const persistedOpts = recordSink[0]?.request.opts;
+      const exchange = recordSink[0];
+      if (exchange?.kind !== "chat") {
+        throw new Error("expected a chat exchange");
+      }
+      const persistedOpts = exchange.request.opts;
       expect(persistedOpts).toEqual(originalOptsSnapshot);
       // The persisted opts is a copy, not the same object reference.
       expect(persistedOpts).not.toBe(mutableOpts);
@@ -243,6 +249,7 @@ describe("makeCassetteClient — record mode (FR-008)", () => {
       const originalMessagesSnapshot = messages.map((m) => ({ ...m }));
       const originalToolsSnapshot = [...tools];
 
+      assertToolClient(client);
       const result = await client.chatWithTools(messages, tools);
       expect(result).toEqual({ toolResult: "response-1" });
 

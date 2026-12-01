@@ -1,0 +1,14 @@
+# Implementation plan — crosslayer operator phrases
+
+## Technical Context
+
+**Language/Version**: TypeScript 6.0.3 strict on Node 22.23.5.
+**Primary Dependencies**: Existing frozen pnpm 10.27.0 lockfile and Vitest 4.1.9. No new runtime dependency.
+
+One WP for behavior, its negative controls, corpus review, rubric and changelog. Use Node 22, frozen pnpm, TypeScript/Vitest and the existing pure lint; no dependencies or configuration changes.
+
+1. Before editing product files, capture current base SHA, inputs, their digests, and complete raw ordered output per corpus member in scratch. Use the same entry point, input content and recorder on both revisions. Capture a deliberate `without exception` positive with none of the existing single-token accommodation signals. Prove a shared subject and an opposite negation drive the expected public change.
+2. Centralize whole-token, contiguous window matching. Preserve the fast exact single-token route where useful. Pre-tokenize fixed dictionary phrases once or use delimiter-bounded comparisons over already normalized tokens. Every operator family must use the same matcher in both classifier calls. If needed, use one internal module `src/crosslayer/contradiction-operators.ts` for direct tests of the exact production sets; do not extend the public lint API or duplicate dictionaries in tests. Preserve stopword/subject-set behavior.
+3. Exercise real public lint and direct lexical regressions. Use “without explicit exception” as the whole-set public negative and preserve standalone “any” behavior. Report committed fixture/example inputs separately from authored inline test controls. Diff every corpus item, including removed/reordered findings and resolved-by-precedence cases, and document each change from its actual layer clauses. An unchanged natural corpus does not satisfy the red-first positive by itself. Retain issue #84's fixed assertions; justify any real changed expectation before revising it.
+4. Update `docs/rubric/crosslayer-contradiction-gate.md` with the phrase rule, version increment, and confirmed controls. Touch `docs/rubric/recorded-gaps.md` only for actual numeric citation repairs caused by this change. Insert the #86 release note in `CHANGELOG.md` after the distinctive #125 fallback bullet under Unreleased / Fixed. Preserve other missions' entries; adjust the anchor on rebase as needed.
+5. Inline ownership is limited to matcher call sites/lists and necessary docs anchors. Keep `src/crosslayer/manifest-runner.ts`, Windows path handling (#123), grader/replay logic and report formats outside the diff. Run focused tests, existing crosslayer coverage, both strict checks, build, normal tests/coverage, rubric citations and canonical register check. Keep baseline/candidate proof with the PR and rerun it after integration-base drift.

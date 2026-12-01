@@ -18,12 +18,13 @@
 
 import { describe, expect, it, vi, afterEach } from "vitest";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { runManifest } from "../../../src/crosslayer/manifest-runner.js";
 import * as lintControls from "../../../src/crosslayer/lint-controls.js";
 import type { GateControlResult } from "../../../src/crosslayer/lint-controls.js";
 
 const PROJECT_ROOT = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  path.dirname(fileURLToPath(import.meta.url)),
   "../../.."
 );
 const MANIFEST_PATH = path.join(PROJECT_ROOT, "fixtures/crosslayer/manifest.yaml");

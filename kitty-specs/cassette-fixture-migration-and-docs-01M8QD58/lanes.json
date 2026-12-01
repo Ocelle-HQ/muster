@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "mission_slug": "cassette-fixture-migration-and-docs-01M8QD58",
+  "mission_id": "01M8QD58WV4YYH4RJ7ADQRM85B",
+  "mission_branch": "kitty/mission-cassette-fixture-migration-and-docs-01M8QD58",
+  "target_branch": "feat/cassette-fixture-migration-and-docs",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "tests/adapters/memory-utilization/index.test.ts",
+        "tests/adapters/openclaw-sop/judge.test.ts",
+        "tests/adapters/openclaw-sop/runner.test.ts",
+        "tests/cassette/replay-client.test.ts",
+        "tests/cassette/replay-client.ts",
+        "tests/memory-utilization/cli.test.ts",
+        "tests/unit/memory/privacy.test.ts",
+        "tests/unit/memory/recall.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "docs/guides/cassette-migration.md",
+        "docs/rubric/index.md",
+        "docs/rubric/recorded-gaps.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-11-30T23:43:19.440397+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

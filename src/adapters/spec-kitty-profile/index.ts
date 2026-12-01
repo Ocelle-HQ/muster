@@ -33,7 +33,7 @@ import { validateManifest, type SkProfileCase, type SkProfileManifest } from "./
 import { loadProfileSet, type AgentProfile } from "./profile.js";
 import { checkProjectionDrift, loadProjectionManifest } from "./projection.js";
 import { checkReferences } from "./references.js";
-import { checkSchemaConformance } from "./schema.js";
+import { prepareProfileSchema, type ProfileSchemaCheck } from "./schema.js";
 
 export type { SkProfileManifest, SkProfileCase } from "./manifest.js";
 export type { AgentProfile } from "./profile.js";
@@ -95,21 +95,13 @@ function parseErrorFindings(profiles: readonly AgentProfile[]): SkProfileFinding
 /** FR-002: schema-conformance findings for every successfully-parsed profile (parse-error profiles skip this check). */
 async function schemaFindings(
   profiles: readonly AgentProfile[],
-  manifest: SkProfileManifest
+  checkProfile: ProfileSchemaCheck
 ): Promise<SkProfileFinding[]> {
   const findings: SkProfileFinding[] = [];
   for (const profile of profiles) {
     if (profile.parseError !== undefined) continue;
     const rawYaml = await loadRawProfileYaml(profile.filePath);
-    findings.push(
-      ...checkSchemaConformance(
-        rawYaml,
-        manifest.schemaPath,
-        profile.filePath,
-        profile.profileId,
-        manifest.schemaSha
-      )
-    );
+    findings.push(...checkProfile(rawYaml, profile.filePath, profile.profileId));
   }
   return findings;
 }
@@ -132,9 +124,10 @@ async function projectionFindings(
  */
 async function collectFindings(
   profiles: readonly AgentProfile[],
-  manifest: SkProfileManifest
+  manifest: SkProfileManifest,
+  checkProfile: ProfileSchemaCheck
 ): Promise<SkProfileFinding[]> {
-  const schema = await schemaFindings(profiles, manifest);
+  const schema = await schemaFindings(profiles, checkProfile);
   const parseErrors = parseErrorFindings(profiles);
   const handoff = checkHandoffs(profiles);
   const references = await checkReferences(profiles, manifest.doctrineRoot, manifest.activationConfigPath);
@@ -174,13 +167,14 @@ export class SpecKittyProfileAdapter {
   readonly name = "spec-kitty-profile";
 
   async run(manifest: SkProfileManifest, _options?: RunOptions): Promise<AdapterResult> {
+    const checkProfile = prepareProfileSchema(manifest.schemaPath, manifest.schemaSha);
     const profiles = await loadProfileSet(manifest.profilesDir);
     validateManifest(
       manifest,
       profiles.map((profile) => profile.profileId)
     );
 
-    const findings = await collectFindings(profiles, manifest);
+    const findings = await collectFindings(profiles, manifest, checkProfile);
     const ok = findings.every((finding) => finding.severity !== "error");
     const cases = buildCases(manifest.cases, findings);
 

@@ -31,6 +31,8 @@
  * probes already do.
  */
 
+import type { CassetteMissError } from "../../core/cassette/index.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import { conjunctivePassK } from "../../core/behavioral/pass-k.js";
 import type {
@@ -100,15 +102,28 @@ export { gradeArmsWithJudge } from "./judge.js";
 // adapter's RecallProbeRunner/PrivacyLeakProbeRunner test-injection pattern.
 // ---------------------------------------------------------------------------
 
+type StaleLookup = Pick<CassetteMissError, "caseId" | "kind" | "requestHash" | "ordinal">;
+interface CaseSession {
+  client: ChatClient;
+  runs: number;
+  staleExchanges: StaleLookup[];
+}
+
 export interface RunOptions {
+  readonly caseSource?: {
+    readonly start: (caseId: string, runs: number) => CaseSession;
+    readonly replayed: boolean;
+  };
   readonly endpoint?: EndpointConfig;
   /** Test injection: bypass the network entirely with a scripted client. */
   readonly client?: ChatClient;
 }
 
-function resolveClient(options: RunOptions): ChatClient {
-  if (options.client !== undefined) return options.client;
-  if (options.endpoint !== undefined) return makeClient(options.endpoint);
+function resolveClient(options: RunOptions): (caseId: string, count: number) => CaseSession {
+  const injected = options.client;
+  if (options.caseSource) return options.caseSource.start;
+  const client = injected ?? (options.endpoint && makeClient(options.endpoint));
+  if (client) return (_caseId, runs) => ({client, runs, staleExchanges: []});
   throw new Error(
     "memory-utilization adapter: run() requires either options.client or options.endpoint"
   );
@@ -187,6 +202,7 @@ async function executeProbeTranscript(
     }
     return { response: lastResponse };
   } catch (error) {
+    if (error instanceof RequestBudgetExceededError) throw error;
     const errorMessage = error instanceof Error ? error.message : String(error);
     return { errorMessage };
   }
@@ -476,6 +492,9 @@ async function runAbstentionProbes(
 // ---------------------------------------------------------------------------
 
 export interface CaseResult {
+  readonly stale?: true;
+  readonly nativeOk?: boolean;
+  readonly staleExchanges?: readonly StaleLookup[];
   readonly caseId: string;
   readonly measurement: LiftMeasurement;
   /** WP01's retained per-probe paired outcome (C-005), one entry per "lift" probe. */
@@ -559,7 +578,15 @@ async function runCase(kase: LearningLiftCase, client: ChatClient): Promise<Case
 // AdapterResult + MemoryUtilizationAdapter — the manifest-level entry point.
 // ---------------------------------------------------------------------------
 
+export interface CutLiftCase {
+  caseId: string;
+  status: "errored";
+  reason: string;
+}
+
 export interface AdapterResult {
+  readonly cutCases?: readonly CutLiftCase[];
+  readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
   readonly cases: readonly CaseResult[];
@@ -589,12 +616,26 @@ export class MemoryUtilizationAdapter {
     if (manifest.cases.length === 0) {
       throw new Error("memory-utilization adapter: manifest.cases must be non-empty");
     }
-    const client = resolveClient(options);
+    const startCase = resolveClient(options);
     const cases: CaseResult[] = [];
-    for (const kase of manifest.cases) {
-      cases.push(await runCase(kase, client));
+    for (const [index, kase] of manifest.cases.entries()) {
+      const {client, runs, staleExchanges} = startCase(kase.id, kase.runsN);
+      const effective = runs === kase.runsN ? kase : {...kase, runsN:runs};
+      let result: CaseResult;
+      try {
+        result = await runCase(effective, client);
+      } catch (error) {
+        if (!(error instanceof RequestBudgetExceededError)) throw error;
+        const cutCases = manifest.cases.slice(index).map(item => ({
+          caseId:item.id, status:"errored" as const, reason:error.message,
+        }));
+        return {ok:false, summary:error.message, cases, cutCases};
+      }
+      cases.push(staleExchanges.length === 0 ? result : {
+        ...result, nativeOk:result.ok, ok:false, stale:true, staleExchanges,
+      });
     }
-    return { ok: cases.every((c) => c.ok), summary: summarize(cases), cases };
+    return { ok: cases.every((c) => c.ok), summary: summarize(cases), cases, ...(options.caseSource?.replayed && {replayed:true}) };
   }
 }
 

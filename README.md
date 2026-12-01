@@ -1,11 +1,11 @@
 # muster
 
-[![CI](https://github.com/garrison-hq/muster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/garrison-hq/muster/actions/workflows/ci.yml)
+[![CI](https://github.com/Ocelle-HQ/muster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ocelle-HQ/muster/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@garrison-hq/muster.svg)](https://www.npmjs.com/package/@garrison-hq/muster)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)](https://nodejs.org/)
 [![Soul.md RFC-1](https://img.shields.io/badge/Soul.md-RFC--1%20(1.0.0--rc1)-8a2be2.svg)](https://github.com/rokoss21/soul.md)
-[![Docs](https://img.shields.io/badge/docs-garrison--hq.github.io%2Fmuster-blue.svg)](https://garrison-hq.github.io/muster)
+[![Docs](https://img.shields.io/badge/docs-ocelle--hq.github.io%2Fmuster-blue.svg)](https://ocelle-hq.github.io/muster/)
 
 **muster** (`@garrison-hq/muster`) is a conformance harness for the agent-file
 stack, the growing set of plain-text files that define how an AI agent behaves.
@@ -26,18 +26,20 @@ muster began as the reference **CTS-1** harness for
 core that now drives eight conformance layers plus cross-layer composition.
 
 Full documentation:
-[garrison-hq.github.io/muster](https://garrison-hq.github.io/muster).
+[ocelle-hq.github.io/muster](https://ocelle-hq.github.io/muster/).
 
 ## The layers
 
 Each layer has a static mode (offline, deterministic, byte-stable) and most add
-a behavioral mode that grades a live model. Static always runs. Behavioral runs
-only when an endpoint is configured, and is skipped otherwise.
+a behavioral mode that grades a live model. Static always runs. Behavioral
+checks use a configured endpoint or, where supported, a replay cassette.
+Without either source, behavior depends on the command. SOP fails if it
+attempts a behavioral check without a source.
 
 | Layer | File / spec | What muster checks | Command |
 | --- | --- | --- | --- |
 | Persona | `Soul.md` ([Soul.md RFC-1](https://github.com/rokoss21/soul.md) / CTS-1) | RFC-1 schema, §25 rules, composition (extends, mixins, profiles, dynamic state) to a canonical form; behavioral verbosity, refusal, and state-shift axes | `check`, `resolve`, `cts run`, `behave run` |
-| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run` |
+| Skills | `SKILL.md` ([agentskills.io](https://agentskills.io)) | front matter, directory layout, bundled-file safety; behavioral trigger-routing | `skills run`, `skills compare`, `skills diff` |
 | SOP | `AGENTS.md` (OpenClaw SOP) | rule-text presence, precedence definition, tool drift; behavioral compliance and adversarial probes | `sop run` |
 | Tools | `TOOLS.md` | manifest lint, environment drift; behavioral tool-selection | `tools run` |
 | Memory | `MEMORY.md` / `USER.md` | staleness and contradiction lint; behavioral recall and privacy/leak probes | `memory run` |
@@ -59,7 +61,7 @@ muster --help
 Or run from source with [pnpm](https://pnpm.io):
 
 ```bash
-git clone https://github.com/garrison-hq/muster.git && cd muster
+git clone https://github.com/Ocelle-HQ/muster.git && cd muster
 pnpm install
 pnpm build          # tsc (strict) + schema copy to dist/
 pnpm test           # the full offline suite: unit, CTS, and adapters
@@ -95,6 +97,12 @@ muster cts run examples/cts/manifest.yaml
 # Skills: lint SKILL.md front matter, layout, and bundled-file safety
 muster skills run examples/skills/manifest.yaml
 
+# Skills: compare competing routes with your configured endpoint
+muster skills compare examples/skills-compare/support-routing.yaml --json
+
+# Skills: inspect saved results for a description edit, offline
+muster skills diff examples/skills-diff/saved/baseline-tuning.json examples/skills-diff/saved/revision-tuning.json --splits examples/skills-diff/tuning-splits.json
+
 # SOP: lint AGENTS.md rule-text presence, precedence, and tool drift
 muster sop run examples/sop/manifest.yaml
 
@@ -118,7 +126,40 @@ muster skprofile run examples/skprofile/manifest.yaml
 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
 
+The shipping example shows why both versions can score 3/6 while tracking improves and returns regresses. Run its bundled loopback driver or collect separate tuning and held-out reports with your endpoint. [Description comparison walkthrough](examples/skills-diff/README.md)
+
+Run the credential-free example with `node examples/skills-compare/scripted.mjs` from the built package. [Comparison rubric and JSON contract](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/skills-compare.md)
+
 See [`examples/README.md`](./examples/README.md) for the full table.
+
+### Find which file sets a resolved field
+
+Use `--explain` on `resolve` to see how a single field gets its effective
+value. The explanation lists assignments in application order and marks the
+winning file and YAML path.
+
+```sh
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --explain voice.verbosity
+muster resolve examples/resolve-field-provenance/Soul.md --profile chat --output-format json
+muster resolve examples/resolve-field-provenance/with-state/Soul.md --state quiet --explain voice.verbosity
+```
+
+The chat command prints the following, with absolute paths for your checkout
+or installation.
+
+```text
+field voice.verbosity   profile "chat"   state none
+extends[0]  "/repo/examples/resolve-field-provenance/base.md"  voice.verbosity  55
+local  "/repo/examples/resolve-field-provenance/Soul.md"  voice.verbosity  35
+profile  "/repo/examples/resolve-field-provenance/Soul.md"  profile_overrides.chat.voice.verbosity  20  winner
+effective 20
+```
+
+To change chat verbosity, edit `profile_overrides.chat.voice.verbosity` in
+[Soul.md](./examples/resolve-field-provenance/Soul.md). The JSON command prints
+the same effective `voice.verbosity`. In the quiet state, the winning value
+is `10` at `state.states.quiet.voice.verbosity` in the referenced
+[states.md](./examples/resolve-field-provenance/with-state/states.md).
 
 ### Behavioral mode (bring your own model)
 
@@ -140,7 +181,8 @@ MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/man
 | --- | --- | --- | --- |
 | `behave` | `--base-url` / manifest `base_url` | `--model` / manifest `model` | (manifest) |
 | `memory` | `--base-url` (with `--behavioral`) | `--model` | `llama3.2` |
-| `heartbeat`, `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `heartbeat` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `default` |
+| `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
 | `a2a` | `MUSTER_A2A_ENDPOINT` (+ `MUSTER_A2A_TOKEN`) | n/a | n/a |
 
 The API key is read from `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) at request
@@ -153,14 +195,14 @@ committed, and a repository invariant test enforces that.
 
 The deep material lives on the docs site:
 
-- [Getting started](https://garrison-hq.github.io/muster/getting-started/): install and first checks.
-- [The layers](https://garrison-hq.github.io/muster/reference/layers/): every layer, what it checks, and its command and environment variables.
-- [Static conformance](https://garrison-hq.github.io/muster/guides/static-conformance/): the parse, validate, resolve, report pipeline.
-- [Behavioral conformance](https://garrison-hq.github.io/muster/guides/behavioral-conformance/): the axes, k-of-n grading, and BYOM endpoints.
-- [Reference resolution](https://garrison-hq.github.io/muster/guides/reference-resolution/): supported schemes, the `--restrict-refs` flag, and the trust model (RFC-1 §7.2).
-- [CLI reference](https://garrison-hq.github.io/muster/reference/cli/): every command and flag.
-- [CTS-1 coverage](https://garrison-hq.github.io/muster/reference/cts-1-coverage/): how the fixtures map onto the nine §25.2 categories.
-- [Architecture](https://garrison-hq.github.io/muster/reference/architecture/): the spec-agnostic core and the adapters.
+- [Getting started](https://ocelle-hq.github.io/muster/getting-started/): install and first checks.
+- [The layers](https://ocelle-hq.github.io/muster/reference/layers/): every layer, what it checks, and its command and environment variables.
+- [Static conformance](https://ocelle-hq.github.io/muster/guides/static-conformance/): the parse, validate, resolve, report pipeline.
+- [Behavioral conformance](https://ocelle-hq.github.io/muster/guides/behavioral-conformance/): the axes, k-of-n grading, and BYOM endpoints.
+- [Reference resolution](https://ocelle-hq.github.io/muster/guides/reference-resolution/): supported schemes, the `--restrict-refs` flag, and the trust model (RFC-1 §7.2).
+- [CLI reference](https://ocelle-hq.github.io/muster/reference/cli/): every command and flag.
+- [CTS-1 coverage](https://ocelle-hq.github.io/muster/reference/cts-1-coverage/): how the fixtures map onto the nine §25.2 categories.
+- [Architecture](https://ocelle-hq.github.io/muster/reference/architecture/): the spec-agnostic core and the adapters.
 
 ## Repository layout
 

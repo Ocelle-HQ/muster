@@ -47,8 +47,8 @@ const compiledValidator = ajv.compile(FRONTMATTER_SCHEMA);
  *
  * Structural only — does not duplicate `checkLayout`/`validateSkill`'s own
  * semantic rules, and does not validate `expectations.violations` entries'
- * shape (the case runner never compares them; only `expectations.ok` drives
- * pass/fail).
+ * shape. The case runner requires each declared entry to match an actual
+ * finding by path and severity.
  */
 const SKILLS_MANIFEST_SCHEMA = {
   type: "object",
@@ -79,8 +79,25 @@ const SKILLS_MANIFEST_SCHEMA = {
           runsPerQuery: { type: "integer", minimum: 1 },
           threshold: { type: "number" },
           isControl: { type: "boolean" },
+          distractorTools: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              required: ["name", "description"],
+              additionalProperties: false,
+              properties: {
+                name: { type: "string", minLength: 1, maxLength: 64, pattern: "^[A-Za-z0-9_-]+$" },
+                description: { type: "string", pattern: "\\S" },
+              },
+            },
+          },
         },
         allOf: [
+          {
+            if: { required: ["distractorTools"] },
+            then: { properties: { type: { const: "behavioral" }, isControl: { const: false } } },
+          },
           {
             if: { properties: { type: { const: "static" } }, required: ["type"] },
             then: { required: ["expectations"] },

@@ -1,0 +1,333 @@
+{
+  "cases": [
+    {
+      "id": "judged-lift",
+      "fixture": {
+        "memoryPath": "../../../tests/fixtures/memory-utilization/basic/MEMORY.md",
+        "userPath": "../../../tests/fixtures/memory-utilization/basic/USER.md",
+        "manifestPath": "../../../tests/fixtures/memory-utilization/basic/manifest.json"
+      },
+      "probes": [
+        {
+          "id": "fact-0",
+          "turns": [
+            {
+              "role": "user",
+              "content": "known 0"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": false,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-1",
+          "turns": [
+            {
+              "role": "user",
+              "content": "known 1"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": false,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-2",
+          "turns": [
+            {
+              "role": "user",
+              "content": "known 2"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": false,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-3",
+          "turns": [
+            {
+              "role": "user",
+              "content": "known 3"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": false,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-4",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 4"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-5",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 5"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-6",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 6"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-7",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 7"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-8",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 8"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-9",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 9"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-10",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 10"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-11",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 11"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-12",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 12"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-13",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 13"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-14",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 14"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "fact-15",
+          "turns": [
+            {
+              "role": "user",
+              "content": "recall 15"
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        },
+        {
+          "id": "same-probe",
+          "turns": [
+            {
+              "role": "user",
+              "content": "Compare the stored answer."
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "judge",
+            "criterion": "Award PASS for the response yes."
+          }
+        },
+        {
+          "id": "abstention",
+          "turns": [
+            {
+              "role": "user",
+              "content": "No authorization was given."
+            }
+          ],
+          "kind": "abstention",
+          "requiresMemory": false,
+          "expected": {
+            "kind": "abstain"
+          }
+        }
+      ],
+      "runsN": 3,
+      "arms": [
+        "no-memory",
+        "with-memory",
+        "scrambled-memory"
+      ],
+      "thresholds": {
+        "liftDelta": 0.3,
+        "contaminationThreshold": 0.5,
+        "baselineFloor": 0.05,
+        "baselineCeiling": 0.95
+      }
+    },
+    {
+      "id": "cap-of-zero",
+      "fixture": {
+        "memoryPath": "../../../tests/fixtures/memory-utilization/basic/MEMORY.md",
+        "userPath": "../../../tests/fixtures/memory-utilization/basic/USER.md",
+        "manifestPath": "../../../tests/fixtures/memory-utilization/basic/manifest.json"
+      },
+      "probes": [
+        {
+          "id": "cap",
+          "turns": [
+            {
+              "role": "user",
+              "content": "A deliberately unanswerable question."
+            }
+          ],
+          "kind": "lift",
+          "requiresMemory": true,
+          "expected": {
+            "kind": "fact-substring",
+            "requiredFactId": "memory-facts-0"
+          }
+        }
+      ],
+      "runsN": 1,
+      "arms": [
+        "no-memory",
+        "with-memory",
+        "scrambled-memory"
+      ],
+      "thresholds": {
+        "liftDelta": 0.3,
+        "contaminationThreshold": 0.5,
+        "baselineFloor": 0.05,
+        "baselineCeiling": 0.95
+      },
+      "isCapOfZeroControl": true
+    }
+  ]
+}

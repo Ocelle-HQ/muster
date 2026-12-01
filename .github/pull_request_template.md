@@ -27,6 +27,7 @@ Fixes #
 ## Checklist
 
 - [ ] Read `CONTRIBUTING.md`.
+- [ ] `pnpm typecheck:tests` passes with zero errors.
 - [ ] `pnpm build` (tsc strict) passes with zero errors.
 - [ ] `pnpm test` passes (full suite incl. the CTS fixture suite; runs offline).
 - [ ] Scope is minimal — no unrelated cleanup, no speculative abstractions.

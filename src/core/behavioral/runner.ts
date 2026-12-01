@@ -24,6 +24,7 @@
  * endpoints); each run records its duration (FR-023).
  */
 
+import { RequestBudgetExceededError } from "./request-budget.js";
 import type {
   EffectiveConfig,
   Mode,
@@ -559,6 +560,10 @@ function gradeRun(
  * and `report.state` seed every run. Callers must not grade against a
  * non-conforming soul — `effective` must be non-null.
  */
+export class InterruptedBehavioralCase extends RequestBudgetExceededError {
+  constructor(readonly completedRuns: RunVerdict[]) { super(); }
+}
+
 export async function runCase(
   adapter: SpecAdapter,
   soulCheck: CheckResult,
@@ -598,6 +603,7 @@ export async function runCase(
         entries,
       });
     } catch (error_) {
+      if (error_ instanceof RequestBudgetExceededError) throw new InterruptedBehavioralCase(runs);
       const described = describeRunError(error_);
       error = described.message;
       stale = described.stale;

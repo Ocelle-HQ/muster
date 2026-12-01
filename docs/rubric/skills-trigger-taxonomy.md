@@ -86,10 +86,10 @@ pin `threshold: 0.5` — the numeric value matches upstream's own default.
 **[MUSTER-OWN] divergence: the denominator, not just the number.** Upstream's
 0.5 is applied *per query*: each query gets its own trigger rate (that
 query's triggers / that query's runs) and its own pass/fail verdict against
-0.5. Muster's `gradeAxis` (`trigger.ts:237`) pools every query's runs
+0.5. Muster's `gradeAxis` (`trigger.ts:213`) pools every query's runs
 into a single axis-level rate (`sum(runsTriggered) / sum(runsTotal)` across
 *all* queries in the axis) before comparing to 0.5 — there is no per-query
-verdict anywhere in this codebase (`QueryRunResult`, `types.ts:165-171`,
+verdict anywhere in this codebase (`QueryRunResult` (`src/adapters/skills/types.ts:165-171`)
 carries no `passed` field). The same 0.5 number is therefore being checked
 against a materially different quantity than the one upstream describes; see
 "K-of-N Aggregation Rationale" below for the masking consequence. Muster also
@@ -121,10 +121,10 @@ That is a **per-query** pass rule — every individual query gets its own
 trigger rate and its own verdict.
 
 **[MUSTER-OWN] divergence: axis-level pooling instead of per-query
-verdicts.** `gradeAxis` (`trigger.ts:237`) does not compute a verdict per
+verdicts.** `gradeAxis` (`trigger.ts:213`) does not compute a verdict per
 query. It sums `runsTriggered` and `runsTotal` across *every* query in the
 axis first, then compares one pooled rate to the threshold.
-`QueryRunResult` (`types.ts:165-171`) has no `passed` field to hold a
+`QueryRunResult` (`src/adapters/skills/types.ts:165-171`) has no `passed` field to hold a
 per-query outcome even if one were computed — there is no per-query verdict
 anywhere in this codebase. This pooling is muster's own choice, applying the
 charter's existing two-tier behavioral-grading posture (safety-critical
@@ -160,9 +160,9 @@ against a correctly functioning model and correctly functioning grader.
 
 **Where this is actually enforced**: `runTriggerConformance` itself
 (`trigger.ts`) does not block on an unexpectedly-passing control — it only
-emits a `console.warn` (`trigger.ts:472-473`) and still returns
-`passed: true` on the resulting `TriggerVerdict` (the `passed` value is
-returned unmutated — `return` (`trigger.ts:481-482`)). The mechanical enforcement lives
+emits a `console.warn` (`trigger.ts:448-449`) and still returns
+`passed: true` on the resulting `TriggerVerdict`. It returns the value
+unchanged via `passed,` (`src/adapters/skills/trigger.ts:457-463`). The mechanical enforcement lives
 one layer up, in `tests/cts/skills-suite.test.ts` — a file owned by WP01, not
 WP04, and whose discrimination-control assertions predate this mission
 entirely (`git log` on that file shows three commits, `a46148b96`,
@@ -170,31 +170,38 @@ entirely (`git log` on that file shows three commits, `a46148b96`,
 mission existed).
 
 The assertion that actually runs unconditionally in CI is the **static-mode
-mocked analog** (`describe` (`tests/cts/skills-suite.test.ts:244-321`)): a
+mocked analog** (`describe` (`tests/cts/skills-suite.test.ts:245-322`)): a
 `TriggerChatClient` mock that always returns no tool call is injected into
 `runTriggerConformance` with the rigged-impossible query set, and the test
 asserts `verdict.passed` is `false` and `shouldTriggerAxis.passed` is
-`false` (`verdict.passed` (`tests/cts/skills-suite.test.ts:310-313`),
-`shouldTriggerAxis.passed` (`tests/cts/skills-suite.test.ts:319`)). This is
+`false` (`verdict.passed` (`tests/cts/skills-suite.test.ts:311-314`),
+`shouldTriggerAxis.passed` (`tests/cts/skills-suite.test.ts:320`)). This is
 the assertion that gives the discrimination control its actual enforcement
-in every ordinary run of the suite.
+in every ordinary run of the suite. Since muster#76 the live-model describe
+below also carries an unconditional manifest-precondition guard — a
+non-skipped `it` asserting that at least one `isControl` behavioral case
+exists in the manifest — so the live control assertion cannot silently
+disappear by an empty case set if that case is ever dropped or
+reclassified.
 
-A second, **live-model** block exists (`describe` (`tests/cts/skills-suite.test.ts:325-438`)),
-gated `it.skipIf(!process.env["MUSTER_BASE_URL"])` — it does not run in
-ordinary CI and only executes when a real endpoint is configured. It repeats
-the same `passed:false` assertion (`verdict.passed` (`tests/cts/skills-suite.test.ts:422-425`))
-against a live model as an addition on top of the static-mode analog, not as
-the primary enforcement.
+The **live-model** CTS (`describe` (`tests/cts/skills-suite.test.ts:326-461`))
+runs when `MUSTER_ENDPOINT` or its deprecated alias `MUSTER_BASE_URL` is
+configured. It calls `checkControlDiscriminated` (`tests/cts/skills-suite.test.ts:436`)
+to verify that both axes recorded runs and neither reported an error, the
+overall verdict failed, and a valid should-trigger rate was strictly below
+its finite threshold in [0, 1]. Offline unit tests exercise the predicate
+(`checkControlDiscriminated` (`src/adapters/skills/trigger.ts:518`)).
 
-The literal string `SC-004` appears seven times in the test file's own
+The literal string `SC-004` appears eight times in the test file's own
 comments, `describe` block name, and assertion messages (`SC-004`
 (`tests/cts/skills-suite.test.ts:10`), `SC-004`
-(`tests/cts/skills-suite.test.ts:242`), `SC-004`
-(`tests/cts/skills-suite.test.ts:244`), `SC-004`
-(`tests/cts/skills-suite.test.ts:247`), `SC-004`
-(`tests/cts/skills-suite.test.ts:312`), `SC-004`
-(`tests/cts/skills-suite.test.ts:421`), `SC-004`
-(`tests/cts/skills-suite.test.ts:424`)). That label is **legacy
+(`tests/cts/skills-suite.test.ts:243`), `SC-004`
+(`tests/cts/skills-suite.test.ts:245`), `SC-004`
+(`tests/cts/skills-suite.test.ts:248`), `SC-004`
+(`tests/cts/skills-suite.test.ts:313`), `SC-004`
+(`tests/cts/skills-suite.test.ts:424`), `SC-004`
+(`tests/cts/skills-suite.test.ts:439`), `SC-004`
+(`tests/cts/skills-suite.test.ts:458`)). That label is **legacy
 numbering carried over from the earlier `skills-adapter-01KTYKNX` mission**,
 whose `spec.md` defines `SC-004` as "the trigger grader demonstrably fails
 its rigged-impossible control." In *this* mission's `spec.md`, `SC-004`

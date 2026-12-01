@@ -1,0 +1,59 @@
+{
+  "mission_slug": "skills-control-near-misses-01M8QD58",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Rewrite the eight committed near-miss inputs in `fixtures/skills/trigger-queries/rigged-impossible-queries.yaml` as realistic adjacent requests. Pair each with the corresponding existing should-trigger topic.",
+      "proof_type": "automated_test",
+      "evidence": "Independent inspection confirmed eight distinct near-miss requests in the original topic order, with independent focused CTS parity.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:44:03.462351+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Keep the fixture identity, normative source, threshold and eight original should-trigger strings and order. The new near-miss inputs contain neither the distinctive control marker nor numbered placeholders.",
+      "proof_type": "automated_test",
+      "evidence": "Independent parsed comparison preserved non-near-miss fields and the eight original should-trigger values. The one-entry mixed-case marker mutation failed the new fixture assertion.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:44:03.462351+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Extend the existing offline fixture-backed CTS test to catch reintroduction of the marker while preserving its grader discrimination assertions.",
+      "proof_type": "automated_test",
+      "evidence": "Independent mixed-case marker restoration failed and the restored CTS test passed. The existing no-call grader failure remained exercised.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:44:03.462351+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Remove the obsolete explanation in the example YAML that identifies the canonical bad fixture as an outstanding issue. Preserve all example data and its explanation of lexical matching.",
+      "proof_type": "automated_test",
+      "evidence": "Independent parsed comparison found no example YAML data difference. Only the obsolete tracking clause was removed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:44:03.462351+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Route the existing deliberately misbehaving CLI test mock by membership in the canonical fixture’s should-trigger axis. Keep the rigged-tool guard and prove a genuine control pass and warning.",
+      "proof_type": "automated_test",
+      "evidence": "The CLI test retains the deliberately successful rigged control and model-quality warning. Three focused suites passed 131 tests with two live cases skipped.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:44:03.462351+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

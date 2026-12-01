@@ -1,21 +1,12 @@
-/**
- * schema.test.ts — WP01 T005: `schema.ts` (T004) unit coverage, plus a
- * direct exercise of `findings.ts`'s (T001) `err()`/`warn()` constructors.
- *
- * Uses a small inline draft-2020-12 JSON Schema written to a `tmpdir`
- * (`fixtures/skprofile/` does not exist until WP05) with at least one
- * `$defs`/`$ref` pair, per T005's own instructions.
- */
-
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { stringify as stringifyYaml } from "yaml";
+import { parse as parseYaml } from "yaml";
 import AjvModule from "ajv";
 import Ajv2020Module from "ajv/dist/2020.js";
 
-import { checkSchemaConformance, schemaNormativeSource } from "../../src/adapters/spec-kitty-profile/schema.js";
+import { checkSchemaConformance, prepareProfileSchema, schemaNormativeSource } from "../../src/adapters/spec-kitty-profile/schema.js";
 import { err, warn } from "../../src/adapters/spec-kitty-profile/findings.js";
 
 const tmpDirs: string[] = [];
@@ -51,11 +42,11 @@ function draft202012SchemaWithDefs(): Record<string, unknown> {
   };
 }
 
-async function writeSchemaFixture(dir: string): Promise<string> {
-  const schemaPath = join(dir, "agent-profile.schema.yaml");
-  await writeFile(schemaPath, stringifyYaml(draft202012SchemaWithDefs()), "utf-8");
-  return schemaPath;
-}
+const launch = "ebfbaddd653789417f89b040320ccfe452f15424";
+const historic = "c425bc188995b5b9a04bece05b511ba81896ce7f";
+const fixture = new URL("../../fixtures/skprofile/agent-profile.schema.yaml", import.meta.url);
+const example = new URL("../../examples/skprofile/agent-profile.schema.yaml", import.meta.url);
+const cleanProfile = new URL("../../fixtures/skprofile/clean/architect.agent.yaml", import.meta.url);
 
 describe("schemaNormativeSource", () => {
   it("builds a GitHub blob URL from the compile-time upstream path + the manifest-supplied schemaSha", () => {
@@ -69,80 +60,55 @@ describe("schemaNormativeSource", () => {
 });
 
 describe("checkSchemaConformance", () => {
-  it("returns zero findings for a profile object that validates cleanly", async () => {
-    const dir = await makeTmpDir();
-    const schemaPath = await writeSchemaFixture(dir);
-
-    const findings = checkSchemaConformance(
-      { "profile-id": "architect-alphonso", name: "Architect Alphonso" },
-      schemaPath,
-      "architect-alphonso.agent.yaml",
-      "architect-alphonso",
-      "deadbeef"
-    );
-
-    expect(findings).toEqual([]);
+  it("accepts the four reviewed pairs and cites the selected full commit after relocation", async () => {
+    const path = join(await makeTmpDir(), "relocated.yaml");
+    const annotated = await readFile(fixture);
+    // The independently verified upstream bytes follow the fixture's local header.
+    const offset = annotated.indexOf(Buffer.from("$schema:"));
+    expect(offset).toBeGreaterThan(0);
+    const canonical = annotated.subarray(offset);
+    const profile = parseYaml(await readFile(cleanProfile, "utf8"));
+    const { name: _name, ...invalid } = profile;
+    for (const [pin, bytes] of [
+      [launch, canonical], [historic, canonical], [launch, annotated], [launch, await readFile(example)],
+    ] as const) {
+      await writeFile(path, bytes);
+      const check = prepareProfileSchema(path, pin);
+      expect(check(profile, "architect.agent.yaml", "architect")).toEqual([]);
+      expect(check(invalid, "architect.agent.yaml", "architect")).toEqual([{
+        kind: "schema-conformance-violation", profileId: "architect", severity: "error", path: "(root)",
+        message: "architect.agent.yaml: must have required property 'name'",
+        source: { normative: `https://github.com/Priivacy-ai/spec-kitty/blob/${pin}/src/doctrine/schemas/agent-profile.schema.yaml` },
+      }]);
+    }
   });
 
-  it("returns one schema-conformance-violation finding for a profile missing a required field, citing schemaSha + the upstream path", async () => {
-    const dir = await makeTmpDir();
-    const schemaPath = await writeSchemaFixture(dir);
-
-    const findings = checkSchemaConformance(
-      { "profile-id": "architect-alphonso" }, // missing required "name"
-      schemaPath,
-      "architect-alphonso.agent.yaml",
-      "architect-alphonso",
-      "deadbeef"
-    );
-
-    expect(findings).toHaveLength(1);
-    expect(findings[0].kind).toBe("schema-conformance-violation");
-    expect(findings[0].severity).toBe("error");
-    expect(findings[0].profileId).toBe("architect-alphonso");
-    expect(findings[0].source.normative).toContain("deadbeef");
-    expect(findings[0].source.normative).toContain(
-      "src/doctrine/schemas/agent-profile.schema.yaml"
-    );
+  it.each([fixture, example])("rejects a launch-only header under the historical pin: %s", async url => {
+    const path = join(await makeTmpDir(), "schema.yaml");
+    await writeFile(path, await readFile(url));
+    expect(() => prepareProfileSchema(path, historic)).toThrow(/schema digest mismatch/);
   });
 
-  it("reuses the compiled validator on a second call with the same schemaPath (module-level cache)", async () => {
-    const dir = await makeTmpDir();
-    const schemaPath = await writeSchemaFixture(dir);
-
-    const first = checkSchemaConformance(
-      { "profile-id": "architect-alphonso", name: "Architect Alphonso" },
-      schemaPath,
-      "architect-alphonso.agent.yaml",
-      "architect-alphonso",
-      "deadbeef"
-    );
-    const second = checkSchemaConformance(
-      { "profile-id": "planner-priti" }, // missing required "name" this time
-      schemaPath,
-      "planner-priti.agent.yaml",
-      "planner-priti",
-      "deadbeef"
-    );
-
-    expect(first).toEqual([]);
-    expect(second).toHaveLength(1);
+  it.each(["unknown", "ebfbaddd", "constructor", "__proto__"])("rejects unregistered pin %s", async pin => {
+    const path = join(await makeTmpDir(), "schema.yaml");
+    await writeFile(path, await readFile(fixture));
+    expect(() => prepareProfileSchema(path, pin)).toThrow(/unknown schemaSha/);
   });
 
-  it("resolves the $ref through $defs correctly: a name failing the $defs-nested minLength constraint is caught", async () => {
-    const dir = await makeTmpDir();
-    const schemaPath = await writeSchemaFixture(dir);
-
-    const findings = checkSchemaConformance(
-      { "profile-id": "architect-alphonso", name: "" }, // fails $defs/nonEmptyString's minLength
-      schemaPath,
-      "architect-alphonso.agent.yaml",
-      "architect-alphonso",
-      "deadbeef"
-    );
-
-    expect(findings).toHaveLength(1);
-    expect(findings[0].kind).toBe("schema-conformance-violation");
+  it("checks fresh bytes on every preparation, reusing only the current verified snapshot", async () => {
+    const path = join(await makeTmpDir(), "same.yaml");
+    const bytes = await readFile(fixture);
+    await writeFile(path, bytes);
+    const check = prepareProfileSchema(path, launch);
+    const profile = parseYaml(await readFile(cleanProfile, "utf8"));
+    await writeFile(path, "[invalid YAML");
+    expect(check(profile, "a.yaml", "architect")).toEqual([]);
+    expect(check({ ...profile, collaboration: { "handoff-to": 5 } }, "b.yaml", "planner")[0])
+      .toMatchObject({ kind: "schema-conformance-violation", path: "/collaboration/handoff-to" });
+    expect(() => prepareProfileSchema(path, launch)).toThrow(/schema digest mismatch/);
+    await writeFile(path, bytes);
+    expect(checkSchemaConformance(profile, path, "c.yaml", "architect", launch)).toEqual([]);
+    expect(() => prepareProfileSchema(path, "unknown")).toThrow(/unknown schemaSha/);
   });
 
   it("R4 regression guard: plain (draft-07) Ajv cannot even compile this schema, unlike Ajv2020", () => {

@@ -1,7 +1,7 @@
 name: Deploy site
 
 # Builds the Starlight docs site in site/ and deploys it to GitHub Pages
-# (https://garrison-hq.github.io/muster). Requires Pages to be enabled with
+# (https://ocelle-hq.github.io/muster/). Requires Pages to be enabled with
 # "GitHub Actions" as the source in the repository settings.
 #
 # site/ is a standalone package (not part of the root install), so this

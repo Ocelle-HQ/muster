@@ -22,6 +22,7 @@
  * of this file while remaining testable with Vitest mocks.
  */
 
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { TOOLSFile } from "./lint.js";
 
 // ---------------------------------------------------------------------------
@@ -486,6 +487,7 @@ async function executeSingleRun(
     passed = resolved.passed;
     error = resolved.error;
   } catch (err) {
+    if (err instanceof RequestBudgetExceededError) throw err;
     // Errored run = failed run (charter: never skipped, never retried)
     error = err instanceof Error ? err.message : String(err);
   }
@@ -520,7 +522,8 @@ async function executeSingleRun(
 export async function runSelectionCase(
   toolsFile: TOOLSFile,
   testCase: ToolSelectionCase,
-  opts: SelectionRunOptions
+  opts: SelectionRunOptions,
+  onRun?: (run: ToolSelectionRunResult) => void
 ): Promise<ToolSelectionVerdict> {
   // Resolve fetcher: caller-provided mock or the platform global.
   // The fallback uses globalThis["fetch"] (bracket access) so that the literal
@@ -545,6 +548,7 @@ export async function runSelectionCase(
       registeredToolNames
     );
     runResults.push(runResult);
+    onRun?.(runResult);
   }
 
   const passCount = runResults.filter((r) => r.passed).length;

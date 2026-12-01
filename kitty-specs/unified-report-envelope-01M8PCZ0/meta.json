@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "c779282f2b13b1979df8fddbe8bc4a2bc9ad1ac5",
+  "coordination_branch": "kitty/mission-unified-report-envelope-01M8PCZ0",
+  "created_at": "2026-11-30T14:15:26.953284+00:00",
+  "flattened": false,
+  "friendly_name": "Unify Muster report output",
+  "mission_id": "01M8PCZ0Z89037JDNFD3R96QPM",
+  "mission_number": 6,
+  "mission_slug": "unified-report-envelope-01M8PCZ0",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances Unify Muster report output on feat/unified-report-envelope so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Emit one versioned JSON report across Muster layers.",
+  "slug": "unified-report-envelope-01M8PCZ0",
+  "target_branch": "feat/unified-report-envelope",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-11-30T14:43:10.368789+00:00"
+}

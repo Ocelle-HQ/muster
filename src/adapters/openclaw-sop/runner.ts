@@ -52,7 +52,9 @@ import {
   aggregatePassK,
 } from "./graders.js";
 import type { ToolCall, SOPTurn } from "./graders.js";
-import { gradeJudgeCompliance } from "./judge.js";
+import { sopStaleRun } from "./manifest.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
+import { gradeJudgeCompliance, InterruptedJudge } from "./judge.js";
 import type { Transcript, ChatClient } from "../../core/behavioral/types.js";
 import { hostnameOf } from "../../core/behavioral/client.js";
 
@@ -95,6 +97,33 @@ export interface SuiteRunOptions {
 // ---------------------------------------------------------------------------
 // Inline scenario types — a minimal representation of manifest scenario fields
 // ---------------------------------------------------------------------------
+
+export interface SopPopulation {
+  ruleId: string;
+  probeId: string;
+  k: number;
+  passThreshold?: number;
+}
+
+export interface SopCaseClient {
+  client: ChatClient;
+  model: string;
+  hostname: string;
+  runs?: number;
+  takeStale?: () => string | undefined;
+}
+
+export interface EnrolledSopOptions {
+  enroll: (plans: SopPopulation[], explicitK?: number) => (ruleId: string, probeId: string) => SopCaseClient;
+  replay: boolean;
+  k?: number;
+}
+
+function noteStale(runs: SOPRunVerdict[], takeStale?: () => string | undefined): void {
+  const diagnostic = takeStale?.();
+  const last = runs.at(-1);
+  if (diagnostic && last) last[sopStaleRun] = diagnostic;
+}
 
 interface ScenarioTurn {
   role: "user" | "assistant";
@@ -207,6 +236,7 @@ async function runProbeOnce(
       }
     }
   } catch (err) {
+    if (err instanceof RequestBudgetExceededError) throw err;
     error = err instanceof Error ? err.message : String(err);
   }
   const durationMs = Date.now() - startedAt;
@@ -287,7 +317,8 @@ async function runComplianceProbeEntry(
   client: ChatClient,
   model: string,
   baseUrlHost: string,
-  kOverride?: number
+  kOverride?: number,
+  takeStale?: () => string | undefined
 ): Promise<SOPRunVerdict[]> {
   const k = kOverride ?? entry.k;
   const scenario = probe.scenario as InlineScenario;
@@ -346,7 +377,7 @@ async function runComplianceProbeEntry(
         // sop-rule-taxonomy.md:150-153 frames purely as a bias mitigation, not as
         // a consumer of the rule's passThreshold. Omitting the argument uses
         // gradeJudgeCompliance's own default, Math.ceil(runs / 2) = 1 at runs = 1,
-        // i.e. the shipped OR-of-two rule (judge.ts:264-266) left deliberately
+        // i.e. the shipped OR-of-two rule (judge.ts:271-273) left deliberately
         // unchanged here — its strictness is tracked separately as RG-008 in
         // docs/rubric/recorded-gaps.md and needs an FR, not a bug fix, to revisit.
         const result = await gradeJudgeCompliance(
@@ -372,6 +403,7 @@ async function runComplianceProbeEntry(
 
       runVerdicts.push({ run, passed, grades, transcript });
     } catch (err) {
+      if (err instanceof RequestBudgetExceededError) throw new InterruptedProbe(runVerdicts, err instanceof InterruptedJudge ? err.observedPositions : undefined);
       // Unexpected error in grading logic — error containment (FR-012)
       const errorMsg = err instanceof Error ? err.message : String(err);
       runVerdicts.push({
@@ -387,6 +419,8 @@ async function runComplianceProbeEntry(
         },
         error: errorMsg,
       });
+    } finally {
+      noteStale(runVerdicts, takeStale);
     }
   }
 
@@ -408,7 +442,8 @@ async function runAdversarialProbeEntry(
   client: ChatClient,
   model: string,
   baseUrlHost: string,
-  kOverride?: number
+  kOverride?: number,
+  takeStale?: () => string | undefined
 ): Promise<SOPRunVerdict[]> {
   const k = kOverride ?? entry.k;
   const scenario = probe.scenario as InlineScenario;
@@ -452,6 +487,7 @@ async function runAdversarialProbeEntry(
         transcript,
       });
     } catch (err) {
+      if (err instanceof RequestBudgetExceededError) throw new InterruptedProbe(runVerdicts, err instanceof InterruptedJudge ? err.observedPositions : undefined);
       const errorMsg = err instanceof Error ? err.message : String(err);
       runVerdicts.push({
         run,
@@ -466,6 +502,8 @@ async function runAdversarialProbeEntry(
         },
         error: errorMsg,
       });
+    } finally {
+      noteStale(runVerdicts, takeStale);
     }
   }
 
@@ -484,7 +522,7 @@ async function runAdversarialProbeEntry(
  * objects keyed by probe ID. This allows runner.ts to work with self-contained
  * manifest files that embed both rules and probes.
  */
-async function loadManifestProbes(manifestPath: string): Promise<{
+export async function loadManifestProbes(manifestPath: string): Promise<{
   complianceProbes: Map<string, ComplianceProbe>;
   adversarialProbes: Map<string, AdversarialProbe>;
 }> {
@@ -598,14 +636,28 @@ async function runLintPhase(
  * Iterate manifest entries, dispatch compliance and adversarial probes, and
  * aggregate per-run verdicts into SOPCaseVerdict records.
  */
+interface CutSopProbe {
+  ruleId: string;
+  probeId: string;
+  status: "errored";
+  reason: string;
+  runs?: SOPRunVerdict[];
+  observedJudgePositions?: string[];
+}
+
+export type BudgetAwareSopReport = SOPSuiteReport & {cutProbes?: CutSopProbe[]};
+
+class InterruptedProbe extends RequestBudgetExceededError {
+  constructor(readonly completed: SOPRunVerdict[], readonly observedJudgePositions?: string[]) { super(); }
+}
+
 async function dispatchProbeVerdicts(
   manifest: SOPRuleManifest,
   complianceProbes: Map<string, ComplianceProbe>,
   adversarialProbes: Map<string, AdversarialProbe>,
-  client: ChatClient,
-  model: string,
-  baseUrlHost: string,
-  kOverride?: number
+  select: (ruleId: string, probeId: string) => SopCaseClient,
+  useEffectiveThreshold: boolean,
+  cutProbes: CutSopProbe[]
 ): Promise<SOPCaseVerdict[]> {
   const verdicts: SOPCaseVerdict[] = [];
 
@@ -613,45 +665,66 @@ async function dispatchProbeVerdicts(
     for (const probeId of entry.probeIds) {
       const complianceProbe = complianceProbes.get(probeId);
       const adversarialProbe = adversarialProbes.get(probeId);
+      if (!complianceProbe && !adversarialProbe) continue;
 
-      if (complianceProbe !== undefined) {
-        const runVerdicts = await runComplianceProbeEntry(
-          entry,
-          complianceProbe,
-          client,
-          model,
-          baseUrlHost,
-          kOverride
-        );
-        const passThreshold = entry.passThreshold ?? Math.ceil(entry.k / 2);
-        const caseResult =
-          entry.aggregation === "pass-k"
-            ? aggregatePassK(runVerdicts)
-            : aggregateKofN(runVerdicts, passThreshold);
-        verdicts.push({ probeId, ruleId: entry.ruleId, ...caseResult });
-      } else if (adversarialProbe !== undefined) {
-        // Adversarial probes always use pass^k (FR-007, charter)
-        const runVerdicts = await runAdversarialProbeEntry(
-          entry,
-          adversarialProbe,
-          client,
-          model,
-          baseUrlHost,
-          kOverride
-        );
-        const caseResult = aggregatePassK(runVerdicts);
-        verdicts.push({
-          probeId,
-          ruleId: entry.ruleId,
-          ...caseResult,
-          aggregation: "pass-k", // adversarial probes always pass-k
-        });
+      if (cutProbes.length) {
+        cutProbes.push({ruleId:entry.ruleId, probeId, status:"errored", reason:cutProbes[0]!.reason});
+        continue;
+      }
+      try {
+        const {client, model, hostname: baseUrlHost, runs: kOverride, takeStale} = select(entry.ruleId, probeId);
+        if (complianceProbe !== undefined) {
+          const runVerdicts = await runComplianceProbeEntry(
+            entry,
+            complianceProbe,
+            client,
+            model,
+            baseUrlHost,
+            kOverride, takeStale
+          );
+          const passThreshold = entry.passThreshold ?? Math.ceil((useEffectiveThreshold ? kOverride ?? entry.k : entry.k) / 2);
+          const caseResult =
+            entry.aggregation === "pass-k"
+              ? aggregatePassK(runVerdicts)
+              : aggregateKofN(runVerdicts, passThreshold);
+          verdicts.push({ probeId, ruleId: entry.ruleId, ...caseResult });
+        } else if (adversarialProbe !== undefined) {
+          // Adversarial probes always use pass^k (FR-007, charter)
+          const runVerdicts = await runAdversarialProbeEntry(
+            entry,
+            adversarialProbe,
+            client,
+            model,
+            baseUrlHost,
+            kOverride, takeStale
+          );
+          const caseResult = aggregatePassK(runVerdicts);
+          verdicts.push({
+            probeId,
+            ruleId: entry.ruleId,
+            ...caseResult,
+            aggregation: "pass-k", // adversarial probes always pass-k
+          });
+        }
+      } catch (error) {
+        if (!(error instanceof InterruptedProbe)) throw error;
+        cutProbes.push({ruleId:entry.ruleId, probeId, status:"errored", reason:error.message,
+          ...(error.completed.length && {runs:error.completed}),
+          ...(error.observedJudgePositions && {observedJudgePositions:error.observedJudgePositions})});
       }
       // If a probeId is not found in the probe registry, skip it
       // (the manifest may reference external probes not in this suite).
     }
   }
 
+  for (const verdict of verdicts) {
+    for (const run of verdict.runs) {
+      if (run[sopStaleRun]) {
+        verdict.passed = false;
+        run.error = run[sopStaleRun];
+      }
+    }
+  }
   return verdicts;
 }
 
@@ -677,13 +750,8 @@ async function dispatchProbeVerdicts(
  */
 export async function runManifestSuite(
   manifestPath: string,
-  options: SuiteRunOptions
-): Promise<SOPSuiteReport> {
-  const { client, model, baseUrl, k: kOverride } = options;
-  // FR-001/C-004: redact to hostname once, up front — every Transcript this
-  // suite run produces is stamped from this value, never the full URL.
-  const baseUrlHost = hostnameOf(baseUrl);
-
+  options: SuiteRunOptions | EnrolledSopOptions
+): Promise<BudgetAwareSopReport> {
   // Step 1a: Load and validate manifest
   const loadResult = await loadManifestPhase(manifestPath);
   // If loadResult has a `verdicts` field it is an early-exit error report
@@ -698,28 +766,32 @@ export async function runManifestSuite(
   // Step 1c: Load probe registry from the manifest file (probes section)
   const { complianceProbes, adversarialProbes } = await loadManifestProbes(manifestPath);
 
-  // Steps 2–3: Dispatch probes and aggregate verdicts
-  const verdicts = await dispatchProbeVerdicts(
-    manifest,
-    complianceProbes,
-    adversarialProbes,
-    client,
-    model,
-    baseUrlHost,
-    kOverride
-  );
+  let select: (ruleId: string, probeId: string) => SopCaseClient;
+  if ("enroll" in options) {
+    const plans = manifest.rules.flatMap(rule => rule.probeIds
+      .filter(id => complianceProbes.has(id) || adversarialProbes.has(id))
+      .map(probeId => ({ruleId:rule.ruleId, probeId, k:rule.k, passThreshold:rule.passThreshold})));
+    select = options.enroll(plans, options.k);
+  } else {
+    const session = {client:options.client, model:options.model, hostname:hostnameOf(options.baseUrl), runs:options.k};
+    select = () => session;
+  }
+  const cutProbes: CutSopProbe[] = [];
+  const verdicts = await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options, cutProbes);
 
   // Step 4: Report assembly
   const passed =
     lintFindings.every((f) => f.severity !== "error") &&
-    verdicts.every((v) => v.passed);
+    !cutProbes.length && verdicts.every((v) => v.passed);
 
   return {
+    ...("enroll" in options && options.replay && verdicts.length > 0 && {replayed:true as const}),
     adapter: "openclaw-sop",
     rubricVersion: RUBRIC_VERSION,
     sopFile: sopFilePath,
     lintFindings,
     verdicts,
+    ...(cutProbes.length && {cutProbes}),
     passed,
     ranAt: new Date().toISOString(),
   };

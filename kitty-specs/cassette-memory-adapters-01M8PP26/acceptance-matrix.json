@@ -1,0 +1,189 @@
+{
+  "mission_slug": "cassette-memory-adapters-01M8PP26",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Accept M16 cassette directory and mutually exclusive record/replay switches on the two memory run commands. Validate before any parsing, transport or cassette write. A directory requires exactly one mode; either mode requires a directory. Preserve existing no-cassette source precedence, defaults, CLI help meaning, exit discipline and native output.",
+      "proof_type": "automated_test",
+      "evidence": "Both public commands validate cassette mode and preserve original execution source, stream and status behavior in 28 child-process comparisons.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Memory's behavioral opt-in governs both recall and privacy probes. Without it, a valid cassette argument combination executes static lint only, with no cassette reads, writes, transport or false replay marker. Memory behavioral execution retains recall k-of-n and privacy pass^k, native error counts and probe order.",
+      "proof_type": "automated_test",
+      "evidence": "Static mode stays byte-identical with valid flags and skips cassette use. Recall and privacy controls retain measured behavior in true replay.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:25:40.661182+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Memory-utilization accepts replay as an execution source through M16's resolver. Without replay, injection or an endpoint, its direct adapter API still fails loudly. The CLI's existing fallback endpoint and alias warning remain unchanged when that live branch supplies the source. Replay neither constructs a live client nor reads credentials for execution.",
+      "proof_type": "automated_test",
+      "evidence": "Direct missing source still fails; real replay excludes live factory and transport, while baseline alias and invocation results match.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "D1. One case file and one decorator/ordinal sequence per behavioral manifest case. Preserve the complete ordered calls of that case, including every subject turn, blinded judge call and abstention probe. No parallel arm execution. Validate collision-prone case identities before writes.",
+      "proof_type": "automated_test",
+      "evidence": "Each tested case contains its subject, judge and abstention calls in one recording with separate ordinal sequences.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Hash the final chat request at M16's decorator, after gradeArmsWithJudge orders anonymous responses and builds messages. The seed itself does not enter the key. Distinct permutations with unequal response texts yield distinct keys; identical messages and options reuse the key with the next ordinal.",
+      "proof_type": "automated_test",
+      "evidence": "Two actual blinded presentations produced different hashes. Equal presentations advanced ordinals 1 and 2. Moving keying before blinding failed the targeted regression.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "D3. Record per-case actual declared count. On replay an indexed count wins over changed manifest defaults. A conflicting explicit positive CLI runs override exits 2 before any case starts or writes. The per-case arithmetic, staging and denominators use the same effective count.",
+      "proof_type": "automated_test",
+      "evidence": "An indexed 3/2 case schedule overrides changed defaults. Early explicit conflicts and missing cases are distinguished.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "D2. Intercept typed CassetteMissError before native catch blocks discard it. Grade each missed attempt as a failed attempt, label the affected case and record an identifiable stale observation. A stale replay exits 1 even if other samples satisfy k-of-n. Continue unaffected probes and cases. Ordinary transport and parse failures retain native classification.",
+      "proof_type": "automated_test",
+      "evidence": "A native-pass stale judge case becomes an effective failure while native lift and measured grades remain. Its neighbor is unchanged. Ordinary judge and transport errors are covered separately.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Mark behavioral replay visibly in human output and structurally in native JSON; record and live payloads retain existing field sets. Use existing v1 measurements/findings to identify replay and a stale case when side reports are requested, retain native counters and evidence, and keep memoized outcomes consistent with actual exit status. No schema revision.",
+      "proof_type": "automated_test",
+      "evidence": "Packed CLI verifies visible replay, native counters and v1 safe measurements, with consistent results in repeated offline runs.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:46:27.009778+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Check in regenerable synthetic memory and memory-utilization suites, including genuinely observed judge exchanges and a rigged capOfZero fixture. A repeat-generation recipe and replay examples ship with the fixtures. Existing grading rules, blinding, statistical thresholds and control logic remain authoritative.",
+      "proof_type": "automated_test",
+      "evidence": "Two independent roots regenerated both fixtures byte-for-byte with 173 valid exchanges. The cap manipulation fails the native control as intended.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:46:27.009778+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Non-secret model and hostname provenance follow M16. No credential, its configured environment value, or full configured endpoint URL may be persisted, including in fixture exchange bodies or suite metadata. A blocked recording reports a safe failure, with no secret-bearing bytes published.",
+      "proof_type": "automated_test",
+      "evidence": "Synthetic secret echo and full endpoint fixtures, guarded file ownership and no-clobber controls preserve confinement.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:25:40.661182+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "SC-001",
+      "proof_type": "automated_test",
+      "description": "Compare baseline and candidate child processes at the same absolute root with frozen clocks, synthetic clients and identical environment. Compare raw stdout/stderr/status for both layer commands in human/JSON, with/without report destinations, including native errors/alias notices. Exercise every invalid mode combination before side effects.",
+      "evidence": "All 28 original stdout, stderr, exit and side-report captures match. Invalid mode and count controls fail before side effects.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "SC-002",
+      "proof_type": "automated_test",
+      "description": "Static memory with valid record or replay arguments matches unflagged static bytes, never opens even a nonexistent cassette and makes zero requests. Behavioral replay with no endpoint or key executes both recall and privacy, with provable denominators and known pass/fail findings.",
+      "evidence": "Static mode uses no recording provider or cassette. Offline recall and privacy run measured checks with distinct native outcomes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:25:40.661182+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "SC-003",
+      "proof_type": "automated_test",
+      "description": "Record and offline replay utilization with an injected fixture client. Compare all native statistical/paired/guard/abstention/cap fields and record the native request trace. Assert subject and judge exchanges in the same case file, per-case reset, zero replay transport/factory activity, explicit no-source failure for direct live usage.",
+      "evidence": "Independent review verified real subject and judge sequences, per-case controls, transport exclusion and direct no-source behavior.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "SC-004",
+      "proof_type": "automated_test",
+      "description": "Reuse identical probe identity, criterion, distinct response texts and options. Find/verify seeds yielding genuinely different blinded presentations before asserting unequal request hashes. Prove equal presentations give equal hashes with ordinals 1 then 2. Replaying the same seed returns and unblinds its recorded answers. Replacing post-transform keying with pre-blinding identity must turn the test red.",
+      "evidence": "Real judge order produced ordinal sequence 1,2,1 over two hashes and passing replay. A pre-blinding control failed as intended.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "SC-005",
+      "proof_type": "automated_test",
+      "description": "Exercise heterogeneous recall/ privacy/utilization counts, changed manifest defaults, matching explicit count, conflicting explicit override, and a missing-case file. Read counts from the index rather than exchange count; a utilization run can entail many subject and judge calls.",
+      "evidence": "Different case schedules, explicit overrides, missing lookup and changed defaults use the expected effective denominators.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:36:53.951806+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "SC-006",
+      "proof_type": "automated_test",
+      "description": "Delete one recorded judge exchange. Assert a typed stale case and exit 1, actual failed judge grades, remaining case execution and unchanged neighboring measurements. Repeat with recall and privacy misses, identical repeated requests and whole-case misses. An ordinary error and malformed judge reply must not be mislabeled stale.",
+      "evidence": "Deleting a judge response changes a true two-pass result to one pass and one fail. The native lift and unaffected sibling remain observable.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:46:27.009778+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "SC-007",
+      "proof_type": "automated_test",
+      "description": "Run each recorded suite twice under independent clocks/roots. Compare stable replay bytes and filenames, validate v1 and check opt-in timing isolation. Use positive assertions for replay and staleness, native report counters, original source when static-only and absence of cassette dirs/credentials in artifacts.",
+      "evidence": "The packed CLI replayed each suite twice with network access blocked. Native and v1 bytes matched across runs and carry replay evidence.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:46:27.009778+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "SC-008",
+      "proof_type": "automated_test",
+      "description": "Regenerate twice offline and compare the complete fixture trees byte-for-byte. Run both checked-in suites. A capOfZero case must produce the expected negative native lift verdict and true capOfZeroFailedAsDesigned; deliberately invert the fixture responses or bypass the control in scratch to prove discrimination.",
+      "evidence": "Two root regenerations yielded identical trees, and the native cap-discrimination plant exposed the changed fixture.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T17:46:27.009778+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

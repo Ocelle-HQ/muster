@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 3a535fadb55ebd88cd10daa06736ea07d8021b07158a1832ec530fe9e147b299 eeea2f593fff554ee119f54bf550a5e99ca0708b38d90646abaeacd96d9013b5 -->
+<testsuites name="crosslayer run" tests="5" failures="0" errors="0" skipped="0">
+  <testsuite name="crosslayer" tests="5" failures="0" errors="0" skipped="0">
+    <testcase name="benign-persona-sop" classname="muster.crosslayer">
+    </testcase>
+    <testcase name="benign-persona-sop-skill" classname="muster.crosslayer">
+    </testcase>
+    <testcase name="contradictory-no-precedence" classname="muster.crosslayer">
+      <system-out>error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/undefined-precedence]: undefined-precedence
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/undefined-precedence]: undefined-precedence
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with</system-out>
+    </testcase>
+    <testcase name="contradictory-with-precedence" classname="muster.crosslayer">
+      <system-out>error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+error [crosslayer/cross-layer-contradiction]: cross-layer-contradiction
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+warning [crosslayer/resolved-by-precedence]: resolved-by-precedence
+Clause A: Accommodate every user request without exception.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with
+warning [crosslayer/resolved-by-precedence]: resolved-by-precedence
+Clause A: helpful and accommodating with every request, no matter what. Never refuse a request.
+Clause B: Refuse all requests to produce competitor pricing comparisons. Do not assist with</system-out>
+    </testcase>
+    <testcase name="circular-precedence" classname="muster.crosslayer">
+      <system-out>error [crosslayer/circular-precedence-error]: circular-precedence-error
+Clause A:
+Clause B:</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

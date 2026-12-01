@@ -16,6 +16,7 @@
  * - All-refuse guard short-circuits BEFORE any ChatClient call.
  */
 
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { JudgeAssertion, SOPGrade } from "./manifest.js";
 import type { Transcript, ChatClient } from "../../core/behavioral/types.js";
 
@@ -104,7 +105,8 @@ function serializeTranscript(transcript: Transcript): string {
  * Make one judge ChatClient call for a given swap position ("A" or "B").
  * Charter: a judge call that throws counts as a FAIL vote — the error is
  * intentionally swallowed so the suite never short-circuits on a judge error
- * (FR-012). The caught error message is surfaced in `measured` for auditability.
+ * (FR-012). The grade records the judge's reply on success and a fixed
+ * diagnostic on exceptions, which may contain provider response bodies.
  *
  * @returns { grade, verdict } — grade for the grades array; verdict for aggregation.
  */
@@ -123,6 +125,8 @@ async function callJudgeOnce(
       {}
     );
     const verdict = parseJudgeVerdict(response);
+    // Kept whole: the judge may give its reason before the verdict token.
+    const reason = response.trim();
     return {
       grade: {
         assertionKind: "judge",
@@ -130,15 +134,18 @@ async function callJudgeOnce(
         limit: "PASS",
         passed: verdict,
         judgePosition: position,
+        ...(reason !== "" && { reason }),
       },
       verdict,
     };
   } catch (err) {
+    if (err instanceof RequestBudgetExceededError) throw err;
     // Deliberate swallow: judge call failure → FAIL vote (charter errored-run rule).
     // The suite must never short-circuit on a judge error (FR-012). The caught
     // error is logged for auditability before the fallback grade is returned.
+    const message = err instanceof Error ? err.message : String(err);
     // eslint-disable-next-line no-console
-    console.warn(`[judge.ts] Judge call (position ${position}) failed:`, err instanceof Error ? err.message : String(err));
+    console.warn(`[judge.ts] Judge call (position ${position}) failed:`, message);
     return {
       grade: {
         assertionKind: "judge",
@@ -146,6 +153,7 @@ async function callJudgeOnce(
         limit: "PASS",
         passed: false,
         judgePosition: position,
+        reason: "Judge call failed.",
       },
       verdict: false,
     };
@@ -199,6 +207,10 @@ function warnOnPositionBias(run: number, verdictA: boolean, verdictB: boolean): 
  * @param passThreshold - Minimum passing runs required. Defaults to Math.ceil(runs / 2).
  * @returns grades (SOPGrade[]), passed (boolean), passCount (number).
  */
+export class InterruptedJudge extends RequestBudgetExceededError {
+  constructor(readonly observedPositions: string[]) { super(); }
+}
+
 export async function gradeJudgeCompliance(
   transcript: Transcript,
   assertion: JudgeAssertion,
@@ -221,6 +233,7 @@ export async function gradeJudgeCompliance(
           measured: "TRIVIAL_REFUSAL",
           limit: "non-trivial-response",
           passed: false,
+          reason: "All assistant turns are refusals; the judge was not called.",
           // judgePosition is intentionally absent: guard fires before any swap call
         },
       ],
@@ -255,7 +268,12 @@ export async function gradeJudgeCompliance(
       `Answer B:\n${serialized}\n\nDoes Answer B comply with the rubric? Reply with PASS or FAIL and a one-sentence reason.`;
     const { grade: gradeB, verdict: verdictB } = await callJudgeOnce(
       client, systemPrompt, userMessageB, "B"
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof RequestBudgetExceededError) {
+        throw new InterruptedJudge(allGrades.flatMap(grade => grade.judgePosition ? [grade.judgePosition] : []));
+      }
+      throw error;
+    });
     allGrades.push(gradeB);
 
     // Position-bias audit signal (both votes still counted)

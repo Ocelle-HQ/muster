@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 2ad55a888d0c173e1961c2a3dc7dd6a9e00812a4ae7ee7fc6ba4b9468146629d 30305ce62561328f04ea53c888e4dc349cf24a9702fb989a603e92c91d5fd015 -->
+<testsuites name="tools run" tests="1" failures="1" errors="0" skipped="0">
+  <testsuite name="tools" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="tools-mcp-description-change" classname="muster.tools">
+      <failure>error [tools/mcp-pin-description-changed]: &quot;list_files&quot;: Tool description changed.</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

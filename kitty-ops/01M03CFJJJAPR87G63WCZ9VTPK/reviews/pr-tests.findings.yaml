@@ -1,0 +1,83 @@
+# review-findings/v1 — canonical format for lens-session and fresh-sweep output.
+schema: review-findings/v1
+complete: true             # flip to true ONLY at the very end, after the yaml self-check passes
+phase: pr
+lens_group: tests
+mission: 01M03CFJJJAPR87G63WCZ9VTPK
+round: 2
+tree: 3d196d4
+findings:
+  - id: PR-TESTS-001
+    lens: would-these-tests-catch-it (CI reachability)
+    severity: 2
+    title: The corrected SC-004 discriminator (errored==0 / triggerRate<threshold) still never executes
+      in CI — only the new manifest-count guard does; round-1 PR-TESTS-002 is not resolved
+    evidence:
+      - artifact: 'issue #76 (P0 framing) / charter § Quality Gates'
+      - artifact: 'round-1 kitty-ops/.../reviews/pr.confirmed.yaml, finding PR-TESTS-002'
+      - code: 'tests/cts/skills-suite.test.ts:347 (it.skipIf(!process.env["MUSTER_ENDPOINT"] && !process.env["MUSTER_BASE_URL"])(...) still gates the per-case loop containing the fixed assertions)'
+      - code: "tests/cts/skills-suite.test.ts:434-446 (totalErrored(...) === 0 and triggerRate < threshold assertions, both inside the skipIf'd it())"
+      - code: '.github/workflows/*.yml — grep -n MUSTER returns zero matches'
+    claim: 'The fix commits (1f2ba93, 3d196d4) correctly close round-1 PR-TESTS-001 (vacuity by empty
+      control set) by adding a new, unconditional `it("manifest declares at least one isControl behavioral
+      case", ...)` at tests/cts/skills-suite.test.ts:459-465 — verified empirically: `pnpm exec vitest
+      run tests/cts/skills-suite.test.ts` with no MUSTER_ENDPOINT/MUSTER_BASE_URL set shows this test
+      PASSED (not skipped) via --reporter=verbose. But that guard only proves the manifest still contains
+      a control case; it does not execute the corrected discriminator itself. The actual SC-004 fix — `const
+      errored = totalErrored(verdict.shouldTriggerAxis, verdict.nearMissAxis); expect(errored).toBe(0);
+      expect(verdict.shouldTriggerAxis.triggerRate).toBeLessThan(...)` at tests/cts/skills-suite.test.ts:434-446
+      — lives entirely inside the same `it.skipIf(!process.env["MUSTER_ENDPOINT"] && !process.env["MUSTER_BASE_URL"])`
+      wrapper it always lived in (line 347, unchanged by this diff). `grep -n MUSTER .github/workflows/*.yml`
+      still returns zero matches, so no GitHub Actions job ever sets either env var. This is the same root
+      fact as round-1 PR-TESTS-002 (skipIf + no CI wiring), re-verified against the new tip: the fix this
+      PR delivers is real (empirically confirmed RED against a dead endpoint when manually invoked — see
+      round-2 summary) but still provides zero automated regression protection in the project''s own CI,
+      exactly as round-1 found. The remediation round-1 suggested as a lightweight partial mitigation (a
+      docs note stating the live backstop "currently has no CI execution path at all") was also not added
+      — docs/rubric/skills-trigger-taxonomy.md''s live-model paragraph (git diff origin/main...HEAD) still
+      only says "it does not run in ordinary CI and only executes when a real endpoint is configured",
+      unchanged in substance from before the fix.'
+    remediation: 'Same as round-1 PR-TESTS-002: out of scope to fully solve inside this diff (no CI secret/endpoint
+      wiring was requested by the issue), but file or link an explicit tracking item (e.g. against #59,
+      already cross-referenced by the issue) for a manually-dispatched or nightly CI job that sets MUSTER_ENDPOINT
+      to a real (or deliberately-dead, for a meta-test) endpoint so the corrected discriminator itself
+      — not just the manifest-shape guard — becomes an enforced CI artifact. Optionally add the docs note
+      round-1 recommended so a future reader does not assume the new unconditional guard test is equivalent
+      coverage for the discriminator it does not exercise.'
+  - id: PR-TESTS-002
+    lens: would-these-tests-catch-it
+    severity: 3
+    title: totalErrored's call site inside skills-suite.test.ts is exercised by no test that runs under
+      normal conditions — a dropped/swapped axis argument at the call site would not be caught by the
+      unit suite, and is unlikely to be caught even by a live run
+    evidence:
+      - artifact: 'issue #76 § The recurring class ("a standing rule that any assertion whose stated purpose
+          is prove the grader can fail must independently confirm the failure reason, not just the boolean
+          outcome")'
+      - code: 'tests/cts/skills-suite.test.ts:434-437 (const errored = totalErrored(verdict.shouldTriggerAxis, verdict.nearMissAxis);)'
+      - code: 'src/adapters/skills/trigger.ts:505 (export function totalErrored(...axes: AxisVerdict[]): number — variadic, arity is not statically enforced by the type system)'
+      - code: "tests/unit/skills-trigger.test.ts:739-760 (totalErrored — sums runsErrored across axes' queryBreakdowns, calls the function directly with hand-built AxisVerdict fixtures, never through the skills-suite.test.ts call site)"
+    claim: 'totalErrored is variadic (`...axes: AxisVerdict[]`), so TypeScript does not enforce that the
+      call at tests/cts/skills-suite.test.ts:434-437 passes exactly `shouldTriggerAxis` and `nearMissAxis`
+      — a future edit that drops the `verdict.nearMissAxis` argument, swaps it for `shouldTriggerAxis`
+      twice, or otherwise mis-wires the call would still type-check and would still compile. Nothing in
+      the test suite would catch that regression: (1) the unit test at tests/unit/skills-trigger.test.ts:739-760
+      tests totalErrored in isolation with hand-built fixtures and never touches the actual call site in
+      skills-suite.test.ts; (2) the call site itself only executes inside the MUSTER_ENDPOINT-gated it()
+      (see PR-TESTS-001 above), so it is dead code in CI regardless; (3) even when a human does run it
+      against a real live endpoint, a healthy discrimination control produces zero errors on BOTH axes
+      in the ordinary case, so a call-site bug that drops nearMissAxis from the sum would silently produce
+      the same `errored === 0` result as the correct call — the bug would only surface on the rare run
+      where the near-miss axis specifically errors while the should-trigger axis does not, which is not
+      something a developer manually re-running this file would reliably reproduce. This is the same "prove
+      the grader can fail" principle the issue calls for (§ The recurring class), applied one level up:
+      the call-site wiring that invokes the (correctly-tested) aggregate function has no test that would
+      fail if the wiring itself regressed.'
+    remediation: 'Extract the three-assertion control-case check (errored := totalErrored(shouldTriggerAxis,
+      nearMissAxis); expect(errored).toBe(0); expect(shouldTriggerAxis.triggerRate).toBeLessThan(threshold))
+      into a small exported helper in src/adapters/skills/trigger.ts, e.g. `assertControlDiscriminated(verdict:
+      TriggerVerdict): void` (or a function returning a structured result for the test to assert on), and
+      add an offline unit test in tests/unit/skills-trigger.test.ts that calls it with a fixture verdict
+      whose nearMissAxis (only) has runsErrored > 0, asserting the helper flags it. That closes the exact
+      gap: the axis-selection wiring becomes unit-testable and runs unconditionally in CI, independent
+      of whether the live per-case loop itself is ever unskipped.'

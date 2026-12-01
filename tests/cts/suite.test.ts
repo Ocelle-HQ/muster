@@ -11,7 +11,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { rfc1Adapter } from "../../src/adapters/rfc1/index.js";
 import { canonicalJson } from "../../src/core/canonical-json.js";
@@ -71,7 +71,8 @@ describe("CTS-1 suite — RFC-1 §25.2 / Appendix F (cts/manifest.yaml)", () => 
     // carry the nine categories — minimal (cats 1–3), merge (4),
     // composition (5–6), profiles (7), state (8), evaluation (9).
     for (const dir of ["minimal", "merge", "composition", "profiles", "state", "evaluation"]) {
-      const inDir = cases.filter((c) => c.root.includes(`fixtures/${dir}/`));
+      // join() so the fragment uses the same separator as the resolved root.
+      const inDir = cases.filter((c) => c.root.includes(join("fixtures", dir, sep)));
       expect(inDir.length, `no manifest cases under fixtures/${dir}/`).toBeGreaterThan(0);
     }
     expect(cases.length).toBeGreaterThanOrEqual(20);

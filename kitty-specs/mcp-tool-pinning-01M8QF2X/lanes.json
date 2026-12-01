@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "mission_slug": "mcp-tool-pinning-01M8QF2X",
+  "mission_id": "01M8QF2X2JPW9EDGGEXY6ZJCTD",
+  "mission_branch": "kitty/mission-mcp-tool-pinning-01M8QF2X",
+  "target_branch": "feat/mcp-tool-pinning",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP02"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/report-merge.md",
+        "docs/rubric/index.md",
+        "docs/rubric/tools-mcp-pinning.md",
+        "examples/tools/mcp/README.md",
+        "examples/tools/mcp/baseline-tools.json",
+        "examples/tools/mcp/current-tools.json",
+        "examples/tools/mcp/manifest.yaml",
+        "examples/tools/mcp/tools.pin.json",
+        "fixtures/report/merged/stack.json",
+        "fixtures/report/merged/stack.junit.xml",
+        "fixtures/report/tools.json",
+        "fixtures/report/tools.junit.xml",
+        "fixtures/report/tools.md",
+        "scripts/generate-report-fixtures.mts",
+        "site/src/content/docs/reference/cli.md",
+        "site/src/content/docs/rubric/index.md",
+        "src/adapters/tools/drift.ts",
+        "src/adapters/tools/index.ts",
+        "src/adapters/tools/mcp.ts",
+        "src/cli/index.ts",
+        "src/cli/report/static.ts",
+        "src/cli/tools-pin.ts",
+        "tests/report/merge-release.test.ts",
+        "tests/tools/mcp-pin-cli.test.ts",
+        "tests/tools/mcp-run-cli.test.ts",
+        "tests/tools/unit/mcp.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-01T00:19:33.892910+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP02",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/adapters/tools/mcp.ts' vs 'src/adapters/tools/mcp.ts', 'src/cli/index.ts' vs 'src/cli/index.ts', 'tests/tools/unit/mcp.test.ts' vs 'tests/tools/unit/mcp.test.ts'; WP02 depends on WP01"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

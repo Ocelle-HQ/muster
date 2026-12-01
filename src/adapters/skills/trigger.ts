@@ -38,8 +38,12 @@
  * path docs/skill-creation/optimizing-descriptions.mdx (see FR-004's resolved
  * OQ-1 discussion in spec.md for why the previous anchor was fabricated).
  */
-
-import { makeClientWithTools } from "../../core/behavioral/client.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
+import { makeClientWithTools, type ToolChatClient } from "../../core/behavioral/client.js";
+import {
+  resolveEndpointBaseUrl,
+  type ResolvedEndpointBaseUrl,
+} from "../../core/endpoint-env.js";
 import type { EndpointConfig } from "../../core/behavioral/types.js";
 import type {
   AxisVerdict,
@@ -67,38 +71,8 @@ const MIN_QUERIES_PER_AXIS = 8;
 
 // ─── Env-alias resolution (FR-002) ─────────────────────────────────────────
 
-/** Result of resolving the canonical/deprecated-alias endpoint base URL. */
-export interface ResolvedEndpointBaseUrl {
-  /** The resolved base URL, or `undefined` when neither env var is set. */
-  baseUrl: string | undefined;
-  /**
-   * `true` only when `MUSTER_BASE_URL` is the var that actually supplied the
-   * value (i.e. `MUSTER_ENDPOINT` was unset). `MUSTER_ENDPOINT` always wins
-   * silently when both are set.
-   */
-  usedDeprecatedAlias: boolean;
-}
-
-/**
- * Resolve the behavioral-endpoint base URL from `MUSTER_ENDPOINT` (canonical)
- * vs `MUSTER_BASE_URL` (deprecated alias, FR-002). This is the single
- * precedence rule shared by both live sites the spec's Overview names as
- * previously inconsistent: the CLI (`src/cli/index.ts`, which owns the
- * stderr deprecation-warning side effect since only it has an `Io` sink) and
- * this adapter's own `createDiscriminationControl` endpoint default below —
- * both call this same function so the two sites can no longer drift apart.
- */
-export function resolveEndpointBaseUrl(): ResolvedEndpointBaseUrl {
-  const canonical = process.env["MUSTER_ENDPOINT"];
-  if (canonical !== undefined && canonical !== "") {
-    return { baseUrl: canonical, usedDeprecatedAlias: false };
-  }
-  const alias = process.env["MUSTER_BASE_URL"];
-  if (alias !== undefined && alias !== "") {
-    return { baseUrl: alias, usedDeprecatedAlias: true };
-  }
-  return { baseUrl: undefined, usedDeprecatedAlias: false };
-}
+// The rule lives in core so every command shares it; re-exported for callers.
+export { resolveEndpointBaseUrl, type ResolvedEndpointBaseUrl };
 
 // ─── TriggerChatClient interface (adapter-private) ─────────────────────────
 
@@ -171,8 +145,10 @@ function extractToolCallName(payload: unknown): string | null {
  * NFR-005: API key read from process.env[endpoint.apiKeyEnv] at call time.
  */
 export function makeToolClient(endpoint: EndpointConfig): TriggerChatClient {
-  const coreClient = makeClientWithTools(endpoint);
+  return adaptToolClient(makeClientWithTools(endpoint));
+}
 
+export function adaptToolClient(coreClient: ToolChatClient): TriggerChatClient {
   return {
     async chatWithTools(
       userMessage: string,
@@ -284,9 +260,9 @@ async function runSingleQuery(
       if (calledTool === targetToolName) {
         runsTriggered++;
       }
-    } catch {
-      // Errored run = failed run = non-trigger (FR-011).
-      // Never skipped, never retried. Remaining queries continue.
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) throw error;
+      // FR-011: provider errors count as non-triggers; the remaining queries continue without retry.
       runsErrored++;
     }
   }
@@ -394,7 +370,7 @@ export function createDiscriminationControl(queries: string[]): TriggerCase {
  * @returns TriggerVerdict aggregating both axes.
  */
 export async function runTriggerConformance(
-  triggerCase: TriggerCase,
+  triggerCase: Omit<TriggerCase, "endpoint">,
   client: TriggerChatClient
 ): Promise<TriggerVerdict> {
   const { querySet, runsPerQuery, id } = triggerCase;
@@ -487,3 +463,94 @@ export async function runTriggerConformance(
   };
 }
 
+// ─── Cross-axis aggregates ──────────────────────────────────────────────────
+
+/**
+ * Sum `runsErrored` across every axis's `queryBreakdown`.
+ *
+ * The live discrimination-control gate (tests/cts/skills-suite.test.ts,
+ * muster#76) needs "total errored runs across both axes" as a single
+ * number; this is the canonical implementation of that sum, owned here next
+ * to the grader that produces the verdicts it aggregates (FR-011).
+ *
+ * An empty axis list contributes 0.
+ *
+ * @param axes One or more axis verdicts (e.g. shouldTrigger + nearMiss).
+ * @returns Total errored runs across all axes' per-query breakdowns.
+ */
+export function totalErrored(...axes: AxisVerdict[]): number {
+  let total = 0;
+  for (const axis of axes) {
+    for (const query of axis.queryBreakdown) {
+      total += query.runsErrored;
+    }
+  }
+  return total;
+}
+
+/** Result of the SC-004 discrimination-control check (muster#76). */
+export interface ControlDiscriminationResult {
+  /** True when the control failed with observations on both axes and no errors. */
+  discriminated: boolean;
+  /** totalErrored(shouldTriggerAxis, nearMissAxis). */
+  runsErrored: number;
+  /** verdict.shouldTriggerAxis.triggerRate */
+  triggerRate: number;
+  /** verdict.shouldTriggerAxis.threshold */
+  threshold: number;
+  /** Human-readable explanation of the verdict, for assertion messages. */
+  reason: string;
+}
+
+function observedRuns(axis: AxisVerdict): number {
+  return axis.queryBreakdown.reduce((sum, query) => sum + query.runsTotal, 0);
+}
+
+function isValidRate(value: number): boolean {
+  return Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+/**
+ * SC-004: a discrimination control needs observed runs on both axes, zero
+ * errors, and a failing verdict with a valid should-trigger rate below its
+ * threshold (muster#76).
+ */
+export function checkControlDiscriminated(
+  verdict: TriggerVerdict
+): ControlDiscriminationResult {
+  const { shouldTriggerAxis, nearMissAxis } = verdict;
+  const runsErrored = totalErrored(shouldTriggerAxis, nearMissAxis);
+  const { triggerRate, threshold } = shouldTriggerAxis;
+  const measurements = { runsErrored, triggerRate, threshold };
+
+  if (runsErrored !== 0) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `must fail by discriminating, not by erroring (runsErrored=${runsErrored})`,
+    };
+  }
+  const shouldTriggerRuns = observedRuns(shouldTriggerAxis);
+  const nearMissRuns = observedRuns(nearMissAxis);
+  if (!(shouldTriggerRuns > 0 && nearMissRuns > 0)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `expected observed runs on both axes (should-trigger=${shouldTriggerRuns}, near-miss=${nearMissRuns})`,
+    };
+  }
+  if (!isValidRate(threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger threshold=${threshold} must be between 0 and 1`,
+    };
+  }
+  if (!isValidRate(triggerRate) || !(triggerRate < threshold)) {
+    return {
+      discriminated: false, ...measurements,
+      reason: `shouldTrigger rate=${triggerRate} must be a valid rate below threshold=${threshold}`,
+    };
+  }
+  if (verdict.passed !== false) {
+    return { discriminated: false, ...measurements, reason: "control verdict must fail" };
+  }
+  return { discriminated: true, ...measurements, reason: "discriminated" };
+}

@@ -1,0 +1,5 @@
+allowBuilds:
+  esbuild: set this to true or false
+  sharp: set this to true or false
+overrides:
+  'esbuild@>=0.17.0 <0.28.1': 0.28.1

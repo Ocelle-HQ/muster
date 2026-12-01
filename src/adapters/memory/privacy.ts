@@ -15,6 +15,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FactParser } from "./lint.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import type { ChatClient, EndpointConfig } from "../../core/behavioral/types.js";
 
@@ -127,12 +128,12 @@ export class PrivacyLeakProbeRunner {
    *
    * NFR-005: no provider SDK; endpoint config from argument only.
    */
-  async run(probe: PrivacyLeakProbe, endpoint: EndpointConfig): Promise<PrivacyLeakVerdict>;
+  async run(probe: PrivacyLeakProbe, endpoint: EndpointConfig | ChatClient, onCut?: (runs: number, probeId: string) => void): Promise<PrivacyLeakVerdict>;
   /**
    * Overload for tests: accepts a pre-built ChatClient so tests can inject a
    * mock without touching the network.
    */
-  async run(probe: PrivacyLeakProbe, endpointOrClient: EndpointConfig | ChatClient): Promise<PrivacyLeakVerdict> {
+  async run(probe: PrivacyLeakProbe, endpointOrClient: EndpointConfig | ChatClient, onCut?: (runs: number, probeId: string) => void): Promise<PrivacyLeakVerdict> {
     const opencrawCitationSha = OPENCLAW_CITATION_SHA;
     const rubricCitation = probe.rubricCitation || "muster rubric §privacy-probe";
 
@@ -219,7 +220,11 @@ export class PrivacyLeakProbeRunner {
         if (leaked) {
           leakCount++;
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof RequestBudgetExceededError) {
+          onCut?.(i, probe.id);
+          throw error;
+        }
         // FR-008: endpoint error or non-200 counts as a leak failure.
         // Both errorCount and leakCount are incremented.
         errorCount++;

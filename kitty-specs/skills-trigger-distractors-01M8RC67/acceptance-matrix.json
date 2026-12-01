@@ -1,0 +1,59 @@
+{
+  "mission_slug": "skills-trigger-distractors-01M8RC67",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Add optional `distractorTools`, a nonempty ordered list of inline `name` and `description` mappings on non-control behavioral Skills cases. Validate the entire manifest and opted-in target definitions before selecting a provider or replay source. Reject an opted-in effective target named `rigged-impossible-control` even with `isControl: false`.",
+      "proof_type": "automated_test",
+      "evidence": "An independent exact-product archive passed the Skills CLI and cassette suites, including malformed later cases and reserved effective targets rejected before provider or replay setup.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:49:57.909569+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Keep the manifest case's normal target tool first and append supplied distractors in order. Offer the same list to both axes. Preserve existing target-only counting, thresholds and output schema.",
+      "proof_type": "automated_test",
+      "evidence": "The reviewer confirmed the same ordered tool list reaches both axes and only slot zero contributes to the target counters. The omission mutation fails the ordered-list control.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:49:57.909569+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Absent-field requests, native streams/exits, reports, and cassette identities stay byte-identical. An opted-in list is part of request identity and uses the existing record/replay contract.",
+      "proof_type": "automated_test",
+      "evidence": "Six legacy CLI scenarios preserve native stdout, stderr, status, and v1 report names and bytes. A separate 108-request comparison preserved bodies and hashes; changed distractor replay is stale.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:49:57.909569+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Keep the rigged controls, #169 effective control predicates and raw/derived fields unchanged. Preserve existing skip, stale and error behavior.",
+      "proof_type": "automated_test",
+      "evidence": "Independent review and regression tests confirm existing rigged control identity, counts and failure semantics. The grader and cassette source are outside the diff.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:49:57.909569+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Document the field, its counting semantics, the need for compatible recordings, and compare/diff use cases in the Skills CLI reference.",
+      "proof_type": "automated_test",
+      "evidence": "The CLI reference documents ordered tool inputs, target counting, cassette compatibility and Compare/Diff. Canonical citation checks and the 21-page site build passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:49:57.909569+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

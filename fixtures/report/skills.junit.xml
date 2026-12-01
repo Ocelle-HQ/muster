@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 63dc1b6b262ce41f9e1896ffa5e759e5792ff26e2a3a6101c8d220d0f7d6e805 9e202cf8d79a3c1bf25ffa131eef5e330583763d655597cc5d974cb50e496fde -->
+<testsuites name="skills run" tests="3" failures="0" errors="0" skipped="2">
+  <testsuite name="skills" tests="3" failures="0" errors="0" skipped="2">
+    <testcase name="example-valid-minimal" classname="muster.skills">
+    </testcase>
+    <testcase name="example-behavioral-weather" classname="muster.skills">
+      <skipped/>
+    </testcase>
+    <testcase name="example-behavioral-control" classname="muster.skills">
+      <skipped/>
+    </testcase>
+  </testsuite>
+</testsuites>
