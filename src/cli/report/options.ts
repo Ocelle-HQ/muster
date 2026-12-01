@@ -18,11 +18,11 @@ export function registerReportOptions(command: Command, policy = false): Command
       if (value.trim() === "") throw new InvalidArgumentError("must specify a nonempty directory");
       return value;
     })
-    .option("--report-format <list>", "report formats: json, md, junit (status projection); default: json", (value: string): readonly ReportFormat[] => {
+    .option("--report-format <list>", "report formats: json, md, junit (status), sarif (static findings); default: json", (value: string): readonly ReportFormat[] => {
       const tokens = value.split(",");
       const selected = reportFormats.filter(format => tokens.includes(format));
       if (selected.length !== tokens.length) {
-        throw new InvalidArgumentError("use json, md, or both without duplicates; junit can be selected alone or combined");
+        throw new InvalidArgumentError("use json, md, or both without duplicates; junit and sarif can also be selected alone or combined");
       }
       return selected;
     })

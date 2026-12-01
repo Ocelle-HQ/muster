@@ -33,7 +33,7 @@ The check keeps its ordinary stdout and writes a JSON envelope and a sibling `.s
 | Skills | Static lint can identify a supplied file or logical member. Trigger grades are excluded. |
 | Memory | The catalog rules `memory/staleness` and `memory/contradiction` identify static findings even when that same Memory case includes recall or privacy probes. They retain fingerprints and any waiver. Native source labels such as `MEMORY.md` do not establish a file location. Recall, privacy and unattributed mixed-case findings are excluded with a warning. |
 | Claude subagents | A supplied descriptor path gives a file-level alert; a field such as `name` can also be a logical location. |
-| Cursor rules | Report v1 declares this static evidence type. A report that supplies a real source can identify it. This format does not add a Cursor command. |
+| Cursor rules | The offline `cursor-rules check` command supplies the rule file and, when available, a logical field such as `globs`. These are file-level alerts without a line. |
 | Crosslayer contradictions | Excluded with a warning. Two layer names and two clauses do not identify two source files. |
 | Behave and memory utilization | Behavioral outcomes, including replayed grades, are excluded with a warning. |
 

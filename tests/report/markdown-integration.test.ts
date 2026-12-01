@@ -121,7 +121,7 @@ describe("Markdown CLI format selection", () => {
     expect(await readFile(join(directory, names[1]), "utf8")).toBe(renderMarkdown(report));
   });
 
-  it.each(["", "json,md,md", "md,md", "md,", "json,sarif"])("rejects invalid format %j before writing", async (format) => {
+  it.each(["", "json,md,md", "md,md", "md,", "json,SARIF"])("rejects invalid format %j before writing", async (format) => {
     const directory = join(root, "reports");
     const result = await capture([
       "check", "cts/fixtures/minimal/valid/Soul.md", "--report", directory, "--report-format", format,

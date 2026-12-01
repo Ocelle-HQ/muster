@@ -27,8 +27,8 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 ## Save a report
 
 Use `--report <dir>` to save a versioned report alongside the usual CLI output.
-JSON is the default. Select Markdown or JUnit with `--report-format md` or
-`--report-format junit`. Combine unique formats in any order to write siblings with
+JSON is the default. Select Markdown, JUnit or SARIF with `--report-format md`,
+`--report-format junit` or `--report-format sarif`. Combine unique formats in any order to write siblings with
 the same basename.
 
 ```sh
@@ -46,6 +46,7 @@ output on stdout while saving separate files.
 | `--report-format json` | Writes a JSON report. This is the default. |
 | `--report-format md` | Writes a Markdown report. |
 | `--report-format junit` | Writes a `.junit.xml` test status projection for CI viewers. The JSON envelope retains the full evidence. |
+| `--report-format sarif` | Writes a local SARIF 2.1.0 file of static findings. Behavioral and unattributed evidence is excluded with an invocation warning. |
 | `--report-format json,md,junit` | Writes the selected siblings, publishing JSON first, then Markdown, then JUnit. |
 | `--report-include-model` | With `--report`, includes available requested model and sampling settings for observed subject and judge calls. |
 | `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. JUnit includes plain diagnostic text. |
@@ -162,6 +163,13 @@ specific direct-child filename in the input directory instead. Both file modes
 leave stdout empty and refuse to replace an existing XML file. Choose one file
 mode per invocation. Without either flag, JUnit goes to stdout. The merge
 command reads only JSON input reports.
+
+For static alerts, use `muster report merge ./reports --report-format sarif`.
+The merged projection goes to stdout. Use `--report ./ci-artifacts` for a side
+file or `--output stack.sarif` for a direct child of the input directory.
+A green run can have an empty result list. Keep the step summary and JSON
+envelope for outcomes and evidence. The [SARIF guide](https://github.com/Ocelle-HQ/muster/blob/dev/docs/guides/report-sarif.md)
+lists the locations available for each layer and explains baseline and waiver metadata.
 
 From a source checkout, regenerate the JUnit fixtures with
 `pnpm exec tsx scripts/generate-report-junit.mts`.
@@ -540,7 +548,7 @@ From the source checkout, run the example from the repository root.
 pnpm exec tsx src/cli/index.ts cursor-rules check examples/cursor-rules/rules --json
 ```
 
-The example exits 1 with two errors and one warning. A manual-only rule produces a warning and can pass. Malformed frontmatter or an invalid glob list produces an error. Exit 2 indicates a directory or execution problem. No editor or provider is needed. Add `--report <directory>` to write the report; use an output directory outside the rules tree for Markdown. The native invalid-glob diagnostic quotes the offending field. Shareable reports identify the field and the rubric without reproducing its value.
+The example exits 1 with two errors and one warning. A manual-only rule produces a warning and can pass. Malformed frontmatter or an invalid glob list produces an error. Exit 2 indicates a directory or execution problem. No editor or provider is needed. Add `--report <directory>` to write the report; use an output directory outside the rules tree for Markdown. For local SARIF alerts, add `--report-format sarif` to the report options. The native invalid-glob diagnostic quotes the offending field. Shareable reports identify the field and the rubric without reproducing its value.
 
 ### `muster claude-subagent check <directory>`
 
@@ -550,7 +558,7 @@ Checks the front matter of regular `.md` files in the selected directory and its
 muster claude-subagent check .claude/agents --json --report build/subagent-report
 ```
 
-The check runs offline. JSON stdout contains `ok` and `findings`. The usual report formats record static findings and SHA-256 digests of files actually read. Markdown output requires a destination outside the checked directory so a later scan still sees only the source definitions. JSON and JUnit output may be written inside it.
+The check runs offline. JSON stdout contains `ok` and `findings`. The usual report formats record static findings and SHA-256 digests of files actually read. Markdown output requires a destination outside the checked directory so a later scan still sees only the source definitions. JSON, JUnit and SARIF output may be written inside it.
 
 ## Environment variables
 

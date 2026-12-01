@@ -11,17 +11,19 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { setTimeout as delay } from "node:timers/promises";
 
 import { canonicalJson } from "../../core/canonical-json.js";
-import { renderJUnit, validateReport, type ReportV1 } from "../../core/report/index.js";
+import { renderJUnit, renderSARIF, validateReport, type ReportV1 } from "../../core/report/index.js";
 import { hasMarkdownIdentity, renderMarkdown } from "../../core/report/markdown.js";
 
 import { hasJUnitIdentity } from "../../core/report/projections/junit.js";
 
-export const reportFormats = ["json", "md", "junit"] as const;
+import { hasSARIFIdentity } from "../../core/report/projections/sarif.js";
+
+export const reportFormats = ["json", "md", "junit", "sarif"] as const;
 export type ReportFormat = typeof reportFormats[number];
 
-const suffix: Record<ReportFormat, string> = { json: ".json", md: ".md", junit: ".junit.xml" };
+export const reportSuffix: Record<ReportFormat, string> = { json: ".json", md: ".md", junit: ".junit.xml", sarif: ".sarif" };
 const serializers: Record<ReportFormat, (report: ReportV1) => string> = {
-  json: canonicalJson, md: renderMarkdown, junit: renderJUnit,
+  json: canonicalJson, md: renderMarkdown, junit: renderJUnit, sarif: renderSARIF,
 };
 
 export interface ReportIdentity {
@@ -199,6 +201,12 @@ async function checkExisting(
       }
       return existing;
     }
+    if (format === "sarif") {
+      if (!hasSARIFIdentity(await file.readFile(), report)) {
+        throw new Error("existing destination is not an intact SARIF report for this input and command");
+      }
+      return existing;
+    }
     let value: unknown;
     try {
       const bytes = await file.readFile();
@@ -282,7 +290,7 @@ export async function writeReport({ directory, identity, report, formats = ["jso
   const selected = reportFormats.filter(format => formats.includes(format));
   if (selected.length === 0) throw new Error("report has no output format");
   const outputs = selected.map((format): PreparedOutput => {
-    const filename = identity.filename.slice(0, -5) + suffix[format];
+    const filename = identity.filename.slice(0, -5) + reportSuffix[format];
     const destination = join(targetDirectory, filename);
     if (relative(identity.sourcePath, destination) === "") {
       throw new Error("report destination is the source input");
