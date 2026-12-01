@@ -1,0 +1,5 @@
+# Guide and evidence contract
+
+Separate the source checkout invocation, upstream file references and pending acceptance. Render every added local command on both surfaces. Mark expected status for deterministic runs or state the observed provider-conditional status and conditions. Use a disposable JS preload via NODE_OPTIONS to intercept the actual SDK transport before any socket, reject every unexpected request, and clear provider credentials. This preserves the published node command byte for byte. Test the shipped example, retain original grading, and inspect output confirming case identity and all three arms. Use distinct deterministic success/failure transport behavior for any existing guide commands that require it. Execute exports and paired shell status captures in context; placeholders stay synthetic. Do not mark the historical #87 matrix as a fresh run.
+
+Each upstream link must resolve to the pinned source blob. Sibling manifests are evidence of existence only. M6/M8 retain explicit pending scope and linked issue states. Hosted build checks and merge/closure decisions belong to the orchestrator.
