@@ -81,11 +81,17 @@ it.each(reportFixtureInputs)("writes one JUnit side file for %s and preserves na
   const goldenJson = await readFile(join(fixtureDir, name + ".json"));
   const golden = JSON.parse(goldenJson.toString("utf8")) as ReportV1;
   expect(Buffer.from(canonicalJson(golden))).toEqual(goldenJson);
-  const expectedJson = golden.toolVersion === version ? goldenJson : Buffer.from(canonicalJson({ ...golden, toolVersion: version }));
+  const priorVersion = golden.toolVersion;
+  for (const suite of golden.suites) {
+    expect(suite.binding?.toolVersion).toBe(priorVersion);
+    if (suite.binding) suite.binding.toolVersion = version;
+  }
+  golden.toolVersion = version;
+  const expectedJson = priorVersion === version ? goldenJson : Buffer.from(canonicalJson(golden));
   expect(actualJson).toEqual(expectedJson);
   const goldenMarkdown = await readFile(join(fixtureDir, name + ".md"));
-  const expectedMarkdown = golden.toolVersion === version ? goldenMarkdown
-    : Buffer.from(markdownAtVersion(goldenMarkdown.toString("utf8"), golden.toolVersion, version));
+  const expectedMarkdown = priorVersion === version ? goldenMarkdown
+    : Buffer.from(markdownAtVersion(goldenMarkdown.toString("utf8"), priorVersion, version));
   expect(await readFile(join(multiple, stem + ".md"))).toEqual(expectedMarkdown);
 });
 

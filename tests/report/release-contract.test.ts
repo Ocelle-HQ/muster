@@ -160,7 +160,13 @@ test("each fixture keeps its native filename and canonical bytes under distinct 
       const goldenBytes = await readFile("fixtures/report/" + name + ".json", "utf8");
       const golden = JSON.parse(goldenBytes) as ReportV1;
       expect(canonicalJson(golden), name).toBe(goldenBytes);
-      const releaseBytes = golden.toolVersion === version ? goldenBytes : canonicalJson({ ...golden, toolVersion: version });
+      const priorVersion = golden.toolVersion;
+      for (const suite of golden.suites) {
+        expect(suite.binding?.toolVersion).toBe(priorVersion);
+        if (suite.binding) suite.binding.toolVersion = version;
+      }
+      golden.toolVersion = version;
+      const releaseBytes = priorVersion === version ? goldenBytes : canonicalJson(golden);
       const names = new Set<string>();
       for (const year of [2025, 2026]) {
         for (const timing of [false, true]) {

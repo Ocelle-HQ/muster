@@ -12,6 +12,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Bind v1 reports to their inputs and rule sources (#144).** Reports identify the producer package, record digests of consumed inputs and distinguish observed live, replay and static work. Merged suites retain their originating evidence. Use `--report-include-model` with `--report` to include available requested model settings.
+
 - **Offer competing tools in Skills conformance (#82).** Add an ordered
   `distractorTools` list to a non-control behavioral case to offer other
   descriptions alongside the target. Existing cases offer the target alone.
