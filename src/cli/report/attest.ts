@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { BigIntStats } from "node:fs";
-import { link, lstat, open, readFile, unlink } from "node:fs/promises";
+import { link, lstat, open, readFile, unlink, type FileHandle } from "node:fs/promises";
 import { dirname, sep } from "node:path";
 import type { Command } from "commander";
 import { buildAttestationStatement, normalizeSubjects, serializeStatement } from "../../core/report/attestation.js";
@@ -27,10 +27,26 @@ function sameFile(left: BigIntStats, right: BigIntStats): boolean {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
+async function cleanupTemporary(temporary: string, handle: FileHandle): Promise<boolean> {
+  let removed = true;
+  try {
+    const entry = await lstat(temporary, { bigint: true });
+    if (sameFile(await handle.stat({ bigint: true }), entry)) await unlink(temporary);
+  } catch (error) {
+    removed = code(error) === "ENOENT";
+  }
+
+  try {
+    await handle.close();
+  } catch {
+    return false;
+  }
+  return removed;
+}
+
 async function publish(destination: string, bytes: string, io: AttestIo): Promise<void> {
   const temporary = `${dirname(destination)}${sep}.muster-attest-${randomUUID()}.tmp`;
   const handle = await open(temporary, "wx", 0o600);
-  let published = false;
   try {
     await handle.writeFile(bytes, "utf8");
     const opened = await handle.stat({ bigint: true });
@@ -39,21 +55,13 @@ async function publish(destination: string, bytes: string, io: AttestIo): Promis
       throw new Error("temporary output changed");
     }
     await link(temporary, destination);
-    published = true;
-  } finally {
-    try {
-      try {
-        const entry = await lstat(temporary, { bigint: true });
-        if (sameFile(await handle.stat({ bigint: true }), entry)) await unlink(temporary);
-      } catch (error) {
-        if (code(error) !== "ENOENT") throw error;
-      } finally {
-        await handle.close();
-      }
-    } catch (error) {
-      if (!published) throw error;
-      io.errLine("muster: attest: statement published; temporary output cleanup failed");
-    }
+  } catch (error) {
+    await cleanupTemporary(temporary, handle);
+    throw error;
+  }
+
+  if (!(await cleanupTemporary(temporary, handle))) {
+    io.errLine("muster: attest: statement published; temporary output cleanup failed");
   }
 }
 

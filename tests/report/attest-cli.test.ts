@@ -5,13 +5,23 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
 
-const hooks = vi.hoisted(() => ({ beforePublish: vi.fn<(source: string, destination: string) => Promise<void>>() }));
+const hooks = vi.hoisted(() => ({
+  beforePublish: vi.fn<(source: string, destination: string) => Promise<void>>(),
+  beforeUnlink: vi.fn<(path: string) => void>(),
+}));
 vi.mock("node:fs/promises", async importOriginal => {
   const real = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...real, link: async (source: string, destination: string) => {
-    await hooks.beforePublish(source, destination);
-    return real.link(source, destination);
-  } };
+  return {
+    ...real,
+    link: async (source: string, destination: string) => {
+      await hooks.beforePublish(source, destination);
+      return real.link(source, destination);
+    },
+    unlink: async (path: string) => {
+      hooks.beforeUnlink(path);
+      return real.unlink(path);
+    },
+  };
 });
 
 const fixtures = new URL("../../fixtures/report/", import.meta.url);
@@ -124,6 +134,27 @@ it("preserves input aliases, other files, and unrelated targets across a publish
   expect(raced).toMatchObject({ status: 2, stdout: "", stderr: expect.stringMatching(/already exists/) });
   expect(await readFile(output, "utf8")).toBe("concurrent writer bytes");
   expect(await readdir(root)).toEqual(["alias.json", "dangling.json", "directory", "report.json", "statement.json"]);
+});
+
+it("keeps the original publication diagnostic if cleanup also fails", async () => {
+  await writeFile(output, "previous destination");
+  hooks.beforeUnlink.mockImplementationOnce(() => {
+    throw Object.assign(new Error("synthetic cleanup error"), { code: "EACCES" });
+  });
+  const result = await attest("--output", output);
+  expect(result).toEqual({ status: 2, stdout: "", stderr: "muster: attest: output already exists\n" });
+  expect(hooks.beforeUnlink).toHaveBeenCalledOnce();
+  expect(await readFile(output, "utf8")).toBe("previous destination");
+});
+
+it("warns about a cleanup failure while retaining successful output", async () => {
+  hooks.beforeUnlink.mockImplementationOnce(() => {
+    throw Object.assign(new Error("synthetic cleanup error"), { code: "EACCES" });
+  });
+  expect(await attest("--output", output)).toEqual({
+    status: 0, stdout: "", stderr: "muster: attest: statement published; temporary output cleanup failed\n",
+  });
+  expect(await readFile(output, "utf8")).toBe(await readFile(statement, "utf8"));
 });
 
 it("keeps ordinary sibling CLI commands available", async () => {

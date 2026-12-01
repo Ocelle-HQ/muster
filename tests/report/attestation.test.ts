@@ -38,9 +38,18 @@ describe("report attestation statement", () => {
     const old = fromBytes(historical, [subject]).predicate;
     expect(old.report.sha256).toBe("1159e220d09275b659141ac5a999bd39fd4da57f3dd1ca1e9fcb7b078e0ec315");
     const aggregate = fromBytes(merged, [subject]).predicate;
-    expect(aggregate.report.sha256).toBe("b9e6caebf0269162cad63481bccfc52e5d2b9be9a51a5b95c89e5b35206dcf0b");
+    const sourceStack: ReportV1 = JSON.parse(merged.toString());
+    const sourceStatuses = sourceStack.suites.flatMap(suite => suite.cases.map(item => item.status));
+    expect(aggregate.report.sha256).toBe(createHash("sha256").update(merged).digest("hex"));
     expect(aggregate.method).toBe("mixed");
-    expect(aggregate.counts).toEqual({ total: 22, passed: 16, failed: 4, skipped: 2, errored: 0 });
+    expect(aggregate.suites.map(suite => suite.id)).toEqual(sourceStack.suites.map(suite => suite.id));
+    expect(aggregate.counts).toEqual({
+      total: sourceStatuses.length,
+      passed: sourceStatuses.filter(status => status === "passed").length,
+      failed: sourceStatuses.filter(status => status === "failed").length,
+      skipped: sourceStatuses.filter(status => status === "skipped").length,
+      errored: sourceStatuses.filter(status => status === "errored").length,
+    });
     expect(old.toolName).toBeUndefined();
     expect(old.method).toBe("unknown");
     expect(old.suites).toEqual([{ id: "rfc1", method: "unknown" }]);
