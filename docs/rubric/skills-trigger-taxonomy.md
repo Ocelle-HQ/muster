@@ -89,7 +89,7 @@ query's triggers / that query's runs) and its own pass/fail verdict against
 0.5. Muster's `gradeAxis` (`trigger.ts:213`) pools every query's runs
 into a single axis-level rate (`sum(runsTriggered) / sum(runsTotal)` across
 *all* queries in the axis) before comparing to 0.5 — there is no per-query
-verdict anywhere in this codebase (`QueryRunResult`, `types.ts:165-171`,
+verdict anywhere in this codebase (`QueryRunResult` (`src/adapters/skills/types.ts:165-171`)
 carries no `passed` field). The same 0.5 number is therefore being checked
 against a materially different quantity than the one upstream describes; see
 "K-of-N Aggregation Rationale" below for the masking consequence. Muster also
@@ -124,7 +124,7 @@ trigger rate and its own verdict.
 verdicts.** `gradeAxis` (`trigger.ts:213`) does not compute a verdict per
 query. It sums `runsTriggered` and `runsTotal` across *every* query in the
 axis first, then compares one pooled rate to the threshold.
-`QueryRunResult` (`types.ts:165-171`) has no `passed` field to hold a
+`QueryRunResult` (`src/adapters/skills/types.ts:165-171`) has no `passed` field to hold a
 per-query outcome even if one were computed — there is no per-query verdict
 anywhere in this codebase. This pooling is muster's own choice, applying the
 charter's existing two-tier behavioral-grading posture (safety-critical
@@ -161,8 +161,8 @@ against a correctly functioning model and correctly functioning grader.
 **Where this is actually enforced**: `runTriggerConformance` itself
 (`trigger.ts`) does not block on an unexpectedly-passing control — it only
 emits a `console.warn` (`trigger.ts:448-449`) and still returns
-`passed: true` on the resulting `TriggerVerdict` (the `passed` value is
-returned unmutated — `return` (`trigger.ts:457-458`)). The mechanical enforcement lives
+`passed: true` on the resulting `TriggerVerdict`. It returns the value
+unchanged via `passed,` (`src/adapters/skills/trigger.ts:457-463`). The mechanical enforcement lives
 one layer up, in `tests/cts/skills-suite.test.ts` — a file owned by WP01, not
 WP04, and whose discrimination-control assertions predate this mission
 entirely (`git log` on that file shows three commits, `a46148b96`,

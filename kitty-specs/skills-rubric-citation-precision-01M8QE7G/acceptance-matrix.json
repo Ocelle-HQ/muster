@@ -1,0 +1,49 @@
+{
+  "mission_slug": "skills-rubric-citation-precision-01M8QE7G",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "In the Skills trigger taxonomy, cite the actual unmodified `passed` field of the final `TriggerVerdict` returned by `runTriggerConformance`. Use a checker-recognized marker for that field and a repo-relative file path.",
+      "proof_type": "automated_test",
+      "evidence": "Independent review confirmed the full final grade return context. Restoring the old range or moving the field into an unrelated grade-axis return each failed its intended assertion.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:24.177515+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Put the unchecked `QueryRunResult` reference into the checker’s recognized grammar. Both existing mentions must cite its defining interface, with repo-relative path and a range covering its declared fields.",
+      "proof_type": "automated_test",
+      "evidence": "Both calls use recognized repository-relative syntax and each covers the actual type declaration; restoring one unchecked citation failed the two-citation assertion.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:24.177515+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "In the existing rubric citation test suite, verify the real taxonomy exposes both exact type citations and the control-result return citation. Verify the source slices contain the corresponding declaration and return field in the intended contexts. Retain the general checker’s existing positive and negative gates.",
+      "proof_type": "automated_test",
+      "evidence": "Twenty tests passed in the existing citation suite after the three independently planted semantic mutations failed as intended. No checker module changed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:24.177515+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Independently inspect every issue-listed citation against current source. Record its exact marker and relevant range, including the live gate’s relationship to both endpoint variable names. Preserve already-correct wording and targets.",
+      "proof_type": "automated_test",
+      "evidence": "Eight original issue anchors were independently traced to actual source markers, including raw CTS assertion, warning and the current two-variable endpoint gate. Both canonical checks passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:09:24.177515+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
