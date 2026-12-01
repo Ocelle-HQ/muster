@@ -46,6 +46,17 @@
   "bin": {
     "muster": "dist/cli/index.js"
   },
+  "exports": {
+    "./report/types": {
+      "types": "./dist/report/types.d.ts",
+      "import": "./dist/report/types.js"
+    },
+    "./report/validate": {
+      "types": "./dist/report/validate.d.ts",
+      "import": "./dist/report/validate.js"
+    },
+    "./schemas/report-v1.json": "./schemas/report-v1.json"
+  },
   "files": [
     "dist",
     "schemas",
@@ -60,7 +71,7 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "packageManager": "pnpm@10.27.0",
   "publishConfig": {

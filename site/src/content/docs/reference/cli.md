@@ -92,13 +92,13 @@ JSON consumers can read the root `schemaVersion` (currently `"1"`),
 `schemas/report-v1.json` for structural validation. Its `validateReport`
 function also checks totals and rule references.
 
-The imports below apply after the first public `@ocelle/muster` release has
-been verified. For an existing installation, use `@garrison-hq/muster`
-with the same module paths.
+With version 2.0.0, use the public report entry points shown below.
+Earlier `@garrison-hq/muster` installations use
+`@garrison-hq/muster/dist/core/report/index.js` for validation.
 
 ```js
 import { readFileSync } from "node:fs";
-import { validateReport } from "@ocelle/muster/dist/core/report/index.js";
+import { validateReport } from "@ocelle/muster/report/validate";
 
 const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const { valid, issues } = validateReport(report);
