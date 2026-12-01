@@ -13,14 +13,14 @@ const shared = () => load("merged/control/k-of-n.json");
 const source = (filename: string, report: unknown = shared()) => ({ filename, report });
 const token = (filename: string) => createHash("sha256").update(filename).digest("hex");
 
-it("merges twelve original report groups into one ordinary v1 envelope", () => {
+it("merges thirteen original report groups into one ordinary v1 envelope", () => {
   const sources = readdirSync(fixtureRoot).filter(name => name.endsWith(".json")).map(name => source(name, load(name)));
-  expect(sources).toHaveLength(12);
+  expect(sources).toHaveLength(13);
   const result = mergeReports(sources, "test");
   expect(validateReport(result)).toEqual({ valid: true, issues: [] });
-  expect(result.counts).toEqual({total: 22, passed: 16, failed: 4, skipped: 2, errored: 0});
+  expect(result.counts).toEqual({total: 23, passed: 16, failed: 5, skipped: 2, errored: 0});
   expect(result.exitCode).toBe(1);
-  expect(result.rules).toHaveLength(12);
+  expect(result.rules).toHaveLength(14);
   expect(result.rules.map(rule => rule.id)).toContain("tools/mcp-pin-description-changed");
 });
 

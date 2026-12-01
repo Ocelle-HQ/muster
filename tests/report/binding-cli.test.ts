@@ -64,8 +64,15 @@ it.each(reportFixtureInputs)("binds the actual main input for %s without changin
   expect(suite.binding).toMatchObject({
     inputId:report.inputId,toolName:manifest.name,toolVersion:manifest.version,
   });
-  const primary = {role:group === "check" ? "checked-file" : "manifest",id:input,sha256:sha256(await readFile(input))};
-  expect(suite.binding?.artifacts).toContainEqual(primary);
+  if (group === "claude-subagent") {
+    const expected = await Promise.all(["first.md", "second.md"].map(async filename => ({
+      role: "checked-file", id: input + "/" + filename, sha256: sha256(await readFile(join(input, filename))),
+    })));
+    expect(suite.binding?.artifacts).toEqual(expected);
+  } else {
+    const primary = {role:group === "check" ? "checked-file" : "manifest",id:input,sha256:sha256(await readFile(input))};
+    expect(suite.binding?.artifacts).toContainEqual(primary);
+  }
   expect(suite.binding?.executions?.flatMap(execution => execution.models ?? []) ?? []).toEqual([]);
   if (group === "cts") {
     expect(suite.binding?.artifacts.some(artifact => artifact.id.includes("/merge/"))).toBe(false);

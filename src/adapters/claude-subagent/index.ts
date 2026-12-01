@@ -1,5 +1,6 @@
-import { lstat, readFile, readdir } from "node:fs/promises";
+import { lstat, readdir } from "node:fs/promises";
 import { join, parse, resolve, sep } from "node:path";
+import { readReportInput } from "../../core/report/binding.js";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 const rubric = "https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/claude-subagent.md";
@@ -162,7 +163,7 @@ export async function checkClaudeSubagentDirectory(directory: string): Promise<C
   const byName = new Map<string, string[]>();
 
   for (const path of await markdownPaths(root)) {
-    const name = checkDocument(path, await readFile(join(root, path)), findings);
+    const name = checkDocument(path, await readReportInput(join(root, path), "checked-file"), findings);
     if (name !== undefined) {
       const paths = byName.get(name) ?? [];
       paths.push(path);

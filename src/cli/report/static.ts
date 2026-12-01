@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import type { ClaudeSubagentFinding } from "../../adapters/claude-subagent/index.js";
 import type { LintReport as A2aLintReport } from "../../adapters/a2a/lint.js";
 import type { CaseResult as A2aCase } from "../../adapters/a2a/types.js";
 import {
@@ -671,4 +672,24 @@ export function portableStaticProjection<T extends StaticProjection>(projection:
     return value;
   }
   return walk(projection) as T;
+}
+
+export function projectClaudeSubagents(
+  findings: readonly ClaudeSubagentFinding[], locateFile: SourceLocation,
+): StaticProjection {
+  const projection = new Projection("claude-subagent");
+  const passed = !findings.some(finding => finding.severity === "error");
+  const items = findings.map(finding => projection.finding({
+    rule: finding.rule,
+    caseId: "directory",
+    level: finding.severity,
+    nativeSeverity: finding.severity,
+    citation: finding.helpUri,
+    message: finding.message,
+    location: logicalLocation(locateFile(finding.path), finding.field),
+    discriminator: finding.path,
+  }));
+  return projection.complete([reportCase("directory", nativeOutcome(passed), {
+    layer: "claude-subagent", findings: items,
+  })], passed ? 0 : 1, "Claude subagent directory check", "docs/rubric/claude-subagent.md");
 }

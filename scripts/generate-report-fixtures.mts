@@ -7,6 +7,7 @@ import { runCli } from "../src/cli/index.js";
 import { validateReport } from "../src/core/report/index.js";
 
 export const reportFixtureInputs = [
+  ["claude-subagent", ["claude-subagent", "check", "examples/claude-subagent/agents"]],
   ["check", ["check", "cts/fixtures/minimal/missing_mandatory/Soul.md"]],
   ["cts", ["cts", "run", "cts/manifest.yaml", "--filter", "minimal*"]],
   ["behave", ["behave", "run", "examples/behave/manifest.yaml"]],
