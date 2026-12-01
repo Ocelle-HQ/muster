@@ -6,7 +6,7 @@ import {
 } from "../../adapters/heartbeat/lint.js";
 import type { CaseResult as HeartbeatCase } from "../../adapters/heartbeat/index.js";
 import type { AdapterResult as MemoryResult } from "../../adapters/memory/index.js";
-import type { CaseResult as LiftCase } from "../../adapters/memory-utilization/index.js";
+import type { CaseResult as LiftCase, CutLiftCase } from "../../adapters/memory-utilization/index.js";
 import type {
   AdapterResult as ProfileResult,
   SkProfileFinding,
@@ -14,7 +14,7 @@ import type {
 import type { SOPLintFinding } from "../../adapters/openclaw-sop/manifest.js";
 import type { CrossLayerFinding } from "../../crosslayer/contradiction-lint.js";
 import type { CaseResult as CrossLayerCase } from "../../crosslayer/manifest-runner.js";
-import type { ToolsManifestResult } from "../../adapters/tools/index.js";
+import type { CutToolsCase, ToolsManifestResult } from "../../adapters/tools/index.js";
 import { canonicalJson } from "../../core/canonical-json.js";
 import type { CtsCaseResult } from "../../core/cts/runner.js";
 import type { ConformanceReport } from "../../core/report.js";
@@ -253,9 +253,9 @@ export function projectMemory(result: MemoryResult): StaticProjection {
       discriminator: finding.probeId,
     });
   });
-  return projection.complete([reportCase("memory", nativeOutcome(result.ok), {
-    layer: "memory", findings, measurements,
-  })], result.ok ? 0 : 1, result.summary);
+  return projection.complete([reportCase("memory", result.interruption ? "errored" : nativeOutcome(result.ok), {
+    layer: "memory", findings, measurements, ...(result.interruption && {error:result.interruption.reason}),
+  })], result.interruption ? 2 : result.ok ? 0 : 1, result.summary);
 }
 
 function profileFinding(finding: SkProfileFinding, projection: Projection): Finding {
@@ -380,7 +380,8 @@ function liftFindings(item: LiftReport["cases"][number], projection: Projection)
 
 export function projectMemoryUtilization(
   report: LiftReport,
-  liftThreshold?: (caseId: string) => number | undefined
+  liftThreshold?: (caseId: string) => number | undefined,
+  cutCases?: readonly CutLiftCase[]
 ): StaticProjection {
   const projection = new Projection("memory-utilization");
   const cases = report.cases.map((item) => reportCase(item.caseId, nativeOutcome(item.ok), {
@@ -392,7 +393,8 @@ export function projectMemoryUtilization(
       ...(item.stale ? [{name:"cassetteStale", subject:item.caseId, value:true}] : []),
     ],
   }));
-  return projection.complete(cases, report.exitCode, report.summary, report.rubricDocPath);
+  for (const cut of cutCases ?? []) cases.push(reportCase(cut.caseId, "errored", {layer:"memory-utilization", error:cut.reason}));
+  return projection.complete(cases, cutCases ? 2 : report.exitCode, report.summary, report.rubricDocPath);
 }
 
 function toolsTrials(result: ToolsManifestResult): Trial[] | undefined {
@@ -431,10 +433,18 @@ function toolsFindings(
 }
 
 export function projectTools(
-  results: readonly ToolsManifestResult[], locate?: SourceLocation, includeTiming = false
+  results: readonly (ToolsManifestResult | CutToolsCase)[], locate?: SourceLocation, includeTiming = false
 ): StaticProjection & Pick<ReportV1, "nondeterministic"> {
   const projection = new Projection("tools");
   const cases = results.map((result) => {
+    if ("status" in result) {
+      const trials = result.observedRuns?.map(({scenario, axis, run}): Trial => ({
+        status:nativeOutcome(run.passed, false, run.error !== undefined),
+        measurements:[{name:"run",value:run.run,subject:scenario},{name:"axis",value:axis,subject:scenario}],
+        ...(run.error !== undefined && {error:"Tool selection trial failed to execute."}),
+      }));
+      return reportCase(result.id, "errored", {layer:"tools", error:result.reason, ...(trials && {trials})});
+    }
     const trials = toolsTrials(result);
     const measurements: Measurement[] = (result.selectionVerdicts ?? []).flatMap((selection) => [
       { name: "passCount", value: selection.passCount, unit: "count", passed: selection.passed, subject: selection.id },
@@ -446,8 +456,9 @@ export function projectTools(
       ...(trials !== undefined && { trials }),
     });
   });
-  const completed = projection.complete(cases, results.every((result) => result.passed) ? 0 : 1, "Tools manifest run");
-  const observations = includeTiming ? results.flatMap((result) =>
+  const exit = cases.some(c => c.status === "errored") ? 2 : cases.every(c => c.status === "passed") ? 0 : 1;
+  const completed = projection.complete(cases, exit, "Tools manifest run");
+  const observations = includeTiming ? results.filter((r): r is ToolsManifestResult => "passed" in r).flatMap((result) =>
     (result.selectionVerdicts ?? []).flatMap((selection) => selection.runs.map((run) => ({
       subject: `${result.id}/${selection.id}/${run.run}`, durationMs: run.durationMs,
     })))
@@ -464,6 +475,7 @@ function stringList(value: unknown): string[] {
 }
 
 export function projectHeartbeatStaticCase(result: HeartbeatCase, projection: Projection): ReportCase {
+  if (result.status === "errored") return reportCase(result.id, "errored", {layer:"heartbeat", error:result.reason});
   const error = nativeString(result.detail?.["error"]);
   const measured: Measurement[] = [];
   for (const key of ["ok", "isEmpty", "itemCount", "intervalMinutes", "assumed"] as const) {
@@ -476,7 +488,7 @@ export function projectHeartbeatStaticCase(result: HeartbeatCase, projection: Pr
       });
     }
   }
-  return reportCase(result.id, nativeOutcome(result.passed, result.skipped, error !== undefined), {
+  return reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, error !== undefined), {
     layer: "heartbeat",
     findings: stringList(result.detail?.["findingRules"]).map((rule) => projection.finding({
       rule, message: rule, level: result.detail?.["ok"] === false ? "error" : "note",
@@ -546,7 +558,7 @@ export function projectSopLintFindings(
 export function projectCrossLayerStaticCase(
   result: CrossLayerCase, findings: readonly CrossLayerFinding[], projection: Projection
 ): ReportCase {
-  return reportCase(result.id, nativeOutcome(result.passed, result.skipped, result.error !== undefined && !result.skipped), {
+  return reportCase(result.id, nativeOutcome(result.passed === true, result.skipped, result.error !== undefined && !result.skipped), {
     layer: "crosslayer",
     ...(result.error !== undefined && { error: result.error }),
     findings: findings.map((finding, index) => ({

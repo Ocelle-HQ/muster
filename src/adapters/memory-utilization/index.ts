@@ -32,6 +32,7 @@
  */
 
 import type { CassetteMissError } from "../../core/cassette/index.js";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import { conjunctivePassK } from "../../core/behavioral/pass-k.js";
 import type {
@@ -201,6 +202,7 @@ async function executeProbeTranscript(
     }
     return { response: lastResponse };
   } catch (error) {
+    if (error instanceof RequestBudgetExceededError) throw error;
     const errorMessage = error instanceof Error ? error.message : String(error);
     return { errorMessage };
   }
@@ -576,7 +578,14 @@ async function runCase(kase: LearningLiftCase, client: ChatClient): Promise<Case
 // AdapterResult + MemoryUtilizationAdapter — the manifest-level entry point.
 // ---------------------------------------------------------------------------
 
+export interface CutLiftCase {
+  caseId: string;
+  status: "errored";
+  reason: string;
+}
+
 export interface AdapterResult {
+  readonly cutCases?: readonly CutLiftCase[];
   readonly replayed?: true;
   readonly ok: boolean;
   readonly summary: string;
@@ -609,10 +618,19 @@ export class MemoryUtilizationAdapter {
     }
     const startCase = resolveClient(options);
     const cases: CaseResult[] = [];
-    for (const kase of manifest.cases) {
+    for (const [index, kase] of manifest.cases.entries()) {
       const {client, runs, staleExchanges} = startCase(kase.id, kase.runsN);
       const effective = runs === kase.runsN ? kase : {...kase, runsN:runs};
-      const result = await runCase(effective, client);
+      let result: CaseResult;
+      try {
+        result = await runCase(effective, client);
+      } catch (error) {
+        if (!(error instanceof RequestBudgetExceededError)) throw error;
+        const cutCases = manifest.cases.slice(index).map(item => ({
+          caseId:item.id, status:"errored" as const, reason:error.message,
+        }));
+        return {ok:false, summary:error.message, cases, cutCases};
+      }
       cases.push(staleExchanges.length === 0 ? result : {
         ...result, nativeOk:result.ok, ok:false, stale:true, staleExchanges,
       });

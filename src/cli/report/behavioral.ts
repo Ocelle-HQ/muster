@@ -1,4 +1,5 @@
-import { sopStaleRun, type SOPSuiteReport } from "../../adapters/openclaw-sop/manifest.js";
+import type { BudgetAwareSopReport as SOPSuiteReport } from "../../adapters/openclaw-sop/runner.js";
+import { sopStaleRun } from "../../adapters/openclaw-sop/manifest.js";
 import type { DetailedManifestRun } from "../../crosslayer/manifest-runner.js";
 import type { ReportV1, ReportLocation, ReportCase } from "../../core/report/types.js";
 import type { ReportOptions } from "./options.js";
@@ -106,10 +107,11 @@ export function verdictTiming(verdicts: CaseVerdict[]): Timing {
 export function projectCrossLayer(detail: DetailedManifestRun, options: ProjectionOptions) {
   const projection = new Projection("crosslayer");
   const cases = detail.summary.results.map((result, index) => {
+    if ("status" in result) return reportCase(result.id,"errored",{layer:"crosslayer",error:result.reason, measurements:[{name:"attempted",value:result.attempted ?? 0}]});
     const native = detail.evidence[index];
     if (native?.kind === "behavioral") {
       const evidence = survivalEvidence(native.survival, options);
-      return reportCase(result.id, nativeOutcome(result.passed), {...evidence,
+      return reportCase(result.id, nativeOutcome(result.passed === true), {...evidence,
         ...(detail.summary.replayed && {measurements:[
           {name:"replayed",value:true},
           ...(native.stale ? [{name:"cassetteStale",subject:result.id,value:true}] : []),
@@ -118,7 +120,7 @@ export function projectCrossLayer(detail: DetailedManifestRun, options: Projecti
     }
     return projectCrossLayerStaticCase(result, native?.findings ?? [], projection);
   });
-  return projection.complete(cases, detail.summary.failed > 0 ? 1 : 0, "Crosslayer conformance");
+  return projection.complete(cases, detail.summary.errored ? 2 : detail.summary.failed > 0 ? 1 : 0, "Crosslayer conformance");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -157,7 +159,13 @@ export function projectSop(report: SOPSuiteReport, options: ReportOptions, locat
       ],
     });
   });
-  return {...projection.complete(cases, report.passed ? 0 : 1, "SOP conformance", undefined,
+  for (const cut of report.cutProbes ?? []) {
+    const measurements: Measurement[] = [{name:"ruleId",value:cut.ruleId}];
+    for (const position of cut.observedJudgePositions ?? []) measurements.push({name:"observedJudgePosition", value:position});
+    cases.push(reportCase(cut.probeId, "errored", {layer:"sop", error:cut.reason, measurements,
+      ...(cut.runs && {trials:cut.runs.map(run => ({status:nativeOutcome(run.passed,false,run.error !== undefined)}))})}));
+  }
+  return {...projection.complete(cases, report.cutProbes ? 2 : report.passed ? 0 : 1, "SOP conformance", undefined,
     projectSopLintFindings(report.lintFindings, projection, location)), ...withTiming(options, observations)};
 }
 

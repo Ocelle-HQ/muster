@@ -74,9 +74,10 @@ export {
 // Manifest runner types (T023)
 // ---------------------------------------------------------------------------
 
+import { RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import type { LintReport } from "./lint.js";
 import type { DriftReport } from "./drift.js";
-import type { ToolSelectionVerdict, FetchFn, ToolSelectionCase } from "./selection.js";
+import type { ToolSelectionRunResult, ToolSelectionVerdict, FetchFn, ToolSelectionCase } from "./selection.js";
 import { parseTOOLSFile, lintTOOLSFile } from "./lint.js";
 import { loadEnvironmentDescriptor, runDriftCheck } from "./drift.js";
 import { readFile } from "node:fs/promises";
@@ -186,11 +187,25 @@ async function runCaseDrift(
   return runDriftCheck(toolsFile, envDescriptor);
 }
 
+interface ObservedToolRun {
+  scenario: string;
+  axis: ToolSelectionCase["expectedAxis"];
+  run: ToolSelectionRunResult;
+}
+
+export interface CutToolsCase {
+  id: string;
+  status: "errored";
+  reason: string;
+  observedRuns?: ObservedToolRun[];
+}
+
 /** Run selection probes for a case if scenarioPaths and endpoint are present. */
 async function runCaseSelectionProbes(
   toolsFile: import("./lint.js").TOOLSFile,
   testCase: ToolsManifestCase,
-  opts: ManifestRunOptions | undefined
+  opts: ManifestRunOptions | undefined,
+  observed?: ObservedToolRun[]
 ): Promise<ToolSelectionVerdict[] | undefined> {
   if (
     testCase.selectionScenarioPaths === undefined ||
@@ -216,7 +231,7 @@ async function runCaseSelectionProbes(
       // Thread the injected fetcher (if any) so callers and tests can
       // keep the selection path fully offline (C-003, NFR-001).
       fetcher: opts.fetcher,
-    });
+    }, observed && (run => observed.push({scenario:scenario.id, axis:scenario.expectedAxis, run})));
     verdicts.push(verdict);
   }
   return verdicts;
@@ -238,7 +253,8 @@ function resolveExpectation(
 /** Run a single ToolsManifestCase through lint → drift → selection. */
 async function runManifestCase(
   testCase: ToolsManifestCase,
-  opts: ManifestRunOptions | undefined
+  opts: ManifestRunOptions | undefined,
+  observed?: ObservedToolRun[]
 ): Promise<ToolsManifestResult> {
   // Step 1: Parse and lint TOOLS.md
   const toolsFile = await parseTOOLSFile(testCase.toolsFilePath);
@@ -251,7 +267,8 @@ async function runManifestCase(
   const selectionVerdicts = await runCaseSelectionProbes(
     toolsFile,
     testCase,
-    opts
+    opts,
+    observed
   );
 
   // Step 4: Determine raw outcome
@@ -304,6 +321,31 @@ export async function runManifest(
   const results: ToolsManifestResult[] = [];
   for (const testCase of cases) {
     results.push(await runManifestCase(testCase, opts));
+  }
+  return results;
+}
+
+/** Preserve the ungraded suffix and the actual trials completed inside the interrupted case. */
+export async function runBudgetedManifest(
+  cases: readonly ToolsManifestCase[],
+  opts: ManifestRunOptions,
+  budget: RequestBudget,
+): Promise<(ToolsManifestResult | CutToolsCase)[]> {
+  const results: (ToolsManifestResult | CutToolsCase)[] = [];
+  const send: FetchFn = opts.fetcher ?? globalThis.fetch;
+  const limited = {...opts, fetcher: (...args: Parameters<FetchFn>) => budget.dispatch(() => send(...args))};
+  for (const [index, kase] of cases.entries()) {
+    const observed: ObservedToolRun[] = [];
+    try {
+      results.push(await runManifestCase(kase, limited, observed));
+    } catch (error) {
+      if (!(error instanceof RequestBudgetExceededError)) throw error;
+      results.push(...cases.slice(index).map((remaining, offset) => ({
+        id:remaining.id, status:"errored" as const, reason:error.message,
+        ...(offset === 0 && observed.length && {observedRuns:observed}),
+      })));
+      break;
+    }
   }
   return results;
 }

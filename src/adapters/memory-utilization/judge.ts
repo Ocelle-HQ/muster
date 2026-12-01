@@ -28,6 +28,7 @@
  * the caller-supplied `seed`.
  */
 
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { ChatClient } from "../../core/behavioral/types.js";
 import { blindArmOrder, type ArmPayload } from "./rubric.js";
 
@@ -142,7 +143,8 @@ export async function gradeArmsWithJudge(
       {}
     );
     verdictsByLabel = parseVerdicts(response, labels);
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBudgetExceededError) throw error;
     // FR-009: an errored judge call counts as a failed grade for every arm
     // in this call — never skipped, never retried.
     verdictsByLabel = new Map();

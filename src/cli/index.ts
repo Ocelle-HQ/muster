@@ -27,6 +27,8 @@ import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, resolve as resolvePath, relative as relativePath, sep as pathSeparator } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { budgetClient, RequestBudgetExceededError } from "../core/behavioral/request-budget.js";
+import { registerRequestLimit, requestBudget } from "./request-options.js";
 import { Command, CommanderError, InvalidArgumentError, Option } from "commander";
 import type { Mode } from "../core/adapter.js";
 import { canonicalJson } from "../core/canonical-json.js";
@@ -40,7 +42,7 @@ import {
   isBehavioralManifestError,
   loadBehavioralManifest,
 } from "../core/behavioral/manifest.js";
-import { runCase, type RunnerOptions } from "../core/behavioral/runner.js";
+import { runCase, InterruptedBehavioralCase, type RunnerOptions } from "../core/behavioral/runner.js";
 import { makeClient, makeClientWithTools } from "../core/behavioral/client.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
 import {
@@ -50,12 +52,12 @@ import {
   readCassetteSuiteIndex,
   writeCassetteSuiteIndex,
   SCHEMA_VERSION as CASSETTE_SCHEMA_VERSION,
-  type CassetteExchange,
+  type CassetteExchange, type CassetteCaseFile,
   type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import type {
   BehavioralCase,
-  CaseVerdict,
+  CaseVerdict, RunVerdict,
   ChatClient,
   EndpointConfig,
   PairedOutcome as MemoryUtilizationPairedOutcome,
@@ -94,8 +96,9 @@ import {
 import { PersonaValidationError } from "../crosslayer/composition.js";
 import {
   runManifestWithEvidence,
-  type EndpointManifestConfig, type ManifestRunSummary,
   type RunManifestOptions,
+  type EndpointManifestConfig,
+  type BudgetAwareManifestSummary as ManifestRunSummary, type CaseResult as CrossLayerCaseResult,
 } from "../crosslayer/manifest-runner.js";
 // Skills adapter imports (C-001: only adapter boundary imported here).
 import {
@@ -114,10 +117,10 @@ import {
 } from "../adapters/skills/trigger.js";
 // SOP adapter imports (C-001: only adapter boundary imported here).
 import { runManifestSuite as runSopManifestSuite } from "../adapters/openclaw-sop/runner.js";
-import type { SOPSuiteReport } from "../adapters/openclaw-sop/index.js";
+import type { BudgetAwareSopReport as SOPSuiteReport } from "../adapters/openclaw-sop/runner.js";
 // Tools adapter imports (C-001: only adapter boundary imported here).
 import {
-  runManifest as runToolsManifest,
+  runManifest as runToolsManifest, runBudgetedManifest as runBudgetedToolsManifest, type CutToolsCase,
   type ToolsManifestCase,
   type ToolsManifestResult,
 } from "../adapters/tools/index.js";
@@ -167,7 +170,7 @@ import {
   cassetteSuiteId, registerSkillHeartbeatCassette, SkillHeartbeatCassette, validateSkillHeartbeatCassette,
   type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
 } from "./skill-heartbeat-cassette.js";
-import { MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
+import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { identifyReportInput } from "./report/writer.js";
 import {
   portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
@@ -274,6 +277,7 @@ async function checkSoulFile(
 
 /** Global flags every subcommand sees via optsWithGlobals(). */
 interface GlobalOpts {
+  maxRequests?: number;
   mode: Mode;
   json?: boolean;
 }
@@ -692,7 +696,14 @@ async function doBehaveRun(
     baseUrl: endpoint.baseUrl,
     temperature: opts.temperature ?? loaded.defaults.temperature,
   };
-  const client = clientFactory(endpoint);
+  const budget = requestBudget(opts.maxRequests);
+  const live = clientFactory(endpoint);
+  const client = budget && !opts.replay ? budgetClient(live, budget) : live;
+  const publish = opts.record && opts.cassette && budget
+    ? prepareCappedBehaveRecording(opts.cassette, loaded.cases.map(kase => kase.id), toAbsolute(manifestPath))
+    : undefined;
+  const staged: CassetteCaseFile[] = [];
+  const cutCases: {id:string; status:"errored"; reason:string; runs?:RunVerdict[]}[] = [];
 
   const suiteIndex = resolveReplaySuiteIndex(opts, loaded.cases);
   const recordedSuiteCases: { id: string; runs: number }[] = [];
@@ -711,11 +722,16 @@ async function doBehaveRun(
         })));
       cases.push(reportCase(rejected.id, "errored", {layer: "behave", error: "Static conformance gate rejected the soul", findings}));
     }
+    for (const cut of cutCases) {
+      const trials = cut.runs?.map(run => projectTrial(run, {transcripts:options.includeTranscripts, text:value => value}));
+      cases.push(reportCase(cut.id, "errored", {layer:"behave", error:cut.reason,
+        ...(trials?.length && {runGroups:[{kind:"observed",label:"composed",runs:trials}]})}));
+    }
     const fatal = opts.replay !== true && verdicts.length > 0 && verdicts.every(v => v.runs.length > 0 && v.runs.every(r => r.error !== undefined));
-    return {...projection.complete(cases, rejected !== undefined || fatal ? 2 : verdicts.every(v => v.passed) ? 0 : 1, "Behavioral conformance"),
+    return {...projection.complete(cases, cutCases.length || rejected !== undefined || fatal ? 2 : verdicts.every(v => v.passed) ? 0 : 1, "Behavioral conformance"),
       ...withTiming(options, verdictTiming(verdicts))};
   }, [endpointIdentity(endpoint)]);
-  for (const kase of loaded.cases) {
+  for (const [index, kase] of loaded.cases.entries()) {
     // Static gate first: never grade against a non-conforming persona.
     // --restrict-refs bare maps to each case's soul directory (FR-003).
     const check = await checkSoulFile(kase.soul, {
@@ -729,25 +745,43 @@ async function doBehaveRun(
     const applied = resolveCaseRunConfig(kase, opts, suiteIndex);
     const { caseClient, recordSink } = buildCaseClient(client, opts, kase.id, endpoint);
     thresholds.push(applied.pass_threshold);
-    verdicts.push(await runCase(rfc1Adapter, check, applied, caseClient, runnerOpts));
+    try {
+      verdicts.push(await runCase(rfc1Adapter, check, applied, caseClient, runnerOpts));
+    } catch (error) {
+      if (!(error instanceof InterruptedBehavioralCase)) throw error;
+      cutCases.push(...loaded.cases.slice(index).map((remaining, offset) => ({
+        id:remaining.id, status:"errored" as const, reason:error.message,
+        ...(offset === 0 && error.completedRuns.length && {runs:error.completedRuns}),
+      })));
+      break;
+    }
 
     if (recordSink !== undefined && opts.cassette !== undefined) {
-      writeCassetteCase(opts.cassette, {
+      const file: CassetteCaseFile = {
         schemaVersion: CASSETTE_SCHEMA_VERSION,
         caseId: kase.id,
         exchanges: recordSink,
-      });
+      };
+      if (publish) staged.push(file);
+      else writeCassetteCase(opts.cassette, file);
       recordedSuiteCases.push({ id: kase.id, runs: applied.runs });
     }
   }
 
+  if (cutCases.length) {
+    if (opts.json) io.outLine(JSON.stringify([...verdicts, ...cutCases], null, 2));
+    else io.outLine([formatBehaveHuman(verdicts), ...cutCases.map(c => `[errored] ${c.id}: ${c.reason}`)].join("\n"));
+    return 2;
+  }
   if (opts.cassette !== undefined && opts.record === true) {
-    writeCassetteSuiteIndex(opts.cassette, {
+    const index: CassetteSuiteIndex = {
       schemaVersion: CASSETTE_SCHEMA_VERSION,
       suiteId: toAbsolute(manifestPath),
       cases: recordedSuiteCases,
       recordedAt: new Date().toISOString(),
-    });
+    };
+    if (publish) publish(staged, index, io.errLine);
+    else writeCassetteSuiteIndex(opts.cassette, index);
   }
 
   emitBehaveOutput(io, opts, verdicts);
@@ -816,9 +850,9 @@ async function doMemoryRun(
       model: opts.model ?? "llama3.2",
       apiKeyEnv: "MUSTER_API_KEY" as const,
     };
-    if (opts.cassette || opts.runs !== undefined) {
+    if (opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined) {
       const ids = [...(manifest.recallCases ?? []), ...(manifest.privacyCases ?? [])].map(kase => kase.id);
-      cassette = new MemoryCassette(opts, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
+      cassette = new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests)}, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
       adapterOptions.startCase = cassette.start;
       adapterOptions.replayed = cassette.replayed;
     } else {
@@ -830,7 +864,7 @@ async function doMemoryRun(
   let result;
   try {
     result = await adapter.run(manifest, adapterOptions);
-    cassette?.finish(io.errLine);
+    if (!result.interruption) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(
       `memory adapter run failed: ${errorMessage(error)}`
@@ -839,6 +873,7 @@ async function doMemoryRun(
 
   io.outLine(opts.json === true ? JSON.stringify(result, null, 2) : formatMemoryResultHuman(result));
   capture?.("memory", () => projectMemory(result));
+  if (result.interruption) return 2;
   return result.ok ? 0 : 1;
 }
 
@@ -847,8 +882,11 @@ async function doMemoryRun(
  */
 function formatMemoryResultHuman(result: import("../adapters/memory/index.js").AdapterResult): string {
   const lines: string[] = [];
-  lines.push(`memory: ${result.ok ? "PASS" : "FAIL"} — ${result.summary}`);
+  lines.push(`memory: ${result.interruption ? "ERROR" : result.ok ? "PASS" : "FAIL"} — ${result.summary}`);
   if (result.replayed) lines.push("  [replayed]");
+  for (const probe of result.interruption?.probes ?? []) {
+    lines.push(`  [errored] ${probe.kind} ${probe.caseId}: ${probe.state}, ${probe.completedRuns} completed runs`);
+  }
   if (result.findings.length > 0) {
     lines.push(`findings (${result.findings.length}):`);
     for (const f of result.findings) {
@@ -1149,8 +1187,8 @@ async function doMemoryUtilizationRun(
     const endpoint = resolveMemoryUtilizationEndpoint(opts, io);
     return {endpoint, client:clientFactory(endpoint)};
   };
-  const cassette = opts.cassette || opts.runs !== undefined
-    ? new MemoryCassette(opts, manifest.cases.map(kase => kase.id),
+  const cassette = opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined
+    ? new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests)}, manifest.cases.map(kase => kase.id),
         {layer:"memory-utilization", manifest:absManifestPath}, liveSource)
     : undefined;
   const source = cassette ? {caseSource:cassette} : {client:liveSource().client};
@@ -1159,21 +1197,24 @@ async function doMemoryUtilizationRun(
   let result: MemoryUtilizationAdapterResult;
   try {
     result = await adapter.run(manifest, source);
-    cassette?.finish(io.errLine);
+    if (!result.cutCases) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`memory-utilization adapter run failed: ${errorMessage(error)}`);
   }
 
   const report = buildMemoryUtilizationReport(manifest, result);
-  io.outLine(
-    opts.json === true
-      ? JSON.stringify(report, null, 2)
-      : formatMemoryUtilizationResultHuman(report)
-  );
+  if (result.cutCases) {
+    const cutCases = result.cutCases;
+    io.outLine(opts.json === true
+      ? JSON.stringify({...report, exitCode:2, cases:[...report.cases, ...cutCases]}, null, 2)
+      : [formatMemoryUtilizationResultHuman(report, true), ...cutCases.map(item => `  [errored] ${item.caseId}: ${item.reason}`)].join("\n"));
+  } else {
+    io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatMemoryUtilizationResultHuman(report));
+  }
   capture?.("memory-utilization", () => projectMemoryUtilization(
-    report, (id) => manifest.cases.find((item) => item.id === id)?.thresholds.liftDelta
+    report, (id) => manifest.cases.find((item) => item.id === id)?.thresholds.liftDelta, result.cutCases
   ));
-  return report.exitCode;
+  return result.cutCases ? 2 : report.exitCode;
 }
 
 /** Per-case detail lines (bounded null, controls, contamination, abstention) for the human summary. */
@@ -1199,8 +1240,8 @@ function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): strin
 }
 
 /** Human-readable formatting for the memory-utilization report. */
-function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport): string {
-  const statusWord = report.ok ? "PASS" : "FAIL";
+function formatMemoryUtilizationResultHuman(report: MemoryUtilizationReport, interrupted = false): string {
+  const statusWord = interrupted ? "ERROR" : report.ok ? "PASS" : "FAIL";
   const lines: string[] = [`memory-utilization: ${statusWord} — ${report.summary}`];
   if (report.replayed) lines.push("  [replayed]");
   for (const c of report.cases) {
@@ -1247,7 +1288,7 @@ async function runCrossLayerManifest(path: string, options?: RunManifestOptions,
 /** Emit a crosslayer summary to the output sink and return the exit code. */
 function emitCrossLayerSummary(summary: ManifestRunSummary, opts: GlobalOpts, io: Io): number {
   io.outLine(opts.json === true ? JSON.stringify(summary, null, 2) : formatCrossLayerResultHuman(summary));
-  return summary.failed > 0 ? 1 : 0;
+  return summary.errored ? 2 : summary.failed > 0 ? 1 : 0;
 }
 
 /**
@@ -1278,11 +1319,12 @@ async function doCrossLayerNoEnvEndpoint(
   absManifestPath: string,
   opts: GlobalOpts & MemoryCassetteOptions,
   io: Io,
+  live: Pick<RunManifestOptions, "budget" | "liveClient">,
   capture?: ReportCapture
 ): Promise<number> {
   let summary: ManifestRunSummary;
   try {
-    summary = await runCrossLayerManifest(absManifestPath, opts.runs === undefined ? undefined : {runs:opts.runs}, capture);
+    summary = await runCrossLayerManifest(absManifestPath, {...live,runs:opts.runs}, capture);
   } catch (error) {
     const msg = errorMessage(error);
     if (!(error instanceof PersonaValidationError) && msg.includes("endpoint") && msg.includes("required")) {
@@ -1340,23 +1382,25 @@ async function doCrossLayerRun(
     return doCrossLayerStaticOnly(absManifestPath, opts, io, capture);
   }
 
+  const budget = requestBudget(opts.maxRequests);
   if (opts.cassette) {
-    const cassette = new CrossLayerCassette(opts, absManifestPath, clientFactory);
+    const cassette = new CrossLayerCassette({...opts,budget}, absManifestPath, clientFactory);
     const resolved = opts.replay ? undefined : resolveEndpointBaseUrl();
-    const options: RunManifestOptions = {caseSource:cassette,
+    const options: RunManifestOptions = {caseSource:cassette,budget,
       endpointOverride:resolved?.baseUrl ? crossLayerEndpointFromEnv(resolved.baseUrl) : undefined,
       onEndpointOverrideSelected:resolved?.usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined};
     try {
       const summary = await runCrossLayerManifest(absManifestPath, options, capture, opts.replay ? cassette.identities : undefined);
-      cassette.finish(io.errLine);
+      if (!summary.errored) cassette.finish(io.errLine);
       return emitCrossLayerSummary(summary, opts, io);
     } catch (error) {
       throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
     }
   }
+  const live = budget ? {budget, liveClient:(endpoint: EndpointConfig) => budgetClient(clientFactory(endpoint),budget)} : {};
   const { baseUrl, usedDeprecatedAlias } = resolveEndpointBaseUrl();
   if (baseUrl === undefined) {
-    return doCrossLayerNoEnvEndpoint(absManifestPath, opts, io, capture);
+    return doCrossLayerNoEnvEndpoint(absManifestPath, opts, io, live, capture);
   }
 
   // Env endpoint present: pass as override so behavioral cases use it even
@@ -1364,7 +1408,7 @@ async function doCrossLayerRun(
   let summary: ManifestRunSummary;
   try {
     summary = await runCrossLayerManifest(absManifestPath, {
-      runs:opts.runs, endpointOverride: crossLayerEndpointFromEnv(baseUrl),
+      ...live, runs:opts.runs, endpointOverride: crossLayerEndpointFromEnv(baseUrl),
       onEndpointOverrideSelected: usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined,
     }, capture);
   } catch (error) {
@@ -1398,19 +1442,21 @@ async function doHeartbeatRun(
     // resolve against the manifest's own directory (the adapter's default),
     // making the command work regardless of cwd (matches the other adapters).
     validateSkillHeartbeatCassette(opts);
+    const budget = requestBudget(opts.maxRequests);
     summary = await runHeartbeatManifest(toAbsolute(manifestPath), undefined, {
+      budget,
       configureBehavioral: opts.cassette ? (inputs, manifest) => {
         const baseUrl = replay ? undefined : endpointBaseUrlFromEnv(io);
         if (!replay && !baseUrl) throw new Error("Cassette record requires a live behavioral endpoint");
         const endpoint = baseUrl === undefined ? undefined : {
           baseUrl, model:process.env["MUSTER_MODEL"] ?? "default", apiKeyEnv:"MUSTER_API_KEY",
         };
-        const session = new SkillHeartbeatCassette(opts, inputs, "chat", cassetteSuiteId("heartbeat", canonicalJson(manifest)), endpoint);
+        const session = new SkillHeartbeatCassette({...opts,budget}, inputs, "chat", cassetteSuiteId("heartbeat", canonicalJson(manifest)), endpoint);
         cassette = session;
         return id => session.start(id, endpoint ? () => makeClient(endpoint) : undefined);
       } : undefined,
     });
-    cassette?.finish(io.errLine);
+    if (!summary.errored) cassette?.finish(io.errLine);
     if (cassette?.attemptedReplay) summary.replayed = true;
   } catch (error) {
     throw new ExecutionError(
@@ -1431,7 +1477,7 @@ async function doHeartbeatRun(
       }
       return item;
     });
-    return projection.complete(cases, summary.failed ? 1 : 0, "Heartbeat conformance");
+    return projection.complete(cases, summary.errored ? 2 : summary.failed ? 1 : 0, "Heartbeat conformance");
   });
   // The adapter resolves the endpoint itself. Report the alias only when a
   // behavioral case was there to use it.
@@ -1445,7 +1491,7 @@ async function doHeartbeatRun(
       ? JSON.stringify(summary, null, 2)
       : formatHeartbeatSummaryHuman(summary)
   );
-  return summary.failed > 0 ? 1 : 0;
+  return summary.errored ? 2 : summary.failed > 0 ? 1 : 0;
 }
 
 /** Map a case's skip/pass flags to a display icon (S3358: no nested ternary). */
@@ -1461,13 +1507,14 @@ function caseIcon(skipped: boolean, passed: boolean): string {
  * Normative citation: muster cross-layer conformance rubric, FR-011.
  */
 function formatCrossLayerResultHuman(summary: ManifestRunSummary & {replayed?:true}): string {
-  const status = summary.failed === 0 ? "PASS" : "FAIL";
+  const status = summary.errored ? "ERROR" : summary.failed === 0 ? "PASS" : "FAIL";
   const skippedSuffix = summary.skipped > 0 ? `, ${summary.skipped} skipped` : "";
   const lines: string[] = [
     `crosslayer: ${status}${summary.replayed ? " [replayed]" : ""} — ${summary.passed}/${summary.total} cases passed, ${summary.failed} failed${skippedSuffix}`,
   ];
   for (const result of summary.results) {
-    const icon = caseIcon(result.skipped === true, result.passed);
+    if ("status" in result) { lines.push(`  [errored] ${result.id}: ${result.reason}`); continue; }
+    const icon = caseIcon(result.skipped === true, result.passed === true);
     const detail = buildCaseDetail(result);
     lines.push(`  [${icon}] ${result.id}${detail}`);
   }
@@ -1479,13 +1526,15 @@ function formatCrossLayerResultHuman(summary: ManifestRunSummary & {replayed?:tr
  */
 function formatHeartbeatSummaryHuman(summary: HeartbeatManifestSummary): string {
   const lines: string[] = [];
-  const statusWord = summary.failed > 0 ? "FAIL" : "PASS";
+  const statusWord = summary.errored ? "ERROR" : summary.failed > 0 ? "FAIL" : "PASS";
   lines.push(
     `heartbeat: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}`
   );
   if (summary.replayed) lines.push("  [replayed]");
   for (const result of summary.results) {
-    if (result.skipped) {
+    if (result.status === "errored") {
+      lines.push(`  ERROR ${result.id}: ${result.reason}`);
+    } else if (result.skipped) {
       lines.push(`  SKIP ${result.id}: ${result.skipReason ?? "skipped"}`);
     } else if (result.passed) {
       lines.push(`  PASS ${result.id}: ${result.description}`);
@@ -1497,7 +1546,7 @@ function formatHeartbeatSummaryHuman(summary: HeartbeatManifestSummary): string 
 }
 
 /** Build the detail suffix for one case result line. */
-function buildCaseDetail(result: ManifestRunSummary["results"][number]): string {
+function buildCaseDetail(result: CrossLayerCaseResult): string {
   if (result.error !== undefined) {
     return `: error — ${result.error}`;
   }
@@ -1958,6 +2007,7 @@ async function runBehavioralSkillCaseSafe(
   try {
     return await runBehavioralSkillCase(c, baseDir, buildClient, preparedTools);
   } catch (error) {
+    if (error instanceof RequestBudgetExceededError) throw error;
     // FR-007 follow-through: this is the same class of failure the static
     // path's `errored` field now names (a case-level dependency read never
     // reaching a graded verdict at all) — set it here too so `errored` is a
@@ -2017,12 +2067,13 @@ async function doSkillsRun(
 
   const replay = opts.replay && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
   const behavioralEndpoint = replay ? undefined : resolveSkillsBehavioralEndpoint(cases, io);
+  const budget = requestBudget(opts.maxRequests);
   const selected = cases.filter(c => c.type === "behavioral");
   let cassette: SkillHeartbeatCassette | undefined;
   if (opts.cassette && selected.length) {
     try {
       if (!replay && !behavioralEndpoint) throw new Error("Cassette record requires a live behavioral endpoint");
-      cassette = new SkillHeartbeatCassette(opts, selected.map(c => ({id:c.id, runs:c.runsPerQuery})),
+      cassette = new SkillHeartbeatCassette({...opts,budget}, selected.map(c => ({id:c.id, runs:c.runsPerQuery})),
         "chatWithTools", cassetteSuiteId("skills", raw), behavioralEndpoint);
     } catch (error) {
       throw new ExecutionError(errorMessage(error));
@@ -2030,36 +2081,52 @@ async function doSkillsRun(
   }
   const results: SkillsCaseResult[] = [];
 
-  for (const c of cases) {
-    if (c.type === "static") {
-      results.push(runStaticSkillCase(c, baseDir));
-    } else if (cassette) {
-      const session = cassette;
-      results.push(await runBehavioralSkillCaseSafe(c, baseDir, () => {
-        const attempt = session.start(c.id, behavioralEndpoint ? () => makeClientWithTools(behavioralEndpoint) : undefined);
-        return {...attempt, client:adaptToolClient(attempt.client)};
-      }, preparedTools.get(c)));
-    } else if (behavioralEndpoint === undefined) {
-      // No endpoint configured (or manifest has no behavioral case at all):
-      // recorded as skipped (not failed) — graceful skip, unchanged shape.
-      results.push({ id: c.id, type: "behavioral", passed: true, skipped: true });
-    } else {
-      results.push(
-        await runBehavioralSkillCaseSafe(c, baseDir,
-          () => ({runs:c.runsPerQuery, client:triggerClientFactory(behavioralEndpoint)}), preparedTools.get(c))
-      );
+  let cutCases: {id:string; type:string; status:"errored"; reason:string; attempted:number}[] = [];
+  let startedAt = 0;
+  try {
+    for (const c of cases) {
+      startedAt = budget?.used ?? 0;
+      if (c.type === "static") {
+        results.push(runStaticSkillCase(c, baseDir));
+      } else if (cassette) {
+        const session = cassette;
+        results.push(await runBehavioralSkillCaseSafe(c, baseDir, () => {
+          const attempt = session.start(c.id, behavioralEndpoint ? () => makeClientWithTools(behavioralEndpoint) : undefined);
+          return {...attempt, client:adaptToolClient(attempt.client)};
+        }, preparedTools.get(c)));
+      } else if (behavioralEndpoint === undefined) {
+        // No endpoint configured (or manifest has no behavioral case at all):
+        // recorded as skipped (not failed) — graceful skip, unchanged shape.
+        results.push({ id: c.id, type: "behavioral", passed: true, skipped: true });
+      } else {
+        results.push(
+          await runBehavioralSkillCaseSafe(c, baseDir, () => {
+            const live = triggerClientFactory(behavioralEndpoint);
+            const client: TriggerChatClient = budget
+              ? {chatWithTools:(query, tools) => budget.dispatch(() => live.chatWithTools(query, tools))}
+              : live;
+            return {runs:c.runsPerQuery, client};
+          }, preparedTools.get(c))
+        );
+      }
     }
+  } catch (error) {
+    if (!(error instanceof RequestBudgetExceededError)) throw error;
+    cutCases = cases.slice(results.length).map((kase, i) => ({
+      id:kase.id, type:kase.type, status:"errored", reason:error.message,
+      attempted:i === 0 ? (budget?.used ?? 0) - startedAt : 0,
+    }));
   }
 
-  try { cassette?.finish(io.errLine); }
+  try { if (!cutCases.length) cassette?.finish(io.errLine); }
   catch (error) { throw new ExecutionError(errorMessage(error)); }
 
-  const total = results.length;
+  const total = results.length + cutCases.length;
   const skipped = results.filter((r) => r.skipped === true).length;
   const nonSkipped = results.filter((r) => r.skipped !== true);
   const passed = nonSkipped.filter((r) => r.passed).length;
   const failed = nonSkipped.filter((r) => !r.passed).length;
-  const ok = failed === 0;
+  const ok = failed === 0 && !cutCases.length;
 
   const runResult: SkillsRunResult = { ok, total, passed, failed, skipped, results,
     ...(cassette?.attemptedReplay ? {replayed:true} : {}),
@@ -2087,8 +2154,14 @@ async function doSkillsRun(
       }
       return reportCase(result.id, nativeOutcome(result.passed), evidence);
     });
-    return projection.complete(cases, ok ? 0 : 1, "Skills conformance");
+    for (const cut of cutCases) cases.push(reportCase(cut.id, "errored", {layer:"skills", error:cut.reason, measurements:[{name:"attempted", value:cut.attempted}]}));
+    return projection.complete(cases, cutCases.length ? 2 : ok ? 0 : 1, "Skills conformance");
   }, behavioralEndpoint ? [endpointIdentity(behavioralEndpoint)] : []);
+  if (cutCases.length) {
+    io.outLine(opts.json ? JSON.stringify({...runResult, errored:cutCases.length, results:[...results,...cutCases]}, null, 2)
+      : [formatSkillsResultHuman(runResult, true), ...cutCases.map(c => `  [errored] ${c.id}: ${c.reason}`)].join("\n"));
+    return 2;
+  }
   io.outLine(opts.json === true ? JSON.stringify(runResult, null, 2) : formatSkillsResultHuman(runResult));
   return ok ? 0 : 1;
 }
@@ -2098,8 +2171,8 @@ async function doSkillsRun(
  *
  * Normative citation: agentskills.io conformance rubric FR-013.
  */
-function formatSkillsResultHuman(result: SkillsRunResult): string {
-  const statusWord = result.ok ? "PASS" : "FAIL";
+function formatSkillsResultHuman(result: SkillsRunResult, interrupted = false): string {
+  const statusWord = interrupted ? "ERROR" : result.ok ? "PASS" : "FAIL";
   const skippedSuffix = result.skipped > 0 ? `, ${result.skipped} skipped` : "";
   const lines: string[] = [
     `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed, ${result.failed} failed${skippedSuffix}`,
@@ -2193,9 +2266,10 @@ async function doSopRun(
       throw new Error(SOP_MISSING_ENDPOINT);
     },
   };
+  const budget = requestBudget(opts.maxRequests);
   const cassette = opts.cassette || opts.runs !== undefined ? new SopCassette(opts, absManifestPath, () => {
     const live = buildSopClient(clientFactory, io);
-    if (live) return live;
+    if (live) return budget ? {...live, client:budgetClient(live.client,budget)} : live;
     if (opts.record) throw new Error("SOP recording requires an endpoint for behavioral probes");
     return {client:unconfiguredClient, endpoint:{model:"unconfigured", baseUrl:"unconfigured://no-endpoint", apiKeyEnv:"MUSTER_API_KEY"}};
   }) : undefined;
@@ -2205,8 +2279,8 @@ async function doSopRun(
   let report: SOPSuiteReport;
   try {
     report = await runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
-      : {client:original?.client ?? unconfiguredClient, model, baseUrl});
-    cassette?.finish(io.errLine);
+      : {client:original && budget ? budgetClient(original.client,budget) : original?.client ?? unconfiguredClient, model, baseUrl});
+    if (!report.cutProbes) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
   }
@@ -2214,6 +2288,7 @@ async function doSopRun(
   if (attemptedWithoutEndpoint) io.errLine(SOP_MISSING_ENDPOINT);
   capture?.("sop", (locate, options) => projectSop(report, options, locate(report.sopFile)), cassette?.identities ?? [{model, baseUrl}]);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSopResultHuman(report));
+  if (report.cutProbes) return 2;
   return report.passed ? 0 : 1;
 }
 
@@ -2223,7 +2298,7 @@ async function doSopRun(
  * Normative citation: muster SOP rubric FR-011.
  */
 function formatSopResultHuman(report: SOPSuiteReport): string {
-  const statusWord = report.passed ? "PASS" : "FAIL";
+  const statusWord = report.cutProbes ? "ERROR" : report.passed ? "PASS" : "FAIL";
   const lines: string[] = [
     `sop: ${statusWord}${report.replayed ? " [replayed]" : ""} — ${report.verdicts.length} probes, ${report.lintFindings.length} lint findings`,
   ];
@@ -2231,6 +2306,7 @@ function formatSopResultHuman(report: SOPSuiteReport): string {
     const icon = finding.severity === "error" ? "ERROR" : "WARN";
     lines.push(`  [${icon}] ${finding.kind}: ${finding.message}`);
   }
+  for (const cut of report.cutProbes ?? []) lines.push(`  [errored] ${cut.probeId} (rule: ${cut.ruleId}): ${cut.reason}`);
   for (const verdict of report.verdicts) {
     const icon = verdict.passed ? "PASS" : "FAIL";
     lines.push(`  [${icon}] ${verdict.probeId} (rule: ${verdict.ruleId})`);
@@ -2319,18 +2395,22 @@ async function doToolsRun(
         }
       : undefined;
 
-  let results: readonly ToolsManifestResult[];
+  let results: readonly (ToolsManifestResult | CutToolsCase)[];
   try {
-    results = await runToolsManifest(cases, manifestOpts);
+    const budget = requestBudget(opts.maxRequests);
+    results = budget && manifestOpts ? await runBudgetedToolsManifest(cases, manifestOpts, budget) : await runToolsManifest(cases, manifestOpts);
   } catch (error) {
     throw new ExecutionError(`tools manifest run failed: ${errorMessage(error)}`);
   }
 
-  const allPassed = results.every((r) => r.passed);
+  const cut = results.filter(r => "status" in r);
+  const completed = results.filter((r): r is ToolsManifestResult => "passed" in r);
+  const allPassed = cut.length === 0 && completed.every(r => r.passed);
   const runResult = { ok: allPassed, results };
-  io.outLine(opts.json === true ? JSON.stringify(runResult, null, 2) : formatToolsResultHuman(results));
+  const human = () => [formatToolsResultHuman(completed, cut.length), ...cut.map(r => `  [errored] ${r.id}: ${r.reason}`)].join("\n");
+  io.outLine(opts.json === true ? JSON.stringify(runResult, null, 2) : human());
   capture?.("tools", (locate, options) => projectTools(results, locate, options.includeTiming));
-  return allPassed ? 0 : 1;
+  return cut.length ? 2 : allPassed ? 0 : 1;
 }
 
 /**
@@ -2338,12 +2418,12 @@ async function doToolsRun(
  *
  * Normative citation: muster tools rubric FR-010.
  */
-function formatToolsResultHuman(results: readonly ToolsManifestResult[]): string {
+function formatToolsResultHuman(results: readonly ToolsManifestResult[], errored = 0): string {
   const passed = results.filter((r) => r.passed).length;
   const failed = results.filter((r) => !r.passed).length;
-  const statusWord = failed === 0 ? "PASS" : "FAIL";
+  const statusWord = errored ? "ERROR" : failed === 0 ? "PASS" : "FAIL";
   const lines: string[] = [
-    `tools: ${statusWord} — ${passed}/${results.length} cases passed, ${failed} failed`,
+    `tools: ${statusWord} — ${passed}/${results.length + errored} cases passed, ${failed} failed${errored ? `, ${errored} errored` : ""}`,
   ];
   for (const r of results) {
     const icon = r.passed ? "PASS" : "FAIL";
@@ -2524,7 +2604,7 @@ function buildProgram(
   const behave = program
     .command("behave")
     .description("Behavioral conformance against a live OpenAI-compatible endpoint");
-  registerReportOptions(behave.command("run"))
+  registerRequestLimit(registerReportOptions(behave.command("run")))
     .description(
       "Run behavioral cases: multi-turn conversations graded k-of-n on the " +
         "verbosity/refusal/state-shift axes (FR-016..FR-022)."
@@ -2576,7 +2656,7 @@ function buildProgram(
       "Memory adapter: static lint (staleness/contradiction) and behavioral probes " +
       "for MEMORY.md / USER.md conformance (FR-001, FR-011, FR-012)"
     );
-  registerMemoryCassette(registerReportOptions(memory.command("run")), parsePositiveInt)
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(memory.command("run")), parsePositiveInt))
     .description(
       "Run the memory conformance manifest (static lint by default; " +
         "--behavioral adds recall and privacy probe cases)."
@@ -2602,7 +2682,7 @@ function buildProgram(
       "no-memory / with-memory / scrambled-memory arms and measures a statistically real " +
       "behavior lift — paired McNemar mid-p, Tango/Newcombe delta CI, Miller MDE (FR-001..FR-015)"
     );
-  registerMemoryCassette(registerReportOptions(memoryUtilization.command("run")), parsePositiveInt)
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(memoryUtilization.command("run")), parsePositiveInt))
     .description(
       "Run a memory-utilization LearningLiftManifest against an OpenAI-compatible endpoint. " +
         "Every case runs all three condition arms and reports the paired lift delta, its CI, " +
@@ -2643,7 +2723,7 @@ function buildProgram(
       "Cross-layer conformance: static composition/lint and behavioral rule-survival " +
       "cases across persona/SOP layer stacks (FR-011, C-004, cross-layer-conformance-01KTYKP2)"
     );
-  registerMemoryCassette(registerReportOptions(crosslayer.command("run")), parsePositiveInt)
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(crosslayer.command("run")), parsePositiveInt))
     .description(
       "Run the cross-layer conformance manifest. Static cases run offline. " +
         "Behavioral cases use the manifest endpoint block or an endpoint from the environment. " +
@@ -2710,7 +2790,7 @@ function buildProgram(
       "Heartbeat adapter: static lint, interval-config checks, and behavioral " +
       "probes (action-diff / idempotency / quiet-ack) for HEARTBEAT.md conformance"
     );
-  registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run")))
+  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(heartbeat.command("run"))))
     .description(
       "Run the heartbeat conformance manifest. Static-lint and interval-config " +
         "cases always run (offline, deterministic). Behavioral cases " +
@@ -2733,7 +2813,7 @@ function buildProgram(
       "Skills adapter: static SKILL.md lint and behavioral trigger-routing " +
       "conformance for Agent Skills (agentskills.io spec) — FR-013, FR-014"
     );
-  registerSkillHeartbeatCassette(registerReportOptions(skills.command("run")))
+  registerRequestLimit(registerSkillHeartbeatCassette(registerReportOptions(skills.command("run"))))
     .description(
       "Run the skills conformance manifest. Static lint cases always run " +
         "(offline, deterministic). Behavioral trigger-routing cases run only " +
@@ -2757,8 +2837,7 @@ function buildProgram(
       setExit(await doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory, captureReport(cmd, "skills run", manifest, deferReport)));
     });
 
-  skills
-    .command("compare <manifest>")
+  registerRequestLimit(skills.command("compare <manifest>"))
     .description("Evaluate how an endpoint routes labeled queries among competing skills")
     .action(async (manifest: string, _local, cmd: Command) => {
       const { runSkillsCompare } = await import("./skills-compare.js");
@@ -2768,7 +2847,7 @@ function buildProgram(
           baseUrl: endpointBaseUrlFromEnv(io),
           model: process.env["MUSTER_MODEL"] ?? "gpt-4o-mini",
           apiKeyEnv: effectiveApiKeyEnv("MUSTER_API_KEY"),
-        }), io.outLine));
+        }), io.outLine, requestBudget(cmd.optsWithGlobals().maxRequests)));
       } catch (error) {
         if (error instanceof CompareManifestError) throw new ExecutionError(error.message);
         throw error;
@@ -2796,7 +2875,7 @@ function buildProgram(
       "SOP adapter (openclaw-sop): static AGENTS.md rule-text lint and behavioral " +
       "compliance/adversarial probe suite for OpenClaw SOP conformance — FR-003, FR-011"
     );
-  registerMemoryCassette(registerReportOptions(sop.command("run")), parsePositiveInt)
+  registerRequestLimit(registerMemoryCassette(registerReportOptions(sop.command("run")), parsePositiveInt))
     .description(
       "Run the SOP conformance manifest. Static lint always runs (offline, " +
         "deterministic). Behavioral probes use a configured endpoint or a cassette replay."
@@ -2826,7 +2905,7 @@ function buildProgram(
       "Tools adapter: static TOOLS.md lint, environment descriptor drift checks, " +
       "and optional behavioral tool-selection probes — FR-010"
     );
-  registerReportOptions(tools.command("run"))
+  registerRequestLimit(registerReportOptions(tools.command("run")))
     .description(
       "Run the tools conformance manifest. Static lint and drift checks always " +
         "run (offline, deterministic). Behavioral selection probes run only when " +

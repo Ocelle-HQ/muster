@@ -38,7 +38,7 @@
  * path docs/skill-creation/optimizing-descriptions.mdx (see FR-004's resolved
  * OQ-1 discussion in spec.md for why the previous anchor was fabricated).
  */
-
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClientWithTools, type ToolChatClient } from "../../core/behavioral/client.js";
 import {
   resolveEndpointBaseUrl,
@@ -260,9 +260,9 @@ async function runSingleQuery(
       if (calledTool === targetToolName) {
         runsTriggered++;
       }
-    } catch {
-      // Errored run = failed run = non-trigger (FR-011).
-      // Never skipped, never retried. Remaining queries continue.
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) throw error;
+      // FR-011: provider errors count as non-triggers; the remaining queries continue without retry.
       runsErrored++;
     }
   }

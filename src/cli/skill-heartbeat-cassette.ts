@@ -3,6 +3,7 @@ import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unli
 import { dirname, join, resolve } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
 import type { ToolChatClient } from "../core/behavioral/client.js";
+import { budgetClient, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import {
@@ -12,6 +13,7 @@ import {
 import { resolveExecutionSource } from "../core/execution-source.js";
 
 export interface SkillHeartbeatCassetteOptions {
+  budget?: RequestBudget;
   cassette?: string;
   record?: boolean;
   replay?: boolean;
@@ -264,7 +266,7 @@ export class SkillHeartbeatCassette {
   private readonly forbidden: (value: string) => boolean;
   private startedReplay = false;
 
-  constructor(opts: SkillHeartbeatCassetteOptions, inputs: CaseInput[], kind: CassetteExchange["kind"],
+  constructor(private readonly opts: SkillHeartbeatCassetteOptions, inputs: CaseInput[], kind: CassetteExchange["kind"],
     suiteId: string, private readonly endpoint?: EndpointConfig) {
     validateSkillHeartbeatCassette(opts);
     this.replayed = opts.replay === true && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
@@ -311,7 +313,8 @@ export class SkillHeartbeatCassette {
     if (!live || !this.endpoint) throw new Error("Cassette record requires a live behavioral endpoint");
     const sink: CassetteExchange[] = [];
     this.recorded.set(id, sink);
-    const transport = live();
+    const inner = live();
+    const transport = this.opts.budget ? budgetClient(inner, this.opts.budget) : inner;
     const raw: ToolChatClient = {
       chat: (messages, opts) => transport.chat(messages, opts),
       chatWithTools: "chatWithTools" in transport

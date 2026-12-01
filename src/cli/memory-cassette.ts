@@ -6,6 +6,7 @@ import {
 import { domainToASCII } from "node:url";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
+import { budgetClient, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import {
   CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
@@ -14,6 +15,7 @@ import { canonicalJson } from "../core/canonical-json.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
 
 export interface MemoryCassetteOptions {
+  budget?: RequestBudget;
   cassette?: string;
   record?: boolean;
   replay?: boolean;
@@ -178,7 +180,7 @@ function foldsCase(directory: string): boolean {
 
 type RecordTargets = Map<string, BigIntStats | undefined>;
 
-function recordTargets(directory: string, ids: string[], suiteId: string, manifest: string): RecordTargets {
+function recordTargets(directory: string, ids: string[], suiteId: string | undefined, manifest: string): RecordTargets {
   inspectDirectory(directory);
   const names = [...ids.map(fileName), indexName];
   if (new Set(names.map(name => name.toLowerCase())).size !== names.length && foldsCase(directory)) {
@@ -195,6 +197,7 @@ function recordTargets(directory: string, ids: string[], suiteId: string, manife
     if (sameFile(stat, source) || files.has(identity)) throw new Error("Cassette destination aliases another input or target");
     files.add(identity);
   }
+  if (suiteId === undefined) return targets;
   const prior = recordedCounts(directory, suiteId);
   for (const id of ids) {
     if (!targets.get(fileName(id))) continue;
@@ -408,6 +411,21 @@ function publish(directory: string, files: CassetteCaseFile[], index: CassetteSu
   } finally { closeSync(lockFd); }
 }
 
+/** Legacy behave recording replaces its own named files, regardless of the previous suite ID. */
+export function prepareCappedBehaveRecording(directory: string, ids: string[], manifest: string) {
+  validateIds(ids);
+  const targets = recordTargets(directory, ids, undefined, manifest);
+  return (files: CassetteCaseFile[], index: CassetteSuiteIndex, warn: (message: string) => void) => {
+    let committed = false;
+    try {
+      filesystemOperation("publish cassette", () => publish(directory, files, index, targets, () => {committed = true;}));
+    } catch (error) {
+      if (!committed) throw error;
+      warn("muster: cassette recorded, but cleanup of temporary files or the recording lock was incomplete");
+    }
+  };
+}
+
 export type StaleLookup = Pick<CassetteMissError, "caseId" | "kind" | "ordinal" | "requestHash">;
 
 export interface MemoryCaseSession {
@@ -453,7 +471,8 @@ export class MemoryCassette {
         this.suiteId = suiteId;
         this.targets = filesystemOperation("inspect cassette targets", () => recordTargets(this.directory, ids, suiteId, input.manifest));
       }
-      this.source = source();
+      const live = source();
+      this.source = opts.budget ? {...live, client: budgetClient(live.client, opts.budget)} : live;
     }
   }
 
