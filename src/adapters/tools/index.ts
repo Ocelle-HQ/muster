@@ -79,7 +79,8 @@ import type { LintReport } from "./lint.js";
 import type { DriftReport } from "./drift.js";
 import type { ToolSelectionRunResult, ToolSelectionVerdict, FetchFn, ToolSelectionCase } from "./selection.js";
 import { parseTOOLSFile, lintTOOLSFile } from "./lint.js";
-import { loadEnvironmentDescriptor, runDriftCheck } from "./drift.js";
+import { loadEnvironmentDescriptor, projectMcpEnvironment, runDriftCheck } from "./drift.js";
+import { compareMcpPin, parseMcpPin, readMcpJson, validateMcpDescriptor, type McpRunFinding } from "./mcp.js";
 import { readFile } from "node:fs/promises";
 import { runSelectionCase } from "./selection.js";
 
@@ -101,6 +102,7 @@ export interface ToolsManifestCase {
    * Absent: only static lint is run for this case.
    */
   readonly envDescriptorPath?: string;
+  readonly mcp?: { readonly pinPath?: string };
   /**
    * Optional list of selection-scenario fixture paths.
    * When present, behavioral probes are run for this case (only if opts.endpoint is set).
@@ -139,6 +141,7 @@ export interface ToolsManifestResult {
   readonly lintReport?: LintReport;
   /** Drift report for this case. Present only when envDescriptorPath was provided. */
   readonly driftReport?: DriftReport;
+  readonly mcpReport?: { readonly ok: boolean; readonly findings: readonly McpRunFinding[] };
   /** Selection verdicts for this case. Present only when selectionScenarioPaths was provided and opts.endpoint is set. */
   readonly selectionVerdicts?: readonly ToolSelectionVerdict[];
 }
@@ -250,6 +253,37 @@ function resolveExpectation(
   return rawPassed;
 }
 
+async function runMcpCase(
+  testCase: ToolsManifestCase,
+  toolsFile: import("./lint.js").TOOLSFile,
+  lintReport: LintReport
+): Promise<ToolsManifestResult> {
+  if (testCase.envDescriptorPath === undefined) {
+    throw new Error("An MCP tools case requires envDescriptorPath.");
+  }
+  if (testCase.selectionScenarioPaths !== undefined) {
+    throw new Error("An MCP tools case cannot include selectionScenarioPaths.");
+  }
+
+  const descriptor = validateMcpDescriptor(await readMcpJson(testCase.envDescriptorPath));
+  const pinPath = testCase.mcp?.pinPath;
+  const approved = pinPath === undefined ? undefined : parseMcpPin(await readMcpJson(pinPath));
+  if (!descriptor.ok) {
+    return { id: testCase.id, passed: false, lintReport, mcpReport: { ok: false, findings: descriptor.findings } };
+  }
+
+  const driftReport = runDriftCheck(toolsFile, projectMcpEnvironment(testCase.envDescriptorPath, descriptor.tools));
+  const findings = approved === undefined ? [] : compareMcpPin(descriptor.tools, approved);
+  const ok = findings.length === 0;
+  return {
+    id: testCase.id,
+    passed: ok && resolveExpectation(lintReport.ok && driftReport.clean, testCase.expect),
+    lintReport,
+    driftReport,
+    mcpReport: { ok, findings },
+  };
+}
+
 /** Run a single ToolsManifestCase through lint → drift → selection. */
 async function runManifestCase(
   testCase: ToolsManifestCase,
@@ -259,6 +293,7 @@ async function runManifestCase(
   // Step 1: Parse and lint TOOLS.md
   const toolsFile = await parseTOOLSFile(testCase.toolsFilePath);
   const lintReport = lintTOOLSFile(toolsFile);
+  if (testCase.mcp !== undefined) return runMcpCase(testCase, toolsFile, lintReport);
 
   // Step 2: Drift check (if envDescriptorPath present)
   const driftReport = await runCaseDrift(toolsFile, testCase);

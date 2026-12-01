@@ -1,0 +1,6 @@
+cases:
+  - id: tools-mcp-description-change
+    toolsFilePath: ../TOOLS.md
+    envDescriptorPath: current-tools.json
+    mcp:
+      pinPath: tools.pin.json

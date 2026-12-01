@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMcpPin, validateMcpDescriptor } from "../../../src/adapters/tools/mcp.js";
+import { buildMcpPin, compareMcpPin, parseMcpPin, validateMcpDescriptor } from "../../../src/adapters/tools/mcp.js";
 import { canonicalJson } from "../../../src/core/canonical-json.js";
 
 const inputSchema = { type: "object" };
@@ -108,5 +108,57 @@ describe("canonical MCP pins", () => {
     const [absent] = pin({ name: "search", inputSchema }).tools;
     const [empty] = pin({ name: "search", inputSchema, description: "" }).tools;
     expect(absent.descriptionSha256).not.toBe(empty.descriptionSha256);
+  });
+});
+
+describe("approved MCP pin comparison", () => {
+  function compare(approved: ReturnType<typeof pin>, tools: unknown[]) {
+    const current = validateMcpDescriptor({ tools });
+    if (!current.ok) throw new Error(JSON.stringify(current.findings));
+    return compareMcpPin(current.tools, parseMcpPin(approved));
+  }
+
+  it("reports added, removed and each changed field by exact name", () => {
+    const approved = pin(search, { name: "drop", inputSchema });
+    const updated = {
+      ...search,
+      description: "Find a record!",
+      inputSchema: { type: "object", properties: { query: { type: "string" } } },
+    };
+    const tools = [updated, { name: "add", inputSchema }];
+    const changes = compare(approved, tools);
+    expect(changes).toEqual([
+      expect.objectContaining({ kind: "mcp-pin-tool-added", toolName: "add", field: "tool" }),
+      expect.objectContaining({ kind: "mcp-pin-tool-removed", toolName: "drop", field: "tool" }),
+      expect.objectContaining({ kind: "mcp-pin-description-changed", toolName: "search", field: "description" }),
+      expect.objectContaining({ kind: "mcp-pin-input-schema-changed", toolName: "search", field: "inputSchema" }),
+    ]);
+    expect(compare(approved, [...tools].reverse())).toEqual(changes);
+  });
+
+  it("keeps unchanged tools clean after list and nested-key reordering", () => {
+    const list = { name: "list", inputSchema };
+    const before = { ...search, inputSchema: { type: "object", properties: { query: { type: "string", minLength: 2 } } } };
+    const after = { ...search, inputSchema: { properties: { query: { minLength: 2, type: "string" } }, type: "object" } };
+    expect(compare(pin(before, list), [list, after])).toEqual([]);
+  });
+
+  it("keeps nonempty-name pin policy separate from the protocol shape", () => {
+    expect(compare(pin(search), [{ name: "", inputSchema }])).toEqual([
+      expect.objectContaining({
+        kind: "mcp-pin-empty-name", citedRubric: "docs/rubric/tools-mcp-pinning.md#pin-format",
+      }),
+    ]);
+  });
+
+  it("rejects malformed, unsupported and duplicate approvals", () => {
+    const valid = pin(search);
+    for (const bad of [null, { ...valid, schemaVersion: 2 }, { ...valid, protocolVersion: "other" },
+      { ...valid, tools: [{ ...valid.tools[0], descriptionSha256: "bad-digest" }] },
+      { ...valid, tools: [{ ...valid.tools[0], descriptionSha256: "a".repeat(64) + "\n" }] },
+      { ...valid, tools: [{ ...valid.tools[0], name: "" }] }]) {
+      expect(() => parseMcpPin(bad)).toThrow("Invalid MCP pin");
+    }
+    expect(() => parseMcpPin({ ...valid, tools: [...valid.tools, ...valid.tools] })).toThrow("duplicate tool names");
   });
 });

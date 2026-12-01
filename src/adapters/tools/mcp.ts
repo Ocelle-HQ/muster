@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { canonicalJson } from "../../core/canonical-json.js";
 
 const MCP_TOOL_SCHEMA = "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f5ccad944fdf2b7d9cc70cf817f66ca5a8aa03a4/schema/2025-06-18/schema.json";
@@ -147,10 +148,12 @@ function digest(value: unknown): string {
 /** Build a pin only after both protocol shape and the narrower pin policy pass. */
 export function buildMcpPin(value: unknown): McpPinResult {
   const descriptor = validateMcpDescriptor(value);
-  if (!descriptor.ok) return descriptor;
+  return descriptor.ok ? pinValidatedTools(descriptor.tools) : descriptor;
+}
 
+function pinValidatedTools(validated: readonly McpTool[]): McpPinResult {
   const findings: McpFinding[] = [];
-  for (const [index, tool] of descriptor.tools.entries()) {
+  for (const [index, tool] of validated.entries()) {
     if (tool.name === "") {
       findings.push({
         kind: "mcp-pin-empty-name", index, toolName: tool.name, field: "name",
@@ -160,9 +163,89 @@ export function buildMcpPin(value: unknown): McpPinResult {
   }
   if (findings.length) return { ok: false, findings };
 
-  const tools = descriptor.tools.map(({ name, description, inputSchema }) => ({
+  const tools = validated.map(({ name, description, inputSchema }) => ({
     name, descriptionSha256: digest(description ?? null), inputSchemaSha256: digest(inputSchema),
   }));
   tools.sort((left, right) => left.name < right.name ? -1 : Number(left.name > right.name));
   return { ok: true, pin: { schemaVersion: 1, protocolVersion: "2025-06-18", tools } };
+}
+
+export interface McpPinFinding {
+  kind: "mcp-pin-tool-added" | "mcp-pin-tool-removed" |
+    "mcp-pin-description-changed" | "mcp-pin-input-schema-changed";
+  toolName: string;
+  field: "tool" | "description" | "inputSchema";
+  message: string;
+  citedRubric: string;
+}
+
+export type McpRunFinding = McpFinding | McpPinFinding;
+
+/** Match the pin writer's strict decoding without changing legacy descriptor reads. */
+export async function readMcpJson(path: string): Promise<unknown> {
+  const bytes = await readFile(path);
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  return JSON.parse(text);
+}
+
+function hasFields(value: Record<string, unknown>, fields: readonly string[]): boolean {
+  return Object.keys(value).length === fields.length && fields.every((field) => Object.hasOwn(value, field));
+}
+
+function isPinDigest(value: unknown): value is string {
+  return typeof value === "string" && value.length === 64 && /^[a-f0-9]+$/u.test(value);
+}
+
+function isPinEntry(value: unknown): value is McpPinEntry {
+  return isObject(value) &&
+    hasFields(value, ["name", "descriptionSha256", "inputSchemaSha256"]) &&
+    typeof value.name === "string" && value.name.length > 0 &&
+    isPinDigest(value.descriptionSha256) && isPinDigest(value.inputSchemaSha256);
+}
+
+export function parseMcpPin(value: unknown): McpPin {
+  if (!isObject(value) || !hasFields(value, ["schemaVersion", "protocolVersion", "tools"]) ||
+      value.schemaVersion !== 1 || value.protocolVersion !== "2025-06-18" ||
+      !Array.isArray(value.tools) || !value.tools.every(isPinEntry)) {
+    throw new Error("Invalid MCP pin: expected a version 1 pin with valid tool names and digests.");
+  }
+  if (new Set(value.tools.map(({ name }) => name)).size !== value.tools.length) {
+    throw new Error("Invalid MCP pin: duplicate tool names.");
+  }
+  return { schemaVersion: 1, protocolVersion: "2025-06-18", tools: value.tools };
+}
+
+function findToolChanges(
+  name: string, before: McpPinEntry | undefined, after: McpPinEntry | undefined
+): McpPinFinding[] {
+  const context = { toolName: name, citedRubric: PIN_NAME_POLICY };
+  if (before === undefined) {
+    return [{ ...context, kind: "mcp-pin-tool-added", field: "tool", message: "Tool added." }];
+  }
+  if (after === undefined) {
+    return [{ ...context, kind: "mcp-pin-tool-removed", field: "tool", message: "Tool removed." }];
+  }
+
+  const findings: McpPinFinding[] = [];
+  if (before.descriptionSha256 !== after.descriptionSha256) {
+    findings.push({
+      ...context, kind: "mcp-pin-description-changed", field: "description", message: "Tool description changed.",
+    });
+  }
+  if (before.inputSchemaSha256 !== after.inputSchemaSha256) {
+    findings.push({
+      ...context, kind: "mcp-pin-input-schema-changed", field: "inputSchema", message: "Tool input schema changed.",
+    });
+  }
+  return findings;
+}
+
+export function compareMcpPin(validated: readonly McpTool[], approved: McpPin): McpRunFinding[] {
+  const current = pinValidatedTools(validated);
+  if (!current.ok) return current.findings;
+
+  const before = new Map(approved.tools.map((tool) => [tool.name, tool]));
+  const after = new Map(current.pin.tools.map((tool) => [tool.name, tool]));
+  const names = [...new Set([...before.keys(), ...after.keys()])].sort();
+  return names.flatMap((name) => findToolChanges(name, before.get(name), after.get(name)));
 }

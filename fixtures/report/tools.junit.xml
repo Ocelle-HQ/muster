@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- muster-junit-v1 7dfbe3bad1d4354786f3d5541274848d70121d459d6f65b2d2afc8bdc20a8e49 0f38da1fcdb10f951178829a6b55d897564a88852b4f701e69a51823347fd39b -->
-<testsuites name="tools run" tests="1" failures="0" errors="0" skipped="0">
-  <testsuite name="tools" tests="1" failures="0" errors="0" skipped="0">
-    <testcase name="tools-example-well-formed" classname="muster.tools">
+<!-- muster-junit-v1 2ad55a888d0c173e1961c2a3dc7dd6a9e00812a4ae7ee7fc6ba4b9468146629d 30305ce62561328f04ea53c888e4dc349cf24a9702fb989a603e92c91d5fd015 -->
+<testsuites name="tools run" tests="1" failures="1" errors="0" skipped="0">
+  <testsuite name="tools" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="tools-mcp-description-change" classname="muster.tools">
+      <failure>error [tools/mcp-pin-description-changed]: &quot;list_files&quot;: Tool description changed.</failure>
     </testcase>
   </testsuite>
 </testsuites>

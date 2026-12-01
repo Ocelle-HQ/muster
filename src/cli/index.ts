@@ -2320,9 +2320,22 @@ interface ToolsCliManifest {
     id: string;
     toolsFilePath: string;
     envDescriptorPath?: string;
+    mcp?: unknown;
     selectionScenarioPaths?: string[];
     expect?: "pass" | "fail";
   }>;
+}
+
+function parseToolsMcpOption(value: unknown, manifestDir: string): NonNullable<ToolsManifestCase["mcp"]> {
+  if (typeof value !== "object" || value === null || Array.isArray(value) ||
+      Object.keys(value).some((key) => key !== "pinPath")) {
+    throw new Error("Expected mcp to be an object with an optional pinPath.");
+  }
+  if (!("pinPath" in value)) return {};
+  if (typeof value.pinPath !== "string" || value.pinPath === "") {
+    throw new Error("Expected mcp.pinPath to be a nonempty string.");
+  }
+  return { pinPath: resolvePath(manifestDir, value.pinPath) };
 }
 
 /**
@@ -2353,6 +2366,7 @@ async function loadToolsManifest(
       ),
     }),
     ...(c.expect !== undefined && { expect: c.expect }),
+    ...(c.mcp !== undefined && { mcp: parseToolsMcpOption(c.mcp, manifestDir) }),
   }));
 }
 
@@ -2425,6 +2439,13 @@ function formatToolsResultHuman(results: readonly ToolsManifestResult[], errored
   for (const r of results) {
     const icon = r.passed ? "PASS" : "FAIL";
     lines.push(`  [${icon}] ${r.id}`);
+    for (const finding of r.mcpReport?.findings ?? []) {
+      const tool = finding.toolName === undefined && "index" in finding
+        ? `tools[${finding.index}]`
+        : JSON.stringify(finding.toolName).replace(/[\u007f-\u009f\u2028\u2029]/gu,
+            (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+      lines.push(`    ${tool}.${finding.field}: ${finding.message} (${finding.citedRubric})`);
+    }
   }
   return lines.join("\n");
 }
@@ -2926,6 +2947,8 @@ function buildProgram(
       "\nThe manifest is a JSON or YAML file with a 'cases' array. Each case " +
         "specifies a TOOLS.md file path, an optional environment descriptor path " +
         "(for drift checks), and optional selection scenario paths (for behavioral probes).\n" +
+        "Set mcp on a case for offline descriptor shape checks, with optional mcp.pinPath\n" +
+        "for pin comparison. MCP cases cannot include selection scenario paths.\n" +
         "\nBehavioral selection probes: set MUSTER_ENDPOINT (and optionally MUSTER_MODEL,\n" +
         "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for lint and drift only.\n" +
         "\nExit-code contract:\n" +

@@ -17,7 +17,7 @@ export const reportFixtureInputs = [
   ["heartbeat", ["heartbeat", "run", "examples/heartbeat/manifest.json"]],
   ["skills", ["skills", "run", "examples/skills/manifest.yaml"]],
   ["sop", ["sop", "run", "examples/sop/manifest.yaml"]],
-  ["tools", ["tools", "run", "examples/tools/manifest.json"]],
+  ["tools", ["tools", "run", "examples/tools/mcp/manifest.yaml"]],
   ["skprofile", ["skprofile", "run", "fixtures/skprofile/manifest.yaml"]],
 ] as const;
 

@@ -1,9 +1,9 @@
 # Conformance report
 
-**Verdict: PASS** (exit 0)
+**Verdict: FAIL** (exit 1)
 
-- Passed: 1
-- Failed: 0
+- Passed: 0
+- Failed: 1
 - Skipped: 0
 - Errored: 0
 - Total: 1
@@ -14,25 +14,40 @@
 - Schema version: 1
 - Tool version: 0&#46;0&#46;0
 - Command: tools run
-- Input: tools&#58;project&#58;examples&#47;tools&#47;manifest&#46;json
-- File: examples&#47;tools&#47;manifest&#46;json
+- Input: tools&#58;project&#58;examples&#47;tools&#47;mcp&#47;manifest&#46;yaml
+- File: examples&#47;tools&#47;mcp&#47;manifest&#46;yaml
 - URI base: projectRoot
 
 ## Suite 1: tools
 
-- Passed: 1
-- Failed: 0
+- Passed: 0
+- Failed: 1
 - Skipped: 0
 - Errored: 0
 - Total: 1
 
-### Case 1.1: tools&#45;example&#45;well&#45;formed (passed)
+### Case 1.1: tools&#45;mcp&#45;description&#45;change (failed)
 
-- Passed: 1
-- Failed: 0
+- Passed: 0
+- Failed: 1
 - Skipped: 0
 - Errored: 0
 - Total: 1
 - Evidence layer: tools
 
-Report artifact: a54e7204db5518a5b6b9f7fabca11b1714462d6755e7e97e01ab0e1920be12ce 6c722cbd6b394edfd80d2c04de66153c1392bb5bf8e756bc9a948c686dc786fc
+## Rules and findings
+
+### Rule: mcp&#45;pin&#45;description&#45;changed
+
+- Rule ID: tools&#47;mcp&#45;pin&#45;description&#45;changed
+- Layer: tools
+- Description: docs&#47;rubric&#47;tools&#45;mcp&#45;pinning&#46;md&#35;pin&#45;format
+- Default level: error
+- Finding owner: Suite 1 &#47; Case 1
+  - Finding: error
+    - Rule: tools&#47;mcp&#45;pin&#45;description&#45;changed
+    - Fingerprint: 508c3d657f989f3c3c81895e559884cb59a785082cf4f5f2edf662cc290ae323
+    - Message: &#34;list&#95;files&#34;&#58; Tool description changed&#46;
+    - Logical path: tools&#91;&#34;list&#95;files&#34;&#93;&#46;description
+
+Report artifact: 11aa0214acece2ed7b363579f05cf5e34441094be88826d9298e0d3f0e0118d2 4ed6d82578985724bddef795d865500b3ed8edb2e5d2167651af69515f551fa7

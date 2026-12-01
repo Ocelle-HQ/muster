@@ -342,6 +342,22 @@ tool-selection probes when an endpoint variable is set. A case may set
 muster tools run examples/tools/manifest.json
 ```
 
+#### Offline MCP descriptor checks and pins
+
+Set `mcp: {}` on a tools manifest case with `envDescriptorPath` to validate its
+local MCP descriptor. Add `mcp.pinPath` to compare against an approved pin.
+Relative descriptor and pin paths resolve from the manifest directory. Keep
+selection scenarios out of that case.
+
+```sh
+muster tools pin examples/tools/mcp/baseline-tools.json --out proposed.pin.json
+muster tools run examples/tools/mcp/manifest.yaml --report reports
+```
+
+Generate each proposed pin at a new path. The example reports one changed
+description and exits 1. Add `--json` for structured findings. Tool shape checks
+and pin comparison use only local files. [Reviewing a pin change](https://github.com/Ocelle-HQ/muster/blob/main/examples/tools/mcp/README.md)
+
 ### `muster memory run <manifest.json>`
 
 Lints `MEMORY.md` and `USER.md` for staleness and contradiction. Add
