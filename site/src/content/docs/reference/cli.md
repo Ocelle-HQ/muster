@@ -434,6 +434,11 @@ muster crosslayer run examples/crosslayer/manifest.yaml --static-only
 MUSTER_ENDPOINT=https://api.openai.com/v1 muster crosslayer run examples/crosslayer/manifest.yaml
 ```
 
+If a selected persona fails strict RFC-1 validation, the runner stops at that
+case, writes its field diagnostic to stderr, and exits 2. Later cases do not
+run, and neither output mode prints a partial summary. A completed composition
+that fails its grading expectations still returns a summary and exits 1.
+
 Use `--static-only` to skip behavioral cases even when an endpoint is configured.
 To replay behavioral cases from a built checkout, use the included recording.
 Replay requires neither provider credentials nor a connection.
