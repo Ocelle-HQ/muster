@@ -1,0 +1,39 @@
+{
+  "mission_slug": "crosslayer-invalid-persona-exit-01M8QDY0",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Identify the existing strict RFC-1 error-violation branch in persona resolution by a typed domain error, preserving its section, field and reason. Propagate its identity through the case runner. Use the existing crosslayer CLI execution-error boundary.",
+      "proof_type": "automated_test",
+      "evidence": "Independent source and tests confirmed only strict RFC-1 error violations produce the typed exception, retaining its diagnostic and bypassing ordinary case containment.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:02:59.059116+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "At the first such invalid persona actually encountered, stop dispatching further cases. The CLI returns 2, emits the normal execution diagnostic on stderr and emits no native human or JSON case summary. Normal command filtering, skip eligibility and successful results are unchanged.",
+      "proof_type": "automated_test",
+      "evidence": "Native benign missing-voice human and JSON commands return exit 2 with empty stdout and exact diagnostic. Both case orders and the no-endpoint classifier boundary were independently exercised.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:02:59.059116+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Preserve ordinary failed grades as exit 1. Keep the existing per-case treatment/continuation for other case errors, missing-fixture results, missing expectations, and behavioral endpoint-run errors. Evidence and optional side reports follow the established fatal command path; legacy shapes on unaffected paths are unchanged.",
+      "proof_type": "automated_test",
+      "evidence": "Independent actual guarded v1 writer published exit 2 with empty suite cases, zero counts and standard summary. Existing fixture/expected and endpoint skip or failure behavior remains. All 239 author focused tests, strict types, build and both rubric validators passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:02:59.059116+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

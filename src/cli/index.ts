@@ -91,11 +91,11 @@ import {
   formatA2aBehavioralHuman,
   globToRegExp,
 } from "./output.js";
+import { PersonaValidationError } from "../crosslayer/composition.js";
 import {
   runManifestWithEvidence,
+  type EndpointManifestConfig, type ManifestRunSummary,
   type RunManifestOptions,
-  type EndpointManifestConfig,
-  type ManifestRunSummary,
 } from "../crosslayer/manifest-runner.js";
 // Skills adapter imports (C-001: only adapter boundary imported here).
 import {
@@ -1285,7 +1285,7 @@ async function doCrossLayerNoEnvEndpoint(
     summary = await runCrossLayerManifest(absManifestPath, opts.runs === undefined ? undefined : {runs:opts.runs}, capture);
   } catch (error) {
     const msg = errorMessage(error);
-    if (msg.includes("endpoint") && msg.includes("required")) {
+    if (!(error instanceof PersonaValidationError) && msg.includes("endpoint") && msg.includes("required")) {
       // No endpoint configured anywhere — skip behavioral gracefully.
       io.errLine(
         "muster crosslayer: no endpoint configured (neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set, and the manifest has no endpoint block); " +

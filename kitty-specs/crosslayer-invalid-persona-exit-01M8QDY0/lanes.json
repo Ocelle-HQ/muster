@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "mission_slug": "crosslayer-invalid-persona-exit-01M8QDY0",
+  "mission_id": "01M8QDY0H5E3DW2ZBY92Q1PSND",
+  "mission_branch": "kitty/mission-crosslayer-invalid-persona-exit-01M8QDY0",
+  "target_branch": "feat/crosslayer-invalid-persona-exit",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/index.ts",
+        "src/crosslayer/composition.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "tests/crosslayer/integration/crosslayer-suite.test.ts",
+        "tests/unit/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:56:45.962317+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

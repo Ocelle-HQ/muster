@@ -82,6 +82,8 @@ high-level changelog; detailed per-release notes are published automatically to
   "mock://test"`, or `durationMs: 0` regardless of the endpoint actually
   used. They now carry the real endpoint's model and hostname and a measured
   `durationMs`, so recorded provenance is trustworthy (#90).
+- Crosslayer runs now stop with exit 2 and a field diagnostic when a selected
+  persona fails RFC-1 strict validation. Completed grading failures still exit 1 (#70).
 - `sop run --json` preserves judge replies and judge failure details in
   an optional `reason` field on each judge grade (#118).
 - **See when SOP probes need an endpoint or cassette (#98).** When probes run

@@ -21,7 +21,7 @@
 import { promises as fs } from "node:fs";
 import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
-import { assembleComposedContext } from "./composition.js";
+import { assembleComposedContext, PersonaValidationError } from "./composition.js";
 import { lintComposition } from "./contradiction-lint.js";
 import { runRuleSurvival, type SurvivalClients } from "./rule-survival.js";
 import { checkSubjectMatterGateControl, evaluateSubjectMatterGateControl } from "./lint-controls.js";
@@ -76,7 +76,7 @@ export interface CompositionManifest {
   cases: CompositionManifestCase[];
 }
 
-/** Result for one case in a manifest run. */
+/** Result for one graded or skipped case. An RFC-1-invalid persona aborts the run. */
 export interface CaseResult {
   id: string;
   passed: boolean;
@@ -508,8 +508,8 @@ function resolveLayerPaths(layers: LayerEntry[], manifestDir: string): LayerEntr
  *   - testClass "behavioral" → assembleComposedContext + runRuleSurvival
  *
  * Per-case catch (FR-008, charter errored=failed rule):
- *   Any thrown error for a case records { passed: false, error: message } and
- *   execution continues to remaining cases — never breaks or rethrows.
+ *   A strict persona validation error aborts the manifest before a grade is available.
+ *   Other case errors record { passed: false, error: message } and execution continues.
  *
  * Dry-run mode (options.dryRun):
  *   Parses and validates the manifest; returns total case count with zero
@@ -611,6 +611,7 @@ export async function runManifestWithEvidence(
       results.push(detail.result);
       evidence.push(detail.evidence);
     } catch (err) {
+      if (err instanceof PersonaValidationError) throw err;
       evidence.push(undefined);
       // Per-case catch: errored run = failed; remaining cases continue (FR-008, charter).
       results.push({

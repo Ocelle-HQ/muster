@@ -265,6 +265,11 @@ export async function assembleComposedContext(
   };
 }
 
+/** An RFC-1-invalid persona cannot supply input for composition grading. */
+export class PersonaValidationError extends Error {
+  override readonly name = "PersonaValidationError";
+}
+
 /** Reads all layer fixture files from disk asynchronously. */
 async function readLayerFiles(
   layers: LayerEntry[]
@@ -309,7 +314,7 @@ async function resolvePersonaLayer(
     const messages = errorViolations
       .map((v) => `[${v.section}] ${v.path}: ${v.message}`)
       .join("; ");
-    throw new Error(
+    throw new PersonaValidationError(
       `Persona layer failed RFC-1 strict-mode validation: ${messages}`
     );
   }

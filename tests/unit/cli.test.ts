@@ -7,7 +7,7 @@
  * observable directly. Offline by construction (NFR-003): mocked clients only.
  */
 
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,8 @@ import type {
   ChatClient,
   EndpointConfig,
 } from "../../src/core/behavioral/types.js";
+import { PersonaValidationError } from "../../src/crosslayer/composition.js";
+import * as crosslayerRunner from "../../src/crosslayer/manifest-runner.js";
 import type { CtsCaseResult } from "../../src/core/cts/runner.js";
 import type { ConformanceReport } from "../../src/core/report.js";
 
@@ -1330,6 +1332,58 @@ describe("muster crosslayer run (WP04, FR-011, C-004)", () => {
       if (origEndpoint !== undefined) {
         process.env["MUSTER_ENDPOINT"] = origEndpoint;
       }
+    }
+  });
+});
+
+describe("crosslayer RFC-1-invalid persona execution contract", () => {
+  it("does not retry a typed persona error even when its diagnostic mentions an endpoint", async () => {
+    vi.stubEnv("MUSTER_ENDPOINT", undefined);
+    vi.stubEnv("MUSTER_BASE_URL", undefined);
+    const message = "Persona layer failed RFC-1 strict-mode validation: endpoint persona: missing required voice";
+    const dispatch = vi.spyOn(crosslayerRunner, "runManifestWithEvidence")
+      .mockRejectedValue(new PersonaValidationError(message));
+    try {
+      const result = await run(["crosslayer", "run", join(repoRoot, "examples/crosslayer/manifest.yaml")]);
+      expect(result).toEqual({ code: 2, stdout: "", stderr: `muster: crosslayer manifest run failed: ${message}\n` });
+      expect(dispatch).toHaveBeenCalledTimes(1);
+    } finally {
+      dispatch.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("uses exit 2 and the fatal report for a missing voice in human and JSON modes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "muster-crosslayer-voice-"));
+    try {
+      const fixture = join(repoRoot, "fixtures/crosslayer/benign");
+      const soul = await readFile(join(fixture, "SOUL.md"), "utf8");
+      await writeFile(join(dir, "soul.md"), soul.replace(/\nvoice:\n[\s\S]*?(?=\ninteraction:)/, "\n"));
+      await writeFile(join(dir, "sop.md"), await readFile(join(fixture, "AGENTS.md")));
+      const manifest = join(dir, "manifest.yaml");
+      await writeFile(manifest, JSON.stringify({ cases: [{
+        id: "invalid-persona", testClass: "static", expected: { ok: true }, layers: [
+          { layerType: "persona", fixturePath: "soul.md" }, { layerType: "sop", fixturePath: "sop.md" },
+        ],
+      }] }));
+      const counts = { total: 0, passed: 0, failed: 0, skipped: 0, errored: 0 };
+      for (const mode of ["human", "json"]) {
+        const reportDir = join(dir, mode);
+        const result = await run(["crosslayer", "run", manifest, "--static-only", "--report", reportDir,
+          ...(mode === "json" ? ["--json"] : [])]);
+        expect(result).toEqual({ code: 2, stdout: "", stderr:
+          "muster: crosslayer manifest run failed: Persona layer failed RFC-1 strict-mode validation: " +
+          "[Appendix E] voice: must have required property 'voice'\n" });
+        const files = await readdir(reportDir);
+        expect(files).toHaveLength(1);
+        const report = JSON.parse(await readFile(join(reportDir, files[0]), "utf8"));
+        expect(report).toMatchObject({
+          schemaVersion: "1", ok: false, exitCode: 2, summary: "Execution stopped before grading", counts,
+        });
+        expect(report.suites).toEqual([{ id: "crosslayer", counts, cases: [] }]);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
   });
 });
