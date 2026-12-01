@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 c3ccd63b77becee170e00995a6bd8a9cf1b0836485f3ceb9dc1135c508a51609 7a95ff754c9e7e613bc8844e9ea7e819dd23cfc14f14894437293286a91caba1 -->
+<testsuites name="cursor-rules check" tests="4" failures="2" errors="0" skipped="0">
+  <testsuite name="cursor-rules" tests="4" failures="2" errors="0" skipped="0">
+    <testcase name="always.mdc" classname="muster.cursor-rules">
+    </testcase>
+    <testcase name="ignored.md" classname="muster.cursor-rules">
+      <failure>error [cursor-rules/ignored-extension]: A plain .md file in the project rules directory is ignored in the Agents Window. Use .mdc for a project rule.</failure>
+    </testcase>
+    <testcase name="manual.mdc" classname="muster.cursor-rules">
+      <system-out>warning [cursor-rules/manual-only]: This rule is manual-only. Mention it by name to apply it.</system-out>
+    </testcase>
+    <testcase name="nested/bad-globs.mdc" classname="muster.cursor-rules">
+      <failure>error [cursor-rules/globs]: Expected a comma-separated glob string with a nonempty pattern in every list position.</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

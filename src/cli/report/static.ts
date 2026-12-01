@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
+import { cursorRuleMessages, type CursorRuleInventory, type CursorRuleFinding } from "../../adapters/cursor-rules/index.js";
 import type { ClaudeSubagentFinding } from "../../adapters/claude-subagent/index.js";
 import { FINGERPRINT_SCHEME } from "../../core/report/finding-policy.js";
 import type { LintReport as A2aLintReport } from "../../adapters/a2a/lint.js";
@@ -724,4 +725,27 @@ export function projectClaudeSubagents(
   return projection.complete([reportCase("directory", nativeOutcome(passed), {
     layer: "claude-subagent", findings: items,
   })], passed ? 0 : 1, "Claude subagent directory check", "docs/rubric/claude-subagent.md");
+}
+
+export function projectCursorRules(inventory: CursorRuleInventory, locateFile: SourceLocation): StaticProjection {
+  const projection = new Projection("cursor-rules");
+  const byPath = new Map<string, CursorRuleFinding[]>();
+  for (const finding of inventory.findings) {
+    const group = byPath.get(finding.path) ?? [];
+    group.push(finding);
+    byPath.set(finding.path, group);
+  }
+  const cases = inventory.files.map(file => {
+    const location = locateFile(file.path);
+    const findings = (byPath.get(file.path) ?? []).map(finding => projection.finding({
+      rule:finding.rule, caseId:file.path, level:finding.severity, nativeSeverity:finding.severity,
+      message:cursorRuleMessages[finding.rule], citation:finding.helpUri,
+      location:logicalLocation(location,finding.field),
+    }));
+    return reportCase(file.path, nativeOutcome(!findings.some(f => f.level === "error")), {
+      layer:"cursor-rules", ...(location && {location}), findings,
+      measurements:[{name:"ruleType", value:file.type}],
+    });
+  });
+  return projection.complete(cases,inventory.ok ? 0 : 1,"Cursor project rules check","docs/rubric/cursor-rules.md");
 }

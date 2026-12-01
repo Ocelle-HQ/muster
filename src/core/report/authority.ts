@@ -6,7 +6,7 @@ type Authority = Readonly<Omit<ReportRuleRevision, "ruleId">>;
 type AuthorityMap = Readonly<Record<string, Authority>>;
 
 const rubrics = [
-  "claude-subagent", "crosslayer-contradiction-gate", "memory-utilization-taxonomy", "skills-trigger-taxonomy",
+  "claude-subagent", "cursor-rules", "crosslayer-contradiction-gate", "memory-utilization-taxonomy", "skills-trigger-taxonomy",
   "sop-rule-taxonomy", "spec-kitty-profile-taxonomy", "tools-mcp-pinning",
 ].map((name) => `docs/rubric/${name}.md`);
 

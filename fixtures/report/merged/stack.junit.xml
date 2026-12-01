@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- muster-junit-v1 51624795c28150f71b96f168347532c879d2b72948edb3365d69efe5b8e0ef60 07854d7e11a725ef667c17be6b43d9b704afe13449aff45f28a57948bac7553e -->
-<testsuites name="report merge" tests="23" failures="5" errors="0" skipped="2">
+<!-- muster-junit-v1 6ab9b78d12877db178a52365924158e5a66244e15945c7afc35f2188d1572a14 3c48485a3dc3b3f2911448873840c6eaa46022239231979c1fd71eadfcc351e8 -->
+<testsuites name="report merge" tests="27" failures="7" errors="0" skipped="2">
   <testsuite name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,0,&quot;a2a&quot;]" tests="1" failures="0" errors="0" skipped="0">
     <testcase name="[&quot;59f715cecab4daecfeac0838f1d093de31969ff93818fd3f89292e3a09575b27&quot;,&quot;a2a&quot;,0,0,&quot;static-discovery-ok&quot;]" classname="muster.a2a">
     </testcase>
@@ -98,6 +98,19 @@ error [cts/§4.2]: alias (*) is forbidden in Soul-YAML</system-out>
       <system-out>error [cts/Appendix E]: must be &lt;= 100
 error [cts/§4.3]: must be an integer percent in 0..100 (got 142)
 error [cts/§4.3.1]: &quot;en_US&quot; is not a syntactically valid BCP-47 language tag</system-out>
+    </testcase>
+  </testsuite>
+  <testsuite name="[&quot;2310ce5dd2b58b26d8fcffac2374233b354ea3fcc1d114ac5f6ff6225d9b3b56&quot;,0,&quot;cursor-rules&quot;]" tests="4" failures="2" errors="0" skipped="0">
+    <testcase name="[&quot;2310ce5dd2b58b26d8fcffac2374233b354ea3fcc1d114ac5f6ff6225d9b3b56&quot;,&quot;cursor-rules&quot;,0,0,&quot;always.mdc&quot;]" classname="muster.cursor-rules">
+    </testcase>
+    <testcase name="[&quot;2310ce5dd2b58b26d8fcffac2374233b354ea3fcc1d114ac5f6ff6225d9b3b56&quot;,&quot;cursor-rules&quot;,0,1,&quot;ignored.md&quot;]" classname="muster.cursor-rules">
+      <failure>error [cursor-rules/ignored-extension]: A plain .md file in the project rules directory is ignored in the Agents Window. Use .mdc for a project rule.</failure>
+    </testcase>
+    <testcase name="[&quot;2310ce5dd2b58b26d8fcffac2374233b354ea3fcc1d114ac5f6ff6225d9b3b56&quot;,&quot;cursor-rules&quot;,0,2,&quot;manual.mdc&quot;]" classname="muster.cursor-rules">
+      <system-out>warning [cursor-rules/manual-only]: This rule is manual-only. Mention it by name to apply it.</system-out>
+    </testcase>
+    <testcase name="[&quot;2310ce5dd2b58b26d8fcffac2374233b354ea3fcc1d114ac5f6ff6225d9b3b56&quot;,&quot;cursor-rules&quot;,0,3,&quot;nested/bad-globs.mdc&quot;]" classname="muster.cursor-rules">
+      <failure>error [cursor-rules/globs]: Expected a comma-separated glob string with a nonempty pattern in every list position.</failure>
     </testcase>
   </testsuite>
   <testsuite name="[&quot;ecfed3c57cb84766bbd52eade744fe18e4b05ffde9b141aba22465f056d0c5d8&quot;,0,&quot;heartbeat&quot;]" tests="1" failures="0" errors="0" skipped="0">

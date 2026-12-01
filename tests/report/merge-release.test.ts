@@ -18,16 +18,16 @@ async function merge(dir: string) {
   return { status, stdout, stderr };
 }
 
-it("regenerates the published stack from all thirteen sources in either creation order", async () => {
+it("regenerates the published stack from all fourteen sources in either creation order", async () => {
   const root = await mkdtemp(join(tmpdir(), "muster-stack-order-"));
   try {
     const names = (await readdir(fixtures)).filter(name => name.endsWith(".json")).sort();
-    expect(names).toHaveLength(13);
+    expect(names).toHaveLength(14);
     const expectedBytes = await read("merged/stack.json");
     const expected = JSON.parse(expectedBytes) as ReportV1;
     expect(validateReport(expected).valid).toBe(true);
     expect(canonicalJson(expected)).toBe(expectedBytes);
-    expect(expected.counts).toEqual({ total: 23, passed: 16, failed: 5, skipped: 2, errored: 0 });
+    expect(expected.counts).toEqual({ total: 27, passed: 18, failed: 7, skipped: 2, errored: 0 });
     const { version } = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
     const releaseBytes = expected.toolVersion === version ? expectedBytes : canonicalJson({ ...expected, toolVersion: version });
     for (const [index, order] of [names, [...names].reverse()].entries()) {

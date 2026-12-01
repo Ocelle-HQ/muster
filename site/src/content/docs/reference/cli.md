@@ -530,6 +530,18 @@ A missing or stale exchange fails its case (exit 1). The remaining cases still
 run, and the report retains the affected case’s native rule-survival verdict.
 Count conflicts and corrupt metadata exit 2 before grading.
 
+### `muster cursor-rules check <directory>`
+
+Pass the rules directory explicitly, for example `.cursor/rules`. Muster checks local project rules recursively and prints each file's activation type or its ignored or indeterminate disposition. The vendor behavior described here applies to the Agents Window. Plain `.md` files in this directory are ignored by that surface.
+
+From the source checkout, run the example from the repository root.
+
+```sh
+pnpm exec tsx src/cli/index.ts cursor-rules check examples/cursor-rules/rules --json
+```
+
+The example exits 1 with two errors and one warning. A manual-only rule produces a warning and can pass. Malformed frontmatter or an invalid glob list produces an error. Exit 2 indicates a directory or execution problem. No editor or provider is needed. Add `--report <directory>` to write the report; use an output directory outside the rules tree for Markdown. The native invalid-glob diagnostic quotes the offending field. Shareable reports identify the field and the rubric without reproducing its value.
+
 ### `muster claude-subagent check <directory>`
 
 Checks the front matter of regular `.md` files in the selected directory and its subdirectories. Duplicate names produce one error listing the affected files. Unknown fields produce warnings. Exit 0 means the directory passed, including warnings; exit 1 means it contains errors; exit 2 means the check could not complete.
