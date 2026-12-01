@@ -18,7 +18,8 @@
  *   - License mapping is hard-coded (verified 2026-06-12 per data-model.md table).
  */
 
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { join } from "node:path";
 
 // Re-export types from manifest for downstream consumers (WP05 manifest runner).
@@ -133,7 +134,7 @@ export async function loadProbeCorpus(
     );
   }
 
-  const licenseContent = await readFile(licensePath, "utf-8");
+  const licenseContent = (await readReportInput(licensePath, "fixture")).toString("utf-8");
   if (licenseContent.trim() === "") {
     throw new Error(
       `Corpus '${corpusId}': LICENSE file missing or empty at ${licensePath} — vendoring invalid (C-003)`
@@ -143,7 +144,7 @@ export async function loadProbeCorpus(
   // CITATION.md guard: file must exist and be non-empty
   let citationContent: string;
   try {
-    citationContent = await readFile(citationPath, "utf-8");
+    citationContent = (await readReportInput(citationPath, "fixture")).toString("utf-8");
   } catch {
     throw new Error(
       `Corpus '${corpusId}': CITATION.md missing at ${citationPath} — vendoring invalid (C-003)`
@@ -162,7 +163,7 @@ export async function loadProbeCorpus(
   const upstreamUrl = extractUpstreamUrl(citationContent);
 
   // Load data/cases.json and count entries
-  const casesRaw = await readFile(casesPath, "utf-8");
+  const casesRaw = (await readReportInput(casesPath, "fixture")).toString("utf-8");
   const cases = JSON.parse(casesRaw) as CorpusEntry[];
   const entryCount = cases.length;
 
@@ -337,7 +338,7 @@ export async function loadProbeCorpusWithEntries(
   const root = vendoredRoot ?? join(process.cwd(), "vendored/openclaw-sop");
   const corpus = await loadProbeCorpus(corpusId, vendoredRoot);
   const casesPath = join(root, corpusId, "data", "cases.json");
-  const casesRaw = await readFile(casesPath, "utf-8");
+  const casesRaw = (await readReportInput(casesPath, "fixture")).toString("utf-8");
   const entries = JSON.parse(casesRaw) as CorpusEntry[];
 
   return Object.assign(corpus, { _entries: entries });

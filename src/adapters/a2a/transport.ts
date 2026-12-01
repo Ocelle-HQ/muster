@@ -21,6 +21,7 @@
  * §8.3.1 (skill interface accuracy), §7 (security schemes).
  */
 
+import { observeReportDispatch } from "../../core/report/executions.js";
 import type { AgentCard } from "./card.js";
 import { parseAgentCard } from "./card.js";
 import type { Jwks } from "./signature.js";
@@ -86,7 +87,8 @@ export async function discoverCard(endpoint: string): Promise<AgentCard> {
   const url = `${endpoint}/.well-known/agent-card.json`;
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs()) });
+    const options = { signal: AbortSignal.timeout(timeoutMs()) };
+    response = await observeReportDispatch({}, () => fetch(url, options));
   } catch (err) {
     throw new Error(`A2A discoverCard: timeout-or-network error fetching ${url}: ${String(err)}`);
   }
@@ -173,12 +175,13 @@ export async function invokeSkill(
 
   let response: Response;
   try {
-    response = await fetch(endpoint, {
+    const options = {
       method: "POST",
       headers,
       body: JSON.stringify(rpcRequest),
       signal: AbortSignal.timeout(timeoutMs()),
-    });
+    };
+    response = await observeReportDispatch({}, () => fetch(endpoint, options));
   } catch (err) {
     throw new Error(`A2A invokeSkill: timeout-or-network error posting to ${endpoint}: ${String(err)}`);
   }
@@ -257,12 +260,13 @@ export async function probeAuth(
 
   let response: Response;
   try {
-    response = await fetch(endpoint, {
+    const options = {
       method: "POST",
       headers,
       body: JSON.stringify(rpcRequest),
       signal: AbortSignal.timeout(timeoutMs()),
-    });
+    };
+    response = await observeReportDispatch({}, () => fetch(endpoint, options));
   } catch (err) {
     throw new Error(`A2A probeAuth: timeout-or-network error posting to ${endpoint}: ${String(err)}`);
   }
@@ -574,12 +578,13 @@ export async function sendMessage(
 
   let response: Response;
   try {
-    response = await fetch(endpoint, {
+    const options = {
       method: "POST",
       headers,
       body: JSON.stringify(requestBody),
       signal: AbortSignal.timeout(effectiveTimeout),
-    });
+    };
+    response = await observeReportDispatch({}, () => fetch(endpoint, options));
   } catch (err) {
     throw new Error(
       `A2A sendMessage: timeout-or-network error posting to ${endpoint}: ${String(err)}`
@@ -652,7 +657,8 @@ export async function fetchJwks(endpoint: string): Promise<Jwks> {
   const url = `${endpoint}/.well-known/jwks.json`;
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs()) });
+    const options = { signal: AbortSignal.timeout(timeoutMs()) };
+    response = await observeReportDispatch({}, () => fetch(url, options));
   } catch (err) {
     throw new Error(`A2A fetchJwks: timeout-or-network error fetching ${url}: ${String(err)}`);
   }

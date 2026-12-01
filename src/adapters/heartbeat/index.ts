@@ -13,9 +13,9 @@
  * from outside (in the CLI), and core never imports this module.
  */
 
+import { readReportInputSync, readReportInput } from "../../core/report/binding.js";
 import { budgetClient, RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { resolve as resolvePath, dirname } from "node:path";
 import type {
   EffectiveConfig,
@@ -116,7 +116,7 @@ export interface ManifestSummary {
  * @throws Error if the file is not valid JSON or missing the 'cases' array.
  */
 export function loadManifestFile(manifestPath: string): ManifestFile {
-  const raw = readFileSync(manifestPath, "utf-8");
+  const raw = readReportInputSync(manifestPath, "manifest").toString("utf8");
   const data = JSON.parse(raw) as unknown;
   if (
     typeof data !== "object" ||
@@ -173,7 +173,7 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
 
   let raw: string;
   try {
-    raw = readFileSync(absPath, "utf-8");
+    raw = readReportInputSync(absPath, "checked-file").toString("utf8");
   } catch {
     return {
       id: kase.id,
@@ -271,7 +271,7 @@ async function runActionDiffCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const recurrenceManifest = buildRecurrenceManifest(kase, absChecklistPath);
   const checklist = applyManifest(fileBase, recurrenceManifest);
@@ -352,7 +352,7 @@ async function runIdempotencyCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const recurrenceManifest = buildRecurrenceManifest(kase, absChecklistPath);
   const checklist = applyManifest(fileBase, recurrenceManifest);
@@ -417,7 +417,7 @@ async function runQuietAckCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const checklist = applyManifest(fileBase, { checklistPath: absChecklistPath, items: [] });
 
@@ -468,6 +468,8 @@ interface HeartbeatBehavioralSession {
 
 interface HeartbeatRunOptions {
   budget?: RequestBudget;
+  /** Retains final result identity for ordinary live cases with admitted attempts. */
+  observeLive?: (result: CaseResult, requestedModel: string) => void;
   configureBehavioral?: (
     inputs: {id: string; runs: number}[],
     manifest: ManifestFile,
@@ -532,9 +534,7 @@ async function gradeBehavioralCase(
  * Behavioral cases (action-diff, idempotency, quiet-ack) are skipped when
  * MUSTER_ENDPOINT is not set (pass^k grading requires a BYOM endpoint).
  * When MUSTER_ENDPOINT IS set, they run through the core behavioral client
- * (src/core/behavioral/client.ts) with the WP02/WP03 graders (FR-001,
- * FR-004/005/006, FR-008).
- *
+ * (src/core/behavioral/client.ts) with the WP02/WP03 graders (FR-001, FR-004/005/006, FR-008).
  * @param manifestPath - Absolute or project-relative path to manifest.json.
  * @param projectRoot  - Root directory for resolving relative fixture paths.
  *                       Defaults to the manifest file's parent directory.
@@ -572,12 +572,17 @@ export async function runManifest(
         if (start) {
           result = await gradeBehavioralSession(kase, root, start(kase.id));
         } else if (endpointUrl !== undefined) {
+          const model = process.env["MUSTER_MODEL"] ?? "default";
           const client = makeClient({
             baseUrl: endpointUrl,
-            model: process.env["MUSTER_MODEL"] ?? "default",
+            model,
             apiKeyEnv: "MUSTER_API_KEY",
           });
           result = await gradeBehavioralCase(kase, root, options.budget ? budgetClient(client, options.budget) : client);
+          const attempts = result.detail?.runResults;
+          if (options.observeLive && Array.isArray(attempts) && attempts.length > 0) {
+            options.observeLive(result, model);
+          }
         } else {
           result = {
             id: kase.id,
@@ -645,7 +650,7 @@ export async function runManifest(
  * (NFR-001).
  */
 export async function checkHeartbeatFile(filePath: string): Promise<LintReport> {
-  const raw = await readFile(filePath, "utf-8");
+  const raw = (await readReportInput(filePath, "checked-file")).toString("utf8");
   const heartbeatFile = parseHeartbeat(filePath, raw);
   return lintHeartbeat(heartbeatFile);
 }

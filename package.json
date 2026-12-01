@@ -74,7 +74,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\"",
+    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\" && node scripts/generate-report-authorities.mjs",
     "test": "vitest run",
     "fixtures:report": "tsx scripts/generate-report-fixtures.mts",
     "test:coverage": "vitest run --coverage",

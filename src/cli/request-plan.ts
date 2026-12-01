@@ -36,6 +36,7 @@ export interface PlanOptions extends MemoryCassetteOptions {
   report?: string;
   reportFormat?: string[];
   reportIncludeTiming?: boolean;
+  reportIncludeModel?: boolean;
   reportIncludeTranscripts?: boolean;
 }
 
@@ -280,7 +281,7 @@ async function populations(layer:string,path:string,opts:PlanOptions,loaders:Loa
 }
 
 export async function renderRequestPlan(layer:string,path:string,opts:PlanOptions,loaders:Loaders): Promise<string> {
-  if (opts.record || opts.report || opts.reportFormat || opts.reportIncludeTiming || opts.reportIncludeTranscripts) {
+  if (opts.record || opts.reportIncludeModel || opts.report || opts.reportFormat || opts.reportIncludeTiming || opts.reportIncludeTranscripts) {
     throw new Error("--plan cannot be combined with recording or report output options");
   }
   if (["memory","memory-utilization","crosslayer","sop"].includes(layer)) validateMemoryCassette(opts);

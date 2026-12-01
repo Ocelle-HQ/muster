@@ -1380,7 +1380,14 @@ describe("crosslayer RFC-1-invalid persona execution contract", () => {
         expect(report).toMatchObject({
           schemaVersion: "1", ok: false, exitCode: 2, summary: "Execution stopped before grading", counts,
         });
-        expect(report.suites).toEqual([{ id: "crosslayer", counts, cases: [] }]);
+        expect(report.suites).toEqual([{
+          id: "crosslayer", counts, cases: [],
+          binding: expect.objectContaining({
+            inputId: report.inputId, toolName: report.toolName, toolVersion: report.toolVersion,
+            artifacts: expect.arrayContaining([expect.objectContaining({role: "manifest"})]),
+          }),
+        }]);
+        expect(report.suites[0].binding).not.toHaveProperty("executions");
       }
     } finally {
       await rm(dir, { recursive: true, force: true });

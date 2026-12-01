@@ -45,3 +45,10 @@ cp "$scratch/stack.json" fixtures/report/merged/stack.json
 ```
 
 The package also ships four literal test controls in fixtures/report/merged/control. The k-of-n and errored-case inputs are valid. The bad-counts and dangling-rule inputs intentionally fail the semantic validator at a counter and a nested rule reference, respectively.
+
+
+### Source bindings in merged reports
+
+The top-level tool name and version identify the merger. Each originating suite keeps its own input ID, producer name and version, artifact digests, execution observations and rule revisions when present. An execution's zero-based case index still addresses the same position in its suite after merging, including a second merge. Cases skipped before dispatch have no execution observation.
+
+Historical v1 inputs can be merged with newly generated reports. A historical suite with no binding retains that absence. Shared rule IDs must still have identical catalog definitions. Different source revisions can coexist in the suite bindings. A merged waiver total is available only when every contributing suite supplies a waiver count.

@@ -19,8 +19,8 @@
  * C-001/C-003: no import from `src/core/` or from `spec-kitty`.
  */
 
+import { readReportInput } from "../../core/report/binding.js";
 import { readdirSync, statSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -184,7 +184,7 @@ function stringArray(value: unknown): string[] {
  * the unrecognized-shape path.
  */
 async function loadActivationConfig(activationConfigPath: string): Promise<ActivationConfig> {
-  const raw = await readFile(activationConfigPath, "utf-8");
+  const raw = (await readReportInput(activationConfigPath, "fixture")).toString("utf8");
   const parsed: unknown = parseYaml(raw);
   const record = isRecord(parsed) ? parsed : {};
   const hasDirectivesKey = Object.hasOwn(record, "activated_directives");

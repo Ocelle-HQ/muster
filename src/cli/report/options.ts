@@ -7,6 +7,7 @@ export interface ReportOptions {
   formats: readonly ReportFormat[];
   includeTranscripts: boolean;
   includeTiming: boolean;
+  includeModel?: boolean;
 }
 
 export function registerReportOptions(command: Command): Command {
@@ -24,6 +25,7 @@ export function registerReportOptions(command: Command): Command {
       return selected;
     })
     .option("--report-include-transcripts", "include sanitized transcripts in the report")
+    .option("--report-include-model", "include safe requested model and observed sampling in the report")
     .option("--report-include-timing", "include timing metadata in the report");
 }
 
@@ -33,12 +35,14 @@ export function readReportOptions(command: Command): ReportOptions | undefined {
     reportFormat?: readonly ReportFormat[];
     reportIncludeTranscripts?: boolean;
     reportIncludeTiming?: boolean;
+    reportIncludeModel?: boolean;
   }>();
   if (options.report === undefined) return undefined;
   return {
     directory: options.report,
     formats: options.reportFormat ?? ["json"],
     includeTranscripts: options.reportIncludeTranscripts === true,
+    ...(options.reportIncludeModel === true && {includeModel:true}),
     includeTiming: options.reportIncludeTiming === true,
   };
 }

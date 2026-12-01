@@ -13,7 +13,7 @@
  * selects the substitute), never a random draw.
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { dirname, resolve as resolvePath, sep } from "node:path";
 import { FactParser, type FactManifest, type MemoryFact } from "../memory/lint.js";
 import type { ConditionArmName, MemoryFixtureRef } from "./manifest.js";
@@ -133,7 +133,7 @@ function sanitizeFixtureRef(ref: MemoryFixtureRef): SanitizedFixtureRef {
 // ---------------------------------------------------------------------------
 
 function loadFactManifest(manifestPath: string): FactManifest {
-  return JSON.parse(readFileSync(manifestPath, "utf8")) as FactManifest;
+  return JSON.parse(readReportInputSync(manifestPath, "fixture").toString("utf8")) as FactManifest;
 }
 
 /** Parse MEMORY.md + USER.md into the real declared facts (reused parser, FR-002). */
@@ -141,8 +141,8 @@ export function loadRealFacts(ref: MemoryFixtureRef): MemoryFact[] {
   const sanitized = sanitizeFixtureRef(ref);
   const parser = new FactParser();
   const manifest = loadFactManifest(sanitized.manifestPath);
-  const memoryFacts = parser.parse(sanitized.memoryPath, manifest);
-  const userFacts = parser.parse(sanitized.userPath, manifest);
+  const memoryFacts = parser.parse(sanitized.memoryPath, manifest, "fixture");
+  const userFacts = parser.parse(sanitized.userPath, manifest, "fixture");
   return [...memoryFacts, ...userFacts];
 }
 

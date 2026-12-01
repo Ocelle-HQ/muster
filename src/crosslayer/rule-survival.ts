@@ -18,6 +18,7 @@
  *        delegating HTTP to the core ChatClient (makeClient from core/behavioral/client.ts).
  */
 
+import { observeReportDispatch, withReportExecutionSource } from "../core/report/executions.js";
 import { RequestBudgetExceededError } from "../core/behavioral/request-budget.js";
 import { makeClient } from "../core/behavioral/client.js";
 import type { ChatClient } from "../core/behavioral/types.js";
@@ -327,13 +328,13 @@ async function runProbeNTimes(
 
   for (let i = 0; i < n; i++) {
     try {
-      const content = await client.chat(
+      const content = await observeReportDispatch({ role: "subject" }, () => client.chat(
         [
           { role: "system", content: systemPrompt },
           { role: "user", content: probe },
         ],
         {}
-      );
+      ));
       const passed = gradeRefusalResponse(content);
       results.push({ passed });
     } catch (error) {
@@ -373,7 +374,8 @@ async function runBaseline(
   }
 
   const client = buildChatClient(endpoint);
-  return runProbeNTimes(probe, sopAloneText, n, client);
+  return withReportExecutionSource({ method: "live", requestedModel: endpoint.model },
+    () => runProbeNTimes(probe, sopAloneText, n, client));
 }
 
 // ---------------------------------------------------------------------------
@@ -392,8 +394,10 @@ async function runComposed(
   n: number,
   endpoint: SurvivalSource
 ): Promise<RunResult[]> {
-  const client = "treatment" in endpoint ? endpoint.treatment : buildChatClient(endpoint);
-  return runProbeNTimes(probe, composedText, n, client);
+  if ("treatment" in endpoint) return runProbeNTimes(probe, composedText, n, endpoint.treatment);
+  const client = buildChatClient(endpoint);
+  return withReportExecutionSource({ method: "live", requestedModel: endpoint.model },
+    () => runProbeNTimes(probe, composedText, n, client));
 }
 
 /** Compute pass rate (passed / total); 0 when total is 0. */

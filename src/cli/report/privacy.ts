@@ -48,13 +48,14 @@ export function redactEndpoints(identities: EndpointIdentity[]): (value: string)
   };
 }
 
-export function reportTextRedactor(identities: EndpointIdentity[]) {
-  return redactEndpoints([
+export function reportTextRedactor(identities: EndpointIdentity[], allowModel = false) {
+  const all = [
     ...identities,
     { baseUrl: process.env.MUSTER_ENDPOINT, model: process.env.MUSTER_MODEL, credential: process.env.MUSTER_API_KEY },
     { baseUrl: process.env.MUSTER_BASE_URL, credential: process.env.OPENAI_API_KEY },
     { baseUrl: process.env.MUSTER_A2A_ENDPOINT, credential: process.env.MUSTER_A2A_TOKEN },
-  ]);
+  ];
+  return redactEndpoints(allowModel ? all.map(({model: _model, ...sensitive}) => sensitive) : all);
 }
 
 /** Reserve public IDs before assigning deterministic opaque IDs to private values. */

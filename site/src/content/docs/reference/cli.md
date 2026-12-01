@@ -47,6 +47,7 @@ output on stdout while saving separate files.
 | `--report-format md` | Writes a Markdown report. |
 | `--report-format junit` | Writes a `.junit.xml` test status projection for CI viewers. The JSON envelope retains the full evidence. |
 | `--report-format json,md,junit` | Writes the selected siblings, publishing JSON first, then Markdown, then JUnit. |
+| `--report-include-model` | With `--report`, includes available requested model and sampling settings for observed subject and judge calls. |
 | `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. JUnit includes plain diagnostic text. |
 | `--report-include-timing` | Includes available timing in the JSON `nondeterministic` field and the Markdown timing section. JUnit includes recorded suite timing when available. |
 

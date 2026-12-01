@@ -11,7 +11,8 @@
  * C-001/C-003: no import from `src/core/` or from `spec-kitty`.
  */
 
-import { readdir, readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
+import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -151,7 +152,7 @@ export async function loadAgentProfile(filePath: string): Promise<AgentProfile> 
   const fileNameStem = fileNameStemOf(filePath);
   let raw: unknown;
   try {
-    const content = await readFile(filePath, "utf-8");
+    const content = (await readReportInput(filePath, "checked-file")).toString("utf8");
     raw = parseYaml(content);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

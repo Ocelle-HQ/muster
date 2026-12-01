@@ -11,7 +11,7 @@
  * agentskills.io specification pinned to agentskills/agentskills@5d4c1fda3f786fff826c7f56b6cb3341e7f3a911
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { dirname, resolve as resolvePath } from "node:path";
 import type {
   EffectiveConfig,
@@ -63,7 +63,7 @@ export function parseSkill(skillDir: string): SkillDocument {
   const absoluteSkillDir = resolvePath(skillDir);
   const skillMdPath = resolvePath(absoluteSkillDir, "SKILL.md");
 
-  const content = readFileSync(skillMdPath, "utf8");
+  const content = readReportInputSync(skillMdPath, "checked-file").toString("utf8");
   const result = extractFrontmatter(content, skillMdPath, absoluteSkillDir);
 
   if ("severity" in result) {

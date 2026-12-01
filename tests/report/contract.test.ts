@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Ajv } from "ajv";
 import { describe, expect, it } from "vitest";
@@ -12,6 +13,17 @@ function fixture(): ReportV1 {
 const one = fixture().suites[0]!.cases[0]!;
 
 describe("report-v1 portable contract", () => {
+  it("pins the installed portable schema bytes and absolute ID", () => {
+    const bytes = readFileSync(new URL("../../schemas/report-v1.json", import.meta.url));
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(
+      "297c8603019cfbedfc990ceb5428ffae29f8c83a668e6d012fd6301a610014db",
+    );
+    expect(loadReportSchema()).toMatchObject({
+      $id:"https://ocelle-hq.github.io/muster/schemas/report-v1.json",
+      $schema:"http://json-schema.org/draft-07/schema#",
+    });
+  });
+
   it("counts a case with three child observations once", () => {
     const report = fixture();
     expect(report.counts).toEqual(one.counts);

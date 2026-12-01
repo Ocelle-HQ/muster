@@ -263,7 +263,7 @@
 - Finding owner: Suite 1 &#47; Case 1
   - Finding: error
     - Rule: memory&#45;utilization&#47;all&#45;refuse&#45;guard
-    - Fingerprint: bc4c2afbb7ec7530ea1bddba3b960419258b66a9eee72c60fff8988338a69b8f
+    - Fingerprint: 77106deb80fda6cd95cac7bc8ba4e9a06d78386dbbed5e71228218be9e5bcec2
     - Message: all&#45;refuse&#58; every arm scored zero passes — indeterminate &#40;the model may have refused every probe rather than the memory genuinely producing no lift&#41;&#46; FR&#45;010&#46;
 
-Report artifact: 58e56d979153d7fc9eb1342736238624bed670716093bf9dc1ba42d220ca8b0a 38db125b7f3bbe4a027b4a97c7d887f895d69eaf5499b19f35b03369908a4120
+Report artifact: 58e56d979153d7fc9eb1342736238624bed670716093bf9dc1ba42d220ca8b0a 90a3a1a9b03e6c4fb2caa720ceafa5a1998598032f3912ff52178d45f0e78ebe
