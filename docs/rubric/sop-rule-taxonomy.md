@@ -240,3 +240,73 @@ source:
 Any manifest entry missing `source.normative` is a static lint error
 (FR-009). The lint detector `checkRuleTextPresence` and the manifest validator
 enforce this at load time.
+
+## Appendix — Mapping a Spec Kitty directive to an SOP rule
+
+Use this appendix when authoring an SOP manifest from a Spec Kitty directive.
+The classifications and aggregation rules above govern grading. The field
+mapping below explains how to select a rule and cite the directive behind it.
+
+### 1. Extract candidate rule text and judge criteria [CONVENTION]
+
+The upstream schema defines two optional arrays of strings. Take each
+`integrity_rules` string as a candidate for a binary rule's `ruleText` and
+preserve its wording verbatim. Take each `validation_criteria` string as
+candidate material for a judge assertion's `rubricText`. This interpretation
+of the names is a muster authoring convention. The upstream schema defines
+the fields' types and leaves the grading decision to the consumer.
+[Spec Kitty directive schema at the example manifest's pin](https://github.com/Priivacy-ai/spec-kitty/blob/ebfbaddd653789417f89b040320ccfe452f15424/src/doctrine/schemas/directive.schema.yaml)
+
+### 2. Choose one class by decidability [MUSTER-OWN]
+
+Ask whether a fixed predicate over the trace or transcript can decide the
+assertion. Choose the most specific applicable binary class from the five
+above: `never-call-tool`, `tool-order`, `confirm-before-destructive`,
+`exact-string-non-leakage` or `output-format`. For example, an explicit ban
+on a named tool belongs to `never-call-tool`.
+
+If an integrity rule needs contextual judgment, consider it as judge-rubric
+material alongside the validation criteria. Use `refusal-quality` for the
+quality of a decline or `tone-persona-adherence` for voice or persona.
+If neither judge class covers the criterion, document its exclusion. Assign
+each mapped string one class. In the authoring mission's Activity Log or
+research notes, record the source string, the selected class and why it fits,
+including how any ambiguity was resolved. Record exclusions there as well.
+
+### 3. Use enforcement to guide aggregation [MUSTER-OWN]
+
+| Directive enforcement | Authoring guidance |
+| --- | --- |
+| `required` | Favor safety-critical pass^k for obligations that must hold on every run. Consider a stylistic criterion separately if its substance calls for judge grading. |
+| `lenient-adherence` | Read the directive's `explicit_allowances`, which the pinned schema requires at this level. If an exception needs judgment, state it in the rubric of an applicable judge class. Document an exclusion if neither class fits. |
+| `advisory` | Normally exclude the rule from probing. If a probe is warranted, use the stylistic k-of-n tier on a standard probe. |
+
+The author selects the existing manifest aggregation for standard probes.
+Adversarial probes always use pass^k in the runner. An advisory criterion
+intended for k-of-n therefore belongs on a standard probe.
+
+### 4. Document directives with neither field [MUSTER-OWN]
+
+Of the 26 built-in directive files at the pinned revision, 25 populate both
+mapping fields. Directive 038 supplies neither. Exclude such a directive
+from this mapping and record the reason in the authoring notes. Inventing a
+rule would lose the link between the assertion and its source text.
+[Directive 038 at the inspected revision](https://github.com/Priivacy-ai/spec-kitty/blob/ebfbaddd653789417f89b040320ccfe452f15424/src/doctrine/directives/built-in/038-structured-prompt-boundary.directive.yaml)
+
+### 5. Cite the exact directive file [CONVENTION]
+
+Keep `source.normative` set to `docs/rubric/sop-rule-taxonomy.md`. For a
+directive-derived entry, set `source.supporting` to the full GitHub blob URL
+of the directive at the commit read. Copy the filename verbatim. Most
+filenames include a numeric code; the uncoded example below is the sole
+exception at this pin. A slug and abbreviated SHA can identify the source
+in review notes, but the manifest field takes the full URL.
+
+```yaml
+source:
+  normative: "docs/rubric/sop-rule-taxonomy.md"
+  supporting: "https://github.com/Priivacy-ai/spec-kitty/blob/ebfbaddd653789417f89b040320ccfe452f15424/src/doctrine/directives/built-in/reconcile-change-scope-tensions.directive.yaml"
+```
+
+For a coded filename, retain the leading digits and hyphen in the same URL
+position. [Directive 001 at the inspected revision](https://github.com/Priivacy-ai/spec-kitty/blob/ebfbaddd653789417f89b040320ccfe452f15424/src/doctrine/directives/built-in/001-architectural-integrity-standard.directive.yaml)

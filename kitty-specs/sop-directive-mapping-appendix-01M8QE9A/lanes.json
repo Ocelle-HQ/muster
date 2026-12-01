@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mission_slug": "sop-directive-mapping-appendix-01M8QE9A",
+  "mission_id": "01M8QE9ACZ0XWHAY6HCAH8R7VY",
+  "mission_branch": "kitty/mission-sop-directive-mapping-appendix-01M8QE9A",
+  "target_branch": "feat/sop-directive-mapping-appendix",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/sop-rule-taxonomy.md"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-01T00:03:00.815772+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
