@@ -162,6 +162,7 @@ import {
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
+import { registerAttestCommand } from "./report/attest.js";
 import { registerMergeCommand } from "./report/merge.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
@@ -181,7 +182,6 @@ import {
   type StaticProjection,
 } from "./report/static.js";
 import { assembleReport, type ReportLayer, type ReportLocation } from "../core/report/index.js";
-
 /** Version straight from package.json (works from src/ via tsx and dist/). */
 const PACKAGE = (
   JSON.parse(
@@ -3160,6 +3160,7 @@ function buildProgram(
       }, "directory"));
     });
   registerMergeCommand(program, io, setExit, VERSION);
+  registerAttestCommand(program, io, setExit);
   return program;
 }
 
