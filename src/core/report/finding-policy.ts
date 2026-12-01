@@ -109,13 +109,13 @@ export function serializeFindingBaseline(targets: readonly FindingPolicyTarget[]
   return canonicalJson({ fingerprintScheme: FINGERPRINT_SCHEME, fingerprints }) + "\n";
 }
 
-function portableComponents(path: string): string[] | undefined {
+export function portableComponents(path: string): string[] | undefined {
   if (/(?:^(?:[/\\]|[a-z]:))|[\\\u0000-\u001f\u007f]/iu.test(path)) return undefined;
   const parts = path.split("/");
   return parts.some((part) => part === "" || part === "." || part === "..") ? undefined : parts;
 }
 
-function globComponents(pattern: string): string[] | undefined {
+export function globComponents(pattern: string): string[] | undefined {
   if (/(?:^!)|[{}\[\]]|[?*+@!]\(/u.test(pattern)) return undefined;
   const parts = portableComponents(pattern);
   return parts?.some((part) => part !== "**" && part.includes("**")) ? undefined : parts;
@@ -183,7 +183,7 @@ function matchComponent(pattern: string, value: string): boolean {
   return matched[characters.length] === 1;
 }
 
-function matchPath(pattern: readonly string[], path: readonly string[]): boolean {
+export function matchPath(pattern: readonly string[], path: readonly string[]): boolean {
   let matched = new Uint8Array(path.length + 1);
   matched[0] = 1;
   for (const part of pattern) {
