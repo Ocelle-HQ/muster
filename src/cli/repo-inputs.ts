@@ -75,7 +75,7 @@ class Capture {
   constructor(readonly source:string, readonly destination:string, readonly observeEnumeration?:(path:string)=>void) {}
 
   async relative(base:string, value:unknown, label:string):Promise<string> {
-    if (typeof value !== "string" || !value || /^(?:\/|[a-z][a-z0-9+.-]*:)|[\\\u0000-\u001f\u007f]/iu.test(value)) {
+    if (typeof value !== "string" || !value || /(?:^(?:\/|[a-z][a-z0-9+.-]*:))|[\\\u0000-\u001f\u007f]/iu.test(value)) {
       throw failure(label,"requires a local relative path");
     }
     const parts = base === "." ? [] : base.split("/");

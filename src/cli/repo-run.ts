@@ -134,7 +134,7 @@ async function runRepository(options: RunOptions, io: RepoIo, version: string, n
   const configPath = options.config ?? "muster.yaml";
   if (configPath.trim() === "") throw new Error("Repository configuration path must be nonempty.");
   const { root, config } = await loadRepoConfig(configPath);
-  const layers = (Object.keys(config.layers) as RepoLayer[]).sort();
+  const layers = (Object.keys(config.layers) as RepoLayer[]).sort((left, right) => left < right ? -1 : Number(left > right));
   if (layers.length === 0) throw new Error("Repository has no configured layers.");
   const parent = outputParent(root, config, options.report ?? ".muster/reports");
   const invocation = createRepoInvocation(config);
