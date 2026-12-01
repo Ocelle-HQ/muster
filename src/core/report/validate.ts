@@ -1,6 +1,9 @@
 import { createRequire } from "node:module";
 import { Ajv, type AnySchema, type ValidateFunction } from "ajv";
-import { countOutcomes, type Counts, type Finding, type Outcome, type ReportV1, type Trial } from "./types.js";
+import { canonicalJson } from "../canonical-json.js";
+import {
+  countOutcomes, type Counts, type Finding, type Outcome, type ReportSuite, type ReportV1, type Trial,
+} from "./types.js";
 
 /** Source and emitted modules are both three directories below the package root. */
 export function loadReportSchema(): AnySchema {
@@ -18,6 +21,74 @@ export interface ValidationIssue {
 export interface ReportValidation {
   valid: boolean;
   issues: ValidationIssue[];
+}
+
+type Issue = (path: string, message: string) => void;
+
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  return Number(left > right);
+}
+
+function checkBinding(suite: ReportSuite, path: string, ruleIds: ReadonlySet<string>, issue: Issue): void {
+  const { binding } = suite;
+  if (!binding) return;
+
+  binding.artifacts.forEach((artifact, i, artifacts) => {
+    const row = `${path}/artifacts/${i}`;
+    if (/^(?:[/\\]|[a-z]:|file:|[a-z][a-z0-9+.-]*:\/\/)/iu.test(artifact.id)) {
+      issue(`${row}/id`, "expected a portable artifact identity");
+    }
+    const previous = artifacts[i - 1];
+    if (previous && (compareCodeUnits(previous.role, artifact.role) ||
+      compareCodeUnits(previous.id, artifact.id) || compareCodeUnits(previous.sha256, artifact.sha256)) >= 0) {
+      issue(row, "expected unique artifact triples ordered by role, ID and digest");
+    }
+  });
+
+  binding.executions?.forEach((execution, i, executions) => {
+    const row = `${path}/executions/${i}`;
+    if (execution.caseIndex >= suite.cases.length) issue(`${row}/caseIndex`, "case index outside its suite");
+    if (binding.method && execution.method !== binding.method) {
+      issue(`${row}/method`, "execution method differs from the suite method");
+    }
+    const previous = executions[i - 1];
+    if (previous && (previous.caseIndex - execution.caseIndex || compareCodeUnits(previous.method, execution.method)) >= 0) {
+      issue(row, "expected unique execution pairs ordered by case index and method");
+    }
+    execution.models?.forEach((model, j, models) => {
+      const earlier = models[j - 1];
+      if (earlier && (compareCodeUnits(earlier.role, model.role) ||
+        compareCodeUnits(canonicalJson(earlier), canonicalJson(model))) >= 0) {
+        issue(`${row}/models/${j}`, "expected unique model observations ordered by role and canonical value");
+      }
+    });
+  });
+
+  binding.ruleRevisions?.forEach(({ ruleId }, i, revisions) => {
+    const row = `${path}/ruleRevisions/${i}/ruleId`;
+    if (!ruleIds.has(ruleId)) issue(row, "unregistered rule ID");
+    const previous = revisions[i - 1];
+    if (previous && compareCodeUnits(previous.ruleId, ruleId) >= 0) {
+      issue(row, "expected unique rule revisions ordered by rule ID");
+    }
+  });
+}
+
+function checkWaivedFindings(report: ReportV1, issue: Issue): void {
+  const complete = report.suites.every(suite => suite.waivedFindings !== undefined);
+  const sum = report.suites.reduce((total, suite) => total + (suite.waivedFindings ?? 0), 0);
+  if (!complete && report.waivedFindings !== undefined) {
+    issue("/waivedFindings", "aggregate requires waived finding counts on all suites");
+  } else if (complete && (report.suites.length > 0 || report.waivedFindings !== undefined) &&
+    report.waivedFindings !== sum) {
+    issue("/waivedFindings", `expected ${sum} waived findings from suites`);
+  }
+}
+
+function validCalendarDate(date: string): boolean {
+  const parsed = new Date(date + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
 export function validateReport(value: unknown): ReportValidation {
@@ -46,6 +117,9 @@ export function validateReport(value: unknown): ReportValidation {
   function checkFindings(findings: Finding[] | undefined, path: string) {
     findings?.forEach((finding, index) => {
       if (!ruleIds.has(finding.ruleId)) issue(`${path}/${index}/ruleId`, "unregistered rule ID");
+      if (finding.suppression && !validCalendarDate(finding.suppression.expires)) {
+        issue(`${path}/${index}/suppression/expires`, "expected an ISO calendar date");
+      }
     });
   }
 
@@ -64,6 +138,7 @@ export function validateReport(value: unknown): ReportValidation {
   value.suites.forEach((suite, suiteIndex) => {
     const path = `/suites/${suiteIndex}`;
     checkFindings(suite.findings, `${path}/findings`);
+    checkBinding(suite, `${path}/binding`, ruleIds, issue);
     const population = suite.cases.map(item => item.status);
     checkCounts(suite.counts, population, `${path}/counts`);
     for (const status of population) all.push(status);
@@ -93,5 +168,6 @@ export function validateReport(value: unknown): ReportValidation {
     });
   });
   checkCounts(value.counts, all, "/counts");
+  checkWaivedFindings(value, issue);
   return { valid: issues.length === 0, issues };
 }

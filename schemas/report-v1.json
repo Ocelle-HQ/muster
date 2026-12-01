@@ -1,5 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ocelle-hq.github.io/muster/schemas/report-v1.json",
   "title": "Muster report v1",
   "description": "Validate structure with Draft 7, then validate counter identities and rule references with the shipped validateReport function.",
   "type": "object",
@@ -89,6 +90,14 @@
     },
     "location": {
       "$ref": "#/definitions/location"
+    },
+    "toolName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "waivedFindings": {
+      "type": "integer",
+      "minimum": 0
     }
   },
   "required": [
@@ -166,7 +175,9 @@
         "skills",
         "sop",
         "tools",
-        "skprofile"
+        "skprofile",
+        "claude-subagent",
+        "cursor-rules"
       ]
     },
     "location": {
@@ -314,6 +325,17 @@
         },
         "contradiction": {
           "$ref": "#/definitions/contradiction"
+        },
+        "baselineState": {
+          "enum": [
+            "new",
+            "unchanged",
+            "updated",
+            "absent"
+          ]
+        },
+        "suppression": {
+          "$ref": "#/definitions/suppression"
         }
       },
       "required": [
@@ -769,7 +791,9 @@
                 "rfc1",
                 "cts",
                 "memory",
-                "skprofile"
+                "skprofile",
+                "claude-subagent",
+                "cursor-rules"
               ]
             },
             "findings": {
@@ -816,6 +840,9 @@
         },
         "location": {
           "$ref": "#/definitions/location"
+        },
+        "reason": {
+          "type": "string"
         }
       },
       "required": [
@@ -824,7 +851,26 @@
         "counts",
         "evidence"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "reason"
+            ]
+          },
+          "then": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "skipped",
+                  "errored"
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     "suite": {
       "type": "object",
@@ -850,12 +896,276 @@
         },
         "location": {
           "$ref": "#/definitions/location"
+        },
+        "binding": {
+          "$ref": "#/definitions/suiteBinding"
+        },
+        "waivedFindings": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
         "id",
         "counts",
         "cases"
+      ],
+      "additionalProperties": false
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "executionMethod": {
+      "enum": [
+        "static",
+        "live",
+        "replay"
+      ]
+    },
+    "bindingArtifact": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "manifest",
+            "fixture",
+            "checked-file",
+            "cassette"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "required": [
+        "role",
+        "id",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "requestedSampling": {
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "type": "number"
+        },
+        "topP": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "executionModel": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "subject",
+            "judge"
+          ]
+        },
+        "requestedModel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sampling": {
+          "$ref": "#/definitions/requestedSampling"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "requestedModel"
+          ]
+        },
+        {
+          "required": [
+            "sampling"
+          ]
+        }
+      ]
+    },
+    "bindingExecution": {
+      "type": "object",
+      "properties": {
+        "caseIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "method": {
+          "$ref": "#/definitions/executionMethod"
+        },
+        "cassetteSha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/executionModel"
+          }
+        }
+      },
+      "required": [
+        "caseIndex",
+        "method"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "cassetteSha256"
+            ]
+          },
+          "then": {
+            "properties": {
+              "method": {
+                "const": "replay"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "models"
+            ]
+          },
+          "then": {
+            "properties": {
+              "method": {
+                "enum": [
+                  "live",
+                  "replay"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ruleRevision": {
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "specVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rubricSha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "schemaSha256": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "required": [
+        "ruleId"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "specVersion"
+          ]
+        },
+        {
+          "required": [
+            "rubricSha256"
+          ]
+        },
+        {
+          "required": [
+            "schemaSha256"
+          ]
+        }
+      ]
+    },
+    "suiteBinding": {
+      "type": "object",
+      "properties": {
+        "inputId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/bindingArtifact"
+          }
+        },
+        "method": {
+          "$ref": "#/definitions/executionMethod"
+        },
+        "executions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/bindingExecution"
+          }
+        },
+        "ruleRevisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleRevision"
+          }
+        }
+      },
+      "required": [
+        "inputId",
+        "toolName",
+        "toolVersion",
+        "artifacts"
+      ],
+      "additionalProperties": false
+    },
+    "suppression": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expires": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "required": [
+        "owner",
+        "reason",
+        "expires"
       ],
       "additionalProperties": false
     }
