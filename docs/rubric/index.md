@@ -6,7 +6,7 @@ status: "normative"
 
 # Rubric Index
 
-This page is the index over every normative rubric document muster
+This page is the index over every rubric document muster
 publishes under `docs/rubric/`. It exists to satisfy the charter's
 cite-a-source rule ("every check cites a normative source, upstream **or
 ours**") mechanically rather than aspirationally (FR-002): a rubric a
@@ -34,6 +34,14 @@ does not (and cannot) infer on its own.
 | [`spec-kitty-behavioral-axes.md`](spec-kitty-behavioral-axes.md) | **Not consumed by any muster adapter.** Written to unblock the downstream M4 mission (Spec Kitty issue `MOES-Media/spec-kitty#24`), which pastes this document's `rubricText` blocks verbatim into its own `JudgeAssertion`s — muster's own `spec-kitty-profile` adapter is entirely static and does not use it (see the document's own Introduction). Its Integration Contract section cites muster's own SOP judge (`src/adapters/openclaw-sop/judge.ts`) as prior art for one structural detail, in a comma-separated style the checker doesn't parse (see "Known blind spot" below). | 0 | populated by script |
 | [`spec-kitty-profile-taxonomy.md`](spec-kitty-profile-taxonomy.md) | `src/adapters/spec-kitty-profile/` (the Spec Kitty agent-profile static conformance adapter) | 0 | populated by script |
 | [`tools-mcp-pinning.md`](tools-mcp-pinning.md) | `src/adapters/tools/mcp.ts` (offline MCP Tool shape and canonical pins) | 0 | populated by script |
+
+## Vendor-documentation citations
+
+These rubrics cite published vendor product documentation for the feature and record the date reviewed. Vendor documentation can change independently of this repository. Local validation policies are labeled separately from vendor behavior.
+
+| rubric-file | cited-by | citation-count (informational) | drift-check-status |
+|---|---|---|---|
+| [`claude-subagent.md`](claude-subagent.md) | `src/adapters/claude-subagent/` (offline Claude Code subagent definitions) | 0 | populated by script |
 
 ## Known blind spot
 

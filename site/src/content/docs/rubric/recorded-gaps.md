@@ -119,3 +119,13 @@ should be deleted), or `resolved` (retained as historical evidence).
 - **why-left**: promoting static drift to `error` is a severity-policy decision that would need its own justification.
 - **closes-when**: a muster FR either affirms `warning`-only as intentional or promotes drift findings to `error` severity.
 - **status**: tracked-defect
+
+### RG-013 — Claude Code subagent documentation can change
+
+- **id**: RG-013
+- **title**: Claude Code subagent documentation can change
+- **evidence**: The [Claude Code subagents guide](https://code.claude.com/docs/en/sub-agents), reviewed 2026-12-01 UTC, supplies the [static rule excerpts](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/claude-subagent.md). The repository's 21 tracked agent definitions produce 17 `unknown-field` warnings for the local `roles` field and zero error findings.
+- **what-was-tried**: Verified the published rule text, recorded its fetch date and tested passing and failing controls offline. The project metadata exceptions are `architect-alphonso.md`, `curator-carla.md`, `debugger-debbie.md`, `designer-dagmar.md`, `doctrine-daphne.md`, `frontend-freddy.md`, `generic-agent.md`, `implementer-ivan.md`, `java-jenny.md`, `node-norris.md`, `paula-patterns.md`, `planner-priti.md`, `python-pedro.md`, `randy-reducer.md`, `researcher-robbie.md`, `retrospective-facilitator.md`, and `reviewer-renata.md` under `.claude/agents/`.
+- **why-left**: The vendor can update the guide independently. The offline checker intentionally retains the compatibility warnings for local metadata so that authors can see which field Claude Code ignores. Project definitions retain that metadata.
+- **closes-when**: A versioned vendor contract covers these fields and the rubric and fixtures cite it.
+- **status**: accepted-tradeoff
