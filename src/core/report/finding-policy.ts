@@ -20,6 +20,7 @@ export interface FindingPolicyTarget {
   readonly ruleId: string;
   /** A verified project-root-relative source location, if available. */
   readonly path?: string;
+  readonly waiverOnly?: boolean;
   readonly eligibility: "eligible" | "not-actionable" | "behavioral" | "errored";
 }
 
@@ -103,7 +104,7 @@ export function parseFindingBaseline(source: string): FindingBaseline {
 }
 
 export function serializeFindingBaseline(targets: readonly FindingPolicyTarget[]): string {
-  const eligible = targets.filter((item) => item.eligibility === "eligible").map((item) => item.fingerprint);
+  const eligible = targets.filter((item) => item.eligibility === "eligible" && !item.waiverOnly).map((item) => item.fingerprint);
   if (!eligible.every(isFingerprint)) throw new Error("Cannot generate a baseline from an invalid fingerprint.");
   const fingerprints = [...new Set(eligible)].sort((left, right) => left < right ? -1 : Number(left > right));
   return canonicalJson({ fingerprintScheme: FINGERPRINT_SCHEME, fingerprints }) + "\n";
@@ -254,7 +255,7 @@ export function evaluateFindingPolicy(options: FindingPolicyOptions): FindingPol
   const fingerprints = new Set(baseline?.fingerprints);
   const annotations: FindingPolicyAnnotation[] = [];
   let exitCode = residualExit;
-  for (const { key, fingerprint, eligibility } of targets) {
+  for (const { key, fingerprint, eligibility, waiverOnly } of targets) {
     if (eligibility !== "eligible") continue;
     const unchanged = fingerprints.has(fingerprint);
     const index = policy.matches.get(key);
@@ -263,7 +264,7 @@ export function evaluateFindingPolicy(options: FindingPolicyOptions): FindingPol
     if (baseline !== undefined) annotation.baselineState = unchanged ? "unchanged" : "new";
     if (waiver !== undefined) annotation.suppression = { owner: waiver.owner, reason: waiver.reason, expires: waiver.expires };
     if (annotation.baselineState !== undefined || annotation.suppression !== undefined) annotations.push(annotation);
-    if (!unchanged && waiver === undefined) exitCode = 1;
+    if ((!unchanged || waiverOnly) && waiver === undefined) exitCode = 1;
   }
   if (!prune && policy.stale.length > 0) exitCode = 1;
   return { status: "evaluated", exitCode, annotations, stale: policy.stale, survivingWaivers: policy.survivingWaivers,

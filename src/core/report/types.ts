@@ -4,7 +4,7 @@ export type Counts = Record<Outcome | "total", number>;
 export type Level = "error" | "warning" | "note";
 export type ReportLayer = "rfc1" | "cts" | "behave" | "memory" | "memory-utilization"
   | "crosslayer" | "a2a" | "heartbeat" | "skills" | "sop" | "tools" | "skprofile"
-  | "claude-subagent" | "cursor-rules";
+  | "claude-subagent" | "cursor-rules" | "rule-pack";
 
 export interface ReportLocation {
   uri?: string;
@@ -110,13 +110,13 @@ export type ReportEvidence = CommonEvidence & (
   | { layer: "skills"; runGroups?: [ObservedGroup<"composed"> | AggregateGroup] }
   | { layer: "crosslayer"; runGroups?: [ObservedGroup<"baseline">, ObservedGroup<"composed">, ObservedGroup<"adversarial"> | UnavailableGroup]; survival?: SurvivalEvidence }
   | { layer: "a2a" | "heartbeat" | "sop" | "tools" | "memory-utilization"; trials?: Trial[] }
-  | { layer: "rfc1" | "cts" | "memory" | "skprofile" | "claude-subagent" | "cursor-rules" }
+  | { layer: "rfc1" | "cts" | "memory" | "skprofile" | "claude-subagent" | "cursor-rules" | "rule-pack" }
 );
 
 export type ExecutionMethod = "static" | "live" | "replay";
 
 export interface ReportArtifact {
-  role: "manifest" | "fixture" | "checked-file" | "cassette";
+  role: "manifest" | "fixture" | "checked-file" | "cassette" | "rule-pack";
   id: string;
   sha256: string;
 }
@@ -140,6 +140,7 @@ export interface ReportRuleRevision {
   specVersion?: string;
   rubricSha256?: string;
   schemaSha256?: string;
+  rulePackSha256?: string;
 }
 
 export interface ReportSuiteBinding {

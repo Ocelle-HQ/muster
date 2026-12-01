@@ -1,3 +1,4 @@
+import type { RulePackFinding } from "../../core/rule-pack/match.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { cursorRuleMessages, type CursorRuleInventory, type CursorRuleFinding } from "../../adapters/cursor-rules/index.js";
@@ -38,6 +39,7 @@ type SourceLocation = (path: string) => ReportLocation | undefined;
 
 interface FindingInput {
   rule: string;
+  ruleId?: string;
   message: string;
   level: Level;
   nativeSeverity?: string;
@@ -134,7 +136,7 @@ export class Projection {
   }
 
   finding(input: FindingInput): Finding {
-    const ruleId = `${this.layer}/${input.rule}`;
+    const ruleId = input.ruleId ?? `${this.layer}/${input.rule}`;
     if (!this.rules.has(ruleId)) {
       const helpUri = input.citation?.match(/https?:\/\/[^\s)]+/u)?.[0];
       this.rules.set(ruleId, {
@@ -204,6 +206,18 @@ export function projectRfcCheck(report: ConformanceReport, location?: ReportLoca
     })
   );
   return projection.complete(cases, report.ok ? 0 : 1, "RFC-1 conformance check");
+}
+
+export function projectRulePack(items: readonly RulePackFinding[], location?: ReportLocation): StaticProjection {
+  const projection = new Projection("rule-pack");
+  const passed = !items.some(item => item.level === "error");
+  const findings = items.map(item => attributeFinding(projection.finding({
+    rule: item.ruleId, ruleId: item.ruleId, level: item.level, message: item.message,
+    caseId: "markdown", citation: item.citation,
+    location: sourceRegion(logicalLocation(location, item.logicalPath), item.line),
+  }), item.level === "error" ? "eligible" : "not-actionable"));
+  return projection.complete([reportCase("markdown", nativeOutcome(passed), { layer: "rule-pack", findings })],
+    passed ? 0 : 1, "Declarative rule pack check");
 }
 
 function heartbeatFindings(

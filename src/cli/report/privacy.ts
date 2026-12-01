@@ -99,6 +99,21 @@ export function scrubProjection<T extends StaticProjection>(projection: T, scrub
   return visit(projection, "") as T;
 }
 
+/** Treat pack citations as display text, with public HTTPS links only. */
+export function safeRulePackCitation(citation: string): string {
+  const links = citation.replace(/\b(?:https?|file):\/\/[^\s)]+/giu, raw => {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === "https:" && !url.username && !url.password) return raw;
+    } catch {
+      // Malformed URI text has no report help link.
+    }
+    return "[private citation URI]";
+  });
+  const clean = portableDiagnosticText(links, () => undefined);
+  return clean.replace(/[\u0000-\u001f\u007f-\u009f]+/gu, " ");
+}
+
 /** Waiver text is attached after ordinary report privacy projection. */
 export function scrubWaiverSuppression(
   suppression: NonNullable<Finding["suppression"]>,

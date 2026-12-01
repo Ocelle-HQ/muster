@@ -175,6 +175,9 @@ import {
   type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
 } from "./skill-heartbeat-cassette.js";
 import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
+import {
+  applyRulePackOverrides, combinedRulePackProjection, prepareRulePackCheck, rulePackDiagnostics, type RulePackCheck,
+} from "./rule-pack.js";
 import { bindOriginalSuite, identifyReportInput, writeReport } from "./report/writer.js";
 import { collectFindingAttribution } from "./report/finding-attribution.js";
 import {
@@ -258,10 +261,11 @@ const RESTRICT_REFS_HELP =
 async function checkSoulFile(
   soulPath: string,
   opts: { profile?: string; state?: string; mode: Mode; restrictRefs?: string | true },
-  adapter = rfc1Adapter
+  adapter = rfc1Adapter,
+  checkedMarkdown?: string,
 ): Promise<CheckResult> {
   const abs = toAbsolute(soulPath);
-  const raw = await readFileOrThrow(abs, "soul document","checked-file");
+  const raw = checkedMarkdown ?? await readFileOrThrow(abs, "soul document","checked-file");
   // --restrict-refs mapping (FR-003): absent → unrestricted (NFR-001);
   // bare → the root soul's directory; value → that directory from cwd.
   let restrictTo: string | undefined;
@@ -331,7 +335,7 @@ type ReportCapture = (
     options: ReportOptions
   ) => StaticProjection & Pick<import("../core/report/types.js").ReportV1, "nondeterministic">,
   identities?: EndpointIdentity[],
-  verifiedProfileSchema?: string, graded?: boolean,
+  verifiedProfileSchema?: string, graded?: boolean, rulePack?: RulePackCheck,
 ) => void;
 
 async function runReported(
@@ -344,6 +348,7 @@ async function runReported(
   inputKind: "file" | "directory" = "file",
 ): Promise<number> {
   const reportOptions = readReportOptions(cliCommand);
+  const packMode = command === "check" && cliCommand.opts().rulePack !== undefined;
   let policy: LoadedFindingPolicy | undefined;
   const policyError = (error: unknown) =>
     new ExecutionError(reportTextRedactor([])(portableDiagnosticText(errorMessage(error), () => undefined)));
@@ -352,7 +357,8 @@ async function runReported(
   } catch (error) {
     throw policyError(error);
   }
-  if (reportOptions === undefined && policy === undefined) return run();
+  const explicitGate = policy !== undefined || packMode;
+  if (reportOptions === undefined && !explicitGate) return run();
   const options: ReportOptions = reportOptions ?? { directory: "", formats: [], includeTiming: false, includeTranscripts: false };
   let pending: Parameters<DeferReport>[0] | undefined;
   let policyExit: number | undefined;
@@ -366,8 +372,8 @@ async function runReported(
     return { uri: relative.split(pathSeparator).join("/"), uriBaseId: "projectRoot" };
   };
 
-  const schedule: DeferReport = policy === undefined ? defer : prepare => { pending = prepare; };
-  const capture: ReportCapture = (layer, build, endpoints = [], verifiedProfileSchema, graded = true) => schedule(async exitCode => {
+  const schedule: DeferReport = !explicitGate ? defer : prepare => { pending = prepare; };
+  const capture: ReportCapture = (layer, build, endpoints = [], verifiedProfileSchema, graded = true, rulePack) => schedule(async exitCode => {
     const events = executions.snapshot();
     const identities = [...endpoints, ...events.flatMap(event => [
       ...(event.model?.requestedModel ? [{model:event.model.requestedModel}] : []),
@@ -397,8 +403,22 @@ async function runReported(
     const projectId = (id:string) => isPrivate(id) ? null : id;
     const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
     const projection = scrubProjection(portableStaticProjection(original,safeLocation),scrub);
-    const decision = policy && decideFindingPolicy(policy, collectFindingAttribution(original, projection, exitCode, isPrivate),
+    const activePolicy = explicitGate ? policy ?? { paths: [], prune: false } : undefined;
+    const attribution = activePolicy && collectFindingAttribution(original, projection, exitCode, isPrivate);
+    const overrides = attribution && rulePack && applyRulePackOverrides(rulePack.overrides, original, projection,
+      attribution, io.errLine, scrub);
+    const decision = activePolicy && attribution && decideFindingPolicy(activePolicy, overrides?.attribution ?? attribution,
       projection, value => scrubWaiverSuppression(value, scrub, safeLocation), io.errLine);
+    const overrideNotes = new Set(overrides?.protectedOccurrences.map(({ key, ruleId, level }) =>
+      attribution && attribution.occurrences.get(key)?.suppression
+        ? `rule pack override for ${ruleId} applies ${level} under an active waiver`
+        : `rule pack override for ${ruleId} requires an active waiver`));
+    for (const note of overrideNotes) io.errLine(`muster: ${note}`);
+    const packDigests = new Map(rulePack?.findings.map(finding => [finding.ruleId, finding.sha256]));
+    const packRevisions = rulePack && new Map(original.rules.flatMap((rule, index) => {
+      const digest = packDigests.get(rule.id);
+      return digest === undefined ? [] : [[projection.rules[index]!.id, digest] as const];
+    }));
     const safeModel = reportTextRedactor(identities,true);
     const allowModel = (value:string) => safeModel(value) === value &&
       !/([a-z][a-z0-9+.-]*:\/\/|^[/\\]|^[A-Z]:[/\\]|(?:^|[/\\])\.\.(?:[/\\]|$))/iu.test(value);
@@ -410,7 +430,7 @@ async function runReported(
         observed.push({method:"static"});
         suite.cases.forEach((_,caseIndex)=>observed.push({method:"static",caseIndex}));
       }
-      suite.binding = bindOriginalSuite(suite,identity,artifactRoot,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema);
+      suite.binding = bindOriginalSuite(suite,identity,artifactRoot,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema,packRevisions);
     }
     const request = {
       directory: options.directory, formats: options.formats,
@@ -422,27 +442,29 @@ async function runReported(
         ...(decision?.waivedFindings !== undefined && { waivedFindings: decision.waivedFindings }),
       }),
     };
-    if (policy && decision) {
-      await checkFindingPolicyDestinations(policy, [primaryPath, ...inputs.map(input => input.path)], reportOptions ? request : undefined);
+    if (activePolicy && decision) {
+      await checkFindingPolicyDestinations(activePolicy, [primaryPath, ...inputs.map(input => input.path)], reportOptions ? request : undefined);
       if (reportOptions) {
         try {
           await writeReport(request);
         } catch (error) {
-          throw new Error(`Finding policy could not publish the requested report: ${errorMessage(error)}`);
+          throw new Error(`${packMode ? "Rule pack" : "Finding policy"} could not publish the requested report: ${errorMessage(error)}`);
         }
       }
       if (decision.mutation) await publishFindingPolicy(decision.mutation.snapshot, decision.mutation.content);
       policyExit = decision.exitCode;
-      io.errLine(`muster: finding policy gate exit ${policyExit} (native exit ${exitCode})`);
+      io.errLine(`muster: ${packMode ? "rule pack" : "finding policy"} gate exit ${policyExit} (native exit ${exitCode})`);
     }
     return request;
   });
   // A preflight exception can precede the first native result. Count only executed cases.
   const [group] = command.split(" ");
-  const layer = group === "check" ? cliCommand.optsWithGlobals().adapter ?? "rfc1" : group;
+  const adapter = cliCommand.optsWithGlobals().adapter;
+  const layer = group === "check" ? (adapter === "markdown" ? "rule-pack" : adapter ?? "rfc1") : group;
   capture(layer, () => new Projection(layer).complete([], 2, "Execution stopped before grading"),[],undefined,false);
-  const nativeExit = await bytes.run(() => executions.run(() => run(capture, policy !== undefined)));
-  if (!policy) return nativeExit;
+  const execute = () => bytes.run(() => executions.run(() => run(capture, policy !== undefined)));
+  const nativeExit = packMode ? await execute().catch(error => { throw policyError(error); }) : await execute();
+  if (!explicitGate) return nativeExit;
   try {
     if (!pending || (nativeExit !== 0 && nativeExit !== 1 && nativeExit !== 2)) {
       throw new Error("Finding policy did not receive a native static verdict.");
@@ -456,12 +478,25 @@ async function runReported(
 
 // ─── muster check ───────────────────────────────────────────────────────────
 
+type CheckOptions = GlobalOpts & { adapter?: string; profile?: string; state?: string; restrictRefs?: string | boolean; rulePack?: string };
 async function doCheck(
   soul: string,
-  opts: GlobalOpts & { adapter?: string; profile?: string; state?: string; restrictRefs?: string | boolean },
+  opts: CheckOptions,
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
+  const adapter = opts.adapter ?? "rfc1";
+  const pack = opts.rulePack === undefined ? undefined : await prepareRulePackCheck(soul, opts.rulePack, adapter, opts.mode);
+  if (pack && adapter === "markdown") {
+    const findings = rulePackDiagnostics(pack.findings);
+    if (opts.json === true) io.outLine(canonicalJson({ ok: pack.exitCode === 0, findings }));
+    else {
+      for (const finding of findings) io.outLine(`${finding.level} ${finding.ruleId}: ${finding.message} (${finding.citation})`);
+      io.outLine(`Rule pack check ${pack.exitCode === 0 ? "passed" : "failed"} with ${findings.length} finding(s).`);
+    }
+    capture?.("rule-pack", locate => combinedRulePackProjection(pack, locate(toAbsolute(soul))), [], undefined, true, pack);
+    return pack.exitCode;
+  }
   // Heartbeat adapter path: runs the heartbeat lint pipeline (not Soul.md RFC-1).
   if (opts.adapter === "heartbeat") {
     const abs = toAbsolute(soul);
@@ -485,11 +520,21 @@ async function doCheck(
     ...(opts.profile !== undefined && { profile: opts.profile }),
     ...(opts.state !== undefined && { state: opts.state }),
     ...restrictRefsOpt(opts.restrictRefs),
-  });
+  }, rfc1Adapter, pack?.markdown);
   // The §25.1 report IS the requested artifact — stdout in both renderings.
   io.outLine(
     opts.json === true ? JSON.stringify(report, null, 2) : formatReportHuman(report)
   );
+  if (pack) {
+    for (const finding of rulePackDiagnostics(pack.findings)) {
+      io.errLine(`muster: ${finding.level} ${finding.ruleId}: ${finding.message} (${finding.citation})`);
+    }
+    capture?.("rfc1", locate => {
+      const location = locate(toAbsolute(soul));
+      return combinedRulePackProjection(pack, location, projectRfcCheck(report, location));
+    }, [], undefined, true, pack);
+    return report.ok ? pack.exitCode : 1;
+  }
   capture?.("rfc1", (locate) => projectRfcCheck(report, locate(soul)));
   return report.ok ? 0 : 1;
 }
@@ -2711,13 +2756,16 @@ function buildProgram(
       "Static conformance of one Soul.md document (§25.1 report). Never touches the network."
     )
     .argument("<soul>", "path to the Soul.md document")
-    .addOption(new Option("--adapter <name>", "adapter to use (default: rfc1)").choices(["rfc1", "heartbeat", "a2a"]))
+    .addOption(new Option("--adapter <name>", "adapter to use (default: rfc1)").choices(["rfc1", "heartbeat", "a2a", "markdown"]))
+    .option("--rule-pack <file>", "apply a declarative local YAML rule pack")
     .option("--profile <p>", "profile to apply (default: default)")
     .option("--state <s>", "runtime-requested state (§20.1)")
     .option("--restrict-refs [dir]", RESTRICT_REFS_HELP)
     .action(async (soul: string, _local, cmd: Command) => {
+      const options = cmd.optsWithGlobals<CheckOptions>();
+      if (options.adapter === "markdown" && options.rulePack === undefined) throw new ExecutionError("Markdown check requires --rule-pack.");
       setExit(await runReported(cmd, "check", soul, deferReport, io, capture =>
-        doCheck(soul, cmd.optsWithGlobals(), io, capture)));
+        doCheck(soul, options, io, capture)));
     });
 
   program
