@@ -50,7 +50,7 @@ attempts a behavioral check without a source.
 
 ## Install
 
-Requires Node 22 or newer. Until the first public release under the new scope
+Version 2.0.0 requires Node 22.12.0 or later. Until the first public release under the new scope
 has been verified, install the existing npm package.
 
 ```bash
@@ -82,6 +82,10 @@ pnpm test           # the full offline suite: unit, CTS, and adapters
 
 From a source checkout, run the CLI with `node dist/cli/index.js …` or
 `pnpm dev …` instead of the global `muster` binary.
+
+### Versioned CLI container
+
+Starting with release 2.0.0, a verified npm release can also publish the Linux AMD64 CLI at `ghcr.io/ocelle-hq/muster:<released-version>`. The 2.0.0 release remains on hold. After the corresponding image has been published, pull its exact version and run the offline check with a read-only input mount and a separate report directory writable by UID/GID 65532. The Node package requires Node 22.12.0 or later. [Container usage and release recovery](https://ocelle-hq.github.io/muster/getting-started/#versioned-cli-container)
 
 ## Quickstart
 

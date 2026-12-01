@@ -10,7 +10,7 @@ time. Behavioral checks talk to any OpenAI-compatible endpoint.
 
 ## Prerequisites
 
-- Node 22 or newer.
+- Node 22.12.0 or later for version 2.0.0.
 - For behavioral checks only: an OpenAI-compatible endpoint, such as local
   [Ollama](https://ollama.com), NVIDIA NIM, or OpenAI.
 
@@ -56,6 +56,24 @@ exit codes:
 | `0` | conforming, or all cases passed |
 | `1` | violations found, or at least one case failed |
 | `2` | execution error: unreadable file, bad manifest, or endpoint down |
+
+## Versioned CLI container
+
+The 2.0.0 production release remains on hold. Once the corresponding npm release and container are verified, the Linux AMD64 image uses the same stable version tag as npm. The npm package requires Node 22.12.0 or later. The distroless image carries its own Node 22 runtime and runs as UID/GID 65532.
+
+For a published version, set `VERSION` to that exact tag, place a readable Soul.md in `input/`, and prepare a separate `reports/` directory writable by UID/GID 65532. Pull once before going offline.
+
+```sh
+docker pull --platform=linux/amd64 "ghcr.io/ocelle-hq/muster:$VERSION"
+docker run --rm --pull=never --platform=linux/amd64 --network=none --read-only \
+  --mount "type=bind,src=$PWD/input,dst=/input,readonly" \
+  --mount "type=bind,src=$PWD/reports,dst=/reports" \
+  "ghcr.io/ocelle-hq/muster:$VERSION" check /input/Soul.md --report /reports
+```
+
+The main Release workflow hands off only after verifying the exact npm tarball, signature, release tag and source. The build retains the smoke-tested OCI archive and its manifest digest. The version-specific publishing job accepts an existing tag only when its manifest bytes match the approved receipt. Keep package write access restricted to that job.
+
+For image-only recovery after a verified npm release, use the **Release container** workflow on reviewed main with the exact stable npm version and full tagged commit SHA. When retrying a prior image build, provide the official main release or recovery run ID and the attempt that produced its artifact. An expired artifact requires an independently reproduced identical digest to confirm an existing tag. A conflict or unverifiable publication requires operator reconciliation. This recovery uses read-only npm operations.
 
 ## Your first checks
 

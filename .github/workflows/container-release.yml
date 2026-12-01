@@ -1,0 +1,163 @@
+name: Release container
+
+on:
+  workflow_call:
+    inputs:
+      verified_action: {required: true, type: string}
+      release_version: {required: true, type: string}
+      source_sha: {required: true, type: string}
+      npm_integrity: {required: true, type: string}
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: Exact published stable version (2.0.0 or later)
+        required: true
+        type: string
+      source_sha:
+        description: Full reviewed source SHA of that npm release
+        required: true
+        type: string
+      artifact_run_id:
+        description: Optional official main release or recovery run containing the original smoke-tested image
+        type: string
+      artifact_attempt:
+        description: Run attempt that built the original artifact
+        default: '1'
+        type: string
+
+permissions: {}
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'Ocelle-HQ/muster' && github.ref == 'refs/heads/main' &&
+      ((github.workflow_ref == 'Ocelle-HQ/muster/.github/workflows/release.yml@refs/heads/main' && inputs.verified_action == 'verified') ||
+       (github.workflow_ref == 'Ocelle-HQ/muster/.github/workflows/container-release.yml@refs/heads/main' && github.event_name == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {contents: read, actions: read}
+    outputs:
+      action: ${{ steps.verified.outputs.action }}
+      version: ${{ steps.verified.outputs.version }}
+      source: ${{ steps.verified.outputs.source }}
+      integrity: ${{ steps.verified.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with: {ref: '${{ github.sha }}', fetch-depth: 0, persist-credentials: false}
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with: {node-version: '22.23.5'}
+      - run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          ln -sf "$PWD/node_modules/.pnpm/npm@11.17.0/node_modules/npm/bin/npm-cli.js" node_modules/.bin/npm
+          test "$(node_modules/.bin/npm --version)" = 11.17.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - id: verified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ACTION: ${{ inputs.verified_action }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_SOURCE: ${{ inputs.source_sha }}
+          RELEASE_INTEGRITY: ${{ inputs.npm_integrity }}
+        run: node scripts/release-guard.mjs verify-image
+      - if: inputs.artifact_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+          ARTIFACT_ATTEMPT: ${{ inputs.artifact_attempt }}
+        run: node scripts/image-release.mjs prior-run
+
+  build:
+    needs: verify
+    if: needs.verify.outputs.action == 'verified'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {contents: read, actions: read}
+    outputs:
+      artifact: ${{ steps.receipt.outputs.artifact }}
+      manifest: ${{ steps.receipt.outputs.manifest }}
+      archive: ${{ steps.receipt.outputs.archive }}
+    env:
+      RELEASE_ACTION: ${{ needs.verify.outputs.action }}
+      RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+      RELEASE_SOURCE: ${{ needs.verify.outputs.source }}
+      NPM_INTEGRITY: ${{ needs.verify.outputs.integrity }}
+      IMAGE_ARTIFACT_DIR: muster-image-artifact
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with: {ref: '${{ github.sha }}', persist-credentials: false}
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with: {node-version: '22.23.5'}
+      - if: inputs.artifact_run_id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.artifact_run_id }}
+          name: muster-image-${{ needs.verify.outputs.version }}-${{ needs.verify.outputs.source }}-${{ inputs.artifact_attempt }}
+          path: ${{ env.IMAGE_ARTIFACT_DIR }}
+      - if: inputs.artifact_run_id == ''
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with: {ref: '${{ needs.verify.outputs.source }}', path: release-source, persist-credentials: false}
+      - if: inputs.artifact_run_id == ''
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+      - name: Fetch verified release inputs and cache pinned base
+        if: inputs.artifact_run_id == ''
+        run: |
+          npm pack "@ocelle/muster@$RELEASE_VERSION" --ignore-scripts --registry=https://registry.npmjs.org --pack-destination "$RUNNER_TEMP"
+          pnpm --dir release-source fetch --prod --frozen-lockfile --store-dir "$RUNNER_TEMP/store"
+          docker pull --platform=linux/amd64 gcr.io/distroless/nodejs22-debian12@sha256:afa48e2ae1100924bfb069244f4ef70c0f9c061654c669da6b7faa7881c1ec7f
+      - name: Build offline and retain the exact smoke-tested OCI image
+        if: inputs.artifact_run_id == ''
+        run: |
+          node scripts/prepare-image.mjs "$RUNNER_TEMP/ocelle-muster-$RELEASE_VERSION.tgz" "$NPM_INTEGRITY" "$RELEASE_SOURCE" release-source/pnpm-lock.yaml "$RUNNER_TEMP/store" "$RUNNER_TEMP/context"
+          docker build --pull=false --platform=linux/amd64 --network=none --provenance=false --load \
+            --build-arg VERSION="$RELEASE_VERSION" --build-arg REVISION="$RELEASE_SOURCE" --build-arg NPM_INTEGRITY="$NPM_INTEGRITY" \
+            -f Dockerfile -t muster-image:smoke "$RUNNER_TEMP/context"
+          node scripts/smoke-image.mjs muster-image:smoke "$RUNNER_TEMP/context" "$IMAGE_ARTIFACT_DIR"
+      - id: receipt
+        run: |
+          node scripts/image-release.mjs check
+          echo "artifact=muster-image-$RELEASE_VERSION-$RELEASE_SOURCE-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.receipt.outputs.artifact }}
+          path: ${{ env.IMAGE_ARTIFACT_DIR }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {contents: read, actions: read, packages: write}
+    concurrency:
+      group: muster-ghcr-${{ needs.verify.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with: {ref: '${{ github.sha }}', persist-credentials: false}
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with: {node-version: '22.23.5'}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}/muster-image
+      - name: Install checksum-pinned ORAS
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' -o oras.tgz https://github.com/oras-project/oras/releases/download/v1.2.3/oras_1.2.3_linux_amd64.tar.gz
+          echo 'b4efc97a91f471f323f193ea4b4d63d8ff443ca3aab514151a30751330852827  oras.tgz' | sha256sum --check
+          mkdir oras-bin
+          tar -xzf oras.tgz -C oras-bin oras
+          echo "$PWD/oras-bin" >> "$GITHUB_PATH"
+      - name: Compare and transfer the approved manifest
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          RELEASE_ACTION: ${{ needs.verify.outputs.action }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_SOURCE: ${{ needs.verify.outputs.source }}
+          NPM_INTEGRITY: ${{ needs.verify.outputs.integrity }}
+          IMAGE_ARTIFACT_DIR: ${{ runner.temp }}/muster-image
+          APPROVED_MANIFEST: ${{ needs.build.outputs.manifest }}
+          APPROVED_ARCHIVE: ${{ needs.build.outputs.archive }}
+        run: node scripts/image-release.mjs publish

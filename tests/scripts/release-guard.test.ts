@@ -144,3 +144,35 @@ it("requires verified registry, tag, release, signed subject, workflow, SHA, tar
     expect(()=>guard.verifyStatement(proof,version,sha,dist.integrity)).toThrow(/provenance/);
   }
 });
+
+it("hands off only a signed exact release and limits the latest exemption to historical image verification", async () => {
+  const io = verification();
+  io.registry.mockReturnValue({...record, "dist-tags": {latest:"9.0.0"}});
+  await expect(guard.verifyPublication(version, sha, io)).rejects.toThrow(/latest/);
+  await expect(guard.verifyPublication(version, sha, io, {requireLatest:false})).resolves.toEqual({
+    action:"verified", version, source:sha, integrity:dist.integrity,
+  });
+  io.smoke.mockReturnValue({verified:[]});
+  await expect(guard.verifyPublication(version, sha, io, {requireLatest:false})).rejects.toThrow(/signed/);
+});
+
+it("restricts image recovery to the main workflow and matches its exact manually reviewed inputs", () => {
+  const request = {RELEASE_VERSION:"2.0.0", RELEASE_SOURCE:sha, GITHUB_REPOSITORY:"Ocelle-HQ/muster",
+    GITHUB_REF:"refs/heads/main", GITHUB_EVENT_NAME:"workflow_dispatch",
+    GITHUB_WORKFLOW_REF:"Ocelle-HQ/muster/.github/workflows/container-release.yml@refs/heads/main"};
+  const event = {inputs:{release_version:"2.0.0", source_sha:sha}};
+  expect(guard.imageRequest(event,request)).toEqual({version:"2.0.0",sha,manual:true});
+  for (const change of [{GITHUB_REF:"refs/heads/dev"},{GITHUB_EVENT_NAME:"pull_request"},
+    {GITHUB_REPOSITORY:"someone/muster"},{RELEASE_SOURCE:orphanSha},{RELEASE_VERSION:"2.0.1"}]) {
+    expect(()=>guard.imageRequest(event,{...request,...change})).toThrow();
+  }
+  for (const v of ["1.5.0","2.0.0-rc.1","02.0.0","2.00.0"]) {
+    expect(()=>guard.imageRequest({inputs:{...event.inputs,release_version:v}},{...request,RELEASE_VERSION:v})).toThrow();
+  }
+  const caller = {...request,GITHUB_WORKFLOW_REF:"Ocelle-HQ/muster/.github/workflows/release.yml@refs/heads/main",
+    GITHUB_EVENT_NAME:"workflow_run",RELEASE_ACTION:"verified", RELEASE_INTEGRITY:dist.integrity};
+  expect(guard.imageRequest({},caller).manual).toBe(false);
+  for (const change of [{RELEASE_ACTION:"no-release"},{RELEASE_INTEGRITY:""},{GITHUB_EVENT_NAME:"pull_request"}]) {
+    expect(()=>guard.imageRequest({},{...caller,...change})).toThrow();
+  }
+});
