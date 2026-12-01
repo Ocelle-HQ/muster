@@ -1,0 +1,79 @@
+{
+  "mission_slug": "cursor-rules-adapter-01M8S0AT",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Record a dated vendor-documentation rubric, separate Agents Window and Terminal UI behavior, quote every check's authority or neighboring evidence for locally defined validation, and register the continuing documentation-drift gap. Every finding has a link to its individual rubric heading.",
+      "proof_type": "automated_test",
+      "evidence": "Both dated vendor sources and every finding citation verified. The indexed vendor rubric keeps the existing Claude rubric and adds a documentation drift entry.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.806114+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Walk an explicitly selected rules directory and descendants using #149's deterministic regular-file selection conventions. Check lowercase `.mdc` files and identify lowercase `.md` as ignored by the documented Agents Window. Preserve one inventory row per candidate including clean files; a non-rule, invalid rule and ignored file are distinct.",
+      "proof_type": "automated_test",
+      "evidence": "Synthetic controls exercise regular file selection, ignored Markdown, symlinks, invalid content, inventory and ordering. Input bindings use the observed bytes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.806114+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Classify usable metadata as always, auto-attached, agent-requested or manual. Classify no trigger metadata as manual-only with a warning. A malformed file or unusable trigger value has an explicit indeterminate disposition when its type cannot be determined.",
+      "proof_type": "automated_test",
+      "evidence": "Focused passing and failing controls prove always, auto-attached, agent-requested, manual and indeterminate metadata.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.806114+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Parse the documented scalar comma-separated glob list. Report a malformed list as an error quoting the offending value safely on native output. Preserve documented positives, nonmatching valid patterns and harmless complex pattern text. Describe local validation limits and remedy.",
+      "proof_type": "automated_test",
+      "evidence": "Documented scalar glob inputs work. Native invalid-glob diagnostics quote safely and the report message intentionally omits the supplied value.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.806114+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Provide `muster cursor-rules check <directory>`, human and native `--json` inventory and findings, exits 0/1/2, plus ordinary optional report-v1 JSON/Markdown/JUnit via #149's directory path. Reports identify every candidate's type or disposition under `cursor-rules`.",
+      "proof_type": "automated_test",
+      "evidence": "The actual offline CLI and optional JSON, Markdown and JUnit reports were exercised. Tests verify four cases, modes, exits, contained output and private field handling.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:47:15.292228+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Ship an example directory, real producer fixture and derivatives. Preserve current CLI/report behavior and previously shipped producer fixtures; update only the aggregate stack and exact consumer inventory assertions.",
+      "proof_type": "automated_test",
+      "evidence": "The example and its derivatives regenerate across separate roots. Independent comparisons matched all fourteen files and retained all thirteen previous per-command JSON reports.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:47:15.292228+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Offline deterministic byte-level output, stable fingerprint/location, project/external directory binding, protected evidence and canonical citations. Plain native diagnostics quote the invalid glob as requested. All optional report formats use an independently constructed field/rule diagnostic without the offending value and continue through ordinary privacy projection.",
+      "evidence": "Independent exact CLI tests verify stable paths, input binding, preserved unrelated commands, local-only behavior and safe side reports.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:47:15.292228+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
