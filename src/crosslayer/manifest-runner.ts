@@ -21,7 +21,7 @@
 import { RequestBudgetExceededError, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { promises as fs } from "node:fs";
-import { resolve as pathResolve, dirname, relative, sep, isAbsolute } from "node:path";
+import { resolve as pathResolve, dirname, sep, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext, PersonaValidationError } from "./composition.js";
 import { lintComposition } from "./contradiction-lint.js";
@@ -155,9 +155,12 @@ interface RawManifest {
  *
  * This guard applies to both `$ref` case paths and layer `fixturePath` values.
  *
- * Pure path arithmetic — no I/O (NFR-001). The test is on the route from the
- * manifest directory to the target, not on a string prefix, so it does not
- * depend on the platform's separator or on whether the directory is a root.
+ * Pure string comparison — no I/O (NFR-001). Both `resolvedPath` and
+ * `manifestDir` must already be normalised, as `path.resolve` and `dirname` of
+ * a resolved path are. The comparison is case-sensitive on every platform,
+ * because a directory can be case-sensitive even on Windows. `path.relative`
+ * ignores case there, so it is not used. A path that re-enters the manifest
+ * directory with different casing is therefore rejected.
  *
  * @throws Error when a relative path resolves outside the manifest directory.
  */
@@ -171,11 +174,9 @@ export function assertWithinManifestDir(
   if (isAbsolute(originalPath)) {
     return;
   }
-  const route = relative(manifestDir, resolvedPath);
-  // Outside means the route starts by going up, or there is no relative route
-  // at all (another Windows drive), in which case `relative` returns the
-  // absolute target. A name that merely begins with ".." is inside.
-  if (route === ".." || route.startsWith(`..${sep}`) || isAbsolute(route)) {
+  // A filesystem root already ends in a separator.
+  const prefix = manifestDir.endsWith(sep) ? manifestDir : manifestDir + sep;
+  if (resolvedPath !== manifestDir && !resolvedPath.startsWith(prefix)) {
     throw new Error(
       `Path traversal rejected: ${field} resolves outside the manifest directory. ` +
         `Resolved: "${resolvedPath}", manifest dir: "${manifestDir}". ` +

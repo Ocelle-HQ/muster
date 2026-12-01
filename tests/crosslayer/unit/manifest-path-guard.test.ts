@@ -69,6 +69,16 @@ describe("paths inside the manifest directory are accepted", () => {
     });
   });
 
+  it.skipIf(process.platform !== "win32").each([
+    "\\\\server\\share\\suite",
+    "\\\\server\\share\\",
+  ])("a file under the UNC directory %s", (dir) => {
+    const manifestDir = resolve(dir);
+    expect(() =>
+      assertWithinManifestDir("case.yaml", resolve(manifestDir, "case.yaml"), manifestDir, "$ref"),
+    ).not.toThrow();
+  });
+
   it("a manifest directory that is a filesystem root", () => {
     const root = parse(tmpdir()).root;
     expect(() =>
@@ -93,6 +103,29 @@ describe("paths outside the manifest directory are rejected", () => {
       "../suite-evil/AGENTS.md": "# SOP\n",
     });
     await expect(runManifest(manifestPath, { testClassFilter: "static" })).rejects.toThrow(REJECTED);
+  });
+
+  // A parent directory may be case-sensitive, even on Windows, so a name that
+  // differs only in case may be another directory. No I/O: path strings only.
+  it.each([
+    ["suite", "../Suite/outside.yaml"],
+    ["suite", "../SUITE/outside.yaml"],
+    ["Suite", "../suite/outside.yaml"],
+  ])("from %s, a sibling differing only in case: %s", (dirName, ref) => {
+    const manifestDir = resolve(tmpdir(), dirName);
+    expect(() =>
+      assertWithinManifestDir(ref, resolve(manifestDir, ref), manifestDir, "$ref"),
+    ).toThrow(REJECTED);
+  });
+
+  // UNC paths exist only on Windows.
+  it.skipIf(process.platform !== "win32").each([
+    ["\\\\server\\share\\suite", "../outside.yaml"],
+    ["\\\\server\\share\\suite", "../Suite/outside.yaml"],
+  ])("from the UNC directory %s: %s", (manifestDir, ref) => {
+    expect(() =>
+      assertWithinManifestDir(ref, resolve(manifestDir, ref), manifestDir, "$ref"),
+    ).toThrow(REJECTED);
   });
 
   // "X:file" is not absolute, yet resolves onto another drive. Windows only.
