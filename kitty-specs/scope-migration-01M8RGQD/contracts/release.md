@@ -1,0 +1,3 @@
+# Cutover contract
+
+Normal workflow has no long-lived npm credential. A separately guarded bootstrap step may expose the secret NPM_BOOTSTRAP_TOKEN as the plugin’s NPM_TOKEN only inside that one selected release process. The step must assert exact new package name, approved first version and approved current main SHA, require no existing new registry version to overwrite, and request provenance explicitly (NPM_CONFIG_PROVENANCE=true). Preserve id-token: write for provenance. Pin and identify the effective npm executable. Reissue/retry only after checking tag, registry, provenance and GitHub release independently. If already published, verify; never issue a second npm publish. On partial inconsistency report recovery evidence and stop.

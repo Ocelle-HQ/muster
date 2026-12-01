@@ -155,8 +155,12 @@ test("each fixture keeps its native filename and canonical bytes under distinct 
   vi.stubGlobal("fetch", async () => { throw new Error("offline fixture transport"); });
   vi.useFakeTimers({toFake: ["Date"]});
   try {
+    const { version } = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
     for (const [name, args] of reportFixtureInputs) {
-      const golden = await readFile("fixtures/report/" + name + ".json", "utf8");
+      const goldenBytes = await readFile("fixtures/report/" + name + ".json", "utf8");
+      const golden = JSON.parse(goldenBytes) as ReportV1;
+      expect(canonicalJson(golden), name).toBe(goldenBytes);
+      const releaseBytes = golden.toolVersion === version ? goldenBytes : canonicalJson({ ...golden, toolVersion: version });
       const names = new Set<string>();
       for (const year of [2025, 2026]) {
         for (const timing of [false, true]) {
@@ -174,11 +178,12 @@ test("each fixture keeps its native filename and canonical bytes under distinct 
           const bytes = await readFile(join(dest, filename), "utf8");
           const report = JSON.parse(bytes) as ReportV1;
           expect(validateReport(report).valid, name).toBe(true);
+          expect(report.toolVersion, name).toBe(version);
           if (timing) {
             const {nondeterministic, ...stable} = report;
-            expect(canonicalJson(stable), name).toBe(golden);
+            expect(canonicalJson(stable), name).toBe(releaseBytes);
           } else {
-            expect(bytes, name).toBe(golden);
+            expect(bytes, name).toBe(releaseBytes);
           }
         }
       }
