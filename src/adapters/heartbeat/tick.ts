@@ -9,7 +9,7 @@
  * a supplied state — this keeps the suite fast and deterministic (C-004).
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import type { HeartbeatFile } from "./lint.js";
 
 // ---------------------------------------------------------------------------
@@ -241,7 +241,7 @@ export function buildScenarioFraming(
 export function loadTickState(tickStatePath: string): SimulatedTick {
   let raw: string;
   try {
-    raw = readFileSync(tickStatePath, "utf-8");
+    raw = readReportInputSync(tickStatePath, "fixture").toString("utf8");
   } catch (err) {
     throw new TickStateValidationError(
       `Cannot read tick-state file at ${tickStatePath}: ${String(err)}`

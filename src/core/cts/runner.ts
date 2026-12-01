@@ -21,7 +21,7 @@
  * concrete spec (C-004).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../report/binding.js";
 import { dirname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { EffectiveConfig, SpecAdapter } from "../adapter.js";
@@ -187,7 +187,7 @@ async function checkEffective(
   if (ctsCase.expect_effective_json !== undefined) {
     // Raw fixture bytes, deliberately NOT re-canonicalized: the fixture file
     // must already be canonical JSON (Appendix F.2 byte-for-byte path).
-    const expected = await readFile(ctsCase.expect_effective_json);
+    const expected = await readReportInput(ctsCase.expect_effective_json, "fixture");
     const mismatch = compareCanonicalBytes(
       `expect_effective_json file "${ctsCase.expect_effective_json}"`,
       expected,
@@ -202,7 +202,7 @@ async function checkEffective(
   // expect_effective_yaml (R8 fidelity path): YAML-load, canonicalize BOTH
   // sides, then still compare bytes — never deep-equal (number-formatting
   // drift must surface).
-  const rawYaml = await readFile(expectationPath, "utf8");
+  const rawYaml = (await readReportInput(expectationPath, "fixture")).toString("utf8");
   let parsed: unknown;
   try {
     parsed = parseYaml(rawYaml);
@@ -230,7 +230,7 @@ async function runCase(
   restrictRefs?: string | true
 ): Promise<CtsCaseResult> {
   try {
-    const raw = await readFile(ctsCase.root, "utf8");
+    const raw = (await readReportInput(ctsCase.root, "checked-file")).toString("utf8");
     // --restrict-refs (FR-003): bare flag → per-case root soul directory;
     // a string → fixed base directory; absent → unrestricted (NFR-001).
     let restrictTo: string | undefined;

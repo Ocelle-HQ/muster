@@ -10,7 +10,7 @@
  * YAML/JSON file reads only.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { isAbsolute, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -58,7 +58,7 @@ export function compareStrings(a: string, b: string): number {
 export async function loadSkProfileManifest(path: string): Promise<unknown> {
   let raw: string;
   try {
-    raw = await readFile(path, "utf-8");
+    raw = (await readReportInput(path, "manifest")).toString("utf8");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`spec-kitty-profile manifest: could not read "${path}": ${message}`);
