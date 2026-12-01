@@ -105,6 +105,16 @@ const { valid, issues } = validateReport(report);
 if (!valid) throw new Error(JSON.stringify(issues));
 ```
 
+## Compare saved JSON reports
+
+Run `muster report diff <base> <head>` on two local report-v1 files, report directories, or one of each. Use `--json` for structured output and `--fail-on-inconclusive` for a strict gate. A comparable new static finding exits 1. The strict gate also exits 1 for inconclusive evidence. Invalid inputs exit 2. The command needs no provider or credentials.
+
+The comparison aligns original suite and case identities. For matched Tools schedules or same-cassette Behave repeats, paired counts, McNemar mid-p and a Tango interval describe the saved observations. Current reports cannot establish independent stimuli for a confirmed behavioral direction or power estimate.
+
+```sh
+muster report diff ./reports/baseline ./reports/revision --json
+```
+
 ## Merge JSON reports
 
 Use `muster report merge <dir>` after all steps in a CI run have finished writing
