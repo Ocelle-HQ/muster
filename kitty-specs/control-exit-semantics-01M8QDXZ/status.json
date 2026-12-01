@@ -1,0 +1,28 @@
+{
+  "event_count": 7,
+  "last_event_id": "01M8QETKEHY1PSC475RR86TE7W",
+  "materialized_at": "2026-12-01T00:07:13.617084+00:00",
+  "mission_number": "10",
+  "mission_slug": "control-exit-semantics-01M8QDXZ",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 1,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8QETKEHY1PSC475RR86TE7W",
+      "last_transition_at": "2026-12-01T00:07:13.617084+00:00"
+    }
+  }
+}

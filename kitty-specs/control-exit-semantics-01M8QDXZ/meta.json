@@ -1,0 +1,17 @@
+{
+  "baseline_merge_commit": "606efc27cf588f9d182c2561ec387078e64ed83d",
+  "coordination_branch": "kitty/mission-control-exit-semantics-01M8QDXZ",
+  "created_at": "2026-11-30T23:51:35.906781+00:00",
+  "flattened": false,
+  "friendly_name": "control exit semantics",
+  "mission_id": "01M8QDXZQ24M5TEZQ0FK24KZH2",
+  "mission_number": 10,
+  "mission_slug": "control-exit-semantics-01M8QDXZ",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "Implements Ocelle-HQ/muster#77 on an isolated PR branch.",
+  "purpose_tldr": "Implement Muster issue #77",
+  "slug": "control-exit-semantics-01M8QDXZ",
+  "target_branch": "feat/control-exit-semantics",
+  "topology": "lanes_with_coord"
+}

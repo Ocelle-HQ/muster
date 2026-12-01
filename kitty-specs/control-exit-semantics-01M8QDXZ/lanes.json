@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "mission_slug": "control-exit-semantics-01M8QDXZ",
+  "mission_id": "01M8QDXZQ24M5TEZQ0FK24KZH2",
+  "mission_branch": "kitty/mission-control-exit-semantics-01M8QDXZ",
+  "target_branch": "feat/control-exit-semantics",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/index.ts",
+        "tests/report/fixtures/legacy-expected.json",
+        "tests/skills/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:58:02.111040+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
