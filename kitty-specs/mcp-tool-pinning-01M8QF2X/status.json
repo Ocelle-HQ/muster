@@ -1,0 +1,35 @@
+{
+  "event_count": 19,
+  "last_event_id": "01M8QGTHRPH7AY1TMT6Y4ZNJTB",
+  "materialized_at": "2026-12-01T00:42:09.046647+00:00",
+  "mission_number": "11",
+  "mission_slug": "mcp-tool-pinning-01M8QF2X",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 2,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8QGTH3BSZJHJ657RMADKAPP",
+      "last_transition_at": "2026-12-01T00:42:08.363907+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8QGTHRPH7AY1TMT6Y4ZNJTB",
+      "last_transition_at": "2026-12-01T00:42:09.046647+00:00"
+    }
+  }
+}
