@@ -1,0 +1,11 @@
+{
+  "repository": "spec-kitty/spec-kitty-open-packs",
+  "commit": "f608be11b7199ec757a0bcb3643766fe1221e2ac",
+  "pack": "packs/qa",
+  "packVersion": "5.3.0",
+  "license": "MIT",
+  "assets": {
+    "qa_result_ingest.py": "1991380ae38a01846c7345e47a73c7c151a3455970a9b6b0c5ace4fb82572a73",
+    "qa_carrier_lint.py": "4ae96af4351df8a22fbdd792237d157abbba786c94f90e38287313b2da0fb112"
+  }
+}

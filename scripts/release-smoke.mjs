@@ -101,7 +101,13 @@ export function graded(code, native, report, version) {
   return {nativeExit:code, grade:status, words:axis.value, limit:axis.threshold};
 }
 
-export async function inspectCandidate(consumer, version, mode, env, configEnv, rows) {
+// Imported offline probes can inspect only synthetic transports.
+export function inspectCandidate(consumer, version, mode, env, configEnv, rows) {
+  requireThat(mode === "rehearsal");
+  return inspectInstalled(consumer,version,mode,env,configEnv,rows);
+}
+
+async function inspectInstalled(consumer, version, mode, env, configEnv, rows) {
   const bin = join(consumer,"node_modules/.bin/muster"), root = join(consumer,"node_modules",packageName);
   requireThat(success(bin,["--version"],consumer,env) === version);
   const fixture = path => join(root,path);
@@ -191,10 +197,19 @@ async function main(args) {
     rows:names.map(name=>({name,status:"skipped"})),ok:false};
   const temp = mkdtempSync(join(tmpdir(),"muster-smoke-"));
   try {
+    if (mode === "controlled") {
+      const {controlledSource} = await import("./release-guard.mjs");
+      controlledSource(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8")),process.env,sha,version);
+      facts.run = process.env.GITHUB_RUN_ID;
+      facts.attempt = process.env.GITHUB_RUN_ATTEMPT;
+      const {requireNativeQa} = await import("./release-smoke-evidence.mjs");
+      requireNativeQa();
+    }
     const env = {PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_offline:"true",npm_config_userconfig:join(temp,"empty.npmrc")};
     const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env);
     facts.integrity = integrity;
-    await inspectCandidate(consumer,version,mode,env,process.env,facts.rows);
+    if (mode === "controlled") writeFileSync(process.env.GITHUB_OUTPUT,`integrity=${integrity}\n`,{flag:"a"});
+    await inspectInstalled(consumer,version,mode,env,process.env,facts.rows);
     facts.ok = facts.rows.every(row=>row.status === "passed");
   } catch { facts.reason = "candidate-preparation-failed"; }
   finally { rmSync(temp,{recursive:true,force:true}); emitEvidence(output,facts); }

@@ -35,6 +35,16 @@ export function sourceFor(event, env) {
   return {sha, manual, expectedVersion:manual ? event.inputs.expected_version : undefined};
 }
 
+export function controlledSource(event, env, sha, version) {
+  const request = sourceFor(event,env);
+  requireState(env.GITHUB_ACTIONS === "true" &&
+    env.GITHUB_WORKFLOW_REF === repository+"/"+workflowPath+"@"+ref &&
+    request.sha === sha && env.GITHUB_SHA === sha && env.RELEASE_VERSION === version &&
+    /^[1-9]\d*$/.test(env.GITHUB_RUN_ID) && /^[1-9]\d*$/.test(env.GITHUB_RUN_ATTEMPT) &&
+    (request.manual ? env.RELEASE_MODE === "bootstrap" && request.expectedVersion === version : env.RELEASE_MODE === "oidc"),
+    "Expected current official release smoke candidate");
+}
+
 function bump(tag, kind) {
   const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag);
   requireState(match, "Missing stable release history");
@@ -217,6 +227,12 @@ function realIO(input) {
   };
 }
 
+export async function publishAfterSmoke(expected,input,io,evidence) {
+  const {admitCandidate} = await import("./release-smoke-evidence.mjs");
+  admitCandidate({...evidence.candidate,source:input.sha,version:expected.version},evidence.receipt,evidence.upload);
+  return execute(expected,input,io);
+}
+
 function output(decision) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Release decision: **${decision.action}** ${decision.version ?? ""}\n`);
   if (decision.action === "verified") {
@@ -255,9 +271,20 @@ async function cli(mode, env) {
     name:manifest.name};
   const io = realIO(input);
   if (mode === "plan") return output(await decide(input,io));
-  if (mode === "publish") {
+  if (mode === "smoke-preflight" || mode === "publish") {
+    controlledSource(event,env,input.sha,env.RELEASE_VERSION);
+    const gate = await import("./release-smoke-evidence.mjs");
+    if (mode === "smoke-preflight") {
+      const current = await decide(input,io);
+      requireState(current.action === env.RELEASE_MODE && current.version === env.RELEASE_VERSION, "Release plan changed");
+      return gate.requireNativeQa();
+    }
     requireState(env.RELEASE_MODE === "bootstrap" ? Boolean(env.NPM_TOKEN) : env.RELEASE_MODE === "oidc" && !env.NPM_TOKEN, "Unexpected release credential mode");
-    return output(await execute({action:env.RELEASE_MODE, version:env.RELEASE_VERSION},input,io));
+    return output(await publishAfterSmoke({action:env.RELEASE_MODE,version:env.RELEASE_VERSION},input,io,{
+      candidate:{integrity:env.CANDIDATE_INTEGRITY,mode:"controlled",run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT},
+      receipt:JSON.parse(env.SMOKE_RECEIPT),
+      upload:{result:env.SMOKE_RESULT,id:env.SMOKE_ARTIFACT_ID,digest:env.SMOKE_ARTIFACT_DIGEST},
+    }));
   }
   requireState(mode === "verify" && input.name === name && input.checkout === input.sha, "Unexpected verification source");
   output(await verifyPublication(env.RELEASE_VERSION,input.sha,io));

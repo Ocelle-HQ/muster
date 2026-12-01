@@ -176,3 +176,33 @@ it("restricts image recovery to the main workflow and matches its exact manually
     expect(()=>guard.imageRequest({},{...caller,...change})).toThrow();
   }
 });
+
+it("requires the official workflow and candidate for controlled automatic and manual smoke", () => {
+  const env = {GITHUB_REF:"refs/heads/main",GITHUB_REPOSITORY:"Ocelle-HQ/muster",GITHUB_EVENT_NAME:"workflow_dispatch",
+    GITHUB_ACTIONS:"true",GITHUB_WORKFLOW_REF:"Ocelle-HQ/muster/.github/workflows/release.yml@refs/heads/main",
+    GITHUB_SHA:sha,GITHUB_RUN_ID:"12",GITHUB_RUN_ATTEMPT:"1",RELEASE_MODE:"bootstrap",RELEASE_VERSION:version};
+  const event = {inputs:{approved_sha:sha,expected_version:version,bootstrap:"true"}};
+  expect(()=>guard.controlledSource(event,env,sha,version)).not.toThrow();
+  for (const change of [{GITHUB_ACTIONS:"false"},{GITHUB_WORKFLOW_REF:"other"},{GITHUB_SHA:legacySha},{RELEASE_MODE:"oidc"},
+    {GITHUB_EVENT_NAME:"pull_request"},{GITHUB_RUN_ID:""},{GITHUB_RUN_ATTEMPT:"0"},{RELEASE_VERSION:"1.2.3"}])
+    expect(()=>guard.controlledSource(event,{...env,...change},sha,version)).toThrow();
+  const automatic = {workflow_run:{head_repository:{full_name:env.GITHUB_REPOSITORY},head_branch:"main",event:"push",
+    conclusion:"success",head_sha:sha}};
+  expect(()=>guard.controlledSource(automatic,{...env,GITHUB_EVENT_NAME:"workflow_run",RELEASE_MODE:"oidc"},sha,version)).not.toThrow();
+});
+
+it("blocks both real release modes at the native prerequisite and admits only the simulated publisher in rehearsal", async () => {
+  const candidate = {integrity:dist.integrity,mode:"controlled",run:"12",attempt:"1"};
+  const upload = {result:"success",id:"123",digest:"e".repeat(64)};
+  for (const action of ["oidc","bootstrap"]) {
+    const io = fake(), receipt = {...candidate,source:sha,version,ready:true};
+    await expect(guard.publishAfterSmoke({action,version},input,io,{candidate,receipt,upload})).rejects.toThrow(/native QA/i);
+    expect(io.publish).not.toHaveBeenCalled();
+  }
+  const io = fake(), rehearsal = {...candidate,mode:"rehearsal"};
+  const receipt = {...rehearsal,source:sha,version,ready:true};
+  await expect(guard.publishAfterSmoke(expected,input,io,{candidate:rehearsal,receipt:{...receipt,ready:false},upload})).rejects.toThrow();
+  expect(io.publish).not.toHaveBeenCalled();
+  expect(await guard.publishAfterSmoke(expected,input,io,{candidate:rehearsal,receipt,upload})).toEqual({action:"verify",version});
+  expect(io.publish).toHaveBeenCalledOnce();
+});
