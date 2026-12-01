@@ -36,6 +36,11 @@ permissions:
 
 jobs:
   release:
+    outputs:
+      action: ${{ steps.verified.outputs.action }}
+      version: ${{ steps.verified.outputs.version }}
+      source: ${{ steps.verified.outputs.source }}
+      integrity: ${{ steps.verified.outputs.integrity }}
     name: semantic-release
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -107,8 +112,23 @@ jobs:
         run: node scripts/release-guard.mjs publish
 
       - name: Verify published release or same-SHA retry
+        id: verified
         if: steps.plan.outputs.action == 'verify' || steps.oidc.outputs.action == 'verify' || steps.bootstrap.outputs.action == 'verify'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ steps.plan.outputs.version }}
         run: node scripts/release-guard.mjs verify
+
+  image:
+    needs: release
+    if: needs.release.outputs.action == 'verified'
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    uses: ./.github/workflows/container-release.yml
+    with:
+      verified_action: ${{ needs.release.outputs.action }}
+      release_version: ${{ needs.release.outputs.version }}
+      source_sha: ${{ needs.release.outputs.source }}
+      npm_integrity: ${{ needs.release.outputs.integrity }}

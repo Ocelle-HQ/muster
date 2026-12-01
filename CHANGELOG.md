@@ -16,6 +16,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 - **Prepare unsigned report attestations (#148).** Use `muster attest` to bind exact v1 report bytes and named SHA-256 subjects in an in-toto statement.
 
+- **Expose report-v1 package entry points (#150).** ESM consumers can import report types, validation and Markdown helpers, and the standalone schema. The CLI and library require Node 22.12.0 or later.
+
 - **Bind v1 reports to their inputs and rule sources (#144).** Reports identify the producer package, record digests of consumed inputs and distinguish observed live, replay and static work. Merged suites retain their originating evidence. Use `--report-include-model` with `--report` to include available requested model settings.
 
 - **Offer competing tools in Skills conformance (#82).** Add an ordered

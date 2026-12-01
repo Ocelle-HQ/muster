@@ -110,11 +110,11 @@ export function verifyStatement(statement, version, sha, integrity) {
     "Unexpected provenance subject, workflow, digest or source SHA");
 }
 
-export async function verifyPublication(version, sha, io, {record, checkCli = true} = {}) {
+export async function verifyPublication(version, sha, io, {record, checkCli = true, requireLatest = true} = {}) {
   record ??= await io.registry();
   const pkg = record?.versions?.[version];
-  requireState(record?.name === name && record["dist-tags"]?.latest === version && pkg?.name === name &&
-    pkg.version === version && /^sha512-[A-Za-z0-9+/]{86}==$/.test(pkg.dist?.integrity ?? ""),
+  requireState(record?.name === name && (!requireLatest || record["dist-tags"]?.latest === version) && pkg?.name === name &&
+    pkg.version === version && typeof pkg.dist?.integrity === "string" && /^sha512-[A-Za-z0-9+/]{86}==$/.test(pkg.dist.integrity),
     "Missing exact published package, latest version or SHA-512 integrity");
   requireState(await io.tag(version) === sha && await io.release(version), "Release tag or GitHub release mismatch");
   const attestation = pkg.dist.attestations;
@@ -125,6 +125,7 @@ export async function verifyPublication(version, sha, io, {record, checkCli = tr
   const proof = target?.attestationBundles?.find(a => a.predicateType === "https://slsa.dev/provenance/v1");
   requireState(proof?.bundle?.dsseEnvelope?.payload, "Missing signed provenance for installed target");
   verifyStatement(JSON.parse(Buffer.from(proof.bundle.dsseEnvelope.payload, "base64").toString()), version, sha, pkg.dist.integrity);
+  return {action:"verified", version, source:sha, integrity:pkg.dist.integrity};
 }
 
 function run(cmd, args, options = {}) {
@@ -218,13 +219,38 @@ function realIO(input) {
 
 function output(decision) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Release decision: **${decision.action}** ${decision.version ?? ""}\n`);
+  if (decision.action === "verified") {
+    appendFileSync(process.env.GITHUB_OUTPUT, `source=${decision.source}\nintegrity=${decision.integrity}\n`);
+  }
   appendFileSync(process.env.GITHUB_OUTPUT, `action=${decision.action}\nversion=${decision.version ?? ""}\n`);
 }
+export function imageRequest(event, env) {
+  const {RELEASE_VERSION:version, RELEASE_SOURCE:sha} = env;
+  const official = repository + "/.github/workflows/";
+  const manual = env.GITHUB_WORKFLOW_REF === official+"container-release.yml@"+ref &&
+    env.GITHUB_EVENT_NAME === "workflow_dispatch" && event.inputs?.release_version === version && event.inputs?.source_sha === sha;
+  const automatic = env.GITHUB_WORKFLOW_REF === official+"release.yml@"+ref &&
+    ["workflow_dispatch","workflow_run"].includes(env.GITHUB_EVENT_NAME) && env.RELEASE_ACTION === "verified" &&
+    typeof env.RELEASE_INTEGRITY === "string" && /^sha512-[A-Za-z0-9+/]{86}==$/.test(env.RELEASE_INTEGRITY);
+  requireState(env.GITHUB_REPOSITORY === repository && env.GITHUB_REF === ref && (manual || automatic) &&
+    typeof version === "string" && /^(?:[2-9]|[1-9]\d+)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version) &&
+    typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha), "Expected reviewed main image workflow and stable release source");
+  return {version,sha,manual};
+}
+
 async function cli(mode, env) {
   const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH,"utf8"));
   const manifest = JSON.parse(readFileSync("package.json","utf8"));
   requireState(!manifest.private && manifest.publishConfig?.access === "public" &&
     (!manifest.publishConfig.registry || new URL(manifest.publishConfig.registry).origin === registry), "Expected a public npm package");
+  if (mode === "verify-image") {
+    const {version,sha,manual} = imageRequest(event,env);
+    requireState(manifest.name === name && git("rev-parse","HEAD") === env.GITHUB_SHA && git("merge-base",sha,"HEAD") === sha,
+      "Release source must be in the reviewed main history");
+    const verified = await verifyPublication(version,sha,realIO({sha}),{requireLatest:!manual});
+    requireState(manual || verified.integrity === env.RELEASE_INTEGRITY, "Verified npm integrity differs from handoff");
+    return output(verified);
+  }
   const input = {...sourceFor(event,env), eventSha:env.GITHUB_SHA, checkout:git("rev-parse","HEAD"),
     name:manifest.name};
   const io = realIO(input);
@@ -234,8 +260,7 @@ async function cli(mode, env) {
     return output(await execute({action:env.RELEASE_MODE, version:env.RELEASE_VERSION},input,io));
   }
   requireState(mode === "verify" && input.name === name && input.checkout === input.sha, "Unexpected verification source");
-  await verifyPublication(env.RELEASE_VERSION,input.sha,io);
-  output({action:"verified",version:env.RELEASE_VERSION});
+  output(await verifyPublication(env.RELEASE_VERSION,input.sha,io));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await cli(process.argv[2],process.env);
