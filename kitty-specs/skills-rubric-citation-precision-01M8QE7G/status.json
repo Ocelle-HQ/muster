@@ -1,0 +1,28 @@
+{
+  "event_count": 7,
+  "last_event_id": "01M8QEYVWH8HJXP7NS7G4WVS7J",
+  "materialized_at": "2026-12-01T00:09:33.329784+00:00",
+  "mission_number": "11",
+  "mission_slug": "skills-rubric-citation-precision-01M8QE7G",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 1,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8QEYVWH8HJXP7NS7G4WVS7J",
+      "last_transition_at": "2026-12-01T00:09:33.329784+00:00"
+    }
+  }
+}

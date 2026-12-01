@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "mission_slug": "skills-rubric-citation-precision-01M8QE7G",
+  "mission_id": "01M8QE7G7KK944BZQTKT2107MN",
+  "mission_branch": "kitty/mission-skills-rubric-citation-precision-01M8QE7G",
+  "target_branch": "feat/skills-rubric-citation-precision",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/skills-trigger-taxonomy.md",
+        "tests/scripts/check-rubric-citations.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-11-30T23:59:42.823455+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
