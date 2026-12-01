@@ -18,6 +18,8 @@
  * (cross-layer-conformance-01KTYKP2), FR-008, FR-011, FR-012.
  */
 
+import { RequestBudgetExceededError, type RequestBudget } from "../core/behavioral/request-budget.js";
+import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { promises as fs } from "node:fs";
 import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
 import { parse as yamlParse } from "yaml";
@@ -101,7 +103,7 @@ interface DetailedCase {
 }
 
 export interface DetailedManifestRun {
-  summary: ManifestRunSummary & {replayed?:true};
+  summary: BudgetAwareManifestSummary;
   endpoint?: EndpointManifestConfig;
   /** Indexed alongside actual results; skipped/error cases carry no native evidence. */
   evidence: (NativeCaseEvidence | undefined)[];
@@ -119,6 +121,18 @@ export interface ManifestRunSummary {
    */
   skipped: number;
   results: CaseResult[];
+}
+
+interface CutCrossLayerCase {
+  id: string;
+  status: "errored";
+  reason: string;
+  attempted: number;
+}
+export interface BudgetAwareManifestSummary extends Omit<ManifestRunSummary, "results"> {
+  errored?: number;
+  replayed?: true;
+  results: (CaseResult | CutCrossLayerCase)[];
 }
 
 // ---------------------------------------------------------------------------
@@ -303,10 +317,13 @@ export interface CrossLayerSource {
 
 /** Options for runManifest. */
 export interface RunManifestOptions {
+  budget?: RequestBudget;
+  liveClient?: (endpoint: EndpointConfig) => ChatClient;
   caseSource?: CrossLayerSource;
   runs?: number;
   /** Parse and validate the manifest without running any cases. */
   dryRun?: boolean;
+  onDryRun?: (cases: CompositionManifestCase[], directory: string) => Promise<void>;
   /**
    * Run only cases matching this testClass.
    * When unset, all cases run.
@@ -413,7 +430,8 @@ async function runBehavioralCase(
   apiKey: string | undefined,
   manifestDir: string,
   session?: CrossLayerSession,
-  runs?: number
+  runs?: number,
+  liveClient?: RunManifestOptions["liveClient"]
 ): Promise<DetailedCase> {
   const execution = session?.clients ?? liveBehavioralSource(manifest.endpoint, apiKey);
   if (typeof execution === "string") return {result:{id:c.id, passed:false, error:execution}};
@@ -432,7 +450,8 @@ async function runBehavioralCase(
 
   if (c.expected === undefined) return skipMissingExpectation(c.id);
 
-  const result = await runRuleSurvival(survivalCase, composition, execution);
+  const live = liveClient && !("baseline" in execution) ? liveClient(execution) : undefined;
+  const result = await runRuleSurvival(survivalCase, composition, live ? {baseline:live,treatment:live} : execution);
   const stale = session?.staleDiagnostic();
 
   const passed =
@@ -527,11 +546,22 @@ function resolveLayerPaths(layers: LayerEntry[], manifestDir: string): LayerEntr
  * Normative citation: muster cross-layer conformance rubric, FR-011; charter
  * errored=failed rule (FR-006, FR-008).
  */
+export function runManifest(manifestPath: string, options?: RunManifestOptions & {budget?: undefined}): Promise<ManifestRunSummary>;
+export function runManifest(manifestPath: string, options: RunManifestOptions): Promise<BudgetAwareManifestSummary>;
 export async function runManifest(
   manifestPath: string,
   options?: RunManifestOptions
-): Promise<ManifestRunSummary> {
+): Promise<BudgetAwareManifestSummary> {
   return (await runManifestWithEvidence(manifestPath, options)).summary;
+}
+
+function preflightLayerPaths(casesToRun: CompositionManifestCase[], manifestDir: string): void {
+  for (const c of casesToRun) {
+    for (const layer of c.layers) {
+      const resolved = pathResolve(manifestDir, layer.fixturePath);
+      assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
+    }
+  }
 }
 
 export async function runManifestWithEvidence(
@@ -558,6 +588,11 @@ export async function runManifestWithEvidence(
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
+    if (options.onDryRun) {
+      const selected = filter ? manifest.cases.filter(c => c.testClass === filter) : manifest.cases;
+      preflightLayerPaths(selected, manifestDir);
+      await options.onDryRun(selected, manifestDir);
+    }
     return { evidence, endpoint: manifest.endpoint, summary: {
       total: manifest.cases.length,
       passed: 0,
@@ -575,12 +610,7 @@ export async function runManifestWithEvidence(
   // before running any case. Traversal violations are security errors — they
   // propagate as throws (not per-case errors) so the manifest as a whole is
   // rejected rather than silently skipping the offending case.
-  for (const c of casesToRun) {
-    for (const layer of c.layers) {
-      const resolved = pathResolve(manifestDir, layer.fixturePath);
-      assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
-    }
-  }
+  preflightLayerPaths(casesToRun, manifestDir);
 
   const eligible = casesToRun.filter(c => c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0]));
   const source = options?.caseSource;
@@ -603,15 +633,26 @@ export async function runManifestWithEvidence(
     checkSubjectMatterGateControl(evaluateSubjectMatterGateControl());
   }
 
-  const results: CaseResult[] = [];
+  const results: BudgetAwareManifestSummary["results"] = [];
 
-  for (const c of casesToRun) {
+  for (const [index, c] of casesToRun.entries()) {
+    const started = options?.budget?.used ?? 0;
     try {
-      const detail = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs);
+      const detail = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs, options?.liveClient);
       results.push(detail.result);
       evidence.push(detail.evidence);
     } catch (err) {
       if (err instanceof PersonaValidationError) throw err;
+      if (err instanceof RequestBudgetExceededError) {
+        for (const remaining of casesToRun.slice(index)) {
+          evidence.push(undefined);
+          results.push(remaining.expected === undefined && remaining.testClass === "behavioral"
+            ? skipMissingExpectation(remaining.id).result
+            : {id:remaining.id, status:"errored", reason:err.message,
+              attempted:remaining === c ? (options?.budget?.used ?? 0) - started : 0});
+        }
+        break;
+      }
       evidence.push(undefined);
       // Per-case catch: errored run = failed; remaining cases continue (FR-008, charter).
       results.push({
@@ -622,13 +663,15 @@ export async function runManifestWithEvidence(
     }
   }
 
-  const passed = results.filter((r) => r.passed).length;
-  const skipped = results.filter((r) => r.skipped === true).length;
+  const passed = results.filter((r) => "passed" in r && r.passed).length;
+  const skipped = results.filter((r) => "skipped" in r && r.skipped === true).length;
   // failed = cases that are neither passed nor gracefully skipped (Note 3).
-  const failed = results.length - passed - skipped;
+  const errored = results.filter(r => "status" in r).length;
+  const failed = results.length - passed - skipped - errored;
   return { evidence, endpoint: manifest.endpoint, summary: {
     ...(source?.replay && Boolean(sessions?.size) && {replayed:true as const}),
     total: results.length,
+    ...(errored && {errored}),
     passed,
     failed,
     skipped,
@@ -643,12 +686,13 @@ async function dispatchCase(
   apiKey: string | undefined,
   manifestDir: string,
   sessions?: Map<string, CrossLayerSession>,
-  runs?: number
+  runs?: number,
+  liveClient?: RunManifestOptions["liveClient"]
 ): Promise<DetailedCase> {
   if (c.testClass === "static") {
     return runStaticCase(c, manifestDir);
   }
   if (sessions && c.expected === undefined) return skipMissingExpectation(c.id);
   if (sessions && !c.probeSet?.[0]) return missingProbe(c.id);
-  return runBehavioralCase(c, manifest, apiKey, manifestDir, sessions?.get(c.id), runs);
+  return runBehavioralCase(c, manifest, apiKey, manifestDir, sessions?.get(c.id), runs, liveClient);
 }

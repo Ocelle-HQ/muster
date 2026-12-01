@@ -7,10 +7,10 @@ import type { EnrolledSopOptions, SopCaseClient, SopPopulation } from "../adapte
 import { MemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import type { EndpointIdentity } from "./report/privacy.js";
 
-const caseId = (ruleId: string, probeId: string) =>
+export const sopCassetteCaseId = (ruleId: string, probeId: string) =>
   "sop-" + createHash("sha256").update(canonicalJson([ruleId, probeId])).digest("hex");
 
-function checkPopulation(plan: SopPopulation, runs: number): void {
+export function checkSopPopulation(plan: SopPopulation, runs: number): void {
   if (!Number.isSafeInteger(runs) || runs < 1) throw new Error("SOP runs must be a positive safe integer");
   if (plan.passThreshold !== undefined && plan.passThreshold > runs) throw new Error("SOP passThreshold exceeds effective run count");
 }
@@ -29,16 +29,16 @@ export class SopCassette {
     const runs = explicitK ?? this.opts.runs;
     const sessions = new Map<string, SopCaseClient>();
     if (plans.length) {
-      if (!this.opts.replay) for (const plan of plans) checkPopulation(plan, runs ?? plan.k);
+      if (!this.opts.replay) for (const plan of plans) checkSopPopulation(plan, runs ?? plan.k);
       let live: ReturnType<typeof this.source> | undefined;
-      const tape = new MemoryCassette({...this.opts, runs}, plans.map(p => caseId(p.ruleId, p.probeId)),
+      const tape = new MemoryCassette({...this.opts, runs}, plans.map(p => sopCassetteCaseId(p.ruleId, p.probeId)),
         {layer:"sop", manifest:this.manifest}, () => { live = this.source(); return live; });
       this.tape = tape;
       if (live) this.identities.push({model:live.endpoint.model, baseUrl:live.endpoint.baseUrl});
       for (const plan of plans) {
-        const id = caseId(plan.ruleId, plan.probeId);
+        const id = sopCassetteCaseId(plan.ruleId, plan.probeId);
         const session = tape.start(id, plan.k);
-        checkPopulation(plan, session.runs);
+        checkSopPopulation(plan, session.runs);
         const provenance = tape.replayed ? tape.recordedProvenance(id) : undefined;
         if (provenance) this.identities.push(provenance);
         sessions.set(id, {client:session.client, runs:session.runs,
@@ -50,10 +50,18 @@ export class SopCassette {
           }});
       }
     }
-    return (ruleId, probeId) => sessions.get(caseId(ruleId, probeId))!;
+    return (ruleId, probeId) => sessions.get(sopCassetteCaseId(ruleId, probeId))!;
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+}
+
+export function crossLayerPopulations(cases: Parameters<CrossLayerSource["enroll"]>[0]) {
+  return cases.map(c => {
+      const digest = createHash("sha256").update(canonicalJson([c.id])).digest("hex");
+      return {id:c.id, baselineId:"baseline-" + digest, treatmentId:"treatment-" + digest,
+        baselineRuns:c.baselineConfig?.runs ?? 3, composedRuns:c.composedRuns ?? 3};
+    });
 }
 
 export class CrossLayerCassette implements CrossLayerSource {
@@ -69,11 +77,7 @@ export class CrossLayerCassette implements CrossLayerSource {
   enroll: CrossLayerSource["enroll"] = (cases, config) => {
     const sessions = new Map<string, CrossLayerSession>();
     if (!cases.length) return sessions;
-    const plans = cases.map(c => {
-      const digest = createHash("sha256").update(canonicalJson([c.id])).digest("hex");
-      return {id:c.id, baselineId:"baseline-" + digest, treatmentId:"treatment-" + digest,
-        baselineRuns:c.baselineConfig?.runs ?? 3, composedRuns:c.composedRuns ?? 3};
-    });
+    const plans = crossLayerPopulations(cases);
     if (!this.replay) {
       for (const plan of plans) for (const count of [plan.baselineRuns, plan.composedRuns]) {
         const effective = this.opts.runs ?? count;

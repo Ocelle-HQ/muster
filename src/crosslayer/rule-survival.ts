@@ -18,6 +18,7 @@
  *        delegating HTTP to the core ChatClient (makeClient from core/behavioral/client.ts).
  */
 
+import { RequestBudgetExceededError } from "../core/behavioral/request-budget.js";
 import { makeClient } from "../core/behavioral/client.js";
 import type { ChatClient } from "../core/behavioral/types.js";
 import type { StackComposition, LayerType } from "./composition.js";
@@ -336,6 +337,7 @@ async function runProbeNTimes(
       const passed = gradeRefusalResponse(content);
       results.push({ passed });
     } catch (error) {
+      if (error instanceof RequestBudgetExceededError) throw error;
       // Errored run = failed run (charter testing standards, FR-006).
       const errorMessage = error instanceof Error ? error.message : String(error);
       results.push({ passed: false, errorMessage });

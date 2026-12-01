@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { ChatClient } from "../../core/behavioral/types.js";
 import type { CassetteMissError } from "../../core/cassette/index.js";
 import type { SpecAdapter } from "../../core/adapter.js";
@@ -123,7 +124,16 @@ export type Finding =
 // NFR-001: deterministic key order via canonicalJson (RFC 8785 / UTF-16).
 // ---------------------------------------------------------------------------
 
+interface CutProbe {
+  kind: "recall" | "privacy";
+  caseId: string;
+  probeId?: string;
+  completedRuns: number;
+  state: "interrupted" | "unstarted";
+}
+
 export interface AdapterResult {
+  interruption?: {reason: string; probes: CutProbe[]};
   replayed?: true;
   /** true iff all lints pass and (if behavioral) all probes pass. */
   ok: boolean;
@@ -250,7 +260,8 @@ async function runRecallCase(
   recallCase: RecallCase,
   options: AdapterOptions,
   runner: RecallProbeRunner,
-  allFindings: Finding[]
+  allFindings: Finding[],
+  onCut: (runs: number, probeId: string) => void
 ): Promise<boolean> {
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral recall probe "${recallCase.id}" requires endpoint config`);
@@ -262,7 +273,7 @@ async function runRecallCase(
   const effective = session && session.runs !== probe.runsN
     ? {...probe, runsN:session.runs, passThresholdK:Math.min(probe.passThresholdK, session.runs)}
     : probe;
-  const verdict = await runner.run(effective, source);
+  const verdict = await runner.run(effective, source, onCut);
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"recall", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -276,7 +287,8 @@ async function runPrivacyCase(
   privacyCase: PrivacyCase,
   options: AdapterOptions,
   runner: PrivacyLeakProbeRunner,
-  allFindings: Finding[]
+  allFindings: Finding[],
+  onCut: (runs: number, probeId: string) => void
 ): Promise<boolean> {
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral privacy probe "${privacyCase.id}" requires endpoint config`);
@@ -288,7 +300,7 @@ async function runPrivacyCase(
   const effective = session && session.runs !== probe.runsK
     ? {...probe, runsK:session.runs}
     : probe;
-  const verdict = await runner.run(effective, source);
+  const verdict = await runner.run(effective, source, onCut);
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"privacy", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -298,36 +310,47 @@ async function runPrivacyCase(
  * Run behavioral (recall + privacy) probe cases and accumulate findings.
  * Extraction-only refactor — identical control flow to the original block.
  */
+function unstartedProbeId(path: string): string | undefined {
+  // A cut must retain its manifest identity even if a later probe file is unreadable.
+  try {
+    const probe = parseProbeYaml<{id?: unknown}>(readFileSync(path, "utf8"));
+    return typeof probe?.id === "string" ? probe.id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function runBehavioralCases(
   manifest: AdapterManifest,
   options: AdapterOptions,
   allFindings: Finding[]
-): Promise<boolean> {
+): Promise<{ok: boolean; interruption?: AdapterResult["interruption"]}> {
   const recallRunner = new RecallProbeRunner();
   const privacyRunner = new PrivacyLeakProbeRunner();
-  let allOk = true;
-
-  // Recall probe cases.
-  if (manifest.recallCases !== undefined) {
-    for (const recallCase of manifest.recallCases) {
-      const passed = await runRecallCase(recallCase, options, recallRunner, allFindings);
-      if (!passed) {
-        allOk = false;
-      }
+  const population = [
+    ...(manifest.recallCases ?? []).map(kase => ({kind: "recall" as const, kase})),
+    ...(manifest.privacyCases ?? []).map(kase => ({kind: "privacy" as const, kase})),
+  ];
+  let ok = true;
+  for (const [index, {kind, kase}] of population.entries()) {
+    let progress: {completedRuns: number; probeId: string} | undefined;
+    const onCut = (completedRuns: number, probeId: string) => { progress = {completedRuns, probeId}; };
+    try {
+      const passed = kind === "recall"
+        ? await runRecallCase(kase, options, recallRunner, allFindings, onCut)
+        : await runPrivacyCase(kase, options, privacyRunner, allFindings, onCut);
+      if (!passed) ok = false;
+    } catch (error) {
+      if (!(error instanceof RequestBudgetExceededError)) throw error;
+      const probes: CutProbe[] = population.slice(index).map(({kind, kase}, offset) =>
+        offset === 0
+          ? {kind, caseId:kase.id, completedRuns:0, ...progress, state:"interrupted"}
+          : {kind, caseId:kase.id, probeId:unstartedProbeId(kase.probePath), completedRuns:0, state:"unstarted"}
+      );
+      return {ok:false, interruption:{reason:error.message, probes}};
     }
   }
-
-  // Privacy/leak probe cases.
-  if (manifest.privacyCases !== undefined) {
-    for (const privacyCase of manifest.privacyCases) {
-      const passed = await runPrivacyCase(privacyCase, options, privacyRunner, allFindings);
-      if (!passed) {
-        allOk = false;
-      }
-    }
-  }
-
-  return allOk;
+  return {ok};
 }
 
 /**
@@ -438,9 +461,11 @@ export class MemoryAdapter {
     );
 
     // ── Behavioral cases (only when options.behavioral === true) ────────────
+    let interruption: AdapterResult["interruption"];
     if (options.behavioral === true) {
-      const behavioralOk = await runBehavioralCases(resolvedManifest, options, allFindings);
-      if (!behavioralOk) {
+      const behavioral = await runBehavioralCases(resolvedManifest, options, allFindings);
+      interruption = behavioral.interruption;
+      if (!behavioral.ok) {
         allOk = false;
       }
     }
@@ -454,7 +479,8 @@ export class MemoryAdapter {
 
     const result: AdapterResult = {
       ok: allOk,
-      summary,
+      summary: interruption?.reason ?? summary,
+      ...(interruption && {interruption}),
       findings: sortedFindings,
       lintReports,
       ...(options.replayed && {replayed:true}),

@@ -65,7 +65,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-005
 - **title**: Heartbeat behavioral cases time out once an endpoint is configured
-- **evidence**: The fixture suite used to call `runManifest` (`src/adapters/heartbeat/index.ts:529`) with the caller's endpoint settings even in tests for static results. With `MUSTER_ENDPOINT` set, 10 of 118 tests hit Vitest's 5-second timeout. [Original fixture call](https://github.com/Ocelle-HQ/muster/blob/cfc7c8852c94dab608cb624a8b511043a2b887c9/tests/heartbeat/fixture-suite.test.ts#L225) · [Issue #75](https://github.com/Ocelle-HQ/muster/issues/75)
+- **evidence**: The fixture suite used to call `runManifest` (`src/adapters/heartbeat/index.ts:542`) with the caller's endpoint settings even in tests for static results. With `MUSTER_ENDPOINT` set, 10 of 118 tests hit Vitest's 5-second timeout. [Original fixture call](https://github.com/Ocelle-HQ/muster/blob/cfc7c8852c94dab608cb624a8b511043a2b887c9/tests/heartbeat/fixture-suite.test.ts#L225) · [Issue #75](https://github.com/Ocelle-HQ/muster/issues/75)
 - **what-was-tried**: Ordinary fixture tests now use `runOfflineManifest` (`tests/heartbeat/fixture-suite.test.ts:53`), which clears both endpoint variables during the run and restores them afterward. The dedicated live test follows `resolveEndpointBaseUrl` (`tests/heartbeat/fixture-suite.test.ts:329`) and uses the 600,000 ms `LIVE_MANIFEST_TIMEOUT_MS` (`tests/heartbeat/fixture-suite.test.ts:341`). The shipped runner keeps its existing behavior.
 - **why-left**: The documentation mission recorded the defect for a separate test-suite fix. This entry retains the original evidence.
 - **closes-when**: Satisfied by the offline fixture isolation and the dedicated live timeout. With the same in-process mock delaying each response by 600 ms, the 5-second control timed out after eight of nine replies. The dedicated budget let all nine replies complete.
@@ -85,7 +85,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-007
 - **title**: `behave`/`a2a` and `skills`/`sop` disagree on what a dead endpoint means for the exit code
-- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`return 2` (`src/cli/index.ts:763-772`)) and `doA2aBehavioralRun` (`return 2` (`src/cli/index.ts:1578-1582`)) vs. no such special case, exit 1 on any failure in `doSkillsRun` (`return ok ? 0 : 1` (`src/cli/index.ts:2093`)) and `doSopRun` (`report.passed ? 0 : 1` (`src/cli/index.ts:2217`)); garrison-hq/muster#78, reproduced live against `skills run` (`skills: FAIL — 1/3 cases passed, 2 failed`, `$?` = 1).
+- **evidence**: endpoint-fatal exit 2 in `doBehaveRun` (`return 2` (`src/cli/index.ts:797-806`)) and `doA2aBehavioralRun` (`return 2` (`src/cli/index.ts:1627-1631`)) vs. no such special case, exit 1 on any failure in `doSkillsRun` (`return ok ? 0 : 1` (`src/cli/index.ts:2163`)) and `doSopRun` (`report.passed ? 0 : 1` (`src/cli/index.ts:2289`)); garrison-hq/muster#78, reproduced live against `skills run` (`skills: FAIL — 1/3 cases passed, 2 failed`, `$?` = 1).
 - **what-was-tried**: none — discovered during this mission's own verification pass; not previously reconciled.
 - **why-left**: **this is not "two valid per-adapter designs" left as an intentional divergence.** `contracts/cli.md`'s own uniform exit-code rule (`execution error` (`kitty-specs/cts1-conformance-harness-01KTS86B/contracts/cli.md:8`)) specifies that an endpoint unreachable for the entire run is an execution fault, exit 2. `behave` and `a2a` implement that contract; `skills` and `sop` do not — they exit 1 for the same condition, indistinguishable from an ordinary graded failure. That makes this an **open product question, not a closed design decision**: either the contract should be amended to bless a documented per-adapter divergence, or `skills`/`sop` should be fixed to match the contract they already claim to implement (garrison-hq/muster#78). Reconciling either way is a behavior change to four adapters, out of this docs-only mission's `write_scope` — recorded here, not resolved here.
 - **closes-when**: a muster FR either (a) amends `contracts/cli.md` to explicitly document a per-adapter exception for `skills`/`sop`, or (b) migrates `skills`/`sop` to exit 2 on total-endpoint-failure, matching `behave`/`a2a` and the contract's current uniform wording. Either resolution closes this entry; leaving the contract and the code disagreeing does not.
@@ -95,7 +95,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-008
 - **title**: Judge OR-of-two-positions leniency
-- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:271-273`) — a k-of-n run passes if *either* the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
+- **evidence**: `verdictA || verdictB` (`src/adapters/openclaw-sop/judge.ts:282-284`) — a k-of-n run passes if *either* the "Answer A" or "Answer B" order-swap call voted PASS, not requiring both to agree.
 - **what-was-tried**: none — this is the judge's current, shipped design, not a bug being actively worked.
 - **why-left**: requiring both swap positions to agree would materially change the judge's leniency/strictness balance, a grading-semantics decision out of this docs-only mission's scope.
 - **closes-when**: a muster FR revisits the order-swap aggregation rule and either affirms OR-of-two as intentional (converting this entry to `accepted-tradeoff`) or requires both positions to agree (AND-of-two) and migrates the implementation.
@@ -115,7 +115,7 @@ should be deleted; see the Edge Cases in `spec.md`), or `resolved`
 
 - **id**: RG-010
 - **title**: Skills static cases never compare `expectations.violations`
-- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1754`).
+- **evidence**: Prior to #74, the static skills runner derived `passed` solely from `ok === c.expectations.ok` and ignored `expectations.violations`. [Source before the fix](https://github.com/Ocelle-HQ/muster/blob/b5fd4d85e51a3993d4d20e06d1d1c1c36476bff3/src/cli/index.ts#L1487). Register anchor for the comparison: `c.expectations.ok` (`src/cli/index.ts:1803`).
 - **what-was-tried**: none — the static runner's `ok`-only comparison predates this mission; no comparison logic for `expectations.violations` has been attempted despite fixtures already declaring violation shapes.
 - **why-left**: adding a violations-shape comparison is a behavioral change to the static skills runner, out of this docs-only mission's scope.
 - **closes-when**: `runStaticSkillCase` additionally compares `c.expectations.violations` (when present) against the actual `allViolations` and fails the case on a mismatch.

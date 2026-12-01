@@ -6,6 +6,7 @@ import {
 import { domainToASCII } from "node:url";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
+import { budgetClient, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import {
   CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
@@ -14,6 +15,7 @@ import { canonicalJson } from "../core/canonical-json.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
 
 export interface MemoryCassetteOptions {
+  budget?: RequestBudget;
   cassette?: string;
   record?: boolean;
   replay?: boolean;
@@ -178,7 +180,7 @@ function foldsCase(directory: string): boolean {
 
 type RecordTargets = Map<string, BigIntStats | undefined>;
 
-function recordTargets(directory: string, ids: string[], suiteId: string, manifest: string): RecordTargets {
+function recordTargets(directory: string, ids: string[], suiteId: string | undefined, manifest: string): RecordTargets {
   inspectDirectory(directory);
   const names = [...ids.map(fileName), indexName];
   if (new Set(names.map(name => name.toLowerCase())).size !== names.length && foldsCase(directory)) {
@@ -195,6 +197,7 @@ function recordTargets(directory: string, ids: string[], suiteId: string, manife
     if (sameFile(stat, source) || files.has(identity)) throw new Error("Cassette destination aliases another input or target");
     files.add(identity);
   }
+  if (suiteId === undefined) return targets;
   const prior = recordedCounts(directory, suiteId);
   for (const id of ids) {
     if (!targets.get(fileName(id))) continue;
@@ -408,6 +411,47 @@ function publish(directory: string, files: CassetteCaseFile[], index: CassetteSu
   } finally { closeSync(lockFd); }
 }
 
+/** Legacy behave recording replaces its own named files, regardless of the previous suite ID. */
+export function prepareCappedBehaveRecording(directory: string, ids: string[], manifest: string) {
+  validateIds(ids);
+  const targets = recordTargets(directory, ids, undefined, manifest);
+  return (files: CassetteCaseFile[], index: CassetteSuiteIndex, warn: (message: string) => void) => {
+    let committed = false;
+    try {
+      filesystemOperation("publish cassette", () => publish(directory, files, index, targets, () => {committed = true;}));
+    } catch (error) {
+      if (!committed) throw error;
+      warn("muster: cassette recorded, but cleanup of temporary files or the recording lock was incomplete");
+    }
+  };
+}
+
+/** Validate read-only enrollment metadata without constructing a replay client or consuming an exchange. */
+export function readMemoryReplay(directory: string, ids: string[], override?: number) {
+  validateIds(ids);
+  const counts = recordedCounts(directory);
+  validateIds([...new Set([...counts.keys(), ...ids])]);
+  const exchanges = new Map<string, CassetteExchange[]>();
+  for (const id of ids) {
+    const recorded = counts.get(id);
+    if (recorded !== undefined && override !== undefined && recorded !== override) {
+      throw new Error("--runs conflicts with recorded cassette case count");
+    }
+    exchanges.set(id, loadExchanges(directory, id));
+  }
+  return {counts, exchanges};
+}
+
+export function recordedSessionProvenance(records: readonly CassetteExchange[]): CassetteExchange["provenance"] | undefined {
+  const source = records[0]?.provenance;
+  if (!source) return undefined;
+  if (!validRecordedHost(source.hostname) ||
+      records.some(record => record.provenance.hostname !== source.hostname || record.provenance.model !== source.model)) {
+    throw new Error("Invalid or inconsistent recorded case provenance");
+  }
+  return {hostname:source.hostname, model:source.model};
+}
+
 export type StaleLookup = Pick<CassetteMissError, "caseId" | "kind" | "ordinal" | "requestHash">;
 
 export interface MemoryCaseSession {
@@ -438,34 +482,23 @@ export class MemoryCassette {
     this.replayed = resolveExecutionSource({cassetteReplayConfigured:opts.replay}).source === "cassette";
     if (opts.cassette) validateIds(ids);
     if (this.replayed) {
-      this.counts = recordedCounts(this.directory);
-      validateIds([...new Set([...this.counts.keys(), ...ids])]);
-      for (const id of ids) {
-        const count = this.counts.get(id);
-        if (count !== undefined && opts.runs !== undefined && opts.runs !== count) {
-          throw new Error("--runs conflicts with recorded cassette case count");
-        }
-        this.exchanges.set(id, loadExchanges(this.directory, id));
-      }
+      const tape = readMemoryReplay(this.directory, ids, opts.runs);
+      this.counts = tape.counts;
+      this.exchanges = tape.exchanges;
     } else {
       if (opts.record) {
         const suiteId = filesystemOperation("identify cassette input", () => recordSuiteId(input.layer, input.manifest));
         this.suiteId = suiteId;
         this.targets = filesystemOperation("inspect cassette targets", () => recordTargets(this.directory, ids, suiteId, input.manifest));
       }
-      this.source = source();
+      const live = source();
+      this.source = opts.budget ? {...live, client: budgetClient(live.client, opts.budget)} : live;
     }
   }
 
   recordedProvenance(id: string): CassetteExchange["provenance"] | undefined {
     const records = this.exchanges.get(id) ?? [];
-    const source = records[0]?.provenance;
-    if (!source) return undefined;
-    if (!validRecordedHost(source.hostname) ||
-        records.some(record => record.provenance.hostname !== source.hostname || record.provenance.model !== source.model)) {
-      throw new Error("Invalid or inconsistent recorded case provenance");
-    }
-    return {hostname:source.hostname, model:source.model};
+    return recordedSessionProvenance(records);
   }
 
   start = (id: string, declared: number): MemoryCaseSession => {

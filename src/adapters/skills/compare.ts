@@ -1,3 +1,4 @@
+import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { AuthorizationRedactor, ToolChatResultClient } from "../../core/behavioral/client.js";
 import type { CompareManifest } from "./compare-manifest.js";
 import { classifyCompareOutcome, type CompareOutcome } from "./compare-outcome.js";
@@ -51,21 +52,31 @@ function redactObservedNames(outcome: CompareOutcome, redact: AuthorizationRedac
 export async function evaluateCompare(manifest: CompareManifest, client?: ToolChatResultClient) {
   const names = manifest.candidates.map(c => c.name);
   const queries = [];
+  let denial: RequestBudgetExceededError | undefined;
   for (const query of manifest.queries) {
     const attempts: Attempt[] = [];
-    if (client) {
+    if (client && !denial) {
       for (let repeat = 1; repeat <= manifest.runs; repeat++) {
         let redact: AuthorizationRedactor | undefined;
-        const reply = await client.chatWithToolsResult(
-          [{ role: "user", content: query.text }],
-          manifest.tools,
-          requestRedactor => { redact = requestRedactor; }
-        );
+        let reply;
+        try {
+          reply = await client.chatWithToolsResult(
+            [{ role: "user", content: query.text }],
+            manifest.tools,
+            requestRedactor => { redact = requestRedactor; }
+          );
+        } catch (error) {
+          if (!(error instanceof RequestBudgetExceededError)) throw error;
+          denial = error;
+          break;
+        }
         const outcome = redactObservedNames(classifyCompareOutcome(reply, names), redact);
         attempts.push({ repeat, outcome });
       }
     }
-    queries.push(summarize(query, attempts, manifest.runs, names));
+    queries.push({ ...summarize(query, attempts, manifest.runs, names),
+      ...(denial && {status: "errored" as const, reason: denial.message}),
+    });
   }
   const counts = { scheduled: 0, attempted: 0, correct: 0, scored: 0 };
   for (const query of queries) {

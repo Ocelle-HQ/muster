@@ -13,6 +13,7 @@
  * from outside (in the CLI), and core never imports this module.
  */
 
+import { budgetClient, RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve as resolvePath, dirname } from "node:path";
@@ -88,7 +89,9 @@ export interface CaseResult {
   id: string;
   description: string;
   gradingClass: string;
-  passed: boolean;
+  passed?: boolean;
+  status?: "errored";
+  reason?: string;
   skipped: boolean;
   skipReason?: string;
   detail?: Record<string, unknown>;
@@ -99,6 +102,7 @@ export interface CaseResult {
 /** Full manifest runner summary (FR-011). Sorted by case ID (UTF-16, NFR-001). */
 export interface ManifestSummary {
   totalCases: number;
+  errored?: number;
   passed: number;
   failed: number;
   skipped: number;
@@ -308,7 +312,8 @@ async function runActionDiffCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: transport/model error is a failed run, never skipped.
       runs.push({
         intendedActions,
@@ -372,7 +377,8 @@ async function runIdempotencyCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: errored run is a failed run, never skipped.
       runs.push({
         onceOnlyItems,
@@ -430,7 +436,8 @@ async function runQuietAckCase(
         [{ role: "user", content: framing }],
         {}
       );
-    } catch {
+    } catch (error) {
+      if (error instanceof RequestBudgetExceededError) return budgetCut(kase, error.message, runs);
       // FR-008: transport/model error is a failed run, never skipped.
       runs.push(QuietAckGrader.gradeRun(null, intervalConfig, tickWithInterval));
       continue;
@@ -460,10 +467,16 @@ interface HeartbeatBehavioralSession {
 }
 
 interface HeartbeatRunOptions {
+  budget?: RequestBudget;
   configureBehavioral?: (
     inputs: {id: string; runs: number}[],
     manifest: ManifestFile,
   ) => (id: string) => HeartbeatBehavioralSession;
+}
+
+function budgetCut(kase: ManifestCase, reason: string, runs?: readonly unknown[]): CaseResult {
+  return {id:kase.id, description:kase.description, gradingClass:kase.gradingClass,
+    status:"errored", reason, skipped:false, ...(runs?.length && {detail:{runResults:runs}})};
 }
 
 function isBehavioralCase(kase: ManifestCase): boolean {
@@ -544,7 +557,7 @@ export async function runManifest(
 
   const results: CaseResult[] = [];
 
-  for (const kase of manifest.cases) {
+  for (const [index, kase] of manifest.cases.entries()) {
     let result: CaseResult;
     switch (kase.gradingClass) {
       case "static-lint":
@@ -564,7 +577,7 @@ export async function runManifest(
             model: process.env["MUSTER_MODEL"] ?? "default",
             apiKeyEnv: "MUSTER_API_KEY",
           });
-          result = await gradeBehavioralCase(kase, root, client);
+          result = await gradeBehavioralCase(kase, root, options.budget ? budgetClient(client, options.budget) : client);
         } else {
           result = {
             id: kase.id,
@@ -590,6 +603,13 @@ export async function runManifest(
       }
     }
     results.push(result);
+    if (result.status === "errored") {
+      results.push(...manifest.cases.slice(index+1).map(remaining => budgetCut(remaining, result.reason!)));
+      return {totalCases:results.length, passed:results.filter(r => r.passed).length,
+        skipped:results.filter(r => r.skipped).length,
+        failed:results.filter(r => !r.status && !r.skipped && !r.passed).length,
+        errored:manifest.cases.length-index, results};
+    }
   }
 
   // Sort by case ID using UTF-16 code-unit ordering (NFR-001).

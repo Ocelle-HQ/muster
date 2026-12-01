@@ -3,6 +3,7 @@ import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unli
 import { dirname, join, resolve } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
 import type { ToolChatClient } from "../core/behavioral/client.js";
+import { budgetClient, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import {
@@ -12,6 +13,7 @@ import {
 import { resolveExecutionSource } from "../core/execution-source.js";
 
 export interface SkillHeartbeatCassetteOptions {
+  budget?: RequestBudget;
   cassette?: string;
   record?: boolean;
   replay?: boolean;
@@ -254,6 +256,27 @@ function observeStale(client: ToolChatClient, stale: CassetteStaleLookup[]): Too
 
 interface CaseInput { id: string; runs: number }
 
+export function readSkillHeartbeatPopulation(directory: string, inputs: CaseInput[], kind: CassetteExchange["kind"], opts: SkillHeartbeatCassetteOptions) {
+  inspectDirectory(directory);
+  const counts = new Map<string, number>();
+  const exchanges = new Map<string, CassetteExchange[]>();
+  const ids = inputs.map(item => item.id);
+  validateIds(ids);
+  const indexed = opts.replay ? loadCounts(directory) : new Map<string, number>();
+  validateIds([...new Set([...ids, ...indexed.keys()])]);
+  for (const {id, runs} of inputs) {
+    const recorded = indexed.get(id);
+    if (recorded !== undefined && opts.runs !== undefined && recorded !== opts.runs) {
+      throw new Error("--runs conflicts with recorded cassette case count");
+    }
+    const effective = recorded ?? opts.runs ?? runs;
+    if (!positive(effective)) throw new Error("Cassette case count must be a positive safe integer");
+    counts.set(id, effective);
+    if (opts.replay) exchanges.set(id, loadExchanges(directory, id, kind));
+  }
+  return {counts,exchanges};
+}
+
 export class SkillHeartbeatCassette {
   readonly replayed: boolean;
   private readonly directory: string;
@@ -264,30 +287,18 @@ export class SkillHeartbeatCassette {
   private readonly forbidden: (value: string) => boolean;
   private startedReplay = false;
 
-  constructor(opts: SkillHeartbeatCassetteOptions, inputs: CaseInput[], kind: CassetteExchange["kind"],
+  constructor(private readonly opts: SkillHeartbeatCassetteOptions, inputs: CaseInput[], kind: CassetteExchange["kind"],
     suiteId: string, private readonly endpoint?: EndpointConfig) {
     validateSkillHeartbeatCassette(opts);
     this.replayed = opts.replay === true && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
     try {
       this.directory = resolve(opts.cassette ?? ".");
-      inspectDirectory(this.directory);
       this.suiteId = suiteId;
       this.forbidden = endpoint ? recordGuard(endpoint) : () => false;
-      const ids = inputs.map(item => item.id);
-      validateIds(ids);
-      const indexed = this.replayed ? loadCounts(this.directory) : new Map<string, number>();
-      validateIds([...new Set([...ids, ...indexed.keys()])]);
-      for (const {id, runs} of inputs) {
-        const recorded = indexed.get(id);
-        if (recorded !== undefined && opts.runs !== undefined && recorded !== opts.runs) {
-          throw new Error("--runs conflicts with recorded cassette case count");
-        }
-        const effective = recorded ?? opts.runs ?? runs;
-        if (!positive(effective)) throw new Error("Cassette case count must be a positive safe integer");
-        this.counts.set(id, effective);
-        if (this.replayed) this.exchanges.set(id, loadExchanges(this.directory, id, kind));
-      }
-      if (!this.replayed) checkTargets(this.directory, [...ids.map(fileName), indexName]);
+      const population = readSkillHeartbeatPopulation(this.directory, inputs, kind, opts);
+      this.counts = population.counts;
+      this.exchanges = population.exchanges;
+      if (!this.replayed) checkTargets(this.directory, [...inputs.map(item => fileName(item.id)), indexName]);
     } catch (error) {
       if (error instanceof Error && !("code" in error)) throw error;
       throw new Error("Cannot prepare cassette");
@@ -311,7 +322,8 @@ export class SkillHeartbeatCassette {
     if (!live || !this.endpoint) throw new Error("Cassette record requires a live behavioral endpoint");
     const sink: CassetteExchange[] = [];
     this.recorded.set(id, sink);
-    const transport = live();
+    const inner = live();
+    const transport = this.opts.budget ? budgetClient(inner, this.opts.budget) : inner;
     const raw: ToolChatClient = {
       chat: (messages, opts) => transport.chat(messages, opts),
       chatWithTools: "chatWithTools" in transport
