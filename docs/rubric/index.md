@@ -50,6 +50,10 @@ that authored this index licenses editing that document's prose, so both
 are left as-is; see `docs/rubric/recorded-gaps.md` if a future change wants
 to close this gap.
 
+## Contributor guides
+
+See [Migrate a model-response fixture to replay](../guides/cassette-migration.md) for cassette terminology, recording provenance and unit-test migration criteria.
+
 ## Normative sources
 
 This index itself makes no grading claims — it only points at the indexed

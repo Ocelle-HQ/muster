@@ -1,0 +1,59 @@
+{
+  "mission_slug": "cassette-fixture-migration-and-docs-01M8QD58",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Publish the plausible-output versus counterfactual migration criterion in docs. Resolve all five independent makeMockClient definitions, makeConstantClient, makeJudgeAwareClient, makeMockClientFactory and the retained scriptedClient by exact current path/symbol and one-line reason. Inspect individual cases of mixed-use factories.",
+      "proof_type": "automated_test",
+      "evidence": "The guide maps all nine requested helper occurrences with exact paths and reasons. Independent reviewers reconciled the table against the candidate tests and original scripted counterfactuals.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:59:00.417303+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Supply a shared test-only cassetteClient(load(...)) helper using the existing M16 reader and replay decorator. Migrate eligible matching uses without changing assertions. Verify SCHEMA_VERSION, exact requested caseId and each stored request’s recomputed M16 digest before constructing the client. A stale request fails visibly; no response-list extraction, permissive fallback or network. Prove a real consumer uses the helper.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact archive ran 51 focused tests with credentials cleared and socket/fetch denied. The shared helper powered a matching three-trial recall case, and two replay processes returned byte-identical verdicts. Stale and invalid metadata, hashes and ordinal paths remained fail-closed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:50:34.493960+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Document cassette (VCR heritage), record/replay/live, canonical request hash, ordinal, staleness as replay miss vs a matching response failing grading, and replayed:true.",
+      "proof_type": "automated_test",
+      "evidence": "Independent reviewers verified the glossary against actual format, request hashing, ordinal lookup, and native replay and conformance behavior.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:59:00.417303+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Publish an operator guide under docs/guides with working record/replay examples, no-credential replay, staleness triage, selective per-case renewal, corpus location, actual size/time budgets, and both caveats: replay certifies grading of recorded responses; provenance identifies the requested model.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact archive built the CLI and executed both published blocks verbatim. Three denied-socket replays matched, and selective renewal preserved the sibling case and suite index. The scripted provider and requested-model caveats are explicit.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:59:00.417303+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Cross-link guide/criterion/glossary from the rubric index and record demonstrably unresolved programme behavior where appropriate in the canonical gap register. Every executable guide command must be run verbatim under independent review.",
+      "proof_type": "automated_test",
+      "evidence": "Guide links resolve and both canonical validators passed against the archived product. No new unresolved runtime behavior or corpus bytes were introduced.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-11-30T23:59:00.417303+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
