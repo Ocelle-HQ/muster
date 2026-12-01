@@ -26,6 +26,7 @@ import { dirname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { EffectiveConfig, SpecAdapter } from "../adapter.js";
 import { canonicalJson } from "../canonical-json.js";
+import { observeReportResult } from "../report/executions.js";
 import { checkSoul, makeFsLoadRef } from "../pipeline.js";
 import { buildReport, type ConformanceReport } from "../report.js";
 import type { CtsCase } from "./manifest.js";
@@ -227,6 +228,7 @@ async function checkEffective(
 async function runCase(
   adapter: SpecAdapter,
   ctsCase: CtsCase,
+  caseIndex: number,
   restrictRefs?: string | true
 ): Promise<CtsCaseResult> {
   try {
@@ -250,6 +252,7 @@ async function runCase(
     if (ctsCase.state !== undefined) opts.state = ctsCase.state;
 
     const { report, effective } = await checkSoul(adapter, raw, ctsCase.root, opts, loadRef);
+    observeReportResult(caseIndex,"static");
 
     const mismatches: string[] = [];
     checkExpectOk(ctsCase, report, mismatches);
@@ -280,7 +283,7 @@ export async function runCts(
   const selected = opts?.filter === undefined ? cases : cases.filter((c) => opts.filter!(c.id));
   const results: CtsCaseResult[] = [];
   for (const ctsCase of selected) {
-    results.push(await runCase(adapter, ctsCase, opts?.restrictRefs));
+    results.push(await runCase(adapter, ctsCase, results.length, opts?.restrictRefs));
   }
   return results;
 }

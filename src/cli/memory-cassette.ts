@@ -1,3 +1,4 @@
+import { readReportInputSync } from "../core/report/binding.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync, constants, fstatSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, statSync, type BigIntStats,
@@ -44,9 +45,9 @@ export function validateMemoryCassette(opts: MemoryCassetteOptions): void {
 const indexName = "_suite-index.json";
 const fileName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, "_") + ".json";
 
-function optionalFile(path: string): unknown {
+function optionalFile(path: string, replay: boolean): unknown {
   let data: Buffer;
-  try { data = readFileSync(path); }
+  try { data = replay ? readReportInputSync(path,"cassette") : readFileSync(path); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw new Error("Cannot read cassette metadata");
@@ -68,7 +69,7 @@ function validateIds(ids: string[]): void {
 }
 
 function recordedCounts(directory: string, expectedSuite?: string): Map<string, number> {
-  const data = optionalFile(join(directory, indexName));
+  const data = optionalFile(join(directory, indexName),expectedSuite === undefined);
   if (data === undefined) return new Map();
   if (!object(data) || data.schemaVersion !== SCHEMA_VERSION || typeof data.suiteId !== "string" ||
       typeof data.recordedAt !== "string" || !Array.isArray(data.cases)) throw new Error("Invalid cassette suite index");
@@ -106,8 +107,8 @@ function isChatExchange(value: unknown): value is Extract<CassetteExchange, {kin
   return value.requestHash === computeRequestHash({messages, opts:value.request.opts});
 }
 
-function loadExchanges(directory: string, id: string): CassetteExchange[] {
-  const data = optionalFile(join(directory, fileName(id)));
+function loadExchanges(directory: string, id: string, replay = true): CassetteExchange[] {
+  const data = optionalFile(join(directory, fileName(id)),replay);
   if (data === undefined) return [];
   if (!object(data) || data.schemaVersion !== SCHEMA_VERSION || data.caseId !== id || !Array.isArray(data.exchanges)) {
     throw new Error("Invalid cassette case metadata");
@@ -202,7 +203,7 @@ function recordTargets(directory: string, ids: string[], suiteId: string | undef
   for (const id of ids) {
     if (!targets.get(fileName(id))) continue;
     if (!prior.has(id)) throw new Error("Existing file is not owned by this cassette suite");
-    loadExchanges(directory, id);
+    loadExchanges(directory, id,false);
   }
   return targets;
 }

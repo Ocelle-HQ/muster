@@ -23,7 +23,8 @@
  */
 
 import { readFileSync, realpathSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { createReportInputCapture, readReportInput, readReportInputSync } from "../core/report/binding.js";
+import { createReportExecutionCapture, observeReportDispatch, withReportExecutionCase, withReportExecutionSource, observeReportResult, importReportCaseObservations, type ReportExecutionObservation, type ReportDispatchSource } from "../core/report/executions.js";
 import { dirname, isAbsolute, resolve as resolvePath, relative as relativePath, sep as pathSeparator } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
@@ -163,7 +164,7 @@ import { registerMergeCommand } from "./report/merge.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
 import { endpointIdentity, reportTextRedactor, scrubProjection, type EndpointIdentity } from "./report/privacy.js";
-import { Projection, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
+import { Projection, withFindingIdentity, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
 import { CrossLayerCassette, SopCassette } from "./sop-crosslayer-cassette.js";
 import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
 import {
@@ -171,7 +172,7 @@ import {
   type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
 } from "./skill-heartbeat-cassette.js";
 import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
-import { identifyReportInput } from "./report/writer.js";
+import { bindOriginalSuite, identifyReportInput } from "./report/writer.js";
 import {
   portableStaticProjection, projectA2aCheck, projectCts, projectHeartbeatCheck, projectMemory,
   projectMemoryUtilization, projectRfcCheck, projectSkProfile, projectTools,
@@ -180,11 +181,12 @@ import {
 import { assembleReport, type ReportLayer, type ReportLocation } from "../core/report/index.js";
 
 /** Version straight from package.json (works from src/ via tsx and dist/). */
-const VERSION = (
+const PACKAGE = (
   JSON.parse(
     readFileSync(new URL("../../package.json", import.meta.url), "utf8")
-  ) as { version: string }
-).version;
+  ) as { name: string; version: string }
+);
+const VERSION = PACKAGE.version;
 
 /** Injection seams for tests: output sinks and the chat-client factory. */
 export interface RunCliOptions {
@@ -213,9 +215,9 @@ function toAbsolute(path: string): string {
   return isAbsolute(path) ? path : resolvePath(path);
 }
 
-async function readFileOrThrow(path: string, what: string): Promise<string> {
+async function readFileOrThrow(path: string, what: string, role: "manifest" | "checked-file" = "manifest"): Promise<string> {
   try {
-    return await readFile(path, "utf8");
+    return (await readReportInput(path,role)).toString("utf8");
   } catch (error) {
     throw new ExecutionError(`cannot read ${what} "${path}": ${errorMessage(error)}`);
   }
@@ -252,7 +254,7 @@ async function checkSoulFile(
   adapter = rfc1Adapter
 ): Promise<CheckResult> {
   const abs = toAbsolute(soulPath);
-  const raw = await readFileOrThrow(abs, "soul document");
+  const raw = await readFileOrThrow(abs, "soul document","checked-file");
   // --restrict-refs mapping (FR-003): absent → unrestricted (NFR-001);
   // bare → the root soul's directory; value → that directory from cwd.
   let restrictTo: string | undefined;
@@ -321,17 +323,21 @@ type ReportCapture = (
     locate: (path: string) => ReportLocation | undefined,
     options: ReportOptions
   ) => StaticProjection & Pick<import("../core/report/types.js").ReportV1, "nondeterministic">,
-  identities?: EndpointIdentity[]
+  identities?: EndpointIdentity[],
+  verifiedProfileSchema?: string, graded?: boolean,
 ) => void;
 
-function captureReport(
+async function runReported(
   cliCommand: Command,
   command: string,
   inputPath: string,
-  defer: DeferReport
-): ReportCapture | undefined {
+  defer: DeferReport,
+  run: (capture?: ReportCapture) => Promise<number>,
+): Promise<number> {
   const options = readReportOptions(cliCommand);
-  if (options === undefined) return undefined;
+  if (options === undefined) return run();
+  const bytes = createReportInputCapture();
+  const executions = createReportExecutionCapture();
   const root = process.cwd();
   const locate = (path: string): ReportLocation | undefined => {
     const relative = relativePath(root, path);
@@ -340,21 +346,45 @@ function captureReport(
     return { uri: relative.split(pathSeparator).join("/"), uriBaseId: "projectRoot" };
   };
 
-  const capture: ReportCapture = (layer, build, identities = []) => defer(async exitCode => {
+  const capture: ReportCapture = (layer, build, endpoints = [], verifiedProfileSchema, graded = true) => defer(async exitCode => {
+    const events = executions.snapshot();
+    const identities = [...endpoints, ...events.flatMap(event => [
+      ...(event.model?.requestedModel ? [{model:event.model.requestedModel}] : []),
+      ...(event.hostname ? [{hostname:event.hostname}] : []),
+    ])];
     const scrub = reportTextRedactor(identities);
     const isPrivate = (value: string) => scrub(value) !== value;
     const safeLocation = (path: string) => {
       const location = locate(path);
       return location?.uri && isPrivate(location.uri) ? undefined : location;
     };
-    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate);
+    const inputs = bytes.snapshot();
+    const primaryPath = isAbsolute(inputPath) ? inputPath : resolvePath(root,inputPath);
+    const primaryRole = command === "check" ? "checked-file" : "manifest";
+    const primary = inputs.find(input => input.role === primaryRole && input.path === primaryPath);
+    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate, primary?.sha256);
     const location = safeLocation(identity.sourcePath);
+    const projectId = (id:string) => isPrivate(id) ? null : id;
+    const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
+    const projection = scrubProjection(portableStaticProjection(original,safeLocation),scrub);
+    const safeModel = reportTextRedactor(identities,true);
+    const allowModel = (value:string) => safeModel(value) === value &&
+      !/([a-z][a-z0-9+.-]*:\/\/|^[/\\]|^[A-Z]:[/\\]|(?:^|[/\\])\.\.(?:[/\\]|$))/iu.test(value);
+    const producer = {toolName:PACKAGE.name,toolVersion:VERSION};
+    for (const suite of projection.suites) {
+      const observed: ReportExecutionObservation[] = [...events];
+      if ((command === "check" || layer === "skprofile") && graded) {
+        observed.push({method:"static"});
+        suite.cases.forEach((_,caseIndex)=>observed.push({method:"static",caseIndex}));
+      }
+      suite.binding = bindOriginalSuite(suite,identity,root,producer,projection.rules,inputs,observed,isPrivate,allowModel,options.includeModel === true,verifiedProfileSchema);
+    }
     return {
       directory: options.directory, formats: options.formats,
       identity,
       report: assembleReport({
-        ...scrubProjection(portableStaticProjection(build(safeLocation, options), safeLocation), scrub),
-        toolVersion: VERSION, command: identity.command,
+        ...projection,
+        ...producer, command: identity.command,
         inputId: identity.inputId, ok: exitCode === 0, exitCode, ...(location !== undefined && { location }),
       }),
     };
@@ -362,8 +392,8 @@ function captureReport(
   // A preflight exception can precede the first native result. Count only executed cases.
   const [group] = command.split(" ");
   const layer = group === "check" ? cliCommand.optsWithGlobals().adapter ?? "rfc1" : group;
-  capture(layer, () => new Projection(layer).complete([], 2, "Execution stopped before grading"));
-  return capture;
+  capture(layer, () => new Projection(layer).complete([], 2, "Execution stopped before grading"),[],undefined,false);
+  return bytes.run(() => executions.run(() => run(capture)));
 }
 
 // ─── muster check ───────────────────────────────────────────────────────────
@@ -385,7 +415,7 @@ async function doCheck(
   // A2A adapter path: runs the A2A static-lint pipeline (offline, deterministic).
   if (opts.adapter === "a2a") {
     const abs = toAbsolute(soul);
-    const raw = await readFileOrThrow(abs, "agent card");
+    const raw = await readFileOrThrow(abs, "agent card","checked-file");
     const card = parseAgentCard(raw, abs);
     const report = a2aLintCard(card);
     io.outLine(a2aSerializeLintReport(report));
@@ -718,7 +748,7 @@ async function doBehaveRun(
       const findings = ([["error", rejected.report.errors], ["warning", rejected.report.warnings]] as const)
         .flatMap(([level, rows]) => rows.map(row => projection.finding({
           rule: row.section ?? "(unsectioned)", message: row.message, level, nativeSeverity: level,
-          location: {logicalPath: row.path}, citation: row.section, discriminator: rejected?.id,
+          location: {logicalPath: row.path}, citation: row.section, caseId: rejected?.id,
         })));
       cases.push(reportCase(rejected.id, "errored", {layer: "behave", error: "Static conformance gate rejected the soul", findings}));
     }
@@ -746,7 +776,7 @@ async function doBehaveRun(
     const { caseClient, recordSink } = buildCaseClient(client, opts, kase.id, endpoint);
     thresholds.push(applied.pass_threshold);
     try {
-      verdicts.push(await runCase(rfc1Adapter, check, applied, caseClient, runnerOpts));
+      verdicts.push(await withReportExecutionCase(index, () => withReportExecutionSource(opts.replay ? {method:"replay"} : {method:"live",requestedModel:endpoint.model}, () => runCase(rfc1Adapter, check, applied, caseClient, runnerOpts)),kase.id));
     } catch (error) {
       if (!(error instanceof InterruptedBehavioralCase)) throw error;
       cutCases.push(...loaded.cases.slice(index).map((remaining, offset) => ({
@@ -843,6 +873,8 @@ async function doMemoryRun(
     manifestDir: dirname(absManifestPath),
   };
 
+  const privacyEndpoints: EndpointIdentity[] = [];
+  let selectedSource: ReportDispatchSource | undefined;
   let cassette: MemoryCassette | undefined;
   if (opts.behavioral === true) {
     const endpoint = {
@@ -850,6 +882,8 @@ async function doMemoryRun(
       model: opts.model ?? "llama3.2",
       apiKeyEnv: "MUSTER_API_KEY" as const,
     };
+    if (!opts.replay) privacyEndpoints.push(endpointIdentity(endpoint));
+    selectedSource = opts.replay ? {method:"replay"} : {method:"live",requestedModel:endpoint.model};
     if (opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined) {
       const ids = [...(manifest.recallCases ?? []), ...(manifest.privacyCases ?? [])].map(kase => kase.id);
       cassette = new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests)}, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
@@ -863,7 +897,7 @@ async function doMemoryRun(
   const adapter = createMemoryAdapter();
   let result;
   try {
-    result = await adapter.run(manifest, adapterOptions);
+    result = await withReportExecutionSource(selectedSource, () => adapter.run(manifest, adapterOptions));
     if (!result.interruption) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(
@@ -872,7 +906,7 @@ async function doMemoryRun(
   }
 
   io.outLine(opts.json === true ? JSON.stringify(result, null, 2) : formatMemoryResultHuman(result));
-  capture?.("memory", () => projectMemory(result));
+  capture?.("memory", () => projectMemory(result),privacyEndpoints);
   if (result.interruption) return 2;
   return result.ok ? 0 : 1;
 }
@@ -1183,8 +1217,12 @@ async function doMemoryUtilizationRun(
   const rawManifest = await loadMemoryUtilizationManifest(absManifestPath);
   const manifest = resolveMemoryUtilizationManifestPaths(rawManifest, dirname(absManifestPath));
 
+  const privacyEndpoints: EndpointIdentity[] = [];
+  let requestedModel: string | undefined;
   const liveSource = () => {
     const endpoint = resolveMemoryUtilizationEndpoint(opts, io);
+    privacyEndpoints.push(endpointIdentity(endpoint));
+    requestedModel = endpoint.model;
     return {endpoint, client:clientFactory(endpoint)};
   };
   const cassette = opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined
@@ -1196,7 +1234,7 @@ async function doMemoryUtilizationRun(
 
   let result: MemoryUtilizationAdapterResult;
   try {
-    result = await adapter.run(manifest, source);
+    result = await withReportExecutionSource(opts.replay ? {method:"replay"} : {method:"live",requestedModel}, () => adapter.run(manifest, source));
     if (!result.cutCases) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`memory-utilization adapter run failed: ${errorMessage(error)}`);
@@ -1213,7 +1251,7 @@ async function doMemoryUtilizationRun(
   }
   capture?.("memory-utilization", () => projectMemoryUtilization(
     report, (id) => manifest.cases.find((item) => item.id === id)?.thresholds.liftDelta, result.cutCases
-  ));
+  ),privacyEndpoints);
   return result.cutCases ? 2 : report.exitCode;
 }
 
@@ -1277,11 +1315,17 @@ function crossLayerEndpointFromEnv(baseUrl: string): EndpointManifestConfig {
 }
 
 async function runCrossLayerManifest(path: string, options?: RunManifestOptions, capture?: ReportCapture, recorded?: EndpointIdentity[]) {
-  const detail = await runManifestWithEvidence(path, options);
+  let selected: ReportDispatchSource | undefined;
+  const factory = options?.liveClient;
+  const detail = factory ? await withReportExecutionSource(() => selected, () => runManifestWithEvidence(path, {
+    ...options,liveClient: endpoint => {
+      selected = {method:"live",requestedModel:endpoint.model};
+      return factory(endpoint);
+    },
+  })) : await runManifestWithEvidence(path, options);
   const endpoint = detail.endpoint;
   capture?.("crosslayer", () => projectCrossLayer(detail, {transcripts:false, text:value => value}),
-    recorded ? [...recorded, ...(endpoint ? [{baseUrl:endpoint.base_url, model:endpoint.model}] : [])] :
-      (endpoint ? [endpointIdentity({baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env})] : []));
+    [...(recorded ?? []), ...(endpoint ? [recorded ? {baseUrl:endpoint.base_url,model:endpoint.model} : endpointIdentity({baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env})] : [])]);
   return detail.summary;
 }
 
@@ -1390,7 +1434,9 @@ async function doCrossLayerRun(
       endpointOverride:resolved?.baseUrl ? crossLayerEndpointFromEnv(resolved.baseUrl) : undefined,
       onEndpointOverrideSelected:resolved?.usedDeprecatedAlias ? () => warnDeprecatedEndpointAlias(io) : undefined};
     try {
-      const summary = await runCrossLayerManifest(absManifestPath, options, capture, opts.replay ? cassette.identities : undefined);
+      const summary = await withReportExecutionSource(() => opts.replay ? {method:"replay"} :
+        {method:"live",requestedModel:cassette.identities[0]?.model}, () =>
+        runCrossLayerManifest(absManifestPath, options, capture, cassette.identities));
       if (!summary.errored) cassette.finish(io.errLine);
       return emitCrossLayerSummary(summary, opts, io);
     } catch (error) {
@@ -1434,6 +1480,8 @@ async function doHeartbeatRun(
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
+  const directModels = new WeakMap<object,string>();
+  const tapes = new Map<string,ReturnType<typeof createReportExecutionCapture>>();
   let summary: HeartbeatManifestSummary;
   let cassette: SkillHeartbeatCassette | undefined;
   const replay = opts.replay === true && resolveExecutionSource({cassetteReplayConfigured:true}).source === "cassette";
@@ -1445,6 +1493,7 @@ async function doHeartbeatRun(
     const budget = requestBudget(opts.maxRequests);
     summary = await runHeartbeatManifest(toAbsolute(manifestPath), undefined, {
       budget,
+      observeLive: capture ? (result,model) => directModels.set(result,model) : undefined,
       configureBehavioral: opts.cassette ? (inputs, manifest) => {
         const baseUrl = replay ? undefined : endpointBaseUrlFromEnv(io);
         if (!replay && !baseUrl) throw new Error("Cassette record requires a live behavioral endpoint");
@@ -1453,7 +1502,16 @@ async function doHeartbeatRun(
         };
         const session = new SkillHeartbeatCassette({...opts,budget}, inputs, "chat", cassetteSuiteId("heartbeat", canonicalJson(manifest)), endpoint);
         cassette = session;
-        return id => session.start(id, endpoint ? () => makeClient(endpoint) : undefined);
+        return id => {
+          const attempt = session.start(id,endpoint ? () => makeClient(endpoint) : undefined);
+          if (!capture) return attempt;
+          // Enrollment validates unique tape IDs. The native runner sorts results after executing them.
+          const local = createReportExecutionCapture();
+          tapes.set(id,local);
+          return {...attempt,client:{chat:(messages,options) => local.run(() => withReportExecutionCase(0, () =>
+            withReportExecutionSource(replay ? {method:"replay"} : {method:"live",requestedModel:endpoint?.model},
+              () => observeReportDispatch({role:"subject"},() => attempt.client.chat(messages,options))),id))}};
+        };
       } : undefined,
     });
     if (!summary.errored) cassette?.finish(io.errLine);
@@ -1464,6 +1522,14 @@ async function doHeartbeatRun(
     );
   }
 
+  if (capture) summary.results.forEach((result,index) => {
+    const tape = tapes.get(result.id);
+    if (tape && result.gradingClass !== "static-lint" && result.gradingClass !== "interval-config") {
+      importReportCaseObservations(index,tape.snapshot());
+    } else if (directModels.has(result)) observeReportResult(index,"live",directModels.get(result));
+    else if (!result.status && !result.skipped && (result.gradingClass === "static-lint" || result.gradingClass === "interval-config") &&
+      !result.detail?.["error"]) observeReportResult(index,"static");
+  });
   capture?.("heartbeat", () => {
     const projection = new Projection("heartbeat");
     const cases = summary.results.map(result => {
@@ -1939,7 +2005,7 @@ async function runBehavioralSkillCase(
 ): Promise<SkillsCaseResult> {
   const absoluteSkillDir = resolvePath(baseDir, c.skillDir);
   const querySetAbsPath = resolvePath(baseDir, c.querySetPath);
-  const querySetRaw = parseYaml(readFileSync(querySetAbsPath, "utf8")) as {
+  const querySetRaw = parseYaml(readReportInputSync(querySetAbsPath,"fixture").toString("utf8")) as {
     id: string;
     source: string;
     shouldTrigger: string[];
@@ -1961,7 +2027,8 @@ async function runBehavioralSkillCase(
     runsPerQuery: runs,
     tools,
   };
-  const verdict = await runTriggerConformance(triggerCase, client);
+  const verdict = await runTriggerConformance(triggerCase, {chatWithTools:(query, tools) =>
+    observeReportDispatch({role:"subject"}, () => client.chatWithTools(query, tools))});
   const hasStale = Boolean(stale?.length);
   const control = c.isControl ? {
     graderRawPassed: verdict.passed,
@@ -2084,26 +2151,28 @@ async function doSkillsRun(
     for (const c of cases) {
       startedAt = budget?.used ?? 0;
       if (c.type === "static") {
-        results.push(runStaticSkillCase(c, baseDir));
+        const result = runStaticSkillCase(c, baseDir);
+        if (!result.errored) observeReportResult(results.length,"static");
+        results.push(result);
       } else if (cassette) {
         const session = cassette;
-        results.push(await runBehavioralSkillCaseSafe(c, baseDir, () => {
+        results.push(await withReportExecutionCase(results.length, () => withReportExecutionSource(replay ? {method:"replay"} : {method:"live",requestedModel:behavioralEndpoint?.model}, () => runBehavioralSkillCaseSafe(c, baseDir, () => {
           const attempt = session.start(c.id, behavioralEndpoint ? () => makeClientWithTools(behavioralEndpoint) : undefined);
           return {...attempt, client:adaptToolClient(attempt.client)};
-        }, preparedTools.get(c)));
+        }, preparedTools.get(c))),c.id));
       } else if (behavioralEndpoint === undefined) {
         // No endpoint configured (or manifest has no behavioral case at all):
         // recorded as skipped (not failed) — graceful skip, unchanged shape.
         results.push({ id: c.id, type: "behavioral", passed: true, skipped: true });
       } else {
         results.push(
-          await runBehavioralSkillCaseSafe(c, baseDir, () => {
+          await withReportExecutionCase(results.length, () => withReportExecutionSource({method:"live",requestedModel:behavioralEndpoint.model}, () => runBehavioralSkillCaseSafe(c, baseDir, () => {
             const live = triggerClientFactory(behavioralEndpoint);
             const client: TriggerChatClient = budget
               ? {chatWithTools:(query, tools) => budget.dispatch(() => live.chatWithTools(query, tools))}
               : live;
             return {runs:c.runsPerQuery, client};
-          }, preparedTools.get(c))
+          }, preparedTools.get(c))))
         );
       }
     }
@@ -2275,8 +2344,13 @@ async function doSopRun(
   const baseUrl = original?.baseUrl ?? "unconfigured://no-endpoint";
   let report: SOPSuiteReport;
   try {
-    report = await runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
-      : {client:original && budget ? budgetClient(original.client,budget) : original?.client ?? unconfiguredClient, model, baseUrl});
+    const selected = (): ReportDispatchSource | undefined => {
+      if (opts.replay) return {method:"replay"};
+      const source = original ?? cassette?.identities[0];
+      return source?.baseUrl && source.baseUrl !== "unconfigured://no-endpoint" ? {method:"live",requestedModel:source.model} : undefined;
+    };
+    report = await withReportExecutionSource(selected, () => runSopManifestSuite(absManifestPath, cassette ? {enroll:cassette.enroll, replay:opts.replay === true}
+      : {client:original && budget ? budgetClient(original.client,budget) : original?.client ?? unconfiguredClient, model, baseUrl}));
     if (!report.cutProbes) cassette?.finish(io.errLine);
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
@@ -2420,6 +2494,11 @@ async function doToolsRun(
   const runResult = { ok: allPassed, results };
   const human = () => [formatToolsResultHuman(completed, cut.length), ...cut.map(r => `  [errored] ${r.id}: ${r.reason}`)].join("\n");
   io.outLine(opts.json === true ? JSON.stringify(runResult, null, 2) : human());
+  if (capture) results.forEach((result,index) => {
+    const attempts = "status" in result ? result.observedRuns?.length : result.selectionVerdicts?.some(v=>v.runs.length);
+    if (attempts && manifestOpts) observeReportResult(index,"live",manifestOpts.model);
+    else if ("lintReport" in result && result.lintReport) observeReportResult(index,"static");
+  });
   capture?.("tools", (locate, options) => projectTools(results, locate, options.includeTiming));
   return cut.length ? 2 : allPassed ? 0 : 1;
 }
@@ -2508,7 +2587,7 @@ async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
 
   const report = buildSkProfileReport(result);
   io.outLine(opts.json === true ? JSON.stringify(report, null, 2) : formatSkProfileResultHuman(report));
-  capture?.("skprofile", () => projectSkProfile(report));
+  capture?.("skprofile", () => projectSkProfile(report),[],manifest.schemaPath);
   return report.exitCode;
 }
 
@@ -2569,9 +2648,8 @@ function buildProgram(
     .option("--state <s>", "runtime-requested state (§20.1)")
     .option("--restrict-refs [dir]", RESTRICT_REFS_HELP)
     .action(async (soul: string, _local, cmd: Command) => {
-      setExit(await doCheck(
-        soul, cmd.optsWithGlobals(), io, captureReport(cmd, "check", soul, deferReport)
-      ));
+      setExit(await runReported(cmd, "check", soul, deferReport, capture =>
+        doCheck(soul, cmd.optsWithGlobals(), io, capture)));
     });
 
   program
@@ -2614,9 +2692,8 @@ function buildProgram(
         "with <dir>: restrict every case to that directory, resolved from cwd)"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doCtsRun(
-        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "cts run", manifest, deferReport)
-      ));
+      setExit(await runReported(cmd, "cts run", manifest, deferReport, capture =>
+        doCtsRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   const behave = program
@@ -2664,7 +2741,8 @@ function buildProgram(
         "key file — credentials never appear in argv, manifests, or transcripts."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doBehaveRun(manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "behave run", manifest, deferReport)));
+      setExit(await runReported(cmd, "behave run", manifest, deferReport, capture =>
+        doBehaveRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
   // ─── muster memory ──────────────────────────────────────────────────────
@@ -2687,9 +2765,8 @@ function buildProgram(
     .option("--base-url <url>", "behavioral endpoint base URL (default: http://localhost:11434/v1)")
     .option("--model <m>", "behavioral endpoint model (default: llama3.2)")
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doMemoryRun(
-        manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "memory run", manifest, deferReport)
-      ));
+      setExit(await runReported(cmd, "memory run", manifest, deferReport, capture =>
+        doMemoryRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
   // ─── muster memory-utilization ────────────────────────────────────────────
@@ -2729,9 +2806,8 @@ function buildProgram(
         "  2  manifest could not be read/parsed, or the adapter run itself errored"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doMemoryUtilizationRun(
-        manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "memory-utilization run", manifest, deferReport)
-      ));
+      setExit(await runReported(cmd, "memory-utilization run", manifest, deferReport, capture =>
+        doMemoryUtilizationRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
   // ─── muster crosslayer ────────────────────────────────────────────────────
@@ -2765,7 +2841,8 @@ function buildProgram(
         "Credentials never appear in argv or the manifest value field."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "crosslayer run", manifest, deferReport)));
+      setExit(await runReported(cmd, "crosslayer run", manifest, deferReport, capture =>
+        doCrossLayerRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
   // ─── muster a2a ──────────────────────────────────────────────────────────
@@ -2798,7 +2875,8 @@ function buildProgram(
         "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doA2aRun(manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "a2a run", manifest, deferReport)));
+      setExit(await runReported(cmd, "a2a run", manifest, deferReport, capture =>
+        doA2aRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   // ─── muster heartbeat ─────────────────────────────────────────────────────
@@ -2821,7 +2899,10 @@ function buildProgram(
         "MUSTER_API_KEY). MUSTER_BASE_URL is a deprecated alias. Omit both endpoint variables for static-only."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doHeartbeatRun(manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "heartbeat run", manifest, deferReport)));
+      // Heartbeat opens this resolved manifest; other native readers can preserve parent traversal.
+      const nativeManifest = resolvePath(manifest);
+      setExit(await runReported(cmd, "heartbeat run", nativeManifest, deferReport, capture =>
+        doHeartbeatRun(nativeManifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   // ─── muster skills ────────────────────────────────────────────────────────
@@ -2852,7 +2933,8 @@ function buildProgram(
         "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory, captureReport(cmd, "skills run", manifest, deferReport)));
+      setExit(await runReported(cmd, "skills run", manifest, deferReport, capture =>
+        doSkillsRun(manifest, cmd.optsWithGlobals(), io, triggerClientFactory, capture)));
     });
 
   registerRequestLimit(skills.command("compare <manifest>"))
@@ -2913,7 +2995,8 @@ function buildProgram(
         "The adapter name is 'openclaw-sop'; the CLI command is 'sop' (short form)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doSopRun(manifest, cmd.optsWithGlobals(), io, clientFactory, captureReport(cmd, "sop run", manifest, deferReport)));
+      setExit(await runReported(cmd, "sop run", manifest, deferReport, capture =>
+        doSopRun(manifest, cmd.optsWithGlobals(), io, clientFactory, capture)));
     });
 
   // ─── muster tools ─────────────────────────────────────────────────────────
@@ -2958,9 +3041,8 @@ function buildProgram(
         "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doToolsRun(
-        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "tools run", manifest, deferReport)
-      ));
+      setExit(await runReported(cmd, "tools run", manifest, deferReport, capture =>
+        doToolsRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   // ─── muster skprofile ─────────────────────────────────────────────────────
@@ -2991,9 +3073,8 @@ function buildProgram(
         "is declared but structurally missing"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
-      setExit(await doSkProfileRun(
-        manifest, cmd.optsWithGlobals(), io, captureReport(cmd, "skprofile run", manifest, deferReport)
-      ));
+      setExit(await runReported(cmd, "skprofile run", manifest, deferReport, capture =>
+        doSkProfileRun(manifest, cmd.optsWithGlobals(), io, capture)));
     });
 
   program.hook("preAction", async (_program, command) => {

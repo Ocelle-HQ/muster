@@ -1,5 +1,6 @@
+import { readReportInputSync } from "../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { linkSync, lstatSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
 import type { ToolChatClient } from "../core/behavioral/client.js";
@@ -62,7 +63,7 @@ function readOptional(path: string): unknown {
     const stat = lstatSync(path, {throwIfNoEntry:false});
     if (stat === undefined) return undefined;
     if (!stat.isFile()) throw new Error("Not a regular file");
-    return JSON.parse(new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readFileSync(path)));
+    return JSON.parse(new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readReportInputSync(path,"cassette")));
   } catch {
     throw new Error("Cannot read valid cassette metadata");
   }
