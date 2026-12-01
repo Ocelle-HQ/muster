@@ -1,0 +1,39 @@
+{
+  "mission_slug": "sop-directive-mapping-appendix-01M8QE9A",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Append the substantive five-part directive mapping from approved muster commit `71d371b9a4eee99f74f2d1289cc19a132171c83f`. Preserve the existing rubric prefix byte-for-byte, including normative front matter, date, version and citation examples.",
+      "proof_type": "automated_test",
+      "evidence": "Independent exact review located all five historical appendix topics and verified the current 9075-byte prefix is identical, including version 1.0.0.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:06:01.810020+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Explain verbatim integrity-rule candidates for ruleText, validation criteria for judge rubricText, and the per-rule decidability and subject-matter tests across all five binary and two judge classes. Include one class per mapped rule, ambiguity resolution and documented exclusions.",
+      "proof_type": "automated_test",
+      "evidence": "Verified current binary/judge class guidance, source handling, and standard versus adversarial aggregation against the frozen adapter contract.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:06:01.810020+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Restore enforcement-tier guidance, the no-fields exception, and a pinned directive file URL for source.supporting (coded and uncoded filenames). Preserve the SOP rubric as source.normative. Distinguish upstream schema facts, conventions and muster judgments.",
+      "proof_type": "automated_test",
+      "evidence": "Independently fetched the full-SHA schema and coded, uncoded and no-fields directives. Verified optional mapping fields, enforcement condition and all normative citations and register entries.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T00:06:01.810020+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}
