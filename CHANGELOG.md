@@ -94,6 +94,10 @@ high-level changelog; detailed per-release notes are published automatically to
 - `skills run` now checks that each declared static violation matches an
   actual finding by both path and severity. A fixture fails when an expected
   violation is missing, even if the overall lint outcome matches (#129).
+- **Credit Skills controls that demonstrate discrimination (#77).** A declared
+  control passes when a clean run shows that the grader can detect the expected
+  failure. Controls with an unexpected raw pass, run errors, or stale evidence
+  fail. JSON preserves the raw verdict and both grading axes.
 - **A2A controls fail when grading cannot reach a verdict (#120).** Missing
   fixtures and inconclusive probe errors now produce a failed case with
   `errored: true` in the JSON report. The run exits 1.

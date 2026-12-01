@@ -251,10 +251,13 @@ entry in `expectations.violations` matches the path and severity of one actual
 finding. Extra findings are allowed. Omit the list or use an empty list to
 check only `expectations.ok`.
 
-The live Skills CTS has a separate discrimination-control check. It requires
-observed runs on both axes, zero run errors, an overall failed verdict, and a
-valid should-trigger rate strictly below a finite threshold in [0, 1]. The
-live CTS uses the configured endpoint. [Recorded finding RG-001](/muster/rubric/recorded-gaps/)
+A discrimination-control case passes when its raw verdict fails with
+observed runs on both axes, zero run errors, and a valid should-trigger rate
+below its threshold. Stale replay exchanges fail the control. Human totals,
+JSON `passed` and the exit code use the control outcome. The raw grader
+verdict and discrimination check remain available in `graderRawPassed` and
+`controlDiscriminated` for graded controls. The axis details are preserved.
+[Recorded finding RG-001](/muster/rubric/recorded-gaps/)
 
 ```sh
 muster skills run examples/skills/manifest.yaml

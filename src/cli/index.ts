@@ -108,7 +108,7 @@ import type { SkillProfile, AxisVerdict, TriggerCase } from "../adapters/skills/
 import {
   makeToolClient,
   adaptToolClient,
-  runTriggerConformance,
+  runTriggerConformance, checkControlDiscriminated,
   RIGGED_IMPOSSIBLE_DESCRIPTION,
   type TriggerChatClient,
 } from "../adapters/skills/trigger.js";
@@ -1705,6 +1705,8 @@ interface SkillsCaseResult {
   shouldTriggerAxis?: AxisVerdict;
   nearMissAxis?: AxisVerdict;
   isControl?: boolean;
+  graderRawPassed?: boolean;
+  controlDiscriminated?: boolean;
   // FR-007 (muster#62): set when this case's own execution threw (a missing
   // or unreadable fixture, a parse/layout-check crash, ...) rather than
   // completing and being scored against its declared expectation. Kept
@@ -1896,11 +1898,16 @@ async function runBehavioralSkillCase(
     ],
   };
   const verdict = await runTriggerConformance(triggerCase, client);
+  const hasStale = Boolean(stale?.length);
+  const control = c.isControl ? {
+    graderRawPassed: verdict.passed,
+    controlDiscriminated: checkControlDiscriminated(verdict).discriminated && !hasStale,
+  } : undefined;
 
   return {
     id: c.id,
     type: "behavioral",
-    passed: verdict.passed && !stale?.length,
+    passed: (control?.controlDiscriminated ?? verdict.passed) && !hasStale,
     ...(stale?.length ? {stale:true as const, staleExchanges:stale} : {}),
     // Explicit false (not omitted): FR-001's AC-1a requires `skipped:false`
     // to appear literally in JSON output for an executed behavioral case,
@@ -1909,6 +1916,7 @@ async function runBehavioralSkillCase(
     shouldTriggerAxis: verdict.shouldTriggerAxis,
     nearMissAxis: verdict.nearMissAxis,
     isControl: verdict.isControl,
+    ...control,
   };
 }
 
@@ -2046,11 +2054,16 @@ async function doSkillsRun(
         id: result.id, passed: result.passed, isControl: result.isControl,
         shouldTriggerAxis: result.shouldTriggerAxis, nearMissAxis: result.nearMissAxis,
       }, {text:value => value, transcripts:false});
-      if (result.stale || cassette?.attemptedReplay) {
+      const { graderRawPassed, controlDiscriminated } = result;
+      if (result.stale || cassette?.attemptedReplay || controlDiscriminated !== undefined) {
         evidence.measurements = [
           ...(evidence.measurements ?? []),
           ...(cassette?.attemptedReplay ? [{name:"replayed", value:true}] : []),
           ...(result.stale ? [{name:"cassetteStale", value:true}] : []),
+          ...(graderRawPassed !== undefined && controlDiscriminated !== undefined ? [
+            {name:"graderRawPassed", value:graderRawPassed},
+            {name:"controlDiscriminated", value:controlDiscriminated},
+          ] : []),
         ];
       }
       return reportCase(result.id, nativeOutcome(result.passed), evidence);
