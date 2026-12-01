@@ -4,7 +4,7 @@ import type { ExecutionMethod, Finding, ReportCase, ReportLayer, ReportLocation,
 
 type Identity = Pick<ReportV1, "schemaVersion" | "command" | "inputId">;
 const schema = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json";
-const passiveLayers = new Set<ReportLayer>(["rfc1", "skprofile", "claude-subagent", "cursor-rules"]);
+const passiveLayers = new Set<ReportLayer>(["rfc1", "skprofile", "claude-subagent", "cursor-rules", "rule-pack"]);
 const reportContextLayers = new Set<ReportLayer>(["tools", "a2a", "sop", "skprofile", "rfc1"]);
 const excludedLayers = new Set<ReportLayer>(["behave", "memory-utilization", "crosslayer"]);
 

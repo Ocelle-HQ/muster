@@ -25,7 +25,7 @@ test("consumer goldens cover every report group and preserve canonical bytes", a
   }
 });
 
-test("ships the portable schema and only the report fixture collection", async () => {
+test("ships the portable schemas, rule pack example and only the report fixture collection", async () => {
   const cache = await mkdtemp(join(tmpdir(), "report-pack-cache-"));
   try {
     const packed: {files: {path: string}[]}[] = JSON.parse(execFileSync("npm",
@@ -33,6 +33,15 @@ test("ships the portable schema and only the report fixture collection", async (
       {encoding: "utf8", timeout: 25_000, env: {...process.env, npm_config_update_notifier: "false"}}));
     const paths = packed.flatMap(entry => entry.files.map(file => file.path));
     expect(paths).toContain("schemas/report-v1.json");
+    expect(paths).toEqual(expect.arrayContaining([
+      "schemas/rule-pack-v1.json", "examples/rule-pack/AGENTS.md",
+      "examples/rule-pack/rules.yaml", "examples/rule-pack/policy.md",
+    ]));
+    expect(paths).not.toContain(".env");
+    const manifest = JSON.parse(await readFile("package.json", "utf8"));
+    expect(Object.keys(manifest.exports).sort()).toEqual([
+      "./report/types", "./report/validate", "./schemas/report-v1.json",
+    ]);
     expect(paths.filter(path => path.startsWith("fixtures/")).sort()).toEqual([
       ...groups.map(group => "fixtures/report/" + group + ".json"),
       ...groups.map(group => "fixtures/report/" + group + ".md"),

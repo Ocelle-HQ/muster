@@ -16,6 +16,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 - **Check Cursor project rule activation (#153).** Run `muster cursor-rules check <directory>` to see which rules apply automatically, require a manual mention, or have a file format error in the Agents Window.
 
+- **Check Markdown against a local rule pack (#152).** Use
+  `check --rule-pack` for declarative policy rules. Reports cite the policy
+  and bind each custom finding to its pack revision. Lowering a strict RFC
+  error requires an active waiver for each affected finding.
+
 - **Check Claude subagent definitions before merge (#149).** Run `muster claude-subagent check <directory>` to find front-matter errors, unknown fields and duplicate names across local Markdown files.
 
 - **Prepare unsigned report attestations (#148).** Use `muster attest` to bind exact v1 report bytes and named SHA-256 subjects in an in-toto statement.

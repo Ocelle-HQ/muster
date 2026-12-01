@@ -71,11 +71,11 @@ when a merger changes the envelope's tool identity.
 
 | Suite binding field | Meaning |
 | --- | --- |
-| `artifacts` | Exact bytes consumed by the producer, identified by `role`, portable `id` and lowercase SHA-256 `sha256`. Roles are `manifest`, `fixture`, `checked-file` and `cassette`. Order triples by role, ID and digest in UTF-16 code-unit order. Collapse identical triples and retain distinct observed byte snapshots. |
+| `artifacts` | Exact bytes consumed by the producer, identified by `role`, portable `id` and lowercase SHA-256 `sha256`. Roles are `manifest`, `fixture`, `checked-file`, `cassette` and `rule-pack`. Order triples by role, ID and digest in UTF-16 code-unit order. Collapse identical triples and retain distinct observed byte snapshots. |
 | `method`, `executions` | `static`, `live` or `replay`. Give the suite a method when its observed execution is homogeneous. Mixed suites identify observed executions by unique pairs of zero-based `caseIndex` into that suite's ordered case array and `method`, ordered numerically by index and then by method. Case IDs may repeat and are independent of these references. A case skipped before dispatch has no entry. |
 | `cassetteSha256` | Optional on replay executions. SHA-256 of canonical UTF-8 JSON over sorted pairs of logical filename and raw file SHA-256 for the tape files actually read, including the index when read. |
 | `models` | With `--report-include-model`, an execution can identify a requested model or known requested sampling for `subject` and `judge`. Sampling can contain finite numeric `temperature` and `topP` and a safe-integer `seed`. Order by role and then by canonical JSON and collapse identical observations. Replay can carry recorded requested model provenance. Apply the same privacy policy to all emitted fields. |
-| `ruleRevisions` | One entry per known originating rule, sorted by `ruleId` and resolving to the unchanged catalog. A revision carries at least one of `specVersion`, `rubricSha256` and `schemaSha256`. |
+| `ruleRevisions` | One entry per known originating rule, sorted by `ruleId` and resolving to the unchanged catalog. A revision carries at least one of `specVersion`, `rubricSha256`, `schemaSha256` and `rulePackSha256`. |
 
 A case may carry a reason when skipped or errored. Findings may carry a
 `baselineState` of `new`, `unchanged`, `updated` or `absent`, and an optional
@@ -96,6 +96,13 @@ A SARIF consumer can preserve `fingerprint` in a named
 metadata as an `external` suppression with reason in `justification` and owner
 and expiry in the suppression property bag. Omit suppression `status` unless
 there is separate evidence of a workflow decision. [SARIF 2.1.0 §3.27.17, §3.27.23, §3.27.24 and §3.35](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+
+A declarative rule-pack case references its own `rule-pack` catalog entries by
+their organization rule IDs. Its catalog description cites the named policy.
+The originating suite gives every emitted custom rule a `rulePackSha256`
+revision matching the digest of its consumed declaring `rule-pack` artifact.
+A built-in catalog entry keeps its existing authority. Reports retain the
+unwaived verdict when an explicit rule pack or waiver changes the gate.
 
 ## Existing report mappings
 
