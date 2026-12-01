@@ -14,6 +14,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 - **Check Claude subagent definitions before merge (#149).** Run `muster claude-subagent check <directory>` to find front-matter errors, unknown fields and duplicate names across local Markdown files.
 
+- **Prepare unsigned report attestations (#148).** Use `muster attest` to bind exact v1 report bytes and named SHA-256 subjects in an in-toto statement.
+
 - **Bind v1 reports to their inputs and rule sources (#144).** Reports identify the producer package, record digests of consumed inputs and distinguish observed live, replay and static work. Merged suites retain their originating evidence. Use `--report-include-model` with `--report` to include available requested model settings.
 
 - **Offer competing tools in Skills conformance (#82).** Add an ordered

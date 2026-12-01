@@ -529,3 +529,16 @@ For static-only skills, tools, and heartbeat runs, unset both
 | `MUSTER_A2A_ENDPOINT` | a2a | Deployed A2A agent base URL. |
 | `MUSTER_A2A_TOKEN` | a2a | Bearer token for the authorized auth probe. |
 | `MUSTER_A2A_TIMEOUT_MS` | a2a | Request timeout in ms (default `10000`). |
+
+## Attest a report
+
+Use `muster attest --report <file> --subject <name>@sha256:<hex>` to emit an
+unsigned in-toto Statement v1 for an existing report. Here `--report` names
+the input file. Repeat `--subject` to bind multiple caller-supplied artifact
+digests. The statement hashes the exact input report bytes. It goes to stdout
+by default, or to a new file with `--output <file>` in an existing directory.
+Successful emission exits 0 even if the input report records failed or errored
+cases. Invalid input or a destination conflict exits 2.
+
+The [predicate definition and signing examples](/muster/attestation/report/v1/)
+cover independent verification and external signing.
