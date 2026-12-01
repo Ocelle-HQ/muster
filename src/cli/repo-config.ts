@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
-import { Ajv } from "ajv";
+import { Ajv, type ValidateFunction } from "ajv";
 import { isAlias, isPair, isScalar, parseDocument, visit } from "yaml";
 import { checkRepoPath, readRepoFile } from "./repo-inputs.js";
 
@@ -23,8 +23,7 @@ export interface RepoConfig {
   policies?: Partial<Record<RepoLayer,RepoPolicy>>;
 }
 
-const schema = createRequire(import.meta.url)("../../schemas/muster-config-v1.json");
-const validate = new Ajv({strictRequired:false,allErrors:true}).compile<RepoConfig>(schema);
+let configValidator: ValidateFunction<RepoConfig> | undefined;
 
 export function parseRepoConfig(text: string): RepoConfig {
   let value: unknown;
@@ -37,6 +36,9 @@ export function parseRepoConfig(text: string): RepoConfig {
     });
     value = doc.toJS({maxAliasCount:0});
   } catch {throw new Error("Invalid repository YAML: use a single data document with distinct string keys and no tags, anchors or aliases.");}
+  const validate = configValidator ??= new Ajv({strictRequired:false,allErrors:true}).compile<RepoConfig>(
+    createRequire(import.meta.url)("../../schemas/muster-config-v1.json"),
+  );
   if (!validate(value)) {
     const errors = (validate.errors ?? []).filter(e=>e.keyword !== "if").map(e=>{
       const key = e.params.additionalProperty ?? e.params.missingProperty;

@@ -173,6 +173,7 @@
       "if": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "markdown"
             ]
@@ -185,11 +186,13 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "markdown"
             ],
             "properties": {
               "markdown": {
+                "type": "object",
                 "required": [
                   "rulePack"
                 ]
@@ -206,6 +209,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "cts"
             ]
@@ -215,6 +219,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "cts"
             ]
@@ -229,6 +234,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "skills"
             ]
@@ -238,6 +244,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "skills"
             ]
@@ -252,6 +259,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "heartbeat"
             ]
@@ -261,6 +269,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "heartbeat"
             ]
@@ -275,6 +284,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "tools"
             ]
@@ -284,6 +294,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "tools"
             ]
@@ -298,6 +309,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "memory"
             ]
@@ -307,6 +319,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "memory"
             ]
@@ -321,6 +334,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "crosslayer"
             ]
@@ -330,6 +344,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "crosslayer"
             ]
@@ -344,6 +359,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "a2a"
             ]
@@ -353,6 +369,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "a2a"
             ]
@@ -367,6 +384,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "skprofile"
             ]
@@ -376,6 +394,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "skprofile"
             ]
@@ -390,6 +409,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "rfc1"
             ]
@@ -399,6 +419,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "rfc1"
             ]
@@ -413,6 +434,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "markdown"
             ]
@@ -422,6 +444,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "markdown"
             ]
@@ -436,6 +459,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "heartbeat-check"
             ]
@@ -445,6 +469,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "heartbeat-check"
             ]
@@ -459,6 +484,7 @@
         ],
         "properties": {
           "policies": {
+            "type": "object",
             "required": [
               "a2a-check"
             ]
@@ -468,6 +494,7 @@
       "then": {
         "properties": {
           "layers": {
+            "type": "object",
             "required": [
               "a2a-check"
             ]

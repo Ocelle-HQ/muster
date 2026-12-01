@@ -55,8 +55,8 @@ export async function repoOperationalReport(layer:RepoLayer,root:string,logicalI
 }
 
 export async function dispatchRepoLayer(layer:RepoLayer,captured:CapturedRepoLayer,invocation:RepoInvocation,
-  directory:string,options:RunCliOptions={}) {
-  const {runCli}=await import("./index.js");
+  directory:string,options:RunCliOptions={}, runner?:typeof import("./index.js").runCli) {
+  const runCli=runner ?? (await import("./index.js")).runCli;
   const argv=[...repoRoutes[layer],captured.inputPath,"--report",directory];
   const {baseline,waivers,rulePack}=captured.policyPaths;
   if (baseline) argv.push("--baseline",baseline);

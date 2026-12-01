@@ -72,7 +72,7 @@ class Capture {
   readonly files = new Map<string,Buffer>();
   private readonly placeholders = new Set<string>();
   private readonly visited = new Set<string>();
-  constructor(readonly source:string, readonly destination:string) {}
+  constructor(readonly source:string, readonly destination:string, readonly observeEnumeration?:(path:string)=>void) {}
 
   async relative(base:string, value:unknown, label:string):Promise<string> {
     if (typeof value !== "string" || !value || /^(?:\/|[a-z][a-z0-9+.-]*:)|[\\\u0000-\u001f\u007f]/iu.test(value)) {
@@ -141,6 +141,7 @@ class Capture {
   }
 
   async tree(path:string,accept:(name:string)=>boolean,recursive=true,namesOnly=false):Promise<void> {
+    this.observeEnumeration?.(path);
     const original = await inspect(this.source,path,"directory");
     await this.dir(path);
     for (const entry of await readdir(join(this.source,path),{withFileTypes:true})) {
@@ -298,14 +299,17 @@ export interface CapturedRepoLayer {
   cleanup():Promise<void>;
 }
 
-export async function captureRepoLayer(root:string,layer:RepoLayer,config:RepoConfig):Promise<CapturedRepoLayer> {
+export async function captureRepoLayer(root:string,layer:RepoLayer,config:RepoConfig,
+  observeEnumeration?:(path:string)=>void, beforePolicy?:(inputPath:string)=>Promise<void>):Promise<CapturedRepoLayer> {
   const logicalInput=config.layers[layer];
   if (!logicalInput || !portable(logicalInput)) throw failure(layer,"requires a configured portable input");
   const destination=await mkdtemp(join(tmpdir(),"muster-inputs-"));
   const cleanup=()=>rm(destination,{recursive:true,force:true});
   try {
-    const capture=new Capture(resolve(root),destination);
+    const capture=new Capture(resolve(root),destination,observeEnumeration);
     await capture.native(layer,logicalInput);
+    const inputPath=join(destination,logicalInput);
+    await beforePolicy?.(inputPath);
     const policyPaths:RepoPolicy={};
     for (const key of ["baseline","waivers","rulePack"] as const) {
       const path=config.policies?.[layer]?.[key];
@@ -314,7 +318,7 @@ export async function captureRepoLayer(root:string,layer:RepoLayer,config:RepoCo
       else await capture.file(path);
       policyPaths[key]=join(destination,path);
     }
-    return {root:destination,logicalInput,inputPath:join(destination,logicalInput),policyPaths,cleanup};
+    return {root:destination,logicalInput,inputPath,policyPaths,cleanup};
   } catch(error) {
     await cleanup();
     throw error;

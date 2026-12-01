@@ -181,6 +181,7 @@ import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, v
 import {
   applyRulePackOverrides, combinedRulePackProjection, prepareRulePackCheck, rulePackDiagnostics, type RulePackCheck,
 } from "./rule-pack.js";
+import { registerRepoCommands } from "./repo-run.js";
 import { bindOriginalSuite, identifyReportInput, writeReport } from "./report/writer.js";
 import { collectFindingAttribution } from "./report/finding-attribution.js";
 import {
@@ -3358,6 +3359,10 @@ function buildProgram(
     });
   registerReportCommands(program, io, setExit, VERSION);
   registerAttestCommand(program, io, setExit);
+  registerRepoCommands(program, io, setExit, VERSION, {
+    runner: runCli,
+    options: { clientFactory, skillsTriggerClientFactory: triggerClientFactory, toolsFetcher: io.toolsFetcher },
+  });
   return program;
 }
 
