@@ -1,0 +1,59 @@
+{
+  "mission_slug": "package-exports-and-image-01M8RT5M",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Export exactly @ocelle/muster/report/types, @ocelle/muster/report/validate and @ocelle/muster/schemas/report-v1.json. Preserve ESM, the muster executable, and the packed reports.",
+      "proof_type": "automated_test",
+      "evidence": "The sealed package resolves exactly the three public entry points. Root and private imports fail, existing CLI behavior and all 46 packaged report fixtures remain byte-identical.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:04:08.044958+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Installed consumers can type-check against the report declarations, invoke validateReport and the existing documented loader/Markdown helpers, and resolve or read the exact installed schema bytes. Migrate the current documented deep imports.",
+      "proof_type": "automated_test",
+      "evidence": "An offline tarball consumer compiles NodeNext declarations, invokes the documented validator, schema reader and Markdown renderer and verifies exact installed schema bytes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:04:08.044958+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Build a Linux AMD64 OCI CLI image from the same package bytes and pinned production dependencies. Run as numeric UID/GID 65532 on digest-pinned Node 22 distroless with an exec entrypoint.",
+      "proof_type": "automated_test",
+      "evidence": "The built digest-pinned Linux AMD64 OCI image runs Node 22 as numeric UID/GID 65532, with networking and root filesystem writes disabled. The tested CLI wrote a valid mounted report.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:13:44.305721+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Publish a matching immutable version tag to GHCR only following npm release verification. Provide a reviewed image-only retry from the exact published version and source tag.",
+      "proof_type": "automated_test",
+      "evidence": "Offline control tests prove staged exact verified-version and OCI-digest handoff. Both main entry points use a single version-locked publisher. Actual registry publication remains held.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:25:49.977769+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify sealed package and cached image locally offline. Preserve npm release trust gates, hold, and historical install guidance.",
+      "proof_type": "automated_test",
+      "evidence": "An independently tested pinned ORAS tool preserved the checked manifest across offline OCI layouts. The existing npm latest, exact tag and signed source provenance checks remain in force.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:25:49.977769+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

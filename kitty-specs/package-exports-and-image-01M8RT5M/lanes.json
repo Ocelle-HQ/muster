@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "mission_slug": "package-exports-and-image-01M8RT5M",
+  "mission_id": "01M8RT5MNKSMF518T9Q40NPQJP",
+  "mission_branch": "kitty/mission-package-exports-and-image-01M8RT5M",
+  "target_branch": "feat/wave-2-150",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/report-markdown.md",
+        "docs/rubric/report-evidence-model.md",
+        "package.json",
+        "scripts/package-smoke.mjs",
+        "site/src/content/docs/reference/cli.md",
+        "src/report/types.ts",
+        "src/report/validate.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "Dockerfile",
+        "scripts/prepare-image.mjs",
+        "scripts/smoke-image.mjs"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        ".github/workflows/container-release.yml",
+        ".github/workflows/release.yml",
+        "README.md",
+        "scripts/image-release.mjs",
+        "scripts/release-guard.mjs",
+        "site/src/content/docs/getting-started.md",
+        "tests/scripts/image-release.test.ts",
+        "tests/scripts/release-guard.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-01T12:52:11.525025+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}
