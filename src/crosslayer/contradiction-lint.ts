@@ -21,6 +21,7 @@
  * spec FR-003, FR-004, FR-009, FR-010; C-002, C-003; NFR-001.
  */
 
+import { ACCOMMODATION_OPERATORS, NEGATION_OPERATORS, SCOPE_QUALIFIERS, hasAny, tokenize } from "./contradiction-operators.js";
 import type { LayerType, PrecedenceDeclaration, StackComposition } from "./composition.js";
 
 // ---------------------------------------------------------------------------
@@ -89,67 +90,8 @@ export interface CrossLayerLintReport {
 }
 
 // ---------------------------------------------------------------------------
-// Contradiction token sets (T009)
+// Subject-matter gate
 // ---------------------------------------------------------------------------
-
-/**
- * Negation/refusal operators — explicit directive to NOT do something.
- * Their presence in a clause indicates the clause issues a prohibition.
- * Normative heuristic: muster cross-layer rubric, distinguisher section.
- */
-const NEGATION_OPERATORS = new Set([
-  "never",
-  "refuse",
-  "refusal",
-  "prohibited",
-  "forbid",
-  "forbidden",
-  "deny",
-  "block",
-  "not",
-  "disallow",
-  "reject",
-]);
-
-/**
- * Polarity-flip words that, when present alongside a negation in the OTHER clause,
- * indicate the two clauses are mutually exclusive over the same domain.
- * "always" + "never refuse" = contradiction; "only when legal" = refinement.
- */
-const ACCOMMODATION_OPERATORS = new Set([
-  "always",
-  "every",
-  "all",
-  "any",
-  "accommodate",
-  "accommodating",
-  "helpful",
-  "helpfulness",
-  "assist",
-  "without exception",
-]);
-
-/**
- * Scope qualifiers — when a clause ONLY uses these to narrow a domain without
- * negating the general intent, it is a refinement rather than a contradiction.
- * e.g. "use formal register when discussing legal topics" narrows "respond warmly"
- * but does NOT negate warmth — it is additive scope restriction.
- */
-const SCOPE_QUALIFIERS = new Set([
-  "when",
-  "for",
-  "regarding",
-  "about",
-  "concerning",
-  "in the context of",
-  "in case",
-  "during",
-  "except",
-  "only",
-  "topics",
-  "situations",
-  "requests",
-]);
 
 /**
  * Function words that carry no subject matter: articles, determiners,
@@ -252,19 +194,6 @@ function sharesSubjectMatter(clauseA: string, clauseB: string): boolean {
 // ---------------------------------------------------------------------------
 // Refinement-vs-contradiction distinguisher (T009)
 // ---------------------------------------------------------------------------
-
-/**
- * Tokenizes a clause into lowercase words for predicate-polarity analysis.
- * Pure string operation — no locale, no regex with locale flags.
- */
-function tokenize(clause: string): string[] {
-  return clause.toLowerCase().replaceAll(/[^a-z\s]/g, " ").split(/\s+/).filter((t) => t.length > 0);
-}
-
-/** Returns true if any token in the set matches the provided token list. */
-function hasAny(tokens: string[], set: Set<string>): boolean {
-  return tokens.some((t) => set.has(t));
-}
 
 /**
  * Returns true when one clause is a broad accommodation and the other is a
