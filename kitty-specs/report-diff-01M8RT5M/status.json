@@ -1,0 +1,42 @@
+{
+  "event_count": 36,
+  "last_event_id": "01M8RWPCYZA0TMJVZKBZWC8621",
+  "materialized_at": "2026-12-01T13:28:50.399830+00:00",
+  "mission_number": "15",
+  "mission_slug": "report-diff-01M8RT5M",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 3,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8RWPB3ECF06Q4X3QEWK5JQM",
+      "last_transition_at": "2026-12-01T13:28:48.494284+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8RWPBXKHNW1CP32DQ2S3Y38",
+      "last_transition_at": "2026-12-01T13:28:49.331470+00:00"
+    },
+    "WP03": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8RWPCYZA0TMJVZKBZWC8621",
+      "last_transition_at": "2026-12-01T13:28:50.399830+00:00"
+    }
+  }
+}

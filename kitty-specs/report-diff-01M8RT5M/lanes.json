@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "mission_slug": "report-diff-01M8RT5M",
+  "mission_id": "01M8RT5MREKNJ2DJ2DJ1DAE7VB",
+  "mission_branch": "kitty/mission-report-diff-01M8RT5M",
+  "target_branch": "feat/wave-2-151",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP02"
+      ],
+      "write_scope": [
+        "src/adapters/skills/diff.ts",
+        "src/core/outer-join.ts",
+        "src/core/report/diff-stats.ts",
+        "src/core/report/diff.ts",
+        "tests/report/diff-identity.test.ts",
+        "tests/report/diff-statistics.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/report-diff.md",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/index.ts",
+        "src/cli/report/diff.ts",
+        "src/cli/report/merge.ts",
+        "tests/report/diff-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T12:51:42.793358+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP02",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/core/report/diff.ts' vs 'src/core/report/diff.ts'; WP02 depends on WP01"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

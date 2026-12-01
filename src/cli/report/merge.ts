@@ -4,7 +4,7 @@ import { link, lstat, open, readdir, rename, unlink, type FileHandle } from "nod
 import { basename, dirname, join, resolve } from "node:path";
 import { Command, Option } from "commander";
 import { canonicalJson } from "../../core/canonical-json.js";
-import { mergeReports, renderJUnit, validateReport, type ReportMergeSource } from "../../core/report/index.js";
+import { mergeReports, renderJUnit, validateReport, type ReportMergeSource, type ReportV1 } from "../../core/report/index.js";
 
 import { ensureReportDirectory } from "./writer.js";
 
@@ -32,8 +32,7 @@ async function inspect(path: string): Promise<BigIntStats | undefined> {
   catch (error) { if (code(error) === "ENOENT") return undefined; throw error; }
 }
 
-async function readJson(path: string, entry: BigIntStats): Promise<unknown> {
-  const label = JSON.stringify(basename(path));
+async function readJson(path: string, entry: BigIntStats, label = JSON.stringify(basename(path))): Promise<unknown> {
   if (!constants.O_NOFOLLOW) throw new Error("no-follow input reads are unavailable");
   let handle: FileHandle | undefined;
   try {
@@ -60,7 +59,7 @@ function candidate(name: string, value: unknown): boolean {
   return typeof value === "object" && value !== null && reportFields.some(field => Object.hasOwn(value,field));
 }
 
-async function discover(root: string, output: string | undefined, prior: BigIntStats | undefined, io: MergeIo): Promise<ReportMergeSource[]> {
+async function discover(root: string, output: string | undefined, prior: BigIntStats | undefined, io: MergeIo, command = "merge", displayName: (name:string) => string = JSON.stringify): Promise<ReportMergeSource[]> {
   const sources: ReportMergeSource[] = [];
   const names = await readdir(root);
   names.sort((left, right) => {
@@ -74,15 +73,37 @@ async function discover(root: string, output: string | undefined, prior: BigIntS
     const entry = await lstat(path, {bigint:true});
     if (prior && sameFile(prior,entry)) continue;
     if (entry.isFile() && name.endsWith(".json")) {
-      const report = await readJson(path,entry);
+      const report = await readJson(path,entry,displayName(name));
       if (candidate(name,report)) {
         sources.push({filename:name, report});
         continue;
       }
     }
-    io.errLine(`muster: report merge ignored ${JSON.stringify(name)}`);
+    io.errLine(`muster: report ${command} ignored ${displayName(name)}`);
   }
   return sources;
+}
+
+/** Read-only snapshot for offline comparisons; use merge's direct-child discovery policy. */
+export async function readReportDiffInput(input: string, io: MergeIo, displayName: (name:string) => string): Promise<ReportV1[]> {
+  const path = resolve(input);
+  const initial = await lstat(path, {bigint:true});
+  let sources: ReportMergeSource[];
+  if (initial.isDirectory()) {
+    sources = await discover(path, undefined, undefined, io, "diff", displayName);
+    if (!sameFile(initial, await lstat(path, {bigint:true}))) throw new Error("input directory changed");
+  } else if (initial.isFile()) {
+    sources = [{filename:basename(path),report:await readJson(path,initial,displayName(basename(path)))}];
+  } else throw new Error("input must be a regular report file or directory");
+  if (!sources.length) throw new Error("no reports in input directory");
+  return sources.map(({report,filename}) => {
+    const validation = validateReport(report);
+    if (!validation.valid) {
+      const details = validation.issues.map(issue => (issue.path || "/") + " " + issue.message);
+      throw new Error(`invalid report ${displayName(filename)}: ${details.join("; ")}`);
+    }
+    return report as ReportV1;
+  });
 }
 
 async function priorOutput(destination: string): Promise<BigIntStats | undefined> {
@@ -213,9 +234,8 @@ async function mergeJUnit(directory: string, {output, report: sideDirectory}: Me
   return report.exitCode;
 }
 
-export function registerMergeCommand(program: Command, io: MergeIo, setExit: (code: number) => void, version: string): void {
-  program.command("report").description("Work with versioned report files")
-    .command("merge <dir>").description("Combine direct-child reports into one v1 envelope")
+export function registerMergeCommand(group: Command, io: MergeIo, setExit: (code: number) => void, version: string): void {
+  group.command("merge <dir>").description("Combine direct-child reports into one v1 envelope")
     .addOption(new Option("--report-format <format>", "json envelope or junit status projection").choices(["json", "junit"]).default("json"))
     .option("--output <filename>", "write to a direct child of the report directory (.json or .junit.xml)")
     .option("--report <dir>", "write a deterministic JUnit side file with --report-format junit")
