@@ -110,13 +110,13 @@ export function serializeFindingBaseline(targets: readonly FindingPolicyTarget[]
 }
 
 function portableComponents(path: string): string[] | undefined {
-  if (/^(?:[/\\]|[a-z]:)|[\\\u0000-\u001f\u007f]/iu.test(path)) return undefined;
+  if (/(?:^(?:[/\\]|[a-z]:))|[\\\u0000-\u001f\u007f]/iu.test(path)) return undefined;
   const parts = path.split("/");
   return parts.some((part) => part === "" || part === "." || part === "..") ? undefined : parts;
 }
 
 function globComponents(pattern: string): string[] | undefined {
-  if (/^!|[{}\[\]]|[?*+@!]\(/u.test(pattern)) return undefined;
+  if (/(?:^!)|[{}\[\]]|[?*+@!]\(/u.test(pattern)) return undefined;
   const parts = portableComponents(pattern);
   return parts?.some((part) => part !== "**" && part.includes("**")) ? undefined : parts;
 }
@@ -155,7 +155,7 @@ export function parseFindingWaivers(source: string): FindingWaiver[] {
   if (!object(value) || !hasFields(value, ["waivers"]) || !Array.isArray(value.waivers)) {
     throw new Error("Waiver YAML must contain exactly a waivers array.");
   }
-  const waivers = value.waivers.map(parseWaiver);
+  const waivers = value.waivers.map((waiver, index) => parseWaiver(waiver, index));
   const seen = new Set<string>();
   for (const [index, waiver] of waivers.entries()) {
     const key = canonicalJson("fingerprint" in waiver ? [waiver.fingerprint] : [waiver.ruleId, waiver.path]);

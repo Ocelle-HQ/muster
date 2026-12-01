@@ -28,7 +28,7 @@ export interface FindingAttribution {
 
 function safeProjectPath(location: ReportLocation | undefined): string | undefined {
   const uri = location?.uri;
-  if (location?.uriBaseId !== "projectRoot" || !uri || /^(?:\/|[a-z][a-z\d+.-]*:)|[\\\u0000-\u001f\u007f]/iu.test(uri)) return undefined;
+  if (location?.uriBaseId !== "projectRoot" || !uri || /(?:^(?:\/|[a-z][a-z\d+.-]*:))|[\\\u0000-\u001f\u007f]/iu.test(uri)) return undefined;
   return uri.split("/").some(part => part === "" || part === "." || part === "..") ? undefined : uri;
 }
 
