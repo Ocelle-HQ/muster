@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import type { ClaudeSubagentFinding } from "../../adapters/claude-subagent/index.js";
+import { FINGERPRINT_SCHEME } from "../../core/report/finding-policy.js";
 import type { LintReport as A2aLintReport } from "../../adapters/a2a/lint.js";
 import type { CaseResult as A2aCase } from "../../adapters/a2a/types.js";
 import {
@@ -120,7 +121,7 @@ export class Projection {
     const artifact = uri && relativeArtifact(uri) && this.protectedPart(uri) === uri
       ? [this.protectedPart(input.location?.uriBaseId ?? null), uri] : this.identity?.inputId ?? this.layer;
     const member = input.member === undefined ? input.location?.logicalPath : input.member;
-    const key = ["muster-finding-v2", this.layer, this.protectedPart(input.rule), artifact,
+    const key = [FINGERPRINT_SCHEME, this.layer, this.protectedPart(input.rule), artifact,
       this.protectedPart(this.suiteId), this.protectedPart(input.caseId ?? null), stableMember(this.protectedId(member ?? null)),
       this.protectedPart(input.discriminator ?? null)];
     const encoded = canonicalJson(key);
