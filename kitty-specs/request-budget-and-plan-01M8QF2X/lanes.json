@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "mission_slug": "request-budget-and-plan-01M8QF2X",
+  "mission_id": "01M8QF2X254X9F0G4V7WMKY4RV",
+  "mission_branch": "kitty/mission-request-budget-and-plan-01M8QF2X",
+  "target_branch": "feat/request-budget-and-plan",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/core/behavioral/request-budget.ts",
+        "tests/behavioral/request-budget.test.ts"
+      ],
+      "predicted_surfaces": [
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02",
+        "WP03"
+      ],
+      "write_scope": [
+        "site/src/content/docs/guides/behavioral-conformance.md",
+        "src/adapters/heartbeat/index.ts",
+        "src/adapters/memory-utilization/index.ts",
+        "src/adapters/memory-utilization/judge.ts",
+        "src/adapters/memory/index.ts",
+        "src/adapters/memory/privacy.ts",
+        "src/adapters/memory/recall.ts",
+        "src/adapters/openclaw-sop/judge.ts",
+        "src/adapters/openclaw-sop/runner.ts",
+        "src/adapters/skills/compare.ts",
+        "src/adapters/skills/trigger.ts",
+        "src/adapters/tools/index.ts",
+        "src/adapters/tools/selection.ts",
+        "src/cli/index.ts",
+        "src/cli/memory-cassette.ts",
+        "src/cli/report/behavioral.ts",
+        "src/cli/report/static.ts",
+        "src/cli/request-options.ts",
+        "src/cli/request-plan.ts",
+        "src/cli/skill-heartbeat-cassette.ts",
+        "src/cli/skills-compare.ts",
+        "src/cli/sop-crosslayer-cassette.ts",
+        "src/core/behavioral/runner.ts",
+        "src/core/behavioral/types.ts",
+        "src/core/cassette/store.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "src/crosslayer/rule-survival.ts",
+        "tests/integration/capped-record.test.ts",
+        "tests/integration/request-budget.test.ts",
+        "tests/integration/request-plan.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T00:19:34.210277+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP02",
+        "wp_b": "WP03",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts', 'src/cli/memory-cassette.ts' vs 'src/cli/memory-cassette.ts', 'src/cli/sop-crosslayer-cassette.ts' vs 'src/cli/sop-crosslayer-cassette.ts', 'src/cli/skill-heartbeat-cassette.ts' vs 'src/cli/skill-heartbeat-cassette.ts', 'src/cli/request-options.ts' vs 'src/cli/request-options.ts'; WP03 depends on WP02"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

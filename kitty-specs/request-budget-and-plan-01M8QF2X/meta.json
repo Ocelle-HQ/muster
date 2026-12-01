@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "f31a21ee15cb8c72a80559d1eee93f6cdc160c5c",
+  "coordination_branch": "kitty/mission-request-budget-and-plan-01M8QF2X",
+  "created_at": "2026-12-01T00:11:45.606865+00:00",
+  "flattened": false,
+  "friendly_name": "request budget and plan",
+  "mission_id": "01M8QF2X254X9F0G4V7WMKY4RV",
+  "mission_number": 11,
+  "mission_slug": "request-budget-and-plan-01M8QF2X",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "Implements offline source milestones for Ocelle-HQ/muster#145 while retaining the documented downstream release prerequisite.",
+  "purpose_tldr": "Prepare the offline implementation for Muster #145",
+  "slug": "request-budget-and-plan-01M8QF2X",
+  "target_branch": "feat/request-budget-and-plan",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-01T00:19:38.009385+00:00"
+}
