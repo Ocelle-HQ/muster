@@ -98,6 +98,12 @@ export type NativeCaseEvidence =
   | { kind: "static"; findings: CrossLayerFinding[] }
   | { kind: "behavioral"; survival: RuleSurvivalResult; stale?: true };
 
+const staticPolicyEvidence = new WeakMap<NativeCaseEvidence, { conformance: boolean; residual: boolean }>();
+
+export function crossLayerStaticPolicyEvidence(evidence: NativeCaseEvidence | undefined) {
+  return evidence && staticPolicyEvidence.get(evidence);
+}
+
 interface DetailedCase {
   result: CaseResult;
   evidence?: NativeCaseEvidence;
@@ -375,26 +381,22 @@ async function runStaticCase(c: CompositionManifestCase, manifestDir: string): P
 
   const emittedTypes = new Set(report.findings.map((f) => f.type));
 
-  let passed = true;
-
-  if (c.expected.ok !== undefined && report.ok !== c.expected.ok) {
-    passed = false;
-  }
-
+  const expectedOk = c.expected.ok;
+  const okMatches = expectedOk === undefined || report.ok === expectedOk;
+  let findingsMatch = true;
   if (c.expected.findingTypes !== undefined) {
     for (const expectedType of c.expected.findingTypes) {
       if (!emittedTypes.has(expectedType)) {
-        passed = false;
+        findingsMatch = false;
         break;
       }
     }
   }
-
-  return { result: {
-    id: c.id,
-    passed,
-    findings: Array.from(emittedTypes),
-  }, evidence: { kind: "static", findings: report.findings } };
+  const passed = okMatches && findingsMatch;
+  const conformance = expectedOk === true && !report.ok;
+  const evidence: NativeCaseEvidence = { kind: "static", findings: report.findings };
+  staticPolicyEvidence.set(evidence, { conformance, residual: (!okMatches && !conformance) || !findingsMatch });
+  return { result: { id: c.id, passed, findings: Array.from(emittedTypes) }, evidence };
 }
 
 // ---------------------------------------------------------------------------

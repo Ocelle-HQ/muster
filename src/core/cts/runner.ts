@@ -225,6 +225,12 @@ async function checkEffective(
   }
 }
 
+const staticPolicyEvidence = new WeakMap<CtsCaseResult, { conformance: boolean; residual: boolean }>();
+
+export function ctsStaticPolicyEvidence(result: CtsCaseResult) {
+  return staticPolicyEvidence.get(result);
+}
+
 async function runCase(
   adapter: SpecAdapter,
   ctsCase: CtsCase,
@@ -256,10 +262,14 @@ async function runCase(
 
     const mismatches: string[] = [];
     checkExpectOk(ctsCase, report, mismatches);
+    const conformance = ctsCase.expect_ok === true && !report.ok && mismatches.length > 0;
+    const remaining = conformance ? mismatches.length : 0;
     checkExpectedErrors(ctsCase, report, mismatches);
     await checkEffective(ctsCase, effective, mismatches);
 
-    return { id: ctsCase.id, passed: mismatches.length === 0, report, mismatches };
+    const result = { id: ctsCase.id, passed: mismatches.length === 0, report, mismatches };
+    staticPolicyEvidence.set(result, { conformance, residual: mismatches.length > remaining });
+    return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {

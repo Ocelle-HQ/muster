@@ -1543,10 +1543,10 @@ async function doHeartbeatRun(
     else if (!result.status && !result.skipped && (result.gradingClass === "static-lint" || result.gradingClass === "interval-config") &&
       !result.detail?.["error"]) observeReportResult(index,"static");
   });
-  capture?.("heartbeat", () => {
+  capture?.("heartbeat", (locate) => {
     const projection = new Projection("heartbeat");
     const cases = summary.results.map(result => {
-      const item = projectHeartbeatCase(result, projection);
+      const item = projectHeartbeatCase(result, projection, locate);
       if (summary.replayed && item.evidence.layer === "heartbeat" && item.evidence.trials?.length) {
         item.evidence.measurements = [
           ...(item.evidence.measurements ?? []),
@@ -1759,9 +1759,9 @@ async function doA2aRun(
     );
   }
 
-  capture?.("a2a", () => {
+  capture?.("a2a", (locate) => {
     const projection = new Projection("a2a");
-    return projection.complete(summary.results.map(r => projectA2aCase(r, projection)), summary.failed ? 1 : 0, "A2A conformance");
+    return projection.complete(summary.results.map(r => projectA2aCase(r, projection, locate)), summary.failed ? 1 : 0, "A2A conformance");
   });
   io.outLine(
     opts.json === true
@@ -1859,6 +1859,8 @@ interface SkillsRunResult {
   replayed?: true;
 }
 
+const skillsStaticPolicy = new WeakMap<SkillsCaseResult, { conformance: boolean; residual: boolean; source: string }>();
+
 /**
  * Run one static skills case: parse + validate + layout check.
  * Returns a structured per-case result.
@@ -1879,24 +1881,25 @@ function runStaticSkillCase(
     const allViolations = [...semanticViolations, ...layoutViolations];
     const hasError = allViolations.some((v) => v.severity === "error");
     const ok = !hasError;
-    const passed = ok === c.expectations.ok &&
-      (c.expectations.violations ?? []).every((expected) => {
-        if (
-          typeof expected !== "object" || expected === null ||
-          !("path" in expected) || !("severity" in expected)
-        ) {
-          return false;
-        }
-        return allViolations.some(
-          (actual) => actual.path === expected.path && actual.severity === expected.severity
-        );
-      });
-    return {
-      id: c.id,
-      type: "static",
-      passed,
-      violations: allViolations,
-    };
+    const okMatches = ok === c.expectations.ok;
+    const expectedFindings = c.expectations.violations ?? [];
+    const completeClaims = (okMatches || Array.isArray(expectedFindings)) && expectedFindings.every((expected) => {
+      if (
+        typeof expected !== "object" || expected === null ||
+        !("path" in expected) || !("severity" in expected)
+      ) {
+        return false;
+      }
+      return allViolations.some(
+        (actual) => actual.path === expected.path && actual.severity === expected.severity
+      );
+    });
+    const result: SkillsCaseResult = { id: c.id, type: "static", passed: okMatches && completeClaims, violations: allViolations };
+    const conformance = !ok && c.expectations.ok === true;
+    skillsStaticPolicy.set(result, {
+      conformance, residual: (!okMatches && !conformance) || !completeClaims, source: doc.path,
+    });
+    return result;
   } catch (error) {
     // FR-007 (muster#62) fail-closed fix: an execution error (missing or
     // unreadable fixture, malformed frontmatter that crashes the parser,
@@ -2210,11 +2213,14 @@ async function doSkillsRun(
   const runResult: SkillsRunResult = { ok, total, passed, failed, skipped, results,
     ...(cassette?.attemptedReplay ? {replayed:true} : {}),
   };
-  capture?.("skills", () => {
+  capture?.("skills", (locate) => {
     const projection = new Projection("skills");
     const cases = results.map(result => {
       if (result.skipped) return reportCase(result.id, "skipped", {layer:"skills"});
-      if (!result.shouldTriggerAxis || !result.nearMissAxis || result.isControl === undefined) return projectSkillsStaticCase(result, projection);
+      if (!result.shouldTriggerAxis || !result.nearMissAxis || result.isControl === undefined) {
+        const policy = skillsStaticPolicy.get(result);
+        return projectSkillsStaticCase(result, projection, policy ? { ...policy, path: locate(policy.source)?.uri } : undefined);
+      }
       const evidence = skillsEvidence({
         id: result.id, passed: result.passed, isControl: result.isControl,
         shouldTriggerAxis: result.shouldTriggerAxis, nearMissAxis: result.nearMissAxis,
@@ -2512,7 +2518,7 @@ async function doToolsRun(
     if (attempts && manifestOpts) observeReportResult(index,"live",manifestOpts.model);
     else if ("lintReport" in result && result.lintReport) observeReportResult(index,"static");
   });
-  capture?.("tools", (locate, options) => projectTools(results, locate, options.includeTiming));
+  capture?.("tools", (locate, options) => projectTools(results, locate, options.includeTiming, cases));
   return cut.length ? 2 : allPassed ? 0 : 1;
 }
 

@@ -130,34 +130,26 @@ export function loadManifestFile(manifestPath: string): ManifestFile {
   return data as ManifestFile;
 }
 
-/**
- * Check whether a LintReport satisfies the static-lint expectation object.
- * Returns true when all specified expectation fields match the report.
- */
-function checkStaticLintExpectation(
-  report: LintReport,
-  exp: Record<string, unknown>
-): boolean {
-  if ("ok" in exp && exp["ok"] !== undefined && report.ok !== exp["ok"]) {
-    return false;
-  }
-  if ("isEmpty" in exp && exp["isEmpty"] !== undefined && report.isEmpty !== exp["isEmpty"]) {
-    return false;
-  }
-  if ("hasRule" in exp && typeof exp["hasRule"] === "string") {
-    if (!report.findings.some((f) => f.rule === exp["hasRule"])) {
-      return false;
-    }
-  }
-  if (
-    "findings" in exp &&
-    Array.isArray(exp["findings"]) &&
-    (exp["findings"] as unknown[]).length === 0 &&
-    report.findings.length !== 0
-  ) {
-    return false;
-  }
-  return true;
+const staticPolicyEvidence = new WeakMap<CaseResult, {
+  path: string;
+  findings: LintReport["findings"];
+  blocksOk: boolean;
+  blocksEmpty: boolean;
+  residual: boolean;
+}>();
+
+export function heartbeatStaticPolicyEvidence(result: CaseResult) {
+  return staticPolicyEvidence.get(result);
+}
+
+/** Record each native expectation clause before combining the verdict. */
+function checkStaticLintExpectation(report: LintReport, exp: Record<string, unknown>) {
+  const okMatches = exp["ok"] === undefined || report.ok === exp["ok"];
+  const emptyMatches = exp["isEmpty"] === undefined || report.isEmpty === exp["isEmpty"];
+  const ruleMatches = typeof exp["hasRule"] !== "string" ||
+    report.findings.some(finding => finding.rule === exp["hasRule"]);
+  const findingsMatch = !Array.isArray(exp["findings"]) || exp["findings"].length !== 0 || report.findings.length === 0;
+  return { okMatches, emptyMatches, ruleMatches, findingsMatch };
 }
 
 /**
@@ -187,9 +179,9 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
 
   const heartbeatFile = parseHeartbeat(absPath, raw);
   const report = lintHeartbeat(heartbeatFile);
-  const passed = checkStaticLintExpectation(report, kase.expectation);
-
-  return {
+  const { okMatches, emptyMatches, ruleMatches, findingsMatch } = checkStaticLintExpectation(report, kase.expectation);
+  const passed = okMatches && emptyMatches && ruleMatches && findingsMatch;
+  const result: CaseResult = {
     id: kase.id,
     description: kase.description,
     gradingClass: kase.gradingClass,
@@ -202,6 +194,13 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
       findingRules: report.findings.map((f) => f.rule),
     },
   };
+  const blocksOk = !okMatches && kase.expectation["ok"] === true;
+  const blocksEmpty = !findingsMatch && kase.expectation["ok"] !== false;
+  staticPolicyEvidence.set(result, {
+    path: absPath, findings: report.findings, blocksOk, blocksEmpty,
+    residual: !emptyMatches || !ruleMatches || (!okMatches && !blocksOk) || (!findingsMatch && !blocksEmpty),
+  });
+  return result;
 }
 
 /**
