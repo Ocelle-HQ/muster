@@ -4,7 +4,7 @@ import { link, lstat, open, readdir, rename, unlink, type FileHandle } from "nod
 import { basename, dirname, join, resolve } from "node:path";
 import { Command, Option } from "commander";
 import { canonicalJson } from "../../core/canonical-json.js";
-import { mergeReports, renderJUnit, validateReport, type ReportMergeSource, type ReportV1 } from "../../core/report/index.js";
+import { mergeReports, renderJUnit, renderSARIF, validateReport, type ReportMergeSource, type ReportV1 } from "../../core/report/index.js";
 
 import { ensureReportDirectory } from "./writer.js";
 
@@ -179,22 +179,22 @@ async function mergeDirectory(directory: string, output: string | undefined, io:
 }
 
 interface MergeOptions {
-  reportFormat: "json" | "junit";
+  reportFormat: "json" | "junit" | "sarif";
   output?: string;
   report?: string;
 }
 
-async function publishJUnit(directory: string, directoryIdentity: BigIntStats, name: string, bytes: string, io: MergeIo) {
+async function publishProjection(label: string, directory: string, directoryIdentity: BigIntStats, name: string, bytes: string, io: MergeIo) {
   const destination = join(directory, name);
   const lockPath = join(directory, `.${name}.lock`);
   const lock = await open(lockPath, "wx", 0o600);
   let published = false;
   try {
     if (await inspect(destination)) {
-      throw new Error(`refusing to overwrite JUnit output ${JSON.stringify(name)}`);
+      throw new Error(`refusing to overwrite ${label} output ${JSON.stringify(name)}`);
     }
     if (!sameFile(directoryIdentity, await lstat(directory, {bigint:true}))) {
-      throw new Error("JUnit output directory changed");
+      throw new Error(`${label} output directory changed`);
     }
     await publish(destination, undefined, bytes, io);
     published = true;
@@ -203,12 +203,15 @@ async function publishJUnit(directory: string, directoryIdentity: BigIntStats, n
   }
 }
 
-async function mergeJUnit(directory: string, {output, report: sideDirectory}: MergeOptions, io: MergeIo, version: string) {
+async function mergeProjection(directory: string, {output, report: sideDirectory, reportFormat}: MergeOptions, io: MergeIo, version: string) {
   if (sideDirectory !== undefined && (sideDirectory.trim() === "" || output !== undefined)) {
     throw new Error("--report requires a nonempty directory and cannot be combined with --output");
   }
-  if (output !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.junit\.xml$/u.test(output)) {
-    throw new Error("--output must be a direct-child .junit.xml filename");
+  const isSarif = reportFormat === "sarif";
+  const label = isSarif ? "SARIF" : "JUnit";
+  const suffix = isSarif ? ".sarif" : ".junit.xml";
+  if (output !== undefined && (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/u.test(output) || !output.endsWith(suffix))) {
+    throw new Error(`--output must be a direct-child ${suffix} filename`);
   }
 
   const root = resolve(directory);
@@ -219,32 +222,32 @@ async function mergeJUnit(directory: string, {output, report: sideDirectory}: Me
   if (target !== undefined) {
     await ensureReportDirectory(target);
     targetIdentity = await lstat(target, {bigint:true});
-    if (!targetIdentity.isDirectory()) throw new Error("JUnit output must be a real directory");
+    if (!targetIdentity.isDirectory()) throw new Error(`${label} output must be a real directory`);
   }
 
   const report = mergeReports(await discover(root, output, undefined, io), version);
-  const bytes = renderJUnit(report);
+  const bytes = isSarif ? renderSARIF(report) : renderJUnit(report);
   if (!sameFile(initial, await lstat(root, {bigint:true}))) throw new Error("input directory changed");
   if (target === undefined || targetIdentity === undefined) {
     io.out(bytes);
   } else {
-    const name = output ?? `report-merge-${report.inputId.slice("merge:".length)}.junit.xml`;
-    await publishJUnit(target, targetIdentity, name, bytes, io);
+    const name = output ?? `report-merge-${report.inputId.slice("merge:".length)}${suffix}`;
+    await publishProjection(label, target, targetIdentity, name, bytes, io);
   }
   return report.exitCode;
 }
 
 export function registerMergeCommand(group: Command, io: MergeIo, setExit: (code: number) => void, version: string): void {
   group.command("merge <dir>").description("Combine direct-child reports into one v1 envelope")
-    .addOption(new Option("--report-format <format>", "json envelope or junit status projection").choices(["json", "junit"]).default("json"))
-    .option("--output <filename>", "write to a direct child of the report directory (.json or .junit.xml)")
-    .option("--report <dir>", "write a deterministic JUnit side file with --report-format junit")
+    .addOption(new Option("--report-format <format>", "json envelope, junit status or sarif static findings projection").choices(["json", "junit", "sarif"]).default("json"))
+    .option("--output <filename>", "write to a direct child of the report directory (.json, .junit.xml or .sarif)")
+    .option("--report <dir>", "write a deterministic side file with --report-format junit or sarif")
     .action(async (directory: string, options: MergeOptions) => {
       try {
-        if (options.reportFormat === "junit") {
-          setExit(await mergeJUnit(directory, options, io, version));
+        if (options.reportFormat !== "json") {
+          setExit(await mergeProjection(directory, options, io, version));
         } else {
-          if (options.report !== undefined) throw new Error("--report requires --report-format junit");
+          if (options.report !== undefined) throw new Error("--report requires --report-format junit or sarif");
           setExit(await mergeDirectory(directory,options.output,io,version));
         }
       } catch (error) {

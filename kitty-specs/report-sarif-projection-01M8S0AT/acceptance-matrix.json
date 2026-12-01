@@ -1,0 +1,149 @@
+{
+  "mission_slug": "report-sarif-projection-01M8S0AT",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Implement a pure deterministic report-to-SARIF serializer in src/core/report/projections/sarif.ts.",
+      "proof_type": "automated_test",
+      "evidence": "The pure renderer returns canonical SARIF with stable bytes under repeated input.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Support sarif on existing report-enabled static commands and report merge, following JUnit side-file and merge stdout/output conventions. Direct formats may be combined.",
+      "proof_type": "automated_test",
+      "evidence": "Native CLI and report merge emit local SARIF with deterministic names and format combinations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:58:57.758655+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Emit an explicit invocation toolExecutionNotifications warning for behavioral, ambiguous or excluded content, including pure behavioral and mixed merges. The warning communicates an exclusion even when results is empty. SARIF processing never supplies a reason to run an adapter.",
+      "proof_type": "automated_test",
+      "evidence": "Known Memory and Tools lint survive mixed cases. Behavioral, excluded and unattributed data produce an invocation warning.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Build driver.rules from the run-level rules catalog in stable order, preserving IDs and meaningful metadata. Every result resolves through that catalog including after merge.",
+      "proof_type": "automated_test",
+      "evidence": "Every retained result resolves to the run-level catalog rule after merge.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Use a known project-relative physical URI; emit only a supplied positive startLine for that same artifact. Never default to 1, invent an endpoint or copy columns/endLine.",
+      "proof_type": "automated_test",
+      "evidence": "Source, no-region and true positive source-line fixtures pass. Missing physical data remains absent.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Preserve logicalPath as a logical location; keep it independent of the URI, including when both exist.",
+      "proof_type": "automated_test",
+      "evidence": "Logical locations stay distinct from physical URIs and are retained without inventing file or line evidence.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Publish the current per-layer viability matrix in docs; distinguish report input context from actual source and line evidence.",
+      "proof_type": "automated_test",
+      "evidence": "The viability guide documents the static witnesses and real historical report locations.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.807216+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Explicitly exclude crosslayer contradictions with an invocation notification. The pair of layer labels supplies neither artifact URI.",
+      "proof_type": "automated_test",
+      "evidence": "Crosslayer contradictions lack two verifiable source artifacts and are explicitly excluded with a warning.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Copy normalized error/warning/note and separately retain supplied nativeSeverity.",
+      "proof_type": "automated_test",
+      "evidence": "Native and normalized severity are both tested without rewriting their meaning.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Copy the envelope fingerprint verbatim into partialFingerprints under a stable named key. Preserve supplied baselineState; map a suppression as external with its justification, owner and expiry, omitting inferred workflow status.",
+      "proof_type": "automated_test",
+      "evidence": "Real fingerprints remain stable and external suppression and baseline fields appear in local output.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Explain empty green results, executionSuccessful and the need for the step summary, lossless JSON and human-complete Markdown.",
+      "proof_type": "automated_test",
+      "evidence": "The guide and executed green fixture distinguish empty results from a successful conformance run.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:42:32.807216+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Preserve originating case ID in result.properties.caseId when one exists. Explain case hierarchy, pass/skip, structured evidence and behavioral runs are lost.",
+      "proof_type": "automated_test",
+      "evidence": "Case and suite findings remain distinguishable; omitted evidence and native report status are documented.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Traverse shared suite findings and eligible case evidence; no adapter imports or duplicated native finding reconstruction.",
+      "proof_type": "automated_test",
+      "evidence": "The renderer consumes public report data and locally classified static findings without invoking adapters.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:51:21.045908+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-014",
+      "description": "Check in reproducible .sarif goldens alongside static envelopes and validate all against official SARIF 2.1.0 using an offline draft-04 validator. Ship them via existing package files.",
+      "proof_type": "automated_test",
+      "evidence": "Two independent fixture regenerations match the packed sixteen goldens and the official offline SARIF schema.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T14:58:57.758655+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

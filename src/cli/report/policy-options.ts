@@ -1,3 +1,4 @@
+import { reportSuffix } from "./writer.js";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdtemp, open, readFile, realpath, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -191,8 +192,7 @@ export async function checkFindingPolicyDestinations(
   policy: LoadedFindingPolicy, inputs: readonly string[], report?: ReportWriteRequest,
 ): Promise<void> {
   const targets = report ? (report.formats ?? ["json"]).map(format => {
-    const suffix = format === "junit" ? ".junit.xml" : "." + format;
-    return resolve(report.directory, report.identity.filename.replace(/\.json$/u, suffix));
+    return resolve(report.directory, report.identity.filename.replace(/\.json$/u, reportSuffix[format]));
   }) : [];
   const [policyFiles, sources, reports] = await Promise.all([
     Promise.all(policy.paths.map(policyPath)),
