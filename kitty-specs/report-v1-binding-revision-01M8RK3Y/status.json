@@ -1,0 +1,70 @@
+{
+  "event_count": 84,
+  "last_event_id": "01M8RRNCZ3FZP1BKF1Z0DET55M",
+  "materialized_at": "2026-12-01T12:18:23.331505+00:00",
+  "mission_number": "14",
+  "mission_slug": "report-v1-binding-revision-01M8RK3Y",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 7,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8RRN7M5TDB6RQPWCJSJD61C",
+      "last_transition_at": "2026-12-01T12:18:17.861074+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01M8RRN8S9HRGPMH6K9GZSSCSC",
+      "last_transition_at": "2026-12-01T12:18:19.049102+00:00"
+    },
+    "WP03": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8RRN9HDGTQ43N8KT8Y5GYMN",
+      "last_transition_at": "2026-12-01T12:18:19.821878+00:00"
+    },
+    "WP04": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8RRNAECSXV1XJX9PG4PZ0HJ",
+      "last_transition_at": "2026-12-01T12:18:20.748343+00:00"
+    },
+    "WP05": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M8RRNB8HFVV7P06022FQ032Q",
+      "last_transition_at": "2026-12-01T12:18:21.585184+00:00"
+    },
+    "WP06": {
+      "actor": "merge",
+      "force_count": 3,
+      "lane": "done",
+      "last_event_id": "01M8RRNC1G21M5XZJFHQGWEYS8",
+      "last_transition_at": "2026-12-01T12:18:22.384823+00:00"
+    },
+    "WP07": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M8RRNCZ3FZP1BKF1Z0DET55M",
+      "last_transition_at": "2026-12-01T12:18:23.331505+00:00"
+    }
+  }
+}

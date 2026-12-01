@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "mission_slug": "report-v1-binding-revision-01M8RK3Y",
+  "mission_id": "01M8RK3YNK2V04ESP3K5TX4GXM",
+  "mission_branch": "kitty/mission-report-v1-binding-revision-01M8RK3Y",
+  "target_branch": "feat/report-v1-binding",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/report-evidence-model.md",
+        "schemas/report-v1.json",
+        "src/core/report/types.ts",
+        "src/core/report/validate.ts",
+        "tests/report/binding-contract.test.ts",
+        "tests/report/contract.test.ts",
+        "tests/report/fixtures/report-v1-prior-main.json"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "package.json",
+        "scripts/generate-report-authorities.mjs",
+        "src/core/report/authority.ts",
+        "src/core/report/binding.ts",
+        "tests/report/binding-capture.test.ts"
+      ],
+      "predicted_surfaces": [
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "src/adapters/heartbeat/graders/quiet-ack.ts",
+        "src/adapters/heartbeat/index.ts",
+        "src/adapters/heartbeat/lint.ts",
+        "src/adapters/heartbeat/tick.ts",
+        "src/adapters/rfc1/index.ts",
+        "src/adapters/rfc1/resolve.ts",
+        "src/adapters/rfc1/soul-yaml.ts",
+        "src/adapters/skills/index.ts",
+        "src/adapters/skills/layout.ts",
+        "src/adapters/skills/trigger.ts",
+        "src/adapters/spec-kitty-profile/context-sources.ts",
+        "src/adapters/spec-kitty-profile/index.ts",
+        "src/adapters/spec-kitty-profile/manifest.ts",
+        "src/adapters/spec-kitty-profile/profile.ts",
+        "src/adapters/spec-kitty-profile/references.ts",
+        "src/adapters/spec-kitty-profile/schema.ts",
+        "src/adapters/tools/drift.ts",
+        "src/adapters/tools/index.ts",
+        "src/adapters/tools/lint.ts",
+        "src/adapters/tools/mcp.ts",
+        "src/core/cts/manifest.ts",
+        "src/core/cts/runner.ts",
+        "tests/report/binding-static-sources.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "src/adapters/a2a/behavioral-manifest.ts",
+        "src/adapters/a2a/card.ts",
+        "src/adapters/a2a/index.ts",
+        "src/adapters/a2a/types.ts",
+        "src/adapters/memory-utilization/fixture.ts",
+        "src/adapters/memory-utilization/index.ts",
+        "src/adapters/memory-utilization/judge.ts",
+        "src/adapters/memory-utilization/manifest.ts",
+        "src/adapters/memory/index.ts",
+        "src/adapters/memory/lint.ts",
+        "src/adapters/memory/privacy.ts",
+        "src/adapters/memory/recall.ts",
+        "src/adapters/openclaw-sop/index.ts",
+        "src/adapters/openclaw-sop/judge.ts",
+        "src/adapters/openclaw-sop/manifest.ts",
+        "src/adapters/openclaw-sop/probes.ts",
+        "src/adapters/openclaw-sop/runner.ts",
+        "src/core/behavioral/manifest.ts",
+        "src/core/behavioral/runner.ts",
+        "src/crosslayer/composition.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "src/crosslayer/rule-survival.ts",
+        "tests/report/binding-behavioral-sources.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-e",
+      "wp_ids": [
+        "WP05",
+        "WP06"
+      ],
+      "write_scope": [
+        "src/cli/index.ts",
+        "src/cli/memory-cassette.ts",
+        "src/cli/report/behavioral.ts",
+        "src/cli/report/options.ts",
+        "src/cli/report/privacy.ts",
+        "src/cli/report/static.ts",
+        "src/cli/report/writer.ts",
+        "src/cli/request-plan.ts",
+        "src/cli/skill-heartbeat-cassette.ts",
+        "src/cli/sop-crosslayer-cassette.ts",
+        "src/core/cassette/store.ts",
+        "tests/report/binding-cli.test.ts",
+        "tests/report/binding-privacy.test.ts",
+        "tests/report/finding-identity.test.ts",
+        "tests/report/static-projections.test.ts"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-c",
+        "lane-d"
+      ],
+      "parallel_group": 3
+    },
+    {
+      "lane_id": "lane-f",
+      "wp_ids": [
+        "WP07"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/report-merge.md",
+        "fixtures/report/a2a.json",
+        "fixtures/report/a2a.junit.xml",
+        "fixtures/report/a2a.md",
+        "fixtures/report/behave.json",
+        "fixtures/report/behave.junit.xml",
+        "fixtures/report/behave.md",
+        "fixtures/report/check.json",
+        "fixtures/report/check.junit.xml",
+        "fixtures/report/check.md",
+        "fixtures/report/crosslayer.json",
+        "fixtures/report/crosslayer.junit.xml",
+        "fixtures/report/crosslayer.md",
+        "fixtures/report/cts.json",
+        "fixtures/report/cts.junit.xml",
+        "fixtures/report/cts.md",
+        "fixtures/report/heartbeat.json",
+        "fixtures/report/heartbeat.junit.xml",
+        "fixtures/report/heartbeat.md",
+        "fixtures/report/memory-utilization.json",
+        "fixtures/report/memory-utilization.junit.xml",
+        "fixtures/report/memory-utilization.md",
+        "fixtures/report/memory.json",
+        "fixtures/report/memory.junit.xml",
+        "fixtures/report/memory.md",
+        "fixtures/report/merged/stack.json",
+        "fixtures/report/merged/stack.junit.xml",
+        "fixtures/report/skills.json",
+        "fixtures/report/skills.junit.xml",
+        "fixtures/report/skills.md",
+        "fixtures/report/skprofile.json",
+        "fixtures/report/skprofile.junit.xml",
+        "fixtures/report/skprofile.md",
+        "fixtures/report/sop.json",
+        "fixtures/report/sop.junit.xml",
+        "fixtures/report/sop.md",
+        "fixtures/report/tools.json",
+        "fixtures/report/tools.junit.xml",
+        "fixtures/report/tools.md",
+        "scripts/generate-report-fixtures.mts",
+        "src/core/report/merge.ts",
+        "tests/report/junit-cli.test.ts",
+        "tests/report/legacy-compatibility.test.ts",
+        "tests/report/merge-release.test.ts",
+        "tests/report/merge.test.ts",
+        "tests/report/release-contract.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-e"
+      ],
+      "parallel_group": 4
+    }
+  ],
+  "computed_at": "2026-12-01T11:14:04.151654+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP05",
+        "wp_b": "WP06",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/report/static.ts' vs 'src/cli/report/static.ts'; WP06 depends on WP05"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}
