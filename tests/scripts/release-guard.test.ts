@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 
 const workflow = readFileSync(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
@@ -123,6 +126,8 @@ function verification(source = sha) {
 }
 it("requires verified registry, tag, release, signed subject, workflow, SHA, tarball and installed CLI", async () => {
   const good = verification(); await guard.verifyPublication(version,sha,good);
+  await expect(guard.verifyPublication(version,sha,verification(),{expectedIntegrity:dist.integrity})).resolves.toMatchObject({integrity:dist.integrity});
+  await expect(guard.verifyPublication(version,sha,verification(),{expectedIntegrity:"wrong"})).rejects.toThrow(/admitted candidate/);
   expect(good.smoke).toHaveBeenCalledWith(version,dist,true);
   for (const mutate of [
     (io:ReturnType<typeof verification>)=>io.registry.mockReturnValue(null),
@@ -191,6 +196,18 @@ it("requires the official workflow and candidate for controlled automatic and ma
   expect(()=>guard.controlledSource(automatic,{...env,GITHUB_EVENT_NAME:"workflow_run",RELEASE_MODE:"oidc"},sha,version)).not.toThrow();
 });
 
+it("requires admitted integrity for fresh publication verification on both routes", () => {
+  expect(guard.expectedPublishedIntegrity({VERIFY_RELEASE_PLAN_ACTION:"verify"})).toBeUndefined();
+  expect(()=>guard.expectedPublishedIntegrity({})).toThrow(/admitted tarball integrity/);
+  for (const action of ["bootstrap","oidc"]) {
+    expect(()=>guard.expectedPublishedIntegrity({VERIFY_RELEASE_PLAN_ACTION:action})).toThrow(/admitted tarball integrity/);
+    expect(()=>guard.expectedPublishedIntegrity({VERIFY_RELEASE_PLAN_ACTION:action,EXPECTED_PUBLISHED_INTEGRITY:""}))
+      .toThrow(/admitted tarball integrity/);
+    expect(guard.expectedPublishedIntegrity({VERIFY_RELEASE_PLAN_ACTION:action,EXPECTED_PUBLISHED_INTEGRITY:dist.integrity}))
+      .toBe(dist.integrity);
+  }
+});
+
 it("requires independently bound controlled observations and a successful upload at either publication boundary", async () => {
   const {createHash}=await import("node:crypto");
   for (const action of ["bootstrap","oidc"]) {
@@ -198,21 +215,42 @@ it("requires independently bound controlled observations and a successful upload
     const results=["valid_persona","invalid_persona","cts_suite","graded_behavior"].map((scenario,index)=>({
       requirement:"FR-002",scenario,attempt:1,status:"passed",nativeExit:index===1 ? 1:0,observationSha256:"b".repeat(64),
     }));
-    const candidate={integrity:dist.integrity,run:"12",attempt:"1",mutation:"none"};
-    const tuple=results.map(r=>[r.requirement,r.scenario,r.attempt,r.status,r.nativeExit,r.observationSha256]);
-    const evidenceDigest=createHash("sha256").update(JSON.stringify([sha,nextVersion,dist.integrity,"12","1","controlled","none",true,tuple])).digest("hex");
-    const receipt={...candidate,source:sha,version:nextVersion,mode:"controlled",ready:true,verified:true,passed:4,exercised:4,results,evidenceDigest};
-    const upload={result:"success",id:"123",digest:"e".repeat(64)};
-    const io=action==="bootstrap" ? fake() : priorRelease();
-    io.publish.mockReturnValue({nextRelease:{version:nextVersion,gitHead:sha}});
-    const run=(r:typeof receipt,u:typeof upload)=>guard.publishAfterSmoke({action,version:nextVersion},{...input,manual:action==="bootstrap"},io,
-      {candidate:{...candidate,evidenceDigest},receipt:r,smokeStatus:"success",upload:u});
-    for (const [r,u] of [[{...receipt,mode:"rehearsal"},upload],[{...receipt,evidenceDigest:"0".repeat(64)},upload],
-      [receipt,{...upload,result:"failure"}]] as const) {
-      let refused=false;try {await run(r,u);}catch {refused=true;}
-      expect(io.publish).not.toHaveBeenCalled();expect(refused).toBe(true);
-    }
-    await expect(run(receipt,upload)).resolves.toEqual({action:"verify",version:nextVersion});
-    expect(io.publish).toHaveBeenCalledOnce();
+    const folder=mkdtempSync(join(tmpdir(),"release-guard-tarball-"));
+    try {
+      mkdirSync(join(folder,"package"));
+      writeFileSync(join(folder,"package/package.json"),JSON.stringify({
+        name,version:nextVersion,bin:{muster:"dist/cli/index.js"},publishConfig:{access:"public"},
+      }));
+      const tarball=join(folder,"candidate.tgz");
+      execFileSync("tar",["-czf",tarball,"-C",folder,"package/package.json"]);
+      const bytes=readFileSync(tarball);
+      const integrity="sha512-"+createHash("sha512").update(bytes).digest("base64");
+      const candidate={integrity,run:"12",attempt:"1",mutation:"none"};
+      const tuple=results.map(r=>[r.requirement,r.scenario,r.attempt,r.status,r.nativeExit,r.observationSha256]);
+      const evidenceDigest=createHash("sha256").update(JSON.stringify([sha,nextVersion,integrity,"12","1","controlled","none",true,tuple])).digest("hex");
+      const receipt={...candidate,source:sha,version:nextVersion,mode:"controlled",ready:true,verified:true,passed:4,exercised:4,results,evidenceDigest};
+      const upload={result:"success",id:"123",digest:"e".repeat(64)};
+      const archive={result:"success",id:"456",digest:"f".repeat(64)};
+      const io=action==="bootstrap" ? fake() : priorRelease();
+      io.publish.mockReturnValue({nextRelease:{version:nextVersion,gitHead:sha}});
+      const run=(r:typeof receipt,u:typeof upload,c:typeof archive|null=archive)=>guard.publishAfterSmoke({action,version:nextVersion},{...input,manual:action==="bootstrap"},io,
+        {candidate:{...candidate,evidenceDigest},receipt:r,smokeStatus:"success",upload:u,archive:c,tarball});
+      for (const [r,u] of [[{...receipt,mode:"rehearsal"},upload],[{...receipt,evidenceDigest:"0".repeat(64)},upload],
+        [receipt,{...upload,result:"failure"}]] as const) {
+        let refused=false;try {await run(r,u);}catch {refused=true;}
+        expect(io.publish).not.toHaveBeenCalled();expect(refused).toBe(true);
+      }
+      for (const invalid of [null,{...archive,id:upload.id},{...archive,id:"0"},{...archive,id:""},
+        {...archive,result:"failure"},{...archive,digest:"bad"}]) {
+        await expect(run(receipt,upload,invalid)).rejects.toThrow(/candidate artifact/);
+        expect(io.publish).not.toHaveBeenCalled();
+      }
+      writeFileSync(tarball,"wrong bytes");
+      await expect(run(receipt,upload)).rejects.toThrow(/integrity/);
+      expect(io.publish).not.toHaveBeenCalled();
+      writeFileSync(tarball,bytes);
+      await expect(run(receipt,upload)).resolves.toEqual({action:"verify",version:nextVersion,integrity});
+      expect(io.publish).toHaveBeenCalledExactlyOnceWith({path:tarball,version:nextVersion,integrity,source:sha,action});
+    } finally { rmSync(folder,{recursive:true,force:true}); }
   }
 });

@@ -92,6 +92,9 @@ jobs:
       receipt: ${{ steps.evidence.outputs.receipt }}
       evidence_digest: ${{ steps.evidence.outputs.evidence_digest }}
       upload_result: ${{ steps.upload.outcome }}
+      candidate_digest: ${{ steps.candidate.outputs.artifact-digest }}
+      candidate_upload_result: ${{ steps.candidate.outcome }}
+      candidate_id: ${{ steps.candidate.outputs.artifact-id }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
     env:
@@ -143,7 +146,7 @@ jobs:
         run: |
           PNPM_STORE_PATH="$(dirname "$(pnpm store path)")"
           node scripts/release-smoke.mjs --mode controlled --source-sha "$RELEASE_SOURCE" --version "$RELEASE_VERSION" \
-            --store-dir "${PNPM_STORE_PATH}" --evidence "$RUNNER_TEMP/smoke-input"
+            --store-dir "${PNPM_STORE_PATH}" --evidence "$RUNNER_TEMP/smoke-input" --candidate-dir "$RUNNER_TEMP/smoke-candidate"
 
       - name: Measure fresh evidence
         if: always()
@@ -154,6 +157,15 @@ jobs:
           CANDIDATE_INTEGRITY: ${{ steps.runner.outputs.integrity }}
           SMOKE_MODE: controlled
         run: node scripts/release-smoke-evidence.mjs
+
+      - name: Retain the approved controlled candidate
+        id: candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: controlled-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smoke-candidate/candidate.tgz
+          if-no-files-found: error
+          compression-level: 0
 
       - name: Upload public release smoke evidence
         id: upload
@@ -182,6 +194,9 @@ jobs:
       id-token: write       # npm provenance
     env:
       CANDIDATE_INTEGRITY: ${{ needs.smoke.outputs.integrity }}
+      CANDIDATE_ARTIFACT_ID: ${{ needs.smoke.outputs.candidate_id }}
+      CANDIDATE_ARTIFACT_DIGEST: ${{ needs.smoke.outputs.candidate_digest }}
+      CANDIDATE_UPLOAD_RESULT: ${{ needs.smoke.outputs.candidate_upload_result }}
       SMOKE_RESULT: ${{ needs.smoke.result }}
       SMOKE_EVIDENCE_DIGEST: ${{ needs.smoke.outputs.evidence_digest }}
       SMOKE_UPLOAD_RESULT: ${{ needs.smoke.outputs.upload_result }}
@@ -232,12 +247,32 @@ jobs:
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
           node_modules/.bin/npm --version
 
+      - name: Require this smoke job's archive ID and create a private destination
+        id: custody
+        if: needs.plan.outputs.action != 'verify'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID" |
+            node scripts/release-smoke-evidence.mjs verify-artifact controlled-candidate
+          echo "directory=$(mktemp -d "$RUNNER_TEMP/controlled-candidate.XXXXXXXX")" >> "$GITHUB_OUTPUT"
+
+      - name: Retrieve the exact tested package
+        if: needs.plan.outputs.action != 'verify'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.smoke.outputs.candidate_id }}
+          path: ${{ steps.custody.outputs.directory }}
+          merge-multiple: true
+
       - name: Publish with npm trusted publishing
         id: oidc
         if: needs.plan.outputs.action == 'oidc' && needs.smoke.result == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TARBALL: ${{ steps.custody.outputs.directory }}/candidate.tgz
           RELEASE_MODE: oidc
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
           NPM_CONFIG_PROVENANCE: 'true'
@@ -250,6 +285,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           NPM_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+          CANDIDATE_TARBALL: ${{ steps.custody.outputs.directory }}/candidate.tgz
           RELEASE_MODE: bootstrap
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
           NPM_CONFIG_PROVENANCE: 'true'
@@ -261,6 +297,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          VERIFY_RELEASE_PLAN_ACTION: ${{ needs.plan.outputs.action }}
+          EXPECTED_PUBLISHED_INTEGRITY: ${{ steps.oidc.outputs.integrity || steps.bootstrap.outputs.integrity }}
         run: node scripts/release-guard.mjs verify
 
   image:

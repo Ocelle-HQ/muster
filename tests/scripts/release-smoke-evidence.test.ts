@@ -71,10 +71,10 @@ it("keeps the PR rehearsal read-only, scoped to dev and separate from real publi
   const load=(name:string)=>parse(readFileSync(new URL("../../.github/workflows/"+name,import.meta.url),"utf8"));
   const workflow=load("release-smoke-rehearsal.yml");
   expect(workflow.on).toEqual({pull_request:{branches:["dev"]}});
-  expect(workflow.permissions).toEqual({contents:"read"});
+  expect(workflow.permissions).toEqual({contents:"read",actions:"read"});
   const steps=workflow.jobs.rehearsal.steps;
   expect(steps[0].with).toEqual({ref:"${{ github.event.pull_request.head.sha }}","persist-credentials":false});
-  expect(steps.filter((s:{uses?:string})=>s.uses?.includes("upload-artifact@"))).toHaveLength(2);
+  expect(steps.filter((s:{uses?:string})=>s.uses?.includes("upload-artifact@"))).toHaveLength(4);
   expect(JSON.stringify(workflow)).not.toMatch(/secrets\.|id-token|semantic-release|release-guard\.mjs|--mode controlled/);
   const production=load("release.yml");
   expect(production.jobs.smoke.permissions).toEqual({contents:"read",actions:"read"});
@@ -106,4 +106,29 @@ it("verifies two actual-format receipts, expected failure signature and separate
     for(const change of [{REGRESSED_ID:env.HEALTHY_ID},{HEALTHY_UPLOAD:"failure"},{REGRESSED_RUNNER:"success"},
       {REGRESSED_EVIDENCE:env.HEALTHY_EVIDENCE},{HEALTHY_DIGEST:""}]) expect(()=>gate.verifyRehearsal({...env,...change})).toThrow();
   }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+it("hands only the verified original package to the harmless rehearsal spy",()=>{
+  const {receipt}=measured(),expected={...candidate,evidenceDigest:receipt.evidenceDigest},spy=vi.fn();
+  const verify=vi.fn((path:string,identity:{version:string;integrity:string})=>{
+    expect(identity).toMatchObject({version:expected.version,integrity:expected.integrity});
+    if(path!=="original.tgz") throw Error("changed tarball");
+    return path;
+  });
+  const call=(path:string)=>gate.rehearseTarball("oidc",expected,receipt,"success",upload,path,verify,spy);
+  expect(()=>call("changed.tgz")).toThrow();
+  expect(spy).not.toHaveBeenCalled();
+  call("original.tgz");
+  expect(spy.mock.calls).toEqual([["oidc","original.tgz"]]);
+});
+it("binds the retained candidate ZIP to the same run, attempt, metadata and successful distinct upload",()=>{
+  const digest="b".repeat(64),env={GITHUB_RUN_ID:"17",GITHUB_RUN_ATTEMPT:"3",CANDIDATE_UPLOAD_RESULT:"success",
+    CANDIDATE_ARTIFACT_ID:"21",SMOKE_ARTIFACT_ID:"23,24",CANDIDATE_ARTIFACT_DIGEST:digest};
+  const metadata={id:21,workflow_run:{id:17},name:"controlled-candidate-17-3",expired:false,digest:"sha256:"+digest};
+  const verify=(remote={},outputs={})=>gate.verifyArtifactMetadata({...metadata,...remote},{...env,...outputs},"controlled-candidate");
+  expect(()=>verify()).not.toThrow();
+  for(const remote of [{id:23},{workflow_run:{id:18}},{name:"controlled-candidate-17-2"},{expired:true},{digest:"sha256:"+"a".repeat(64)}])
+    expect(()=>verify(remote)).toThrow();
+  for(const outputs of [{CANDIDATE_UPLOAD_RESULT:"failure"},{SMOKE_ARTIFACT_ID:"23,21"},{CANDIDATE_ARTIFACT_DIGEST:""}])
+    expect(()=>verify({},outputs)).toThrow();
 });

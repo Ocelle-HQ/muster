@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyzeCommits } from "@semantic-release/commit-analyzer";
+import { verifyCandidateTarball } from "./release-tarball-plugin.mjs";
 
 const name = "@ocelle/muster";
 const repository = "Ocelle-HQ/muster";
@@ -92,19 +93,19 @@ export async function decide(input, io) {
   return {action:published ? "oidc" : "bootstrap", version};
 }
 
-export async function execute(expected, input, io) {
+export async function execute(expected, input, io, candidate) {
   const decision = await decide(input, io);
   if (decision.action === "superseded") return decision;
   requireState(decision.action === expected.action && decision.version === expected.version, "Release decision changed before publish");
   if (await io.main() !== input.sha) return {action:"superseded"};
-  const result = await io.publish();
+  const result = await io.publish(candidate);
   if (!result) {
     if (await io.main() !== input.sha) return {action:"superseded"};
     throw new Error("Current releasable head produced no release");
   }
   requireState(result.nextRelease?.version === expected.version && result.nextRelease.gitHead === input.sha,
     "semantic-release published unexpected version or SHA");
-  return {action:"verify", version:expected.version};
+  return {action:"verify", version:expected.version, ...(candidate && {integrity:candidate.integrity})};
 }
 
 export function verifyStatement(statement, version, sha, integrity) {
@@ -120,12 +121,23 @@ export function verifyStatement(statement, version, sha, integrity) {
     "Unexpected provenance subject, workflow, digest or source SHA");
 }
 
-export async function verifyPublication(version, sha, io, {record, checkCli = true, requireLatest = true} = {}) {
+export function expectedPublishedIntegrity(env) {
+  const action = env.VERIFY_RELEASE_PLAN_ACTION;
+  const integrity = env.EXPECTED_PUBLISHED_INTEGRITY;
+  if (action === "verify" && !integrity) return undefined;
+  requireState(["verify","bootstrap","oidc"].includes(action) && typeof integrity === "string" &&
+    /^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity), "Missing admitted tarball integrity for release verification");
+  return integrity;
+}
+
+export async function verifyPublication(version, sha, io, {record, checkCli = true, requireLatest = true, expectedIntegrity} = {}) {
   record ??= await io.registry();
   const pkg = record?.versions?.[version];
   requireState(record?.name === name && (!requireLatest || record["dist-tags"]?.latest === version) && pkg?.name === name &&
     pkg.version === version && typeof pkg.dist?.integrity === "string" && /^sha512-[A-Za-z0-9+/]{86}==$/.test(pkg.dist.integrity),
     "Missing exact published package, latest version or SHA-512 integrity");
+  requireState(expectedIntegrity === undefined || pkg.dist.integrity === expectedIntegrity,
+    "Published tarball integrity differs from the admitted candidate");
   requireState(await io.tag(version) === sha && await io.release(version), "Release tag or GitHub release mismatch");
   const attestation = pkg.dist.attestations;
   requireState(attestation?.provenance?.predicateType === "https://slsa.dev/provenance/v1" && attestation.url,
@@ -196,7 +208,16 @@ function realIO(input) {
     },
     tag,
     analyze: previous => analyzeRange(previous,input.sha),
-    publish: async () => (await import("semantic-release")).default(),
+    publish: async candidate => {
+      requireState(candidate, "Missing admitted release candidate");
+      const config = JSON.parse(readFileSync(".releaserc.json","utf8"));
+      const plugin = "./scripts/release-tarball-plugin.mjs";
+      requireState(config.plugins.filter(entry=>entry === plugin).length === 1 &&
+        !config.plugins.some(entry=>(Array.isArray(entry) ? entry[0] : entry) === "@semantic-release/npm"),
+        "Expected only the exact tarball npm publisher");
+      const plugins = config.plugins.map(entry=>entry === plugin ? [plugin,{candidate}] : entry);
+      return (await import("semantic-release")).default({plugins});
+    },
     release: version => {
       const release = JSON.parse(run("gh",["api",`repos/${repository}/releases/tags/v${version}`]));
       return !release.draft && !release.prerelease && release.tag_name === "v"+version;
@@ -235,7 +256,14 @@ export async function publishAfterSmoke(expected,input,io,evidence) {
   } catch {
     throw new Error("Release smoke evidence did not authorize publication");
   }
-  return execute(expected,input,io);
+  const archive = evidence.archive;
+  requireState(archive?.result === "success" && typeof archive.id === "string" && /^[1-9]\d*$/.test(archive.id) &&
+    typeof archive.digest === "string" && /^[a-f0-9]{64}$/.test(archive.digest) && archive.id !== evidence.upload.id,
+    "Release candidate artifact upload did not authorize publication");
+  const candidate = {path:evidence.tarball,version:expected.version,source:input.sha,action:expected.action,
+    integrity:evidence.candidate.integrity};
+  verifyCandidateTarball(candidate.path,candidate);
+  return execute(expected,input,io,candidate);
 }
 
 function readSmokeReceipt(value) {
@@ -248,8 +276,9 @@ function readSmokeReceipt(value) {
 function output(decision) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Release decision: **${decision.action}** ${decision.version ?? ""}\n`);
   if (decision.action === "verified") {
-    appendFileSync(process.env.GITHUB_OUTPUT, `source=${decision.source}\nintegrity=${decision.integrity}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, `source=${decision.source}\n`);
   }
+  if (decision.integrity) appendFileSync(process.env.GITHUB_OUTPUT, `integrity=${decision.integrity}\n`);
   appendFileSync(process.env.GITHUB_OUTPUT, `action=${decision.action}\nversion=${decision.version ?? ""}\n`);
 }
 export function imageRequest(event, env) {
@@ -293,12 +322,13 @@ async function cli(mode, env) {
     requireState(env.RELEASE_MODE === "bootstrap" ? Boolean(env.NPM_TOKEN) : env.RELEASE_MODE === "oidc" && !env.NPM_TOKEN, "Unexpected release credential mode");
     return output(await publishAfterSmoke({action:env.RELEASE_MODE,version:env.RELEASE_VERSION},input,io,{
       candidate:{integrity:env.CANDIDATE_INTEGRITY,evidenceDigest:env.SMOKE_EVIDENCE_DIGEST,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT},
-      smokeStatus:env.SMOKE_RESULT,receipt:readSmokeReceipt(env.SMOKE_RECEIPT),
+      archive:{result:env.CANDIDATE_UPLOAD_RESULT,id:env.CANDIDATE_ARTIFACT_ID,digest:env.CANDIDATE_ARTIFACT_DIGEST},
+      tarball:env.CANDIDATE_TARBALL,smokeStatus:env.SMOKE_RESULT,receipt:readSmokeReceipt(env.SMOKE_RECEIPT),
       upload:{result:env.SMOKE_UPLOAD_RESULT,id:env.SMOKE_ARTIFACT_ID,digest:env.SMOKE_ARTIFACT_DIGEST},
     }));
   }
   requireState(mode === "verify" && input.name === name && input.checkout === input.sha, "Unexpected verification source");
-  output(await verifyPublication(env.RELEASE_VERSION,input.sha,io));
+  output(await verifyPublication(env.RELEASE_VERSION,input.sha,io,{expectedIntegrity:expectedPublishedIntegrity(env)}));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await cli(process.argv[2],process.env);

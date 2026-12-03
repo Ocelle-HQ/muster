@@ -135,7 +135,13 @@ export function rehearse(action,expected,receipt,smokeStatus,upload,spy) {
   admitCandidate("rehearsal",expected,receipt,smokeStatus,upload);
   spy(action);
 }
-function verifyLeg(env,label,mutation) {
+export function rehearseTarball(action,expected,receipt,smokeStatus,upload,path,verifyTarball,spy) {
+  return rehearse(action,expected,receipt,smokeStatus,upload,admittedAction=>{
+    const verified=verifyTarball(path,{version:expected.version,integrity:expected.integrity});
+    spy(admittedAction,verified);
+  });
+}
+function verifyLeg(env,label,mutation,verifyTarball) {
   const expected={source:env.RELEASE_SOURCE,version:env.RELEASE_VERSION,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
     integrity:env[label+"_SRI"],evidenceDigest:env[label+"_EVIDENCE"],mutation};
   const receipt=JSON.parse(bounded(join(env.SMOKE_ROOT,label,"receipt.json")));
@@ -147,22 +153,53 @@ function verifyLeg(env,label,mutation) {
   assert.deepEqual(receipt.results.map(r=>[r.status,r.nativeExit]),[["passed",0],[healthy ? "passed":"failed",healthy ? 1:0],
     ["passed",0],["passed",0]]);
   const calls=[];
+  const path=join(env.SMOKE_ROOT,label+"-download","candidate.tgz");
+  if (verifyTarball) verifyTarball(path,{version:expected.version,integrity:expected.integrity});
   for(const action of ["bootstrap","oidc"]) {
-    const run=()=>rehearse(action,expected,receipt,env[label+"_RUNNER"],upload,a=>calls.push(a));
+    const run=()=>verifyTarball
+      ? rehearseTarball(action,expected,receipt,env[label+"_RUNNER"],upload,path,verifyTarball,a=>calls.push(a))
+      : rehearse(action,expected,receipt,env[label+"_RUNNER"],upload,a=>calls.push(a));
     if(healthy) run(); else assert.throws(run);
   }
   assert.deepEqual(calls,healthy ? ["bootstrap","oidc"] : []);
+  if (verifyTarball && healthy) {
+    // Substitute the other same-SHA/version tarball while preserving the good receipt.
+    const substituted=join(env.SMOKE_ROOT,"REGRESSED-download","candidate.tgz");
+    const forbidden=[];
+    for (const action of ["bootstrap","oidc"]) {
+      assert.throws(()=>rehearseTarball(action,expected,receipt,"success",upload,substituted,verifyTarball,a=>forbidden.push(a)));
+    }
+    assert.deepEqual(forbidden,[]);
+  }
   return {integrity:expected.integrity,id:upload.id,digest:upload.digest};
 }
-export function verifyRehearsal(env) {
-  const healthy=verifyLeg(env,"HEALTHY","none"),regressed=verifyLeg(env,"REGRESSED",regression);
+export function verifyArtifactMetadata(metadata,env,prefix) {
+  assert.ok(["controlled-candidate","rehearsal-package-healthy","rehearsal-package-regressed"].includes(prefix));
+  assert.equal(env.CANDIDATE_UPLOAD_RESULT,"success");
+  assert.match(env.CANDIDATE_ARTIFACT_ID,/^[1-9][0-9]*$/u);
+  const evidenceIds=(env.SMOKE_ARTIFACT_ID??"").split(",");
+  assert.ok(evidenceIds.every(id=>/^[1-9][0-9]*$/u.test(id) && id!==env.CANDIDATE_ARTIFACT_ID));
+  assert.match(env.CANDIDATE_ARTIFACT_DIGEST,/^[0-9a-f]{64}$/u);
+  assert.match(env.GITHUB_RUN_ID,/^[1-9][0-9]*$/u);
+  assert.match(env.GITHUB_RUN_ATTEMPT,/^[1-9][0-9]*$/u);
+  assert.equal(String(metadata.id),env.CANDIDATE_ARTIFACT_ID);
+  assert.equal(String(metadata.workflow_run?.id),env.GITHUB_RUN_ID);
+  assert.equal(metadata.name,`${prefix}-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`);
+  assert.equal(metadata.expired,false);
+  assert.equal(metadata.digest,`sha256:${env.CANDIDATE_ARTIFACT_DIGEST}`);
+}
+export function verifyRehearsal(env,verifyTarball) {
+  const healthy=verifyLeg(env,"HEALTHY","none",verifyTarball),regressed=verifyLeg(env,"REGRESSED",regression,verifyTarball);
   for(const key of ["integrity","id","digest"]) assert.notEqual(healthy[key],regressed[key]);
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
     const env=process.env;
-    if(process.argv[2]==="verify-rehearsal") {
-      verifyRehearsal(env);console.log("Healthy candidate admitted to both rehearsal stubs. Regressed candidate blocked.");
+    if(process.argv[2]==="verify-artifact") {
+      verifyArtifactMetadata(JSON.parse(readFileSync(0,"utf8")),env,process.argv[3]);
+    } else if(process.argv[2]==="verify-rehearsal") {
+      const {verifyCandidateTarball}=await import("./release-tarball-plugin.mjs");
+      verifyRehearsal(env,verifyCandidateTarball);console.log("Healthy candidate admitted to both rehearsal stubs. Regressed candidate blocked.");
     } else {
       const expected={source:env.RELEASE_SOURCE,version:env.RELEASE_VERSION,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
         mode:env.SMOKE_MODE,mutation:env.SMOKE_MUTATION??"none",integrity:env.CANDIDATE_INTEGRITY};

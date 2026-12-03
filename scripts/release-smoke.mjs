@@ -54,13 +54,19 @@ function applyRehearsalMutation(src) {
   writeFileSync(file,source.replace(original,mutated));
 }
 
-function prepare(cwd, temp, sha, version, store, env, mutation) {
+function prepare(cwd, temp, sha, version, store, env, mutation, checkLifecycle) {
   requireThat(success("git",["rev-parse","HEAD"],cwd,env) === sha);
   const src = join(temp,"source"), consumer = join(temp,"consumer");
   mkdirSync(src); mkdirSync(consumer);
   const archive = join(temp,"source.tar");
   success("git",["archive","--format=tar","-o",archive,sha],cwd,env);
   success("tar",["-xf",archive,"-C",src],temp,env);
+  if (checkLifecycle) {
+    // The release invariant scans tracked working-tree bytes, including ignored tracked files.
+    // Index only the exact archive, before installing dependencies or creating build outputs.
+    success("git",["init","--quiet"],src,env);
+    success("git",["add","--force","--all"],src,env);
+  }
   const manifestFile = join(src,"package.json");
   const pkg = json(manifestFile);
   requireThat(pkg.name === packageName && pkg.bin.muster === "dist/cli/index.js");
@@ -68,7 +74,12 @@ function prepare(cwd, temp, sha, version, store, env, mutation) {
   const install = ["install","--offline","--frozen-lockfile","--ignore-scripts","--ignore-workspace","--store-dir",store];
   success("pnpm",install,src,env,180_000);
   if (mutation === regression) applyRehearsalMutation(src);
-  success("pnpm",["build"],src,env,180_000);
+  if (checkLifecycle) {
+    // Publishing a prebuilt archive does not run npm's directory prepublishOnly lifecycle.
+    success("pnpm",["run","prepublishOnly"],src,env,900_000);
+  } else {
+    success("pnpm",["build"],src,env,180_000);
+  }
   success("pnpm",["pack","--pack-destination",temp],src,env);
   const filename = `ocelle-muster-${version}.tgz`;
   const integrity = "sha512-"+createHash("sha512").update(readFileSync(join(temp,filename))).digest("base64");
@@ -84,7 +95,7 @@ function prepare(cwd, temp, sha, version, store, env, mutation) {
     pnpm:{overrides:lock.overrides},dependencies:{[packageName]:file}}));
   success("pnpm",install,consumer,env,180_000);
   requireThat(json(join(consumer,"node_modules",packageName,"package.json")).version === version);
-  return {consumer,integrity};
+  return {consumer,integrity,tarball:join(temp,filename)};
 }
 
 // The public validator checks v1 structure and semantics first. Also reconcile the
@@ -287,7 +298,7 @@ export function emitEvidence(dir, facts) {
 }
 
 async function main(args) {
-  const {values} = parseArgs({args,options:Object.fromEntries(["source-sha","version","store-dir","evidence","mode","mutation"].map(k=>[k,{type:"string"}]))});
+  const {values} = parseArgs({args,options:Object.fromEntries(["source-sha","version","store-dir","evidence","mode","mutation","candidate-dir"].map(k=>[k,{type:"string"}]))});
   const sha = values["source-sha"], version = values.version, mode = values.mode;
   const mutation = values.mutation ?? "none";
   requireThat(typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha) &&
@@ -311,10 +322,18 @@ async function main(args) {
       facts.attempt = process.env.GITHUB_RUN_ATTEMPT;
     }
     const env = {PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_offline:"true",npm_config_userconfig:join(temp,"empty.npmrc")};
-    const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env,mutation);
+    const retain=values["candidate-dir"];
+    const {consumer,integrity,tarball} = prepare(process.cwd(),temp,sha,version,store,env,mutation,
+      mode==="controlled" || Boolean(retain && mutation==="none"));
     facts.integrity = integrity;
     if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT,`integrity=${integrity}\n`,{flag:"a"});
     facts.scenarios = await inspectInstalled(consumer,version,mode,env,process.env,facts.rows);
+    if (retain) {
+      const bytes=readFileSync(tarball);
+      requireThat("sha512-"+createHash("sha512").update(bytes).digest("base64")===integrity);
+      mkdirSync(retain,{mode:0o700});
+      writeFileSync(join(retain,"candidate.tgz"),bytes,{flag:"wx",mode:0o600});
+    }
     facts.ok = facts.rows.every(row=>row.status === "passed");
   } catch { facts.reason = "candidate-preparation-failed"; }
   finally { rmSync(temp,{recursive:true,force:true}); emitEvidence(output,facts); }
