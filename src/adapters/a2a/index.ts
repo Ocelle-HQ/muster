@@ -512,7 +512,8 @@ export interface A2aBehavioralManifestOutcome {
 export async function runA2aBehavioralManifest(
   manifestPath: string,
   adapter: SpecAdapter,
-  onValidated?: (metadata: { caseIds: string[]; endpointEnv: string; tokenEnv: string }) => void
+  onValidated?: (metadata: { caseIds: string[]; endpointEnv: string; tokenEnv: string }) => void,
+  localOnly = false
 ): Promise<A2aBehavioralManifestOutcome> {
   const loaded = await loadBehavioralManifest(manifestPath);
   if (isA2aBehavioralManifestError(loaded)) {
@@ -522,7 +523,7 @@ export async function runA2aBehavioralManifest(
   onValidated?.({caseIds: loaded.cases.map(kase => kase.id), endpointEnv: loaded.endpoint.env, tokenEnv: loaded.endpoint.token_env});
 
   // FR-009: if the endpoint env var is absent, skip all cases (not fail).
-  const endpointValue = process.env[loaded.endpoint.env] ?? "";
+  const endpointValue = localOnly ? "" : process.env[loaded.endpoint.env] ?? "";
   if (endpointValue === "") {
     return { skipped: true, violations: [], result: null };
   }
@@ -578,7 +579,7 @@ export async function runA2aBehavioralManifest(
  */
 export async function runManifest(
   manifestPath: string,
-  _projectRoot?: string
+  _projectRoot?: string, localOnly = false
 ): Promise<ManifestSummary> {
   const absManifest = resolvePath(manifestPath);
   // manifestDir: the directory containing the manifest file, used to resolve
@@ -589,7 +590,7 @@ export async function runManifest(
   const manifestDir = dirname(absManifest);
 
   const manifest = loadManifest(absManifest);
-  const endpoint = envEndpoint();
+  const endpoint = localOnly ? null : envEndpoint();
 
   // Preserve manifest execution order, and report observations in stable case-ID order.
   const sorted = manifest.cases.map(({ id }, index) => ({ id, index })).sort((a, b) =>

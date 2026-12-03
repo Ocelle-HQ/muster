@@ -17,6 +17,6 @@ export function registerRequestLimit(command: Command): Command {
   return registerRequestPlan(command).option("--max-requests <n>", "limit live model requests for this invocation", parseLimit);
 }
 
-export function requestBudget(limit?: number): RequestBudget | undefined {
-  return limit === undefined ? undefined : new RequestBudget(limit);
+export function requestBudget(limit?: number, shared?: RequestBudget): RequestBudget | undefined {
+  return shared ?? (limit === undefined ? undefined : new RequestBudget(limit));
 }

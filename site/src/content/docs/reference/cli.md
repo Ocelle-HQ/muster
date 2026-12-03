@@ -24,6 +24,20 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 | `1` | violations found, or at least one case failed |
 | `2` | execution error (unreadable file, bad manifest, endpoint down) |
 
+## Repository configuration
+
+Use `muster init` from the repository root to discover existing inputs and
+write `muster.yaml`. Init can create static CTS, Skills, and Tools manifests.
+It preserves existing files and requires no interactive input.
+
+Use `muster run [--config <file>] [--report <directory>]` to run configured
+layers sequentially. A complete run saves one JSON report per layer and
+`merged.json` in a fresh directory under `.muster/reports/` by default.
+Run exits with the highest effective layer status. The merged report retains
+native verdicts, including failures accepted by a waiver. With no authorized
+endpoint, static work still runs and declared behavioral work is counted as
+skipped on supported routes.
+
 ## Save a report
 
 Use `--report <dir>` to save a versioned report alongside the usual CLI output.
@@ -100,6 +114,17 @@ verdict and makes policy decisions visible on its findings. Merging
 reports uses the native verdicts. The
 [baselines and waivers guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/baseline-and-waivers.md)
 walks through a local example.
+
+### Apply a declarative rule pack
+
+Use `muster check AGENTS.md --adapter markdown --rule-pack rules.yaml` for
+a Markdown file. The default RFC adapter runs applicable pack rules
+alongside its native check. A strict RFC override that lowers an error needs
+an active waiver for every affected finding. Reports retain the unwaived
+verdict and identify the loaded policy revision.
+
+The [rule pack guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/declarative-rule-packs.md)
+shows an offline example and the supported matchers.
 
 ### Validate a JSON report
 

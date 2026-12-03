@@ -17,7 +17,7 @@ function opaque(kind: string, value: string) {
 }
 
 const publicSuites = new Set(["rfc1","cts","behave","sop","tools","skills","crosslayer","heartbeat",
-  "memory","memory-utilization","skprofile","a2a","claude-subagent","cursor-rules"]);
+  "memory","memory-utilization","skprofile","a2a","claude-subagent","cursor-rules","rule-pack"]);
 function publicSuite(value: string) {
   return publicSuites.has(value) ? value : opaque("suite",value);
 }

@@ -177,7 +177,8 @@
         "tools",
         "skprofile",
         "claude-subagent",
-        "cursor-rules"
+        "cursor-rules",
+        "rule-pack"
       ]
     },
     "location": {
@@ -793,7 +794,8 @@
                 "memory",
                 "skprofile",
                 "claude-subagent",
-                "cursor-rules"
+                "cursor-rules",
+                "rule-pack"
               ]
             },
             "findings": {
@@ -931,7 +933,8 @@
             "manifest",
             "fixture",
             "checked-file",
-            "cassette"
+            "cassette",
+            "rule-pack"
           ]
         },
         "id": {
@@ -1075,6 +1078,9 @@
         "rubricSha256": {
           "$ref": "#/definitions/sha256"
         },
+        "rulePackSha256": {
+          "$ref": "#/definitions/sha256"
+        },
         "schemaSha256": {
           "$ref": "#/definitions/sha256"
         }
@@ -1092,6 +1098,11 @@
         {
           "required": [
             "rubricSha256"
+          ]
+        },
+        {
+          "required": [
+            "rulePackSha256"
           ]
         },
         {

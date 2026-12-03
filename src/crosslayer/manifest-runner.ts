@@ -328,6 +328,8 @@ export interface CrossLayerSource {
 /** Options for runManifest. */
 export interface RunManifestOptions {
   requirePassivePolicy?: boolean;
+  /** Explicit repo source; null disables manifest and environment fallback. */
+  repositoryEndpoint?: EndpointManifestConfig | null;
   budget?: RequestBudget;
   liveClient?: (endpoint: EndpointConfig) => ChatClient;
   caseSource?: CrossLayerSource;
@@ -586,12 +588,13 @@ export async function runManifestWithEvidence(
   // the caller supplies one (e.g. from environment variables in the CLI), use
   // the override so behavioral cases can run without an in-manifest config.
   const endpointOverride = loaded.endpoint === undefined ? options?.endpointOverride : undefined;
-  const manifest: CompositionManifest = endpointOverride === undefined
+  const manifest: CompositionManifest = options?.repositoryEndpoint !== undefined
+    ? {...loaded,endpoint:options.repositoryEndpoint ?? undefined} : endpointOverride === undefined
     ? loaded
     : { ...loaded, endpoint: endpointOverride };
 
   const filter = options?.testClassFilter;
-  validateManifest(manifest, { filter, dryRun: options?.dryRun, enrolled: options?.caseSource !== undefined });
+  validateManifest(manifest, { filter, dryRun: options?.dryRun, enrolled: options?.caseSource !== undefined || options?.repositoryEndpoint === null });
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
@@ -645,6 +648,11 @@ export async function runManifestWithEvidence(
   for (const [index, c] of casesToRun.entries()) {
     const started = options?.budget?.used ?? 0;
     try {
+      if (options?.repositoryEndpoint === null && c.testClass === "behavioral") {
+        results.push({id:c.id,passed:false,skipped:true,error:"No configured execution source"});
+        evidence.push(undefined);
+        continue;
+      }
       const detail = await withReportExecutionCase(index, async () => {
         const observed = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs, options?.liveClient);
         if (observed.evidence?.kind === "static") observeReportStatic();
