@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, it, vi } from "vitest";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -97,6 +98,9 @@ it("retains WP02's exact JUnit references for skipped, failed and successful ass
     const xml = readFileSync(join(dir,"cases.xml"),"utf8");
     expect(xml).toContain('tests="4" failures="1" skipped="1"');
     for (const row of rows) expect(xml).toContain('classname="MusterReleaseSmoke" name="'+row.name+'"');
+    const observation = [rows[1].name,rows[1].status,1,null,null,null,null,null];
+    const digest = createHash("sha256").update(JSON.stringify(observation),"utf8").digest("hex");
+    expect(xml).toContain('name="observation-sha256" value="'+digest+'"');
     expect(JSON.parse(readFileSync(join(dir,"smoke.json"),"utf8")).rows).toEqual(rows);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
@@ -141,4 +145,61 @@ it("rejects a whitespace-only reply even when the native verbosity grader passes
     vi.unstubAllEnvs();
     rmSync(dir,{recursive:true,force:true});
   }
+});
+
+function cucumberControl(failure = "", feature = "") {
+  const script = fileURLToPath(new URL("../../scripts/release-smoke.mjs", import.meta.url));
+  const child = spawnSync(process.execPath, ["--input-type=module", "-e", `
+    const {executeCandidateScenarios} = await import(process.argv[2]);
+    const [failure, feature] = process.argv.slice(3);
+    const calls = [];
+    const checks = Object.fromEntries(["valid_persona", "invalid_persona", "cts_suite", "graded_behavior"].map(id =>
+      [id, () => {
+        calls.push(id);
+        if (id === failure) throw new Error("synthetic private assertion");
+      }]));
+    try {
+      const scenarios = await executeCandidateScenarios(checks, feature || undefined);
+      console.log(JSON.stringify({scenarios, calls}));
+    } catch (error) {
+      console.log(JSON.stringify({rejected: error.message === "Smoke assertion failed"}));
+    }
+  `, "cucumber-control", script, failure, feature], {encoding:"utf8", timeout:5000});
+  expect(child.status,child.stderr).toBe(0);
+  expect(child.stderr).toBe("");
+  expect(child.stdout).not.toContain("synthetic private assertion");
+  return JSON.parse(child.stdout);
+}
+
+it("measures four tagged Cucumber completions and continues after the second assertion fails", () => {
+  expect(cucumberControl("invalid_persona")).toEqual({
+    scenarios: [
+      { id: "valid_persona", attempt: 1, status: "passed" },
+      { id: "invalid_persona", attempt: 1, status: "failed" },
+      { id: "cts_suite", attempt: 1, status: "passed" },
+      { id: "graded_behavior", attempt: 1, status: "passed" },
+    ],
+    calls: ["valid_persona", "invalid_persona", "cts_suite", "graded_behavior"],
+  });
+});
+
+it("never marks an undefined step passed and refuses missing, repeated or mislabeled identities", () => {
+  const dir = mkdtempSync(join(tmpdir(), "smoke-gherkin-"));
+  const path = join(dir, "candidate.feature");
+  const source = readFileSync(new URL("../../qa/release-smoke/features/candidate.feature", import.meta.url), "utf8");
+  try {
+    writeFileSync(path, source.replace("the packaged front desk passes strict persona checking", "an unregistered local test step"));
+    const undefinedStep = cucumberControl("", path);
+    expect(undefinedStep.scenarios).toContainEqual({ id: "valid_persona", attempt: 1, status: "not-run" });
+    expect(undefinedStep.calls).toEqual(["invalid_persona", "cts_suite", "graded_behavior"]);
+
+    for (const invalid of [
+      source.replace("@invalid_persona", "@valid_persona"),
+      source.replace("@valid_persona", "@temporary").replace("@invalid_persona", "@valid_persona").replace("@temporary", "@invalid_persona"),
+      source.slice(0, source.indexOf("  @graded_behavior")),
+    ]) {
+      writeFileSync(path, invalid);
+      expect(cucumberControl("", path)).toEqual({rejected:true});
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

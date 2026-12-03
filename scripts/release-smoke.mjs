@@ -5,6 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { Writable } from "node:stream";
+import { loadConfiguration, loadSupport, runCucumber } from "@cucumber/cucumber/api";
 import { parseArgs } from "node:util";
 import { parse, stringify } from "yaml";
 
@@ -12,6 +14,7 @@ const qa = fileURLToPath(new URL("../qa/release-smoke/",import.meta.url));
 const names = ["valid_persona","invalid_persona","cts_suite","graded_behavior"];
 const packageName = "@ocelle/muster";
 const caseId = "smoke-opening-hours";
+const regression = "invalid-persona-native-exit";
 function requireThat(value) {
   if (!value) throw new Error("Smoke assertion failed");
 }
@@ -41,7 +44,17 @@ function success(cmd,args,cwd,env,timeout) {
 }
 function json(file) { return JSON.parse(readFileSync(file,"utf8")); }
 
-function prepare(cwd, temp, sha, version, store, env) {
+function applyRehearsalMutation(src) {
+  const file = join(src,"src/cli/index.ts");
+  const source = readFileSync(file,"utf8");
+  const original = '  capture?.("rfc1", (locate) => projectRfcCheck(report, locate(soul)));\n  return report.ok ? 0 : 1;';
+  const mutated = original.replace("  return report.ok",
+    '  if (report.soul_id === "org.example.cts.minimal.missing-mandatory") return 0;\n  return report.ok');
+  requireThat(source.split(original).length === 2);
+  writeFileSync(file,source.replace(original,mutated));
+}
+
+function prepare(cwd, temp, sha, version, store, env, mutation) {
   requireThat(success("git",["rev-parse","HEAD"],cwd,env) === sha);
   const src = join(temp,"source"), consumer = join(temp,"consumer");
   mkdirSync(src); mkdirSync(consumer);
@@ -54,6 +67,7 @@ function prepare(cwd, temp, sha, version, store, env) {
   writeFileSync(manifestFile,JSON.stringify({...pkg,version},null,2)+"\n");
   const install = ["install","--offline","--frozen-lockfile","--ignore-scripts","--ignore-workspace","--store-dir",store];
   success("pnpm",install,src,env,180_000);
+  if (mutation === regression) applyRehearsalMutation(src);
   success("pnpm",["build"],src,env,180_000);
   success("pnpm",["pack","--pack-destination",temp],src,env);
   const filename = `ocelle-muster-${version}.tgz`;
@@ -99,6 +113,81 @@ export function graded(code, native, report, version) {
     run.axes.length === 1 && observed.axis === "verbosity" && observed.turn === 0 && observed.passed === passed &&
     observed.measured === axis.value && observed.limit === axis.threshold);
   return {nativeExit:code, grade:status, words:axis.value, limit:axis.threshold};
+}
+
+const featureFile = join(qa,"features/candidate.feature");
+const stepModule = pathToFileURL(join(qa,"steps/candidate.mjs")).href;
+const sink = () => new Writable({write(_chunk,_encoding,done) { done(); }});
+let supportLibrary;
+
+function observeCucumber() {
+  const pickles = new Map(), cases = new Map(), starts = new Map();
+  const steps = new Map(), finished = new Map();
+  let active;
+  return {
+    active() { return active; },
+    message({pickle,testCase,testCaseStarted,testStepFinished,testCaseFinished}) {
+      if (pickle) pickles.set(pickle.id,pickle.tags.map(tag=>tag.name));
+      if (testCase) cases.set(testCase.id,testCase);
+      if (testCaseStarted) {
+        requireThat(active === undefined && !starts.has(testCaseStarted.id));
+        active = testCaseStarted.id;
+        starts.set(active,testCaseStarted);
+      }
+      if (testStepFinished) {
+        const {testCaseStartedId,testStepId,testStepResult} = testStepFinished;
+        requireThat(!steps.has(testCaseStartedId));
+        steps.set(testCaseStartedId,{step:testStepId,status:testStepResult.status});
+      }
+      if (testCaseFinished) {
+        requireThat(active === testCaseFinished.testCaseStartedId && !finished.has(active));
+        finished.set(active,testCaseFinished);
+        active = undefined;
+      }
+    },
+    outcomes(exercised) {
+      requireThat([pickles,cases,starts,steps,finished].every(map=>map.size === names.length));
+      const outcomes = new Map();
+      for (const [key,start] of starts) {
+        const test = cases.get(start.testCaseId);
+        const tags = pickles.get(test?.pickleId);
+        const id = tags?.[0]?.slice(1);
+        requireThat(tags?.length === 1 && names.includes(id) && !outcomes.has(id));
+        requireThat(start.attempt === 0 && finished.get(key)?.willBeRetried === false);
+        const step = steps.get(key);
+        requireThat(test.testSteps.length === 1 && test.testSteps[0].id === step?.step);
+        const native = exercised.get(key);
+        const status = step.status === "PASSED" ? "passed" : native ? "failed" : "not-run";
+        requireThat(status === "not-run" ? native === undefined : native?.id === id && native.status === status);
+        outcomes.set(id,{id,attempt:1,status});
+      }
+      return names.map(id=>outcomes.get(id));
+    },
+  };
+}
+
+/** A scenario measures its installed-case assertion only when Cucumber completes the step. */
+export async function executeCandidateScenarios(checks, feature = featureFile) {
+  const environment = {cwd:qa,stdout:sink(),stderr:sink(),env:{}};
+  const {runConfiguration} = await loadConfiguration({file:false,provided:{
+    paths:[feature],import:[join(qa,"steps/candidate.mjs")],retry:0,parallel:0,dryRun:false,publish:false,
+  }},environment);
+  supportLibrary ??= loadSupport(runConfiguration,environment);
+  const support = await supportLibrary;
+  const {withCandidateAssertions} = await import(stepModule);
+  const trace = observeCucumber();
+  const exercised = new Map();
+  const assertions = Object.fromEntries(names.map(id=>[id,async () => {
+    const key = trace.active();
+    requireThat(key !== undefined && !exercised.has(key));
+    exercised.set(key,{id,status:"failed"});
+    await checks[id]();
+    exercised.set(key,{id,status:"passed"});
+  }]));
+  const result = await withCandidateAssertions(assertions,()=>runCucumber({...runConfiguration,support},environment,trace.message));
+  const outcomes = trace.outcomes(exercised);
+  requireThat(result.success === outcomes.every(row=>row.status === "passed"));
+  return outcomes;
 }
 
 // Imported offline probes can inspect only synthetic transports.
@@ -165,19 +254,32 @@ async function inspectInstalled(consumer, version, mode, env, configEnv, rows) {
       return graded(result.code,JSON.parse(result.out),report,version);
     },
   ];
-  for (const [i,check] of checks.entries()) {
-    try { Object.assign(rows[i],await check(),{status:"passed"}); }
-    catch { Object.assign(rows[i],{status:"failed",reason:"assertion-failed"}); }
+  const observed = new Map();
+  const assertions = Object.fromEntries(checks.map((check,index)=>[names[index],async () => {
+    observed.set(names[index],await check());
+  }]));
+  const scenarios = await executeCandidateScenarios(assertions);
+  for (const [i,scenario] of scenarios.entries()) {
+    if (scenario.status === "passed") Object.assign(rows[i],observed.get(scenario.id),{status:"passed"});
+    if (scenario.status === "failed") Object.assign(rows[i],{status:"failed",reason:"assertion-failed"});
   }
+  return scenarios;
+}
+
+export function observationSha256(row) {
+  const observation = [row.name,row.status,row.nativeExit ?? null,row.cases ?? null,
+    row.grade ?? null,row.words ?? null,row.limit ?? null,row.reason ?? null];
+  return createHash("sha256").update(JSON.stringify(observation),"utf8").digest("hex");
 }
 
 export function emitEvidence(dir, facts) {
   const failure = facts.rows.filter(r=>r.status === "failed").length;
   const skipped = facts.rows.filter(r=>r.status === "skipped").length;
-  const cases = facts.rows.map(r => {
+  const cases = facts.rows.map((r,index) => {
+    requireThat(r.name === names[index]);
     const child = r.status === "failed" ? '<failure message="Smoke assertion failed"/>' :
       r.status === "skipped" ? "<skipped/>" : "";
-    return `  <testcase classname="MusterReleaseSmoke" name="${r.name}">${child}</testcase>`;
+    return `  <testcase classname="MusterReleaseSmoke" name="${r.name}"><properties><property name="observation-sha256" value="${observationSha256(r)}"/></properties>${child}</testcase>`;
   });
   const xml = `<testsuite name="MusterReleaseSmoke" timestamp="${facts.started}" tests="4" failures="${failure}" skipped="${skipped}">\n${cases.join("\n")}\n</testsuite>\n`;
   writeFileSync(join(dir,"cases.xml"),xml);
@@ -185,16 +287,21 @@ export function emitEvidence(dir, facts) {
 }
 
 async function main(args) {
-  const {values} = parseArgs({args,options:Object.fromEntries(["source-sha","version","store-dir","evidence","mode"].map(k=>[k,{type:"string"}]))});
+  const {values} = parseArgs({args,options:Object.fromEntries(["source-sha","version","store-dir","evidence","mode","mutation"].map(k=>[k,{type:"string"}]))});
   const sha = values["source-sha"], version = values.version, mode = values.mode;
+  const mutation = values.mutation ?? "none";
   requireThat(typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha) &&
     typeof version === "string" && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) &&
-    ["controlled","rehearsal"].includes(mode) && values["store-dir"] && values.evidence);
+    ["controlled","rehearsal"].includes(mode) && values["store-dir"] && values.evidence &&
+    (mutation === "none" || (mode === "rehearsal" && mutation === regression)));
   const output = resolve(values.evidence), store = resolve(values["store-dir"]);
   mkdirSync(output,{mode:0o700});
-  const facts = {schema:"muster-release-smoke/v1",source:sha,version,mode,started:new Date().toISOString(),
+  const facts = {schema:"muster-release-smoke/v1",source:sha,version,mode,mutation,started:new Date().toISOString(),
     commands:["check frontdesk","check missing_mandatory","cts run packaged manifest","behave run single verbosity case"],
-    rows:names.map(name=>({name,status:"skipped"})),ok:false};
+    rows:names.map(name=>({name,status:"skipped"})),
+    scenarios:names.map(id=>({id,attempt:null,status:"not-run"})),ok:false};
+  const {GITHUB_RUN_ID:run,GITHUB_RUN_ATTEMPT:attempt} = process.env;
+  if (/^[1-9]\d*$/.test(run ?? "") && /^[1-9]\d*$/.test(attempt ?? "")) Object.assign(facts,{run,attempt});
   const temp = mkdtempSync(join(tmpdir(),"muster-smoke-"));
   try {
     if (mode === "controlled") {
@@ -206,10 +313,10 @@ async function main(args) {
       requireNativeQa();
     }
     const env = {PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_offline:"true",npm_config_userconfig:join(temp,"empty.npmrc")};
-    const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env);
+    const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env,mutation);
     facts.integrity = integrity;
-    if (mode === "controlled") writeFileSync(process.env.GITHUB_OUTPUT,`integrity=${integrity}\n`,{flag:"a"});
-    await inspectInstalled(consumer,version,mode,env,process.env,facts.rows);
+    if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT,`integrity=${integrity}\n`,{flag:"a"});
+    facts.scenarios = await inspectInstalled(consumer,version,mode,env,process.env,facts.rows);
     facts.ok = facts.rows.every(row=>row.status === "passed");
   } catch { facts.reason = "candidate-preparation-failed"; }
   finally { rmSync(temp,{recursive:true,force:true}); emitEvidence(output,facts); }
