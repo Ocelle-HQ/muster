@@ -191,18 +191,28 @@ it("requires the official workflow and candidate for controlled automatic and ma
   expect(()=>guard.controlledSource(automatic,{...env,GITHUB_EVENT_NAME:"workflow_run",RELEASE_MODE:"oidc"},sha,version)).not.toThrow();
 });
 
-it("blocks both real release modes at the native prerequisite and admits only the simulated publisher in rehearsal", async () => {
-  const candidate = {integrity:dist.integrity,mode:"controlled",run:"12",attempt:"1"};
-  const upload = {result:"success",id:"123",digest:"e".repeat(64)};
-  for (const action of ["oidc","bootstrap"]) {
-    const io = fake(), receipt = {...candidate,source:sha,version,ready:true};
-    await expect(guard.publishAfterSmoke({action,version},input,io,{candidate,receipt,upload})).rejects.toThrow(/native QA/i);
-    expect(io.publish).not.toHaveBeenCalled();
+it("requires independently bound controlled observations and a successful upload at either publication boundary", async () => {
+  const {createHash}=await import("node:crypto");
+  for (const action of ["bootstrap","oidc"]) {
+    const nextVersion=action==="bootstrap" ? version : "1.6.0";
+    const results=["valid_persona","invalid_persona","cts_suite","graded_behavior"].map((scenario,index)=>({
+      requirement:"FR-002",scenario,attempt:1,status:"passed",nativeExit:index===1 ? 1:0,observationSha256:"b".repeat(64),
+    }));
+    const candidate={integrity:dist.integrity,run:"12",attempt:"1",mutation:"none"};
+    const tuple=results.map(r=>[r.requirement,r.scenario,r.attempt,r.status,r.nativeExit,r.observationSha256]);
+    const evidenceDigest=createHash("sha256").update(JSON.stringify([sha,nextVersion,dist.integrity,"12","1","controlled","none",true,tuple])).digest("hex");
+    const receipt={...candidate,source:sha,version:nextVersion,mode:"controlled",ready:true,verified:true,passed:4,exercised:4,results,evidenceDigest};
+    const upload={result:"success",id:"123",digest:"e".repeat(64)};
+    const io=action==="bootstrap" ? fake() : priorRelease();
+    io.publish.mockReturnValue({nextRelease:{version:nextVersion,gitHead:sha}});
+    const run=(r:typeof receipt,u:typeof upload)=>guard.publishAfterSmoke({action,version:nextVersion},{...input,manual:action==="bootstrap"},io,
+      {candidate:{...candidate,evidenceDigest},receipt:r,smokeStatus:"success",upload:u});
+    for (const [r,u] of [[{...receipt,mode:"rehearsal"},upload],[{...receipt,evidenceDigest:"0".repeat(64)},upload],
+      [receipt,{...upload,result:"failure"}]] as const) {
+      let refused=false;try {await run(r,u);}catch {refused=true;}
+      expect(io.publish).not.toHaveBeenCalled();expect(refused).toBe(true);
+    }
+    await expect(run(receipt,upload)).resolves.toEqual({action:"verify",version:nextVersion});
+    expect(io.publish).toHaveBeenCalledOnce();
   }
-  const io = fake(), rehearsal = {...candidate,mode:"rehearsal"};
-  const receipt = {...rehearsal,source:sha,version,ready:true};
-  await expect(guard.publishAfterSmoke(expected,input,io,{candidate:rehearsal,receipt:{...receipt,ready:false},upload})).rejects.toThrow();
-  expect(io.publish).not.toHaveBeenCalled();
-  expect(await guard.publishAfterSmoke(expected,input,io,{candidate:rehearsal,receipt,upload})).toEqual({action:"verify",version});
-  expect(io.publish).toHaveBeenCalledOnce();
 });

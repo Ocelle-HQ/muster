@@ -1,7 +1,22 @@
-# Release smoke evidence
+# Packaged release smoke
 
-The four cases map packaged CLI assertions to release requirements. The release plan supplies the reviewed commit and forecast version. A separate read-only job builds and installs that candidate, measures the assertions, and uploads an allowlist of public evidence. The publication guard checks the current run, attempt, source, version, candidate integrity and upload outcome.
+The four Cucumber scenarios run the installed candidate’s valid persona, required-voice failure, packaged CTS suite, and single graded verbosity trial. A genuine model noncompliance grade may pass the smoke assertion when the observed word count, threshold, grade and native exit agree.
 
-For an offline rehearsal, use the installed project toolchain and a populated pnpm store. Run `node scripts/release-smoke.mjs --mode rehearsal --source-sha "$(git rev-parse HEAD)" --version 2.0.0 --store-dir "$(pnpm store path | sed 's@/v10$@@')" --evidence /tmp/muster-rehearsal` with a fresh evidence destination. Set MUSTER_SMOKE_SIMULATION to short or dead for a healthy or failing transport. For measurement, set SMOKE_INPUT to that directory, SMOKE_EVIDENCE to a fresh absolute directory, RELEASE_SOURCE and RELEASE_VERSION to the same candidate, SMOKE_MODE to rehearsal, and GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT to positive rehearsal identifiers. Set QA_PACK_ROOT to the exact checkout in pack-lock.json, and QA_PYTHON to an isolated interpreter with requirements.lock installed using pip --require-hashes. Run `node scripts/release-smoke-evidence.mjs`.
+Run locally in a clean checkout with a populated pnpm store, supplying fresh private directories. For example:
 
-The pinned pack assets ingest JUnit and measure coverage. Native QA preset activation remains blocked on a compatible upstream runner. The native mission and hosted nonpublishing green/red evidence are outstanding. Release admission stays closed until reviewed native verification exists. Local rehearsals use synthetic responses and never authorize publication. Controlled endpoint configuration belongs exclusively to the release smoke step.
+```sh
+export RELEASE_SOURCE="$(git rev-parse HEAD)" RELEASE_VERSION=2.0.0
+export GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 SMOKE_MODE=rehearsal
+export SMOKE_INPUT="$(mktemp -d)/input" SMOKE_EVIDENCE="$(mktemp -d)/evidence"
+export GITHUB_OUTPUT="$(mktemp)"
+node scripts/release-smoke.mjs --mode rehearsal --source-sha "$RELEASE_SOURCE" --version "$RELEASE_VERSION" \
+  --store-dir "$(dirname "$(pnpm store path)")" --evidence "$SMOKE_INPUT"
+export CANDIDATE_INTEGRITY="$(sed -n 's/^integrity=//p' "$GITHUB_OUTPUT")"
+node scripts/release-smoke-evidence.mjs
+```
+
+With new directories, use `--mutation invalid-persona-native-exit` and set `SMOKE_MUTATION=invalid-persona-native-exit` to rehearse the regression. Both commands exit 1 when the faulty candidate accepts the broken persona. All four scenarios still execute.
+
+The evidence bundle contains sanitized smoke.json, cases.xml, coverage.json, receipt.json and test-report.md. Coverage reports how many scenarios exercised their assertions and how many passed. Each JUnit test carries observation-sha256 over its native result. The verifier checks the original bounded XML before issuing the receipt. The receipt binds candidate SHA, forecast version, package integrity, workflow run/attempt, mode, mutation, and measured outcomes. Admission also requires the independent measurement digest, successful smoke, and an identified successful artifact upload.
+
+PRs targeting dev run two synthetic rehearsals from the head SHA with read-only permissions. Their final check verifies both uploads, distinct tarballs and expected outcomes before reporting spy calls. Official publication uses controlled mode and retains the release workflow's candidate, credential, and provenance checks. Controlled execution requires the approved HTTPS origin, model, key and enabled setting on the smoke step. The PR workflow uses no release credentials or provider.

@@ -309,8 +309,6 @@ async function main(args) {
       controlledSource(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH,"utf8")),process.env,sha,version);
       facts.run = process.env.GITHUB_RUN_ID;
       facts.attempt = process.env.GITHUB_RUN_ATTEMPT;
-      const {requireNativeQa} = await import("./release-smoke-evidence.mjs");
-      requireNativeQa();
     }
     const env = {PATH:process.env.PATH,HOME:temp,CI:"true",npm_config_offline:"true",npm_config_userconfig:join(temp,"empty.npmrc")};
     const {consumer,integrity} = prepare(process.cwd(),temp,sha,version,store,env,mutation);

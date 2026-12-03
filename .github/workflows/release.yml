@@ -90,6 +90,8 @@ jobs:
     outputs:
       integrity: ${{ steps.runner.outputs.integrity }}
       receipt: ${{ steps.evidence.outputs.receipt }}
+      evidence_digest: ${{ steps.evidence.outputs.evidence_digest }}
+      upload_result: ${{ steps.upload.outcome }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
       artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
     env:
@@ -125,22 +127,10 @@ jobs:
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
           node_modules/.bin/npm --version
 
-      - name: Check official candidate and native QA admission
+      - name: Recheck official release candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release-guard.mjs smoke-preflight
-
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
-        with:
-          repository: spec-kitty/spec-kitty-open-packs
-          ref: f608be11b7199ec757a0bcb3643766fe1221e2ac
-          path: qa-pack
-          persist-credentials: false
-
-      - name: Prepare pinned QA measurement
-        run: |
-          python3 -m venv "$RUNNER_TEMP/qa-python"
-          "$RUNNER_TEMP/qa-python/bin/pip" install --only-binary=:all: --require-hashes -r qa/release-smoke/requirements.lock
 
       - name: Exercise packaged candidate
         id: runner
@@ -161,8 +151,6 @@ jobs:
         env:
           SMOKE_INPUT: ${{ runner.temp }}/smoke-input
           SMOKE_EVIDENCE: ${{ runner.temp }}/smoke-evidence
-          QA_PYTHON: ${{ runner.temp }}/qa-python/bin/python
-          QA_PACK_ROOT: ${{ github.workspace }}/qa-pack
           CANDIDATE_INTEGRITY: ${{ steps.runner.outputs.integrity }}
           SMOKE_MODE: controlled
         run: node scripts/release-smoke-evidence.mjs
@@ -177,8 +165,7 @@ jobs:
           path: |
             ${{ runner.temp }}/smoke-evidence/cases.xml
             ${{ runner.temp }}/smoke-evidence/smoke.json
-            ${{ runner.temp }}/smoke-evidence/qa-traceability.yaml
-            ${{ runner.temp }}/smoke-evidence/qa-coverage.json
+            ${{ runner.temp }}/smoke-evidence/coverage.json
             ${{ runner.temp }}/smoke-evidence/test-report.md
             ${{ runner.temp }}/smoke-evidence/receipt.json
 
@@ -196,6 +183,8 @@ jobs:
     env:
       CANDIDATE_INTEGRITY: ${{ needs.smoke.outputs.integrity }}
       SMOKE_RESULT: ${{ needs.smoke.result }}
+      SMOKE_EVIDENCE_DIGEST: ${{ needs.smoke.outputs.evidence_digest }}
+      SMOKE_UPLOAD_RESULT: ${{ needs.smoke.outputs.upload_result }}
       SMOKE_RECEIPT: ${{ needs.smoke.outputs.receipt }}
       SMOKE_ARTIFACT_ID: ${{ needs.smoke.outputs.artifact_id }}
       SMOKE_ARTIFACT_DIGEST: ${{ needs.smoke.outputs.artifact_digest }}

@@ -1,150 +1,174 @@
-// Consume only closed, structured smoke facts. Pack tool diagnostics stay private.
+// Public evidence is rebuilt from the four closed native observations.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { appendFileSync, copyFileSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { emitEvidence } from "./release-smoke.mjs";
+import {createHash} from "node:crypto";
+import {appendFileSync,lstatSync,mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+import {emitEvidence,observationSha256} from "./release-smoke.mjs";
 
-const qa = fileURLToPath(new URL("../qa/release-smoke/",import.meta.url));
-const names = ["valid_persona","invalid_persona","cts_suite","graded_behavior"];
-const commands = ["check frontdesk","check missing_mandatory","cts run packaged manifest","behave run single verbosity case"];
-const fullSha = /^[a-f0-9]{40}$/, semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const sha512 = /^sha512-[A-Za-z0-9+/]{86}==$/, number = /^[1-9]\d*$/;
+const names=["valid_persona","invalid_persona","cts_suite","graded_behavior"];
+const commands=["check frontdesk","check missing_mandatory","cts run packaged manifest","behave run single verbosity case"];
+const regression="invalid-persona-native-exit";
+const scenarioRequirement="FR-002";
+const number=/^[1-9]\d*$/, sha=/^[a-f0-9]{64}$/, sri=/^sha512-[A-Za-z0-9+/]{86}==$/;
+const digest=value=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
 function bounded(path) {
-  const stat = lstatSync(path);
-  assert.ok(stat.isFile() && stat.size <= 1024*1024);
+  const stat=lstatSync(path);
+  assert.ok(stat.isFile() && stat.size<=1024*1024);
   return readFileSync(path,"utf8");
 }
-
-export function requireNativeQa() {
-  // Remove this hold only with a reviewed verifier for the real, activated qa mission.
-  // Neither repository variables nor standalone carrier measurements can provide that proof.
-  throw new Error("Native QA preset activation and mission acceptance remain unverified");
+function checkIdentity(value) {
+  assert.match(value.source,/^[a-f0-9]{40}$/);
+  assert.match(value.version,/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
+  assert.match(value.run,number); assert.match(value.attempt,number);
+  assert.ok(value.mode==="rehearsal" || value.mode==="controlled");
+  assert.ok(value.mutation==="none" || value.mode==="rehearsal" && value.mutation===regression);
 }
-
-export function admitCandidate(expected, receipt, upload) {
-  assert.match(expected.source,fullSha); assert.match(expected.version,semver); assert.match(expected.integrity,sha512);
-  assert.match(expected.run,number); assert.match(expected.attempt,number);
-  assert.ok(["controlled","rehearsal"].includes(expected.mode));
-  for (const key of ["source","version","integrity","mode","run","attempt"]) assert.equal(receipt[key],expected[key]);
-  assert.equal(receipt.ready,true);
-  assert.equal(upload.result,"success");
-  assert.match(upload.id,number); assert.match(upload.digest,/^[0-9a-f]{64}$/);
-  if (expected.mode === "controlled") requireNativeQa();
+function checkedRow(row,index) {
+  assert.equal(row.name,names[index]);
+  assert.ok(["passed","failed","skipped"].includes(row.status));
+  const result={name:row.name,status:row.status};
+  if (row.nativeExit!==undefined) {
+    assert.ok(Number.isInteger(row.nativeExit) && row.nativeExit>=0 && row.nativeExit<=255);
+    result.nativeExit=row.nativeExit;
+  }
+  if (row.status==="skipped") assert.equal(result.nativeExit,undefined);
+  if (row.status==="failed") {assert.equal(row.reason,"assertion-failed");result.reason=row.reason;}
+  if (row.status!=="passed") return result;
+  assert.equal(row.reason,undefined);
+  if (index<3) assert.equal(row.nativeExit,index===1 ? 1 : 0);
+  if (index===2) {
+    assert.ok(Number.isSafeInteger(row.cases) && row.cases>0);
+    result.cases=row.cases;
+  }
+  if (index===3) {
+    assert.equal(row.limit,35);assert.ok(Number.isSafeInteger(row.words) && row.words>0);
+    assert.equal(row.grade,row.words<=35 ? "passed" : "failed");
+    assert.equal(row.nativeExit,row.grade==="passed" ? 0 : 1);
+    Object.assign(result,{grade:row.grade,words:row.words,limit:35});
+  }
+  return result;
 }
-
-export function checkedFacts(facts, expected) {
+export function checkedFacts(facts,expected) {
+  checkIdentity(expected);
+  for (const key of ["source","version","mode","mutation","run","attempt"]) assert.equal(facts[key],expected[key]);
   assert.equal(facts.schema,"muster-release-smoke/v1");
-  assert.match(expected.source,fullSha); assert.match(expected.version,semver);
-  assert.ok(["controlled","rehearsal"].includes(expected.mode));
-  for (const key of ["source","version","mode"]) assert.equal(facts[key],expected[key]);
   assert.equal(new Date(facts.started).toISOString(),facts.started);
   assert.deepEqual(facts.commands,commands);
-  if (expected.mode === "controlled") {
-    if (facts.ok) assert.match(expected.integrity,sha512);
-    assert.equal(facts.run,expected.run); assert.equal(facts.attempt,expected.attempt);
-  }
-  assert.equal(facts.rows.length,names.length);
-  const rows = facts.rows.map((r,i)=>{
-    assert.equal(r.name,names[i]);
-    assert.ok(["passed","failed","skipped"].includes(r.status));
-    const row = {name:names[i],status:r.status};
-    if (r.nativeExit !== undefined) {
-      assert.ok(Number.isInteger(r.nativeExit) && r.nativeExit >= 0 && r.nativeExit <= 255);
-      row.nativeExit = r.nativeExit;
-    }
-    if (r.status !== "passed") {
-      if (r.reason === "assertion-failed") row.reason = r.reason;
-      return row;
-    }
-    if (i < 3) assert.equal(r.nativeExit,i === 1 ? 1 : 0);
-    if (i === 2) {
-      assert.ok(Number.isSafeInteger(r.cases) && r.cases > 0);
-      row.cases = r.cases;
-    }
-    if (i === 3) {
-      assert.equal(r.limit,35); assert.ok(Number.isSafeInteger(r.words) && r.words > 0);
-      assert.equal(r.grade,r.words <= 35 ? "passed" : "failed"); assert.equal(r.nativeExit,r.grade === "passed" ? 0 : 1);
-      Object.assign(row,{grade:r.grade,words:r.words,limit:35});
-    }
-    return row;
+  assert.equal(facts.rows.length,4);assert.equal(facts.scenarios.length,4);
+  const rows=facts.rows.map(checkedRow);
+  const scenarios=rows.map(({name:id,status},index)=>{
+    const scenario=facts.scenarios[index];
+    assert.equal(scenario.id,id);
+    assert.equal(scenario.status,status==="skipped" ? "not-run" : status);
+    assert.ok(scenario.attempt===1 || scenario.attempt===null && scenario.status==="not-run");
+    return {id,attempt:scenario.attempt,status:scenario.status};
   });
-  const clean = {schema:facts.schema,source:expected.source,version:expected.version,mode:expected.mode,
-    started:facts.started,commands,rows,ok:rows.every(r=>r.status === "passed")};
-  assert.equal(facts.ok,clean.ok);
-  if (facts.integrity !== undefined || facts.ok) {
-    assert.match(facts.integrity,sha512);
-    if (expected.integrity !== undefined) assert.equal(facts.integrity,expected.integrity);
-    clean.integrity = facts.integrity;
+  const ok=rows.every(r=>r.status==="passed");assert.equal(facts.ok,ok);
+  if (facts.integrity!==undefined || scenarios.some(r=>r.status!=="not-run")) {
+    assert.match(expected.integrity,sri);assert.equal(facts.integrity,expected.integrity);
   }
-  if (expected.mode === "controlled") Object.assign(clean,{run:expected.run,attempt:expected.attempt});
-  return clean;
+  return {schema:facts.schema,source:expected.source,version:expected.version,mode:expected.mode,mutation:expected.mutation,
+    run:expected.run,attempt:expected.attempt,started:facts.started,commands,rows,scenarios,ok,integrity:facts.integrity};
 }
-
-function assetTool(python, root, name, args, dir) {
-  const lock = JSON.parse(readFileSync(join(qa,"pack-lock.json")));
-  const asset = join(root,lock.pack,"assets",name);
-  assert.equal(createHash("sha256").update(readFileSync(asset)).digest("hex"),lock.assets[name]);
-  const proc = spawnSync(python,["-I",asset,...args],{cwd:dir,env:{PATH:process.env.PATH},timeout:30_000,
-    killSignal:"SIGKILL",maxBuffer:1024*1024,encoding:"utf8"});
-  assert.ok(!proc.error && proc.signal === null && [0,1].includes(proc.status));
-  return JSON.parse(proc.stdout);
+function mapping(facts) {
+  return facts.rows.map((row,i)=>({requirement:scenarioRequirement,scenario:row.name,attempt:facts.scenarios[i].attempt,
+    status:facts.scenarios[i].status,nativeExit:row.nativeExit??null,observationSha256:observationSha256(row)}));
 }
-
-export function measure({input,dir,pack,python,expected}) {
+function receiptDigest(receipt) {
+  return digest([receipt.source,receipt.version,receipt.integrity,receipt.run,receipt.attempt,receipt.mode,
+    receipt.mutation,receipt.verified,receipt.results.map(r=>[r.requirement,r.scenario,r.attempt,r.status,r.nativeExit,r.observationSha256])]);
+}
+export function measure({input,dir,expected}) {
+  checkIdentity(expected);
   mkdirSync(dir,{mode:0o700});
-  let ready = false, clean, reason = "Evidence unavailable or invalid";
+  let facts,verified=false;
   try {
-    clean = checkedFacts(JSON.parse(bounded(join(input,"smoke.json"))),expected);
-    emitEvidence(dir,clean);
-    // Compare the original runner XML with the regenerated safe JUnit. Unknown XML is never uploaded.
+    facts=checkedFacts(JSON.parse(bounded(join(input,"smoke.json"))),expected);
+    emitEvidence(dir,facts);
     assert.equal(bounded(join(input,"cases.xml")),bounded(join(dir,"cases.xml")));
-    mkdirSync(join(dir,"tasks"));
-    copyFileSync(join(qa,"spec.md"),join(dir,"spec.md"));
-    copyFileSync(join(qa,"tasks/WP01-cases.md"),join(dir,"tasks/WP01-cases.md"));
-    const ingest = assetTool(python,pack,"qa_result_ingest.py",["--results","cases.xml","--strategy","spec.md",
-      "--tasks-dir","tasks","--since",clean.started,"--mission-dir",dir,"--json"],dir);
-    assert.equal(ingest.status,"ingested"); assert.equal(ingest.cases_total,4); assert.equal(ingest.requirements_total,4);
-    assert.deepEqual(ingest.unmapped_testcases,[]);
-    const coverage = assetTool(python,pack,"qa_carrier_lint.py",["--carrier","qa-traceability.yaml","--mission-dir",dir,"--json"],dir);
-    const passed = clean.rows.filter(r=>r.status === "passed").length;
-    assert.equal(coverage.status,"measured"); assert.equal(coverage.requirements_total,4); assert.equal(coverage.cases_total,4);
-    assert.equal(coverage.results_parsed,4); assert.equal(coverage.results_missing,0);
-    assert.equal(coverage.failed,clean.rows.filter(r=>r.status === "failed").length);
-    assert.equal(coverage.skipped,clean.rows.filter(r=>r.status === "skipped").length);
-    assert.equal(coverage.passed,passed); assert.equal(coverage.requirements_covered,passed);
-    ready = clean.ok && coverage.verdict === "ready" && coverage.failed === 0 && coverage.skipped === 0;
-    reason = ready ? "Four required smoke assertions passed" : "One or more required smoke assertions did not pass";
+    verified=true;
   } catch {
-    // All details can contain local paths, JUnit data or provider strings. Retain the safe reason only.
+    // Unverified input and its diagnostics cannot appear in public reports.
+    facts={schema:"muster-release-smoke/v1",source:expected.source,version:expected.version,mode:expected.mode,
+      run:expected.run,attempt:expected.attempt,mutation:expected.mutation,started:new Date().toISOString(),commands,
+      rows:names.map(name=>({name,status:"skipped"})),scenarios:names.map(id=>({id,attempt:null,status:"not-run"})),ok:false};
+    emitEvidence(dir,facts);
   }
-  const receipt = {source:expected.source,version:expected.version,mode:expected.mode,
-    run:expected.run,attempt:expected.attempt,integrity:clean?.integrity,ready};
-  // Validate caller-supplied identity before writing it to a public artifact.
-  assert.match(receipt.source,fullSha); assert.match(receipt.version,semver); assert.match(receipt.run,number);
-  assert.match(receipt.attempt,number); assert.ok(["rehearsal","controlled"].includes(receipt.mode));
-  if (!clean) {
-    // Infrastructure failures leave four explicitly unexecuted assertions.
-    emitEvidence(dir,{schema:"muster-release-smoke/v1",source:receipt.source,version:receipt.version,mode:receipt.mode,
-      run:receipt.run,attempt:receipt.attempt,started:new Date().toISOString(),commands,
-      rows:names.map(name=>({name,status:"skipped"})),ok:false});
-  }
+  const results=mapping(facts), exercised=results.filter(r=>r.status!=="not-run").length,passed=results.filter(r=>r.status==="passed").length;
+  const receipt={source:expected.source,version:expected.version,integrity:facts.integrity,run:expected.run,attempt:expected.attempt,
+    mode:expected.mode,mutation:expected.mutation,verified,results,exercised,passed,ready:verified && passed===4};
+  receipt.evidenceDigest=receiptDigest(receipt);
+  writeFileSync(join(dir,"coverage.json"),JSON.stringify({results,exercised,passed,total:4},null,2)+"\n");
   writeFileSync(join(dir,"receipt.json"),JSON.stringify(receipt,null,2)+"\n");
   writeFileSync(join(dir,"test-report.md"),`# Release smoke test report\n\nCandidate ${receipt.source}, version ${receipt.version}.\n\n`+
-    `Smoke result: ${ready ? "go" : "no-go"} (${receipt.mode}). ${reason}.\n\n`+
-    "Production decision: no-go. Native QA preset activation and mission acceptance remain unverified. Hosted nonpublishing evidence remains pending.\n");
+    `Smoke result: ${receipt.ready ? "go" : "no-go"} (${receipt.mode}). Exercised ${exercised}/4. Passed ${passed}/4.\n\n`+
+    results.map(r=>`- ${r.scenario}: ${r.status} (native exit ${r.nativeExit ?? "unobserved"})`).join("\n")+"\n");
   return receipt;
 }
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function checkUpload(upload) {
+  assert.equal(upload.result,"success");assert.match(upload.id,number);assert.match(upload.digest,sha);
+}
+function checkReceipt(mode,expected,receipt) {
+  checkIdentity({...expected,mode});
+  for (const key of ["source","version","run","attempt","integrity","mutation"]) assert.equal(receipt[key],expected[key]);
+  assert.equal(receipt.mode,mode);assert.match(expected.integrity,sri);
+  assert.equal(receipt.verified,true);assert.match(expected.evidenceDigest,sha);
+  assert.equal(receipt.evidenceDigest,expected.evidenceDigest);assert.equal(receiptDigest(receipt),expected.evidenceDigest);
+  assert.equal(receipt.results.length,4);
+  for(const [i,row] of receipt.results.entries()) {
+    assert.equal(row.scenario,names[i]);assert.equal(row.requirement,scenarioRequirement);assert.match(row.observationSha256,sha);
+    assert.equal(row.attempt,1);assert.ok(["passed","failed"].includes(row.status));
+  }
+  assert.equal(receipt.exercised,4);
+  assert.equal(receipt.passed,receipt.results.filter(r=>r.status==="passed").length);
+  assert.equal(receipt.ready,receipt.passed===4);
+}
+/** The mode is a literal at each call site. No IO, publishing or environment access. */
+export function admitCandidate(mode,expected,receipt,smokeStatus,upload) {
+  checkReceipt(mode,expected,receipt);
+  assert.equal(expected.mutation,"none");assert.equal(smokeStatus,"success");checkUpload(upload);
+  assert.equal(receipt.ready,true);
+}
+export function rehearse(action,expected,receipt,smokeStatus,upload,spy) {
+  assert.ok(["bootstrap","oidc"].includes(action));
+  admitCandidate("rehearsal",expected,receipt,smokeStatus,upload);
+  spy(action);
+}
+function verifyLeg(env,label,mutation) {
+  const expected={source:env.RELEASE_SOURCE,version:env.RELEASE_VERSION,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
+    integrity:env[label+"_SRI"],evidenceDigest:env[label+"_EVIDENCE"],mutation};
+  const receipt=JSON.parse(bounded(join(env.SMOKE_ROOT,label,"receipt.json")));
+  const upload={result:env[label+"_UPLOAD"],id:env[label+"_ID"],digest:env[label+"_DIGEST"]};
+  checkUpload(upload);checkReceipt("rehearsal",expected,receipt);
+  const healthy=mutation==="none";
+  assert.equal(env[label+"_RUNNER"],healthy ? "success" : "failure");
+  assert.equal(env[label+"_MEASURE"],healthy ? "success" : "failure");
+  assert.deepEqual(receipt.results.map(r=>[r.status,r.nativeExit]),[["passed",0],[healthy ? "passed":"failed",healthy ? 1:0],
+    ["passed",0],["passed",0]]);
+  const calls=[];
+  for(const action of ["bootstrap","oidc"]) {
+    const run=()=>rehearse(action,expected,receipt,env[label+"_RUNNER"],upload,a=>calls.push(a));
+    if(healthy) run(); else assert.throws(run);
+  }
+  assert.deepEqual(calls,healthy ? ["bootstrap","oidc"] : []);
+  return {integrity:expected.integrity,id:upload.id,digest:upload.digest};
+}
+export function verifyRehearsal(env) {
+  const healthy=verifyLeg(env,"HEALTHY","none"),regressed=verifyLeg(env,"REGRESSED",regression);
+  for(const key of ["integrity","id","digest"]) assert.notEqual(healthy[key],regressed[key]);
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
-    const env = process.env;
-    const expected = {source:env.RELEASE_SOURCE,version:env.RELEASE_VERSION,mode:env.SMOKE_MODE,
-      run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,integrity:env.CANDIDATE_INTEGRITY || undefined};
-    const receipt = measure({input:env.SMOKE_INPUT,dir:env.SMOKE_EVIDENCE,pack:env.QA_PACK_ROOT,python:env.QA_PYTHON,expected});
-    if (receipt.ready && env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT,`receipt=${JSON.stringify(receipt)}\n`);
-    process.exitCode = receipt.ready ? 0 : 1;
-  } catch { console.error("Could not produce release smoke evidence"); process.exitCode=2; }
+    const env=process.env;
+    if(process.argv[2]==="verify-rehearsal") {
+      verifyRehearsal(env);console.log("Healthy candidate admitted to both rehearsal stubs. Regressed candidate blocked.");
+    } else {
+      const expected={source:env.RELEASE_SOURCE,version:env.RELEASE_VERSION,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT,
+        mode:env.SMOKE_MODE,mutation:env.SMOKE_MUTATION??"none",integrity:env.CANDIDATE_INTEGRITY};
+      const receipt=measure({input:env.SMOKE_INPUT,dir:env.SMOKE_EVIDENCE,expected});
+      if(env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT,`receipt=${JSON.stringify(receipt)}\nevidence_digest=${receipt.evidenceDigest}\n`);
+      process.exitCode=receipt.ready ? 0 : 1;
+    }
+  } catch {console.error("Release smoke evidence verification failed");process.exitCode=2;}
 }

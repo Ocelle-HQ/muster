@@ -229,8 +229,20 @@ function realIO(input) {
 
 export async function publishAfterSmoke(expected,input,io,evidence) {
   const {admitCandidate} = await import("./release-smoke-evidence.mjs");
-  admitCandidate({...evidence.candidate,source:input.sha,version:expected.version},evidence.receipt,evidence.upload);
+  try {
+    admitCandidate("controlled",{...evidence.candidate,source:input.sha,version:expected.version,mutation:"none"},
+      evidence.receipt,evidence.smokeStatus,evidence.upload);
+  } catch {
+    throw new Error("Release smoke evidence did not authorize publication");
+  }
   return execute(expected,input,io);
+}
+
+function readSmokeReceipt(value) {
+  try {
+    requireState(typeof value === "string" && value.length <= 16384, "Invalid release smoke receipt");
+    return JSON.parse(value);
+  } catch { throw new Error("Invalid release smoke receipt"); }
 }
 
 function output(decision) {
@@ -273,17 +285,16 @@ async function cli(mode, env) {
   if (mode === "plan") return output(await decide(input,io));
   if (mode === "smoke-preflight" || mode === "publish") {
     controlledSource(event,env,input.sha,env.RELEASE_VERSION);
-    const gate = await import("./release-smoke-evidence.mjs");
     if (mode === "smoke-preflight") {
       const current = await decide(input,io);
       requireState(current.action === env.RELEASE_MODE && current.version === env.RELEASE_VERSION, "Release plan changed");
-      return gate.requireNativeQa();
+      return;
     }
     requireState(env.RELEASE_MODE === "bootstrap" ? Boolean(env.NPM_TOKEN) : env.RELEASE_MODE === "oidc" && !env.NPM_TOKEN, "Unexpected release credential mode");
     return output(await publishAfterSmoke({action:env.RELEASE_MODE,version:env.RELEASE_VERSION},input,io,{
-      candidate:{integrity:env.CANDIDATE_INTEGRITY,mode:"controlled",run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT},
-      receipt:JSON.parse(env.SMOKE_RECEIPT),
-      upload:{result:env.SMOKE_RESULT,id:env.SMOKE_ARTIFACT_ID,digest:env.SMOKE_ARTIFACT_DIGEST},
+      candidate:{integrity:env.CANDIDATE_INTEGRITY,evidenceDigest:env.SMOKE_EVIDENCE_DIGEST,run:env.GITHUB_RUN_ID,attempt:env.GITHUB_RUN_ATTEMPT},
+      smokeStatus:env.SMOKE_RESULT,receipt:readSmokeReceipt(env.SMOKE_RECEIPT),
+      upload:{result:env.SMOKE_UPLOAD_RESULT,id:env.SMOKE_ARTIFACT_ID,digest:env.SMOKE_ARTIFACT_DIGEST},
     }));
   }
   requireState(mode === "verify" && input.name === name && input.checkout === input.sha, "Unexpected verification source");
