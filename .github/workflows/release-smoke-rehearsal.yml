@@ -1,0 +1,166 @@
+name: Release smoke rehearsal
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_SOURCE: ${{ github.event.pull_request.head.sha }}
+      RELEASE_VERSION: '2.0.0'
+      SMOKE_MODE: rehearsal
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify the reviewed checkout
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE"
+      - name: Install pnpm
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+
+      - name: Set up Node 22
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22.23.5'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Exercise healthy installed candidate
+        id: healthy
+        continue-on-error: true
+        run: |
+          node scripts/release-smoke.mjs --mode rehearsal --source-sha "$RELEASE_SOURCE" --version "$RELEASE_VERSION" \
+            --mutation none --store-dir "$(dirname "$(pnpm store path)")" --evidence "$RUNNER_TEMP/input-healthy" --candidate-dir "$RUNNER_TEMP/candidate-healthy"
+      - name: Measure healthy observations
+        id: measure_healthy
+        if: always()
+        continue-on-error: true
+        env:
+          SMOKE_INPUT: ${{ runner.temp }}/input-healthy
+          SMOKE_EVIDENCE: ${{ runner.temp }}/HEALTHY
+          SMOKE_MUTATION: none
+          CANDIDATE_INTEGRITY: ${{ steps.healthy.outputs.integrity }}
+        run: node scripts/release-smoke-evidence.mjs
+      - name: Retain healthy rehearsal package
+        id: candidate_healthy
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rehearsal-package-healthy-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate-healthy/candidate.tgz
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload healthy evidence
+        id: upload_healthy
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-smoke-healthy-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/HEALTHY/cases.xml
+            ${{ runner.temp }}/HEALTHY/smoke.json
+            ${{ runner.temp }}/HEALTHY/coverage.json
+            ${{ runner.temp }}/HEALTHY/test-report.md
+            ${{ runner.temp }}/HEALTHY/receipt.json
+
+      - name: Exercise regressed installed candidate
+        id: regressed
+        continue-on-error: true
+        run: |
+          node scripts/release-smoke.mjs --mode rehearsal --source-sha "$RELEASE_SOURCE" --version "$RELEASE_VERSION" \
+            --mutation invalid-persona-native-exit --store-dir "$(dirname "$(pnpm store path)")" --evidence "$RUNNER_TEMP/input-regressed" --candidate-dir "$RUNNER_TEMP/candidate-regressed"
+      - name: Measure regressed observations
+        id: measure_regressed
+        if: always()
+        continue-on-error: true
+        env:
+          SMOKE_INPUT: ${{ runner.temp }}/input-regressed
+          SMOKE_EVIDENCE: ${{ runner.temp }}/REGRESSED
+          SMOKE_MUTATION: invalid-persona-native-exit
+          CANDIDATE_INTEGRITY: ${{ steps.regressed.outputs.integrity }}
+        run: node scripts/release-smoke-evidence.mjs
+      - name: Retain regressed rehearsal package
+        id: candidate_regressed
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rehearsal-package-regressed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate-regressed/candidate.tgz
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload regressed evidence
+        id: upload_regressed
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-smoke-regressed-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/REGRESSED/cases.xml
+            ${{ runner.temp }}/REGRESSED/smoke.json
+            ${{ runner.temp }}/REGRESSED/coverage.json
+            ${{ runner.temp }}/REGRESSED/test-report.md
+            ${{ runner.temp }}/REGRESSED/receipt.json
+      - name: Require distinct same-attempt package IDs
+        id: custody
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMOKE_ARTIFACT_ID: ${{ steps.upload_healthy.outputs.artifact-id }},${{ steps.upload_regressed.outputs.artifact-id }}
+          HEALTHY_DIGEST: ${{ steps.candidate_healthy.outputs.artifact-digest }}
+          REGRESSED_DIGEST: ${{ steps.candidate_regressed.outputs.artifact-digest }}
+          HEALTHY_UPLOAD: ${{ steps.candidate_healthy.outcome }}
+          REGRESSED_UPLOAD: ${{ steps.candidate_regressed.outcome }}
+          HEALTHY_ID: ${{ steps.candidate_healthy.outputs.artifact-id }}
+          REGRESSED_ID: ${{ steps.candidate_regressed.outputs.artifact-id }}
+        run: |
+          [[ "$HEALTHY_ID" =~ ^[1-9][0-9]*$ && "$REGRESSED_ID" =~ ^[1-9][0-9]*$ && "$HEALTHY_ID" != "$REGRESSED_ID" ]]
+          for leg in HEALTHY REGRESSED; do
+            id="${leg}_ID"; digest="${leg}_DIGEST"; upload="${leg}_UPLOAD"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${!id}" |
+              CANDIDATE_ARTIFACT_ID="${!id}" CANDIDATE_ARTIFACT_DIGEST="${!digest}" CANDIDATE_UPLOAD_RESULT="${!upload}" \
+              node scripts/release-smoke-evidence.mjs verify-artifact "rehearsal-package-${leg,,}"
+          done
+          mkdir -m 700 "$RUNNER_TEMP/HEALTHY-download" "$RUNNER_TEMP/REGRESSED-download"
+      - name: Download healthy rehearsal package
+        if: always() && steps.custody.outcome == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.candidate_healthy.outputs.artifact-id }}
+          path: ${{ runner.temp }}/HEALTHY-download
+          merge-multiple: true
+      - name: Download regressed rehearsal package
+        if: always() && steps.custody.outcome == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ steps.candidate_regressed.outputs.artifact-id }}
+          path: ${{ runner.temp }}/REGRESSED-download
+          merge-multiple: true
+      - name: Verify both uploads and rehearsal admission
+        if: always()
+        env:
+          SMOKE_ROOT: ${{ runner.temp }}
+          HEALTHY_RUNNER: ${{ steps.healthy.outcome }}
+          HEALTHY_SRI: ${{ steps.healthy.outputs.integrity }}
+          HEALTHY_MEASURE: ${{ steps.measure_healthy.outcome }}
+          HEALTHY_EVIDENCE: ${{ steps.measure_healthy.outputs.evidence_digest }}
+          HEALTHY_UPLOAD: ${{ steps.upload_healthy.outcome }}
+          HEALTHY_ID: ${{ steps.upload_healthy.outputs.artifact-id }}
+          HEALTHY_DIGEST: ${{ steps.upload_healthy.outputs.artifact-digest }}
+          REGRESSED_RUNNER: ${{ steps.regressed.outcome }}
+          REGRESSED_SRI: ${{ steps.regressed.outputs.integrity }}
+          REGRESSED_MEASURE: ${{ steps.measure_regressed.outcome }}
+          REGRESSED_EVIDENCE: ${{ steps.measure_regressed.outputs.evidence_digest }}
+          REGRESSED_UPLOAD: ${{ steps.upload_regressed.outcome }}
+          REGRESSED_ID: ${{ steps.upload_regressed.outputs.artifact-id }}
+          REGRESSED_DIGEST: ${{ steps.upload_regressed.outputs.artifact-digest }}
+        run: node scripts/release-smoke-evidence.mjs verify-rehearsal
