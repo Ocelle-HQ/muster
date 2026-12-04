@@ -234,12 +234,13 @@ function resolveRelativePath(ref: string, fromPath: string): string {
  * OpenClaw CONTEXT_FILE_ORDER (AGENTS→SOUL injection convention).
  */
 export async function assembleComposedContext(
-  composition: Omit<StackComposition, "resolved">
+  composition: Omit<StackComposition, "resolved">,
+  readFixture?: (layer: LayerEntry, index: number) => Promise<Buffer>,
 ): Promise<StackComposition> {
   assertSupportedLayers(composition.layers);
   assertLayerInvariants(composition.layers);
 
-  const fileTexts = await readLayerFiles(composition.layers);
+  const fileTexts = await readLayerFiles(composition.layers, readFixture);
 
   const resolvedPersonaText = await resolvePersonaLayer(
     fileTexts,
@@ -272,11 +273,12 @@ export class PersonaValidationError extends Error {
 
 /** Reads all layer fixture files from disk asynchronously. */
 async function readLayerFiles(
-  layers: LayerEntry[]
+  layers: LayerEntry[],
+  readFixture: (layer: LayerEntry, index: number) => Promise<Buffer> = layer => readReportInput(layer.fixturePath, "fixture"),
 ): Promise<Map<LayerType, string>> {
   const fileTexts = new Map<LayerType, string>();
-  for (const entry of layers) {
-    const text = (await readReportInput(entry.fixturePath, "fixture")).toString("utf-8");
+  for (const [index, entry] of layers.entries()) {
+    const text = (await readFixture(entry, index)).toString("utf-8");
     fileTexts.set(entry.layerType, text);
   }
   return fileTexts;
