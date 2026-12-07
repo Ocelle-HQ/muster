@@ -4,7 +4,7 @@ import * as nativePath from "node:path";
 import { observeReportInput, readReportInput } from "../core/report/binding.js";
 
 type Field = "$ref" | "fixturePath";
-type PathRules = Pick<typeof nativePath, "isAbsolute" | "relative" | "sep">;
+type PathRules = Pick<typeof nativePath, "isAbsolute" | "normalize" | "parse" | "resolve" | "sep">;
 type InputStat = Pick<BigIntStats, "isFile" | "ino" | "dev" | "size" | "ctimeNs" | "mtimeNs">;
 
 export class ManifestInputError extends Error {
@@ -13,9 +13,29 @@ export class ManifestInputError extends Error {
   }
 }
 
+function inputVolume(root: string, paths: PathRules): string | undefined {
+  if (paths.sep !== "\\") return root === "/" ? root : undefined;
+  if (/^[A-Za-z]:\\$/.test(root)) return root.toUpperCase();
+  // Only fully qualified drive and ordinary UNC volumes can form a trusted root.
+  if (/^\\\\[^\\]+\\[^\\]+\\$/.test(root) && !root.startsWith("\\\\?\\") && !root.startsWith("\\\\.\\")) {
+    return root;
+  }
+  return undefined;
+}
+
 export function isContainedInput(root: string, candidate: string, paths: PathRules = nativePath): boolean {
-  const relative = paths.relative(root, candidate);
-  return relative !== "" && !paths.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + paths.sep);
+  const parent = paths.normalize(root);
+  const child = paths.normalize(candidate);
+  const parentRoot = paths.parse(parent).root;
+  const childRoot = paths.parse(child).root;
+  const volume = inputVolume(parentRoot, paths);
+  if (volume === undefined || volume !== inputVolume(childRoot, paths)) return false;
+
+  // Windows relative() folds ordinary component casing, even on case-sensitive directories.
+  const parentParts = parent.slice(parentRoot.length).split(paths.sep).filter(Boolean);
+  const childParts = child.slice(childRoot.length).split(paths.sep).filter(Boolean);
+  return childParts.length > parentParts.length &&
+    parentParts.every((component, index) => component === childParts[index]);
 }
 
 function unavailable(error: unknown): boolean {
@@ -42,25 +62,30 @@ type InputIO = Pick<typeof fileIO, "realpath" | "stat"> & {
   }>;
 };
 
-export function manifestInputs(directory: string, io: InputIO = fileIO) {
+export function manifestInputs(directory: string, io: InputIO = fileIO, paths: PathRules = nativePath) {
   type Approved = { physical: string; stat: InputStat };
   let physicalRoot: Promise<string> | undefined;
   const approved = new Map<string, Approved>();
 
   async function inspect(logical: string, field: Field): Promise<Approved> {
-    if (!isContainedInput(directory, logical)) throw new ManifestInputError(field);
+    if (!isContainedInput(directory, logical, paths)) throw new ManifestInputError(field);
     const root = await (physicalRoot ??= io.realpath(directory)).catch(() => { throw new ManifestInputError(field); });
     const physical = await io.realpath(logical);
-    if (!isContainedInput(root, physical)) throw new ManifestInputError(field);
+    if (!isContainedInput(root, physical, paths)) throw new ManifestInputError(field);
     const stat = await io.stat(physical);
     if (!stat.isFile() || stat.ino <= 0n) throw new ManifestInputError(field);
     return { physical, stat };
   }
 
+  function resolveRelative(path: string, field: Field): string {
+    if (paths.sep === "\\" && /^[A-Za-z]:/.test(path)) throw new ManifestInputError(field);
+    return paths.resolve(directory, path);
+  }
+
   return {
     async preflight(path: string): Promise<void> {
-      if (nativePath.isAbsolute(path)) return;
-      const logical = nativePath.resolve(directory, path);
+      if (paths.isAbsolute(path)) return;
+      const logical = resolveRelative(path, "fixturePath");
       const prior = approved.get(logical);
       try {
         const current = await inspect(logical, "fixturePath");
@@ -73,8 +98,8 @@ export function manifestInputs(directory: string, io: InputIO = fileIO) {
       }
     },
     async read(path: string, field: Field): Promise<Buffer> {
-      const logical = nativePath.resolve(directory, path);
-      if (nativePath.isAbsolute(path)) return readReportInput(logical, "fixture");
+      if (paths.isAbsolute(path)) return readReportInput(paths.resolve(directory, path), "fixture");
+      const logical = resolveRelative(path, field);
 
       const prior = approved.get(logical);
       let current: Approved;

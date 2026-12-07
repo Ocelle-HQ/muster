@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
@@ -14,7 +14,13 @@ afterEach(async () => { await Promise.all(scratch.splice(0).map(path => rm(path,
 
 it("recognizes normal contained paths with POSIX and Windows semantics", () => {
   expect(isContainedInput("/workspace", "/workspace/docs/sample.md", posix)).toBe(true);
-  expect(isContainedInput("C:\\Workspace", "c:\\workspace\\docs\\sample.md", win32)).toBe(true);
+  expect(isContainedInput("/workspace", "/workspace/C:sample.md", posix)).toBe(true);
+  expect(isContainedInput("C:\\Workspace", "c:/Workspace/docs/sample.md", win32)).toBe(true);
+  expect(isContainedInput("C:\\Workspace", "c:/workspace/docs/sample.md", win32)).toBe(false);
+  expect(isContainedInput("C:\\", "c:/Workspace/sample.md", win32)).toBe(true);
+  expect(isContainedInput("\\\\server\\share", "//server/share/docs/sample.md", win32)).toBe(true);
+  expect(isContainedInput("\\\\server\\share", "//server/Share/docs/sample.md", win32)).toBe(false);
+  expect(isContainedInput("\\\\server\\share\\Docs", "//server/share/docs/sample.md", win32)).toBe(false);
   expect(isContainedInput("/workspace", "/workspace", posix)).toBe(false);
   expect(isContainedInput("C:\\Workspace", "c:\\workspace", win32)).toBe(false);
 });
@@ -30,6 +36,15 @@ function fakeFile() {
     stat: vi.fn(async () => file), open: vi.fn(async () => handle) };
   return { root, logical, physical, bytes, file, handle, io };
 }
+
+it("rejects a Windows drive-relative declaration before filesystem inspection", async () => {
+  const { io } = fakeFile();
+  const inputs = manifestInputs("C:\\Workspace", io, win32);
+  await expect(inputs.preflight("C:sample.md")).rejects.toBeInstanceOf(ManifestInputError);
+  await expect(inputs.read("C:sample.md", "$ref")).rejects.toBeInstanceOf(ManifestInputError);
+  expect(io.realpath).not.toHaveBeenCalled();
+  expect(io.open).not.toHaveBeenCalled();
+});
 
 it("reads the approved physical file once and observes its bytes under the logical path", async () => {
   const { root, logical, physical, bytes, handle, io } = fakeFile();
@@ -78,7 +93,7 @@ async function setup() {
   await copyFile(new URL("AGENTS.md", repo), join(root, "fixtures", "AGENTS.md"));
   const included = {
     id: "ordinary", testClass: "static", expected: { ok: true, findingTypes: [] },
-    layers: [{ layerType: "persona", fixturePath: "fixtures/Soul.md" }, { layerType: "sop", fixturePath: "fixtures/AGENTS.md" }],
+    layers: [{ layerType: "persona", fixturePath: "fixtures/./Soul.md" }, { layerType: "sop", fixturePath: "fixtures/AGENTS.md" }],
   };
   const manifest = join(root, "manifest.yaml");
   await writeFile(join(root, "cases", "ordinary.yaml"), stringify(included));
@@ -131,11 +146,15 @@ it("reports ordinary missing inputs per case and refuses a non-file before the p
 });
 
 it("keeps a non-directory path component as a native case failure and plans no partial output", async () => {
-  const { manifest, included } = await setup();
+  const { manifest, root, included } = await setup();
   const invalid = structuredClone(included);
   invalid.id = "unavailable";
   invalid.layers[1].fixturePath = "fixtures/Soul.md/notes.md";
   await writeFile(manifest, stringify({ cases: [invalid, included] }));
+  const nativeCode: unknown = await realpath(join(root, invalid.layers[1].fixturePath))
+    .catch((error: NodeJS.ErrnoException) => error.code);
+  expect(nativeCode).toMatch(/^(ENOENT|ENOTDIR)$/);
+  const nativeDiagnostic = String(nativeCode);
 
   let stdout = "";
   let stderr = "";
@@ -143,14 +162,14 @@ it("keeps a non-directory path component as a native case failure and plans no p
   const args = ["crosslayer", "run", manifest, "--static-only", "--json"];
   expect(await runCli(args, io)).toBe(1);
   expect(JSON.parse(stdout).results).toMatchObject([
-    { id: "unavailable", passed: false, error: expect.stringContaining("ENOTDIR") },
+    { id: "unavailable", passed: false, error: expect.stringContaining(nativeDiagnostic) },
     { id: "ordinary", passed: true },
   ]);
   stdout = "";
   stderr = "";
   expect(await runCli([...args, "--plan"], io)).toBe(2);
   expect(stdout).toBe("");
-  expect(stderr).toContain("ENOTDIR");
+  expect(stderr).toContain(nativeDiagnostic);
 });
 
 it.each(["ENOENT", "ENOTDIR"])("keeps an approved path fail closed after %s", async code => {
