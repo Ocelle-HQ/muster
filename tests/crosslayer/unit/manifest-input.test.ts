@@ -25,6 +25,11 @@ it("recognizes normal contained paths with POSIX and Windows semantics", () => {
   expect(isContainedInput("C:\\Workspace", "c:\\workspace", win32)).toBe(false);
 });
 
+it("matches whole Windows directory components and allows filenames beginning with dots", () => {
+  expect(isContainedInput("C:\\Workspace", "C:\\WorkspaceArchive\\sample.md", win32)).toBe(false);
+  expect(isContainedInput("C:\\Workspace", "C:\\Workspace\\...notes.md", win32)).toBe(true);
+});
+
 function fakeFile() {
   const root = join(tmpdir(), "manifest-fixtures");
   const logical = join(root, "sample.md");
