@@ -22,7 +22,6 @@ import { peekManifestKind } from "../adapters/a2a/index.js";
 import { loadBehavioralManifest as loadA2aBehavioral, resolveThresholds } from "../adapters/a2a/behavioral-manifest.js";
 import { rfc1Adapter } from "../adapters/rfc1/index.js";
 import { runManifestWithEvidence } from "../crosslayer/manifest-runner.js";
-import { assembleComposedContext } from "../crosslayer/composition.js";
 import type { BehavioralCase } from "../core/behavioral/types.js";
 import { readMemoryReplay, recordedSessionProvenance, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { readSkillHeartbeatPopulation, validateSkillHeartbeatCassette } from "./skill-heartbeat-cassette.js";
@@ -203,14 +202,14 @@ async function sop(path:string, opts:PlanOptions): Promise<Row[]> {
 async function crosslayer(path:string, opts:PlanOptions): Promise<Row[]> {
   let rows:Row[] = [];
   await runManifestWithEvidence(path,{dryRun:true,testClassFilter:opts.staticOnly ? "static" : undefined,
-    onDryRun:async (cases,dir) => {
+    onDryRun:async (cases,_dir,assemble) => {
       const populations = crossLayerPopulations(cases.filter(c=>c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0])));
       const effective = effectiveMemoryRuns(populations.flatMap(p=>[p.baselineId,p.treatmentId]),opts,true);
       const byId = new Map(populations.map(p=>[p.id,p]));
       for (const c of cases) {
         const population = byId.get(c.id);
         if ((c.testClass === "static" && c.expected !== undefined) || population) {
-          await assembleComposedContext({layers:c.layers.map(l=>({...l,fixturePath:resolve(dir,l.fixturePath)})),precedence:c.precedence});
+          await assemble(c);
         }
         if (!population) { rows.push(row(c.id)); continue; }
         const baseline = effective(population.baselineId,population.baselineRuns);

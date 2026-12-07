@@ -104,6 +104,9 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- Crosslayer verifies that relative case includes and layer fixtures resolve
+  to regular files beneath the manifest directory before consuming their
+  contents (#71).
 - Spec Kitty profile findings could cite a schema revision that did not match
   the local schema. `muster skprofile run` now rejects an altered schema file
   or an unknown commit before emitting findings. Reviewed schema copies
