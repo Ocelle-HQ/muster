@@ -652,8 +652,8 @@ export async function runManifest(
  * It reads the file, parses, and lints — byte-stable deterministic output
  * (NFR-001).
  */
-export async function checkHeartbeatFile(filePath: string): Promise<LintReport> {
-  const raw = (await readReportInput(filePath, "checked-file")).toString("utf8");
+export async function checkHeartbeatFile(filePath: string, checkedBytes?: Buffer): Promise<LintReport> {
+  const raw = (checkedBytes ?? await readReportInput(filePath, "checked-file")).toString("utf8");
   const heartbeatFile = parseHeartbeat(filePath, raw);
   return lintHeartbeat(heartbeatFile);
 }

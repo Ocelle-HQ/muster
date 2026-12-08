@@ -1,11 +1,11 @@
-import { constants, type BigIntStats } from "node:fs";
-import { lstat, open, realpath } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import * as nativePath from "node:path";
 import { observeReportInput, readReportInput } from "../core/report/binding.js";
+import { isContainedInput, openCheckedFile, sameFile, type InputStat, type PathRules } from "../core/verified-file.js";
+
+export { isContainedInput } from "../core/verified-file.js";
 
 type Field = "$ref" | "fixturePath";
-type PathRules = Pick<typeof nativePath, "isAbsolute" | "normalize" | "parse" | "resolve" | "sep">;
-type InputStat = Pick<BigIntStats, "isFile" | "ino" | "dev" | "size" | "ctimeNs" | "mtimeNs">;
 
 export class ManifestInputError extends Error {
   constructor(field: Field) {
@@ -13,45 +13,15 @@ export class ManifestInputError extends Error {
   }
 }
 
-function inputVolume(root: string, paths: PathRules): string | undefined {
-  if (paths.sep !== "\\") return root === "/" ? root : undefined;
-  if (/^[A-Za-z]:\\$/.test(root)) return root.toUpperCase();
-  // Only fully qualified drive and ordinary UNC volumes can form a trusted root.
-  if (/^\\\\[^\\]+\\[^\\]+\\$/.test(root) && !root.startsWith("\\\\?\\") && !root.startsWith("\\\\.\\")) {
-    return root;
-  }
-  return undefined;
-}
-
-export function isContainedInput(root: string, candidate: string, paths: PathRules = nativePath): boolean {
-  const parent = paths.normalize(root);
-  const child = paths.normalize(candidate);
-  const parentRoot = paths.parse(parent).root;
-  const childRoot = paths.parse(child).root;
-  const volume = inputVolume(parentRoot, paths);
-  if (volume === undefined || volume !== inputVolume(childRoot, paths)) return false;
-
-  // Windows relative() folds ordinary component casing, even on case-sensitive directories.
-  const parentParts = parent.slice(parentRoot.length).split(paths.sep).filter(Boolean);
-  const childParts = child.slice(childRoot.length).split(paths.sep).filter(Boolean);
-  return childParts.length > parentParts.length &&
-    parentParts.every((component, index) => component === childParts[index]);
-}
-
 function unavailable(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error &&
     (error.code === "ENOENT" || error.code === "ENOTDIR");
 }
 
-function sameFile(expected: InputStat, actual: InputStat): boolean {
-  return actual.isFile() && expected.ino > 0n && expected.dev === actual.dev && expected.ino === actual.ino &&
-    expected.size === actual.size && expected.ctimeNs === actual.ctimeNs && expected.mtimeNs === actual.mtimeNs;
-}
-
 const fileIO = {
   realpath: (path: string) => realpath(path),
   stat: (path: string): Promise<InputStat> => lstat(path, { bigint: true }),
-  open: (path: string) => open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0)),
+  open: openCheckedFile,
 };
 
 type InputIO = Pick<typeof fileIO, "realpath" | "stat"> & {

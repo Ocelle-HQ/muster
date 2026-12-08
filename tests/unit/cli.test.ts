@@ -985,6 +985,9 @@ describe("WP04-C1-002: normalizeDurationsForReplay copies, never aliases (Hazard
 });
 
 describe("--restrict-refs reference hardening (WP01: FR-001..FR-003; RFC-1 §7.2)", () => {
+  beforeEach(() => { vi.stubEnv("MUSTER_SOUL_ROOT", restrictRoot); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it("FR-003 §7.2 absent: escaping reference loads unrestricted (shipped behavior) → exit 0", async () => {
     const { code, stdout } = await run(["check", escapingSoul]);
     expect(code).toBe(0);

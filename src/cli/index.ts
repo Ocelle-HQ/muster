@@ -183,6 +183,7 @@ import {
 } from "./rule-pack.js";
 import { registerRepoCommands } from "./repo-run.js";
 import { bindOriginalSuite, identifyReportInput, writeReport } from "./report/writer.js";
+import { makeSoulInput, type SoulInput } from "./soul-input.js";
 import { collectFindingAttribution } from "./report/finding-attribution.js";
 import {
   checkFindingPolicyDestinations, decideFindingPolicy, hasFindingPolicyOptions, loadFindingPolicy,
@@ -259,7 +260,7 @@ function restrictRefsOpt(flag: RestrictRefsFlag): { restrictRefs?: string | true
 
 /** One-line-per-mode help text for `--restrict-refs` (FR-003). */
 const RESTRICT_REFS_HELP =
-  "confine §7.2 reference loading (omitted: unrestricted, shipped behavior; " +
+  "narrow §7.2 reference loading (omitted: trusted Soul root; " +
   "bare: restrict to the root soul document's directory; " +
   "with <dir>: restrict to that directory, resolved from cwd)";
 
@@ -269,10 +270,13 @@ async function checkSoulFile(
   opts: { profile?: string; state?: string; mode: Mode; restrictRefs?: string | true },
   adapter = rfc1Adapter,
   checkedMarkdown?: string,
+  source?: SoulInput,
 ): Promise<CheckResult> {
   const abs = toAbsolute(soulPath);
-  const raw = checkedMarkdown ?? await readFileOrThrow(abs, "soul document","checked-file");
-  // --restrict-refs mapping (FR-003): absent → unrestricted (NFR-001);
+  const raw = checkedMarkdown ?? (source
+    ? (await readCheckedSoul(source, abs, "soul document")).toString("utf8")
+    : await readFileOrThrow(abs, "soul document", "checked-file"));
+  // Without --restrict-refs, the caller’s existing reference scope applies;
   // bare → the root soul's directory; value → that directory from cwd.
   let restrictTo: string | undefined;
   if (opts.restrictRefs === undefined) {
@@ -280,11 +284,17 @@ async function checkSoulFile(
   } else if (opts.restrictRefs === true) {
     restrictTo = dirname(abs);
   } else {
-    restrictTo = resolvePath(opts.restrictRefs);
+    restrictTo = source ? source.positional(opts.restrictRefs) : resolvePath(opts.restrictRefs);
   }
   const loadRef = makeFsLoadRef(
     (refRaw, refPath) => rfc1Adapter.parse(refRaw, refPath, opts.mode),
-    restrictTo === undefined ? undefined : { restrictTo }
+    {
+      restrictTo,
+      ...(source && { read: (target, ref) => {
+        source.checkSpelling(ref);
+        return source.read(resolvePath(target), "fixture", { restrictTo });
+      } }),
+    },
   );
   const checkOpts: { profile?: string; state?: string; mode: Mode } = {
     mode: opts.mode,
@@ -302,6 +312,7 @@ interface GlobalOpts {
 }
 
 interface Io {
+  cwd: string;
   repo?: NativeRepoContext;
   clientFactory?: RunCliOptions["clientFactory"];
   toolsFetcher?: RunCliOptions["toolsFetcher"];
@@ -362,7 +373,7 @@ async function runReported(
   const policyError = (error: unknown) =>
     new ExecutionError(reportTextRedactor([])(portableDiagnosticText(errorMessage(error), () => undefined)));
   try {
-    if (hasFindingPolicyOptions(cliCommand) && io.repo?.baseUrl && await (await import("./repo-dispatch.js")).hasRepoModelCases(io.repo.layer,inputPath)) {
+    if (command !== "check" && hasFindingPolicyOptions(cliCommand) && io.repo?.baseUrl && await (await import("./repo-dispatch.js")).hasRepoModelCases(io.repo.layer,inputPath)) {
       throw new ExecutionError("Finding policy requires a passive configured layer.");
     }
     if (hasFindingPolicyOptions(cliCommand)) policy = await loadFindingPolicy(cliCommand, command, inputPath, Boolean(io.repo));
@@ -376,7 +387,7 @@ async function runReported(
   let policyExit: number | undefined;
   const bytes = createReportInputCapture();
   const executions = createReportExecutionCapture();
-  const root = io.repo?.root ?? process.cwd();
+  const root = io.repo?.root ?? io.cwd;
   const locate = (path: string): ReportLocation | undefined => {
     const relative = relativePath(root, path);
     if (relative === "" || isAbsolute(relative) || relative === ".." ||
@@ -410,7 +421,9 @@ async function runReported(
       const inventory = paths.sort(compareDirectoryEntries);
       digest = createHash("sha256").update(canonicalJson(["muster-directory-v1", graded, inventory])).digest("hex");
     }
-    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate, digest);
+    // A check may fail before native consumption. Its report must never open the input independently.
+    const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate,
+      digest ?? (command === "check" ? "missing" : undefined));
     const location = safeLocation(identity.sourcePath);
     const projectId = (id:string) => isPrivate(id) ? null : id;
     const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
@@ -490,15 +503,24 @@ async function runReported(
 
 // ─── muster check ───────────────────────────────────────────────────────────
 
+async function readCheckedSoul(source: SoulInput, path: string, label: string): Promise<Buffer> {
+  try {
+    return await source.read(path, "checked-file");
+  } catch (error) {
+    throw new ExecutionError(`cannot read ${label} "${path}": ${errorMessage(error)}`);
+  }
+}
+
 type CheckOptions = GlobalOpts & { adapter?: string; profile?: string; state?: string; restrictRefs?: string | boolean; rulePack?: string };
 async function doCheck(
   soul: string,
   opts: CheckOptions,
   io: Io,
+  source: SoulInput,
   capture?: ReportCapture
 ): Promise<number> {
   const adapter = opts.adapter ?? "rfc1";
-  const pack = opts.rulePack === undefined ? undefined : await prepareRulePackCheck(soul, opts.rulePack, adapter, opts.mode, io.repo?.root);
+  const pack = opts.rulePack === undefined ? undefined : await prepareRulePackCheck(soul, opts.rulePack, adapter, opts.mode, io.repo?.root ?? io.cwd, source);
   if (pack && adapter === "markdown") {
     const findings = rulePackDiagnostics(pack.findings);
     if (opts.json === true) io.outLine(canonicalJson({ ok: pack.exitCode === 0, findings }));
@@ -512,7 +534,7 @@ async function doCheck(
   // Heartbeat adapter path: runs the heartbeat lint pipeline (not Soul.md RFC-1).
   if (opts.adapter === "heartbeat") {
     const abs = toAbsolute(soul);
-    const report = await checkHeartbeatFile(abs);
+    const report = await checkHeartbeatFile(abs, await readCheckedSoul(source, abs, "heartbeat file"));
     io.outLine(serializeLintReport(report));
     capture?.("heartbeat", (locate) => projectHeartbeatCheck(report, locate(abs)));
     return report.ok ? 0 : 1;
@@ -520,7 +542,7 @@ async function doCheck(
   // A2A adapter path: runs the A2A static-lint pipeline (offline, deterministic).
   if (opts.adapter === "a2a") {
     const abs = toAbsolute(soul);
-    const raw = await readFileOrThrow(abs, "agent card","checked-file");
+    const raw = (await readCheckedSoul(source, abs, "agent card")).toString("utf8");
     const card = parseAgentCard(raw, abs);
     const report = a2aLintCard(card);
     io.outLine(a2aSerializeLintReport(report));
@@ -532,7 +554,7 @@ async function doCheck(
     ...(opts.profile !== undefined && { profile: opts.profile }),
     ...(opts.state !== undefined && { state: opts.state }),
     ...restrictRefsOpt(opts.restrictRefs),
-  }, rfc1Adapter, pack?.markdown);
+  }, rfc1Adapter, pack?.markdown, source);
   // The §25.1 report IS the requested artifact — stdout in both renderings.
   io.outLine(
     opts.json === true ? JSON.stringify(report, null, 2) : formatReportHuman(report)
@@ -564,7 +586,8 @@ interface ResolveOpts extends GlobalOpts {
 async function doResolve(
   soul: string,
   opts: ResolveOpts,
-  io: Io
+  io: Io,
+  source: SoulInput,
 ): Promise<number> {
   let trace: FieldTrace | undefined;
   const adapter = opts.explain
@@ -575,7 +598,7 @@ async function doResolve(
     ...(opts.profile !== undefined && { profile: opts.profile }),
     ...(opts.state !== undefined && { state: opts.state }),
     ...restrictRefsOpt(opts.restrictRefs),
-  }, adapter);
+  }, adapter, undefined, source);
   if (!report.ok || effective === null) {
     // Contract: resolution errors → report on stderr, exit 1.
     io.errLine(
@@ -2840,8 +2863,10 @@ function buildProgram(
     .action(async (soul: string, _local, cmd: Command) => {
       const options = cmd.optsWithGlobals<CheckOptions>();
       if (options.adapter === "markdown" && options.rulePack === undefined) throw new ExecutionError("Markdown check requires --rule-pack.");
-      setExit(await runReported(cmd, "check", soul, deferReport, io, capture =>
-        doCheck(soul, options, io, capture)));
+      const source = await makeSoulInput(io.cwd, io.repo?.root);
+      const input = source.positional(soul);
+      setExit(await runReported(cmd, "check", input, deferReport, io, capture =>
+        doCheck(input, options, io, source, capture)));
     });
 
   program
@@ -2867,7 +2892,8 @@ function buildProgram(
       if (opts.explain && (opts.json || cmd.getOptionValueSource("outputFormat") === "cli")) {
         throw new ExecutionError("--explain conflicts with --output-format or --json");
       }
-      setExit(await doResolve(soul, opts, io));
+      const source = await makeSoulInput(io.cwd, io.repo?.root);
+      setExit(await doResolve(source.positional(soul), opts, io, source));
     });
 
   const cts = program
@@ -3388,6 +3414,7 @@ export async function runCli(
   const out = options.out ?? ((text: string) => { process.stdout.write(text); });
   const err = options.err ?? ((text: string) => { process.stderr.write(text); });
   const io: Io = {
+    cwd: process.cwd(),
     repo:options.repo,clientFactory:options.clientFactory,toolsFetcher:options.toolsFetcher,
     out,
     outLine: (text) => out(`${text}\n`),

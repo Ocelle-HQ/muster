@@ -348,6 +348,7 @@ describe("portable static CLI reports", () => {
       for (const name of ["first", "second"]) {
         const root = join(dir, name);
         await mkdir(root);
+        vi.stubEnv("MUSTER_SOUL_ROOT", root);
         const soulPath = join(root, "Soul.md");
         const destination = join(root, "report");
         await writeFile(soulPath, input);
@@ -367,6 +368,7 @@ describe("portable static CLI reports", () => {
       }
       expect(reportBytes[0]).toEqual(reportBytes[1]);
     } finally {
+      vi.unstubAllEnvs();
       await rm(dir, { force: true, recursive: true });
     }
   });
