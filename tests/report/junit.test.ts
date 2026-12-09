@@ -177,6 +177,18 @@ describe("JUnit projection", () => {
     expect(renderJUnit(merged)).not.toMatch(/\btime(?:stamp)?=/);
   });
 
+  it.each([
+    [100_000, "100"],
+    [10_000.01, "10.00001"],
+    [1e-8, "0.00000000001"],
+    [1.2345678901234567, "0.0012345678901234567"],
+    [1e22, "10000000000000000000"],
+  ])("formats %s milliseconds without rounding or trimming integral zeros", (durationMs, expected) => {
+    const source = zeroCase();
+    source.nondeterministic = { observations: [{ subject: "suite", durationMs }] };
+    expect(renderJUnit(source)).toContain(`time="${expected}"`);
+  });
+
   it("escapes data in every XML context and replaces forbidden code points", () => {
     const control = '<tag>&"\'\t\n\r\u0000\u000b\ud800\ufffe🙂';
     const source = fixture("merged/control/errored-case");

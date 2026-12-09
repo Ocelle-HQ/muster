@@ -129,10 +129,24 @@ export interface ToolChatResultClient extends ToolChatClient {
   ): Promise<ToolChatResult>;
 }
 
+function isHttpPadding(character: string): boolean {
+  return character === " " || character === "\t";
+}
+
+function trimHttpPadding(value: string, trimLeading = false): string {
+  let start = 0;
+  let end = value.length;
+  while (end > start && isHttpPadding(value.charAt(end - 1))) end--;
+  if (trimLeading) {
+    while (start < end && isHttpPadding(value.charAt(start))) start++;
+  }
+  return value.slice(start, end);
+}
+
 function makeAuthorizationRedactor(apiKey: string, authorization: string): AuthorizationRedactor {
   // Fetch trims trailing HTTP whitespace from the header value.
-  const wireAuthorization = authorization.replace(/[ \t]+$/u, "");
-  const wireKey = apiKey.replace(/^[ \t]+|[ \t]+$/gu, "");
+  const wireAuthorization = trimHttpPadding(authorization);
+  const wireKey = trimHttpPadding(apiKey, true);
   const literals = [authorization, wireAuthorization, apiKey, wireKey].filter(Boolean);
   const pattern = literals.map(value => value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|");
   const sensitive = new RegExp(pattern, "gu");
