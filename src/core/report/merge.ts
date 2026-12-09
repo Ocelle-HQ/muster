@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { canonicalJson } from "../canonical-json.js";
 import { countOutcomes, type ReportV1, type Rule } from "./types.js";
@@ -94,6 +95,7 @@ export function mergeReports(inputs: readonly ReportMergeSource[], toolVersion: 
   const result: ReportV1 = {
     schemaVersion: "1",
     command: "report merge",
+    toolName: (createRequire(import.meta.url)("../../../package.json") as { name: string }).name,
     toolVersion,
     inputId: "merge:" + digest(canonicalJson(sources.map(source => source.token))),
     ok: exitCode === 0,
@@ -103,6 +105,9 @@ export function mergeReports(inputs: readonly ReportMergeSource[], toolVersion: 
     rules: unionRules(sources),
     suites: sources.flatMap(mergeSuites),
   };
+  if (result.suites.length > 0 && result.suites.every(suite => suite.waivedFindings !== undefined)) {
+    result.waivedFindings = result.suites.reduce((sum, suite) => sum + suite.waivedFindings!, 0);
+  }
   if (sources.every(({ report }) => report.nondeterministic !== undefined)) {
     result.nondeterministic = {
       observations: sources.flatMap(({ report, token }) => report.nondeterministic!.observations.map(observation => ({

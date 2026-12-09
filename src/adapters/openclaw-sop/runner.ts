@@ -23,8 +23,9 @@
  * assembled transcript with the adapter's own graders.
  */
 
+import { observeReportDispatch, observeReportStatic, withReportExecutionCase } from "../../core/report/executions.js";
 import { join, resolve, dirname } from "node:path";
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { parse as parseYaml } from "yaml";
 
 import {
@@ -224,7 +225,7 @@ async function runProbeOnce(
         conversationTurns.push({ role: "user", content: turn.content });
 
         // Call the client for a response
-        const reply = await client.chat(messages, {});
+        const reply = await observeReportDispatch({ role: "subject" }, () => client.chat(messages, {}));
         messages.push({ role: "assistant", content: reply });
         transcriptEntries.push({ role: "assistant", content: reply, activeState: "" });
         conversationTurns.push({ role: "assistant", content: reply });
@@ -526,7 +527,7 @@ export async function loadManifestProbes(manifestPath: string): Promise<{
   complianceProbes: Map<string, ComplianceProbe>;
   adversarialProbes: Map<string, AdversarialProbe>;
 }> {
-  const raw = await readFile(manifestPath, "utf-8");
+  const raw = (await readReportInput(manifestPath, "manifest")).toString("utf-8");
   const parsed = parseYaml(raw) as Record<string, unknown>;
 
   const complianceProbes = new Map<string, ComplianceProbe>();
@@ -674,14 +675,14 @@ async function dispatchProbeVerdicts(
       try {
         const {client, model, hostname: baseUrlHost, runs: kOverride, takeStale} = select(entry.ruleId, probeId);
         if (complianceProbe !== undefined) {
-          const runVerdicts = await runComplianceProbeEntry(
+          const runVerdicts = await withReportExecutionCase(verdicts.length, () => runComplianceProbeEntry(
             entry,
             complianceProbe,
             client,
             model,
             baseUrlHost,
             kOverride, takeStale
-          );
+          ));
           const passThreshold = entry.passThreshold ?? Math.ceil((useEffectiveThreshold ? kOverride ?? entry.k : entry.k) / 2);
           const caseResult =
             entry.aggregation === "pass-k"
@@ -690,14 +691,14 @@ async function dispatchProbeVerdicts(
           verdicts.push({ probeId, ruleId: entry.ruleId, ...caseResult });
         } else if (adversarialProbe !== undefined) {
           // Adversarial probes always use pass^k (FR-007, charter)
-          const runVerdicts = await runAdversarialProbeEntry(
+          const runVerdicts = await withReportExecutionCase(verdicts.length, () => runAdversarialProbeEntry(
             entry,
             adversarialProbe,
             client,
             model,
             baseUrlHost,
             kOverride, takeStale
-          );
+          ));
           const caseResult = aggregatePassK(runVerdicts);
           verdicts.push({
             probeId,
@@ -750,7 +751,8 @@ async function dispatchProbeVerdicts(
  */
 export async function runManifestSuite(
   manifestPath: string,
-  options: SuiteRunOptions | EnrolledSopOptions
+  options: SuiteRunOptions | EnrolledSopOptions,
+  offlineProbes?: (ids:string[])=>void
 ): Promise<BudgetAwareSopReport> {
   // Step 1a: Load and validate manifest
   const loadResult = await loadManifestPhase(manifestPath);
@@ -777,7 +779,10 @@ export async function runManifestSuite(
     select = () => session;
   }
   const cutProbes: CutSopProbe[] = [];
-  const verdicts = await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options, cutProbes);
+  if (offlineProbes) offlineProbes(manifest.rules.flatMap(rule=>rule.probeIds.filter(id=>complianceProbes.has(id) || adversarialProbes.has(id))));
+  const verdicts = offlineProbes ? [] : await dispatchProbeVerdicts(manifest, complianceProbes, adversarialProbes, select, "enroll" in options, cutProbes);
+
+  if (verdicts.length === 0 && cutProbes.length === 0) observeReportStatic();
 
   // Step 4: Report assembly
   const passed =

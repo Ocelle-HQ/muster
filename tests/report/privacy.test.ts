@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
 import { Projection, reportCase } from "../../src/cli/report/static.js";
-import { reportTextRedactor, scrubProjection } from "../../src/cli/report/privacy.js";
+import { modelNameLooksLikePath, reportTextRedactor, scrubProjection } from "../../src/cli/report/privacy.js";
 import { assembleReport, validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -131,4 +131,16 @@ it("keeps distinct private rule IDs and all their finding references valid", () 
     .toEqual(findings.map(f => clean.rules[native.rules.findIndex(r => r.id === f.ruleId)].id));
   expect(JSON.stringify(clean)).not.toMatch(/§[12]/);
   expect(scrubProjection(native, scrub)).toEqual(clean);
+});
+
+it("recognizes private model path spellings without excluding ordinary model names", () => {
+  for (const name of ["https://model.example/name", "alias: model+v2://catalog/name",
+    "ſ://catalog/name", "K://catalog/name", "/models/name", "\\models\\name",
+    "c:/models/name", "D:\\models\\name", "..", "catalog/..", "catalog\\..\\name"]) {
+    expect(modelNameLooksLikePath(name), name).toBe(true);
+  }
+  for (const name of ["vendor/model-v2:latest", "models/...notes", "vendor/..beta",
+    "catalog/model..", ".hidden/model", "registry.example/model", "1://model", "c:model", "://model"]) {
+    expect(modelNameLooksLikePath(name), name).toBe(false);
+  }
 });

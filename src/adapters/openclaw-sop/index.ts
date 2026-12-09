@@ -9,7 +9,7 @@
  * C-006: SOPFile.content is verbatim; never rewritten.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import {
   readSOPFile,
   loadAndValidateManifest,
@@ -128,7 +128,7 @@ export async function runStaticLint(
   let envTools: string[] | null = null;
   if (envToolsPath !== undefined) {
     try {
-      const raw = await readFile(envToolsPath, "utf-8");
+      const raw = (await readReportInput(envToolsPath, "fixture")).toString("utf-8");
       envTools = JSON.parse(raw) as string[];
     } catch {
       // Non-fatal: treat as empty env tools list when file is unreadable

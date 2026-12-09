@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { reportFixtureInputs } from "../../scripts/generate-report-fixtures.mjs";
 import { runCli } from "../../src/cli/index.js";
+import { canonicalJson } from "../../src/core/canonical-json.js";
 import { renderJUnit, validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 const fixtureDir = "fixtures/report";
@@ -45,6 +47,20 @@ async function onlyFile(dir: string) {
   return names[0]!;
 }
 
+function markdownAtVersion(golden: string, goldenVersion: string, releaseVersion: string): string {
+  const versionLine = (version: string) =>
+    "- Tool version: " + version.replace(/[.+-]/gu, (character) => `&#${character.charCodeAt(0)};`);
+  const previous = `\n${versionLine(goldenVersion)}\n`;
+  const footer = /\n\nReport artifact: ([a-f0-9]{64}) ([a-f0-9]{64})\n$/u.exec(golden);
+  if (!footer) throw new Error("Missing Markdown golden artifact footer.");
+  const body = golden.slice(0, footer.index);
+  expect(body.split(previous)).toHaveLength(2);
+  const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+  expect(sha256(body)).toBe(footer[2]);
+  const releaseBody = body.replace(previous, `\n${versionLine(releaseVersion)}\n`);
+  return `${releaseBody}\n\nReport artifact: ${footer[1]} ${sha256(releaseBody)}\n`;
+}
+
 it.each(reportFixtureInputs)("writes one JUnit side file for %s and preserves native streams and status", async (name, args) => {
   const baseline = await capture(args);
   const single = join(root, "junit");
@@ -59,11 +75,28 @@ it.each(reportFixtureInputs)("writes one JUnit side file for %s and preserves na
   const stem = xmlName.slice(0, -".junit.xml".length);
   expect((await readdir(multiple)).sort()).toEqual([`${stem}.json`, xmlName, `${stem}.md`]);
   expect(await readFile(join(multiple, xmlName))).toEqual(xml);
-  expect(await readFile(join(multiple, stem + ".json"))).toEqual(await readFile(join(fixtureDir, name + ".json")));
-  expect(await readFile(join(multiple, stem + ".md"))).toEqual(await readFile(join(fixtureDir, name + ".md")));
+  const { version } = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+  const actualJson = await readFile(join(multiple, stem + ".json"));
+  expect((JSON.parse(actualJson.toString("utf8")) as ReportV1).toolVersion).toBe(version);
+  const goldenJson = await readFile(join(fixtureDir, name + ".json"));
+  const golden = JSON.parse(goldenJson.toString("utf8")) as ReportV1;
+  expect(Buffer.from(canonicalJson(golden))).toEqual(goldenJson);
+  const priorVersion = golden.toolVersion;
+  for (const suite of golden.suites) {
+    expect(suite.binding?.toolVersion).toBe(priorVersion);
+    if (suite.binding) suite.binding.toolVersion = version;
+  }
+  golden.toolVersion = version;
+  const expectedJson = priorVersion === version ? goldenJson : Buffer.from(canonicalJson(golden));
+  expect(actualJson).toEqual(expectedJson);
+  const goldenMarkdown = await readFile(join(fixtureDir, name + ".md"));
+  const expectedMarkdown = priorVersion === version ? goldenMarkdown
+    : Buffer.from(markdownAtVersion(goldenMarkdown.toString("utf8"), priorVersion, version));
+  expect(await readFile(join(multiple, stem + ".md"))).toEqual(expectedMarkdown);
 });
 
 it("writes native fatal zero-case XML while preserving stdout, stderr and exit 2", async () => {
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   const args = ["check", join(root, "unavailable.md")];
   const baseline = await capture(args);
   expect(baseline.status).toBe(2);

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "mission_slug": "report-sarif-projection-01M8S0AT",
+  "mission_id": "01M8S0AT2YZT0XHG24BE7CA040",
+  "mission_branch": "kitty/mission-report-sarif-projection-01M8S0AT",
+  "target_branch": "feat/wave-3-96",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/guides/report-sarif.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/core/report/index.ts",
+        "src/core/report/projections/sarif.ts",
+        "tests/report/sarif.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "fixtures/report/a2a.sarif",
+        "fixtures/report/behave.sarif",
+        "fixtures/report/check.sarif",
+        "fixtures/report/claude-subagent.sarif",
+        "fixtures/report/crosslayer.sarif",
+        "fixtures/report/cts.sarif",
+        "fixtures/report/heartbeat.sarif",
+        "fixtures/report/memory-utilization.sarif",
+        "fixtures/report/memory.sarif",
+        "fixtures/report/merged/control/errored-case.sarif",
+        "fixtures/report/merged/control/k-of-n.sarif",
+        "fixtures/report/merged/stack.sarif",
+        "fixtures/report/skills.sarif",
+        "fixtures/report/skprofile.sarif",
+        "fixtures/report/sop.sarif",
+        "fixtures/report/tools.sarif",
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/generate-report-sarif.mts",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/report/merge.ts",
+        "src/cli/report/options.ts",
+        "src/cli/report/policy-options.ts",
+        "src/cli/report/writer.ts",
+        "tests/report/fixtures/sarif-schema-2.1.0.json",
+        "tests/report/sarif-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-01T14:38:43.358896+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

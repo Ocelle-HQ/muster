@@ -88,6 +88,7 @@ export class CrossLayerCassette implements CrossLayerSource {
     const tape = new MemoryCassette(this.opts, ids, {layer:"crosslayer",manifest:this.manifest}, () => {
       if (!config || !process.env[config.api_key_env]) throw new Error("Crosslayer recording requires a configured endpoint and API key");
       const endpoint = {baseUrl:config.base_url, model:config.model, apiKeyEnv:config.api_key_env};
+      this.identities.push({model:endpoint.model,baseUrl:endpoint.baseUrl,credential:process.env[endpoint.apiKeyEnv]});
       return {endpoint, client:this.clientFactory(endpoint)};
     });
     this.tape = tape;

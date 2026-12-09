@@ -16,7 +16,7 @@
  * - Byte-stable canonical JSON: identical output across runs and machines.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { canonicalJson } from "../../core/canonical-json.js";
 
 // ---------------------------------------------------------------------------
@@ -312,7 +312,7 @@ function extractToolsFromBody(body: string): ToolDescriptor[] {
  * No network calls are made; the path must be accessible on disk.
  */
 export async function parseTOOLSFile(filePath: string): Promise<TOOLSFile> {
-  const raw = await readFile(filePath, "utf-8");
+  const raw = (await readReportInput(filePath, "checked-file")).toString("utf8");
   const lines = raw.split("\n");
 
   // Build section map: split on level-2 headings (## heading)

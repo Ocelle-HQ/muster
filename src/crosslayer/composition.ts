@@ -11,7 +11,7 @@
  * (cross-layer-conformance-01KTYKP2), spec FR-002, C-005.
  */
 
-import { promises as fs } from "node:fs";
+import { readReportInput } from "../core/report/binding.js";
 import { resolve as pathResolve, dirname } from "node:path";
 import { parseDocument } from "yaml";
 import { resolveCompositionDetailed } from "../adapters/rfc1/resolve.js";
@@ -234,12 +234,13 @@ function resolveRelativePath(ref: string, fromPath: string): string {
  * OpenClaw CONTEXT_FILE_ORDER (AGENTS→SOUL injection convention).
  */
 export async function assembleComposedContext(
-  composition: Omit<StackComposition, "resolved">
+  composition: Omit<StackComposition, "resolved">,
+  readFixture?: (layer: LayerEntry, index: number) => Promise<Buffer>,
 ): Promise<StackComposition> {
   assertSupportedLayers(composition.layers);
   assertLayerInvariants(composition.layers);
 
-  const fileTexts = await readLayerFiles(composition.layers);
+  const fileTexts = await readLayerFiles(composition.layers, readFixture);
 
   const resolvedPersonaText = await resolvePersonaLayer(
     fileTexts,
@@ -272,11 +273,12 @@ export class PersonaValidationError extends Error {
 
 /** Reads all layer fixture files from disk asynchronously. */
 async function readLayerFiles(
-  layers: LayerEntry[]
+  layers: LayerEntry[],
+  readFixture: (layer: LayerEntry, index: number) => Promise<Buffer> = layer => readReportInput(layer.fixturePath, "fixture"),
 ): Promise<Map<LayerType, string>> {
   const fileTexts = new Map<LayerType, string>();
-  for (const entry of layers) {
-    const text = await fs.readFile(entry.fixturePath, "utf-8");
+  for (const [index, entry] of layers.entries()) {
+    const text = (await readFixture(entry, index)).toString("utf-8");
     fileTexts.set(entry.layerType, text);
   }
   return fileTexts;
@@ -302,7 +304,7 @@ async function resolvePersonaLayer(
     { mode: "strict" },
     async (ref, fromPath) => {
       const refPath = resolveRelativePath(ref, fromPath);
-      const refText = await fs.readFile(refPath, "utf-8");
+      const refText = (await readReportInput(refPath, "fixture")).toString("utf-8");
       return parseSoulDocumentFromText(refText, refPath);
     }
   );

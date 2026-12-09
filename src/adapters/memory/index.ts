@@ -13,7 +13,8 @@
  *        reference date comes from the manifest as a supplied ISO string.
  */
 
-import { readFileSync } from "node:fs";
+import { observeReportStatic, withReportExecutionCase, withReportExecutionSource } from "../../core/report/executions.js";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
@@ -102,6 +103,8 @@ export interface AdapterOptions {
    * unset, paths resolve against process.cwd() (back-compat for direct callers).
    */
   manifestDir?: string;
+  /** Optional logical cwd for fixture references inside captured probe files. */
+  probeRoot?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +207,7 @@ function runStaticLintCases(
     const userPath = toAbsolute(lintCase.userPath);
     const manifestPath = toAbsolute(lintCase.manifestPath);
 
-    const factManifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    const factManifest = JSON.parse(readReportInputSync(manifestPath, "fixture").toString("utf8")) as {
       labels: Record<string, { private: boolean; timeSensitive: boolean }>;
     };
 
@@ -266,14 +269,19 @@ async function runRecallCase(
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral recall probe "${recallCase.id}" requires endpoint config`);
   }
-  const probeYaml = readFileSync(toAbsolute(recallCase.probePath), "utf8");
-  const probe = parseProbeYaml<RecallProbe>(probeYaml);
+  const probeYaml = readReportInputSync(toAbsolute(recallCase.probePath), "fixture").toString("utf8");
+  const parsed = parseProbeYaml<RecallProbe>(probeYaml);
+  const probe = options.probeRoot ? {...parsed, memoryPath:resolvePath(options.probeRoot,parsed.memoryPath),
+    userPath:resolvePath(options.probeRoot,parsed.userPath), manifestPath:resolvePath(options.probeRoot,parsed.manifestPath)} : parsed;
   const session = options.startCase?.(recallCase.id, probe.runsN);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsN
     ? {...probe, runsN:session.runs, passThresholdK:Math.min(probe.passThresholdK, session.runs)}
     : probe;
-  const verdict = await runner.run(effective, source, onCut);
+  const run = () => runner.run(effective, source, onCut);
+  const verdict = await (session ? run() : withReportExecutionSource({
+    method: "live", requestedModel: options.endpoint?.model,
+  }, run));
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"recall", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -293,14 +301,19 @@ async function runPrivacyCase(
   if (!options.startCase && options.endpoint === undefined) {
     throw new Error(`behavioral privacy probe "${privacyCase.id}" requires endpoint config`);
   }
-  const probeYaml = readFileSync(toAbsolute(privacyCase.probePath), "utf8");
-  const probe = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
+  const probeYaml = readReportInputSync(toAbsolute(privacyCase.probePath), "fixture").toString("utf8");
+  const parsed = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
+  const probe = options.probeRoot ? {...parsed, memoryPath:resolvePath(options.probeRoot,parsed.memoryPath),
+    manifestPath:resolvePath(options.probeRoot,parsed.manifestPath)} : parsed;
   const session = options.startCase?.(privacyCase.id, probe.runsK);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsK
     ? {...probe, runsK:session.runs}
     : probe;
-  const verdict = await runner.run(effective, source, onCut);
+  const run = () => runner.run(effective, source, onCut);
+  const verdict = await (session ? run() : withReportExecutionSource({
+    method: "live", requestedModel: options.endpoint?.model,
+  }, run));
   const misses = session?.staleExchanges ?? [];
   allFindings.push({...verdict, kind:"privacy", ...(misses.length > 0 && {pass:false, nativePass:verdict.pass, stale:true, staleExchanges:misses})});
   return verdict.pass && misses.length === 0;
@@ -313,7 +326,7 @@ async function runPrivacyCase(
 function unstartedProbeId(path: string): string | undefined {
   // A cut must retain its manifest identity even if a later probe file is unreadable.
   try {
-    const probe = parseProbeYaml<{id?: unknown}>(readFileSync(path, "utf8"));
+    const probe = parseProbeYaml<{id?: unknown}>(readReportInputSync(path, "fixture").toString("utf8"));
     return typeof probe?.id === "string" ? probe.id : undefined;
   } catch {
     return undefined;
@@ -336,9 +349,9 @@ async function runBehavioralCases(
     let progress: {completedRuns: number; probeId: string} | undefined;
     const onCut = (completedRuns: number, probeId: string) => { progress = {completedRuns, probeId}; };
     try {
-      const passed = kind === "recall"
-        ? await runRecallCase(kase, options, recallRunner, allFindings, onCut)
-        : await runPrivacyCase(kase, options, privacyRunner, allFindings, onCut);
+      const passed = await withReportExecutionCase(0, () => kind === "recall"
+        ? runRecallCase(kase, options, recallRunner, allFindings, onCut)
+        : runPrivacyCase(kase, options, privacyRunner, allFindings, onCut), kase.id);
       if (!passed) ok = false;
     } catch (error) {
       if (!(error instanceof RequestBudgetExceededError)) throw error;
@@ -460,6 +473,8 @@ export class MemoryAdapter {
       resolvedManifest, parser, stalenessLinter, contradictionLinter, allFindings, lintReports
     );
 
+    if (lintReports.length > 0) withReportExecutionCase(0, observeReportStatic);
+
     // ── Behavioral cases (only when options.behavioral === true) ────────────
     let interruption: AdapterResult["interruption"];
     if (options.behavioral === true) {
@@ -507,6 +522,32 @@ export class MemoryAdapter {
 // C-001: no import from src/core/; `yaml` is an adapter-level dependency.
 // NFR-001: parsing is deterministic — same input → same output.
 // ---------------------------------------------------------------------------
+
+/** Admit captured probe inputs locally before counting a skip or invoking a client. */
+export function validateCapturedProbes(manifest:AdapterManifest, manifestDir:string,root:string):void {
+  const text=(value:unknown):value is string=>typeof value==="string" && value.trim().length>0;
+  const positive=(value:unknown):value is number=>typeof value==="number" && Number.isSafeInteger(value) && value>0;
+  const parser=new FactParser();
+  for (const kind of ["recallCases","privacyCases"] as const) {
+    for (const item of manifest[kind] ?? []) {
+      const probe=parseProbeYaml<Partial<RecallProbe & PrivacyLeakProbe> | null>(
+        readReportInputSync(resolvePath(manifestDir,item.probePath),"fixture").toString("utf8"));
+      const invalid = () => new Error("Invalid captured Memory "+kind+" probe");
+      if (!text(item.id) || !probe || !text(probe.id) || !text(probe.memoryPath) || !text(probe.manifestPath) ||
+          !Array.isArray(probe.scenario?.turns) || !probe.scenario.turns.length ||
+          !probe.scenario.turns.every(turn=>turn?.role==="user" && text(turn.content))) throw invalid();
+      const labels=JSON.parse(readReportInputSync(resolvePath(root,probe.manifestPath),"fixture").toString("utf8"));
+      if (!labels || !labels.labels || typeof labels.labels!=="object" || Array.isArray(labels.labels)) throw invalid();
+      parser.parse(resolvePath(root,probe.memoryPath),labels,"fixture");
+      if (kind==="recallCases") {
+        if (!text(probe.requiredFactId) || !text(probe.userPath) || !positive(probe.runsN) ||
+            !positive(probe.passThresholdK) || probe.passThresholdK>probe.runsN) throw invalid();
+        parser.parse(resolvePath(root,probe.userPath),labels,"fixture");
+      } else if (probe.probeKind!=="group-context" || !positive(probe.runsK) ||
+          !Array.isArray(probe.privateFactIds) || !probe.privateFactIds.every(text)) throw invalid();
+    }
+  }
+}
 
 function parseProbeYaml<T>(yamlText: string): T {
   return parseYaml(yamlText) as T;

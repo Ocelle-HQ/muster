@@ -1,5 +1,5 @@
 {
-  "name": "@garrison-hq/muster",
+  "name": "@ocelle/muster",
   "version": "0.0.0",
   "description": "Conformance harness for the agent-file stack — static validation and behavioral grading across Soul.md personas (RFC-1/CTS-1), Agent Skills, OpenClaw SOPs (AGENTS.md), tool manifests (TOOLS.md), agent memory, heartbeat checklists, A2A Agent Cards, Spec Kitty agent profiles, and cross-layer composition.",
   "type": "module",
@@ -46,6 +46,17 @@
   "bin": {
     "muster": "dist/cli/index.js"
   },
+  "exports": {
+    "./report/types": {
+      "types": "./dist/report/types.d.ts",
+      "import": "./dist/report/types.js"
+    },
+    "./report/validate": {
+      "types": "./dist/report/validate.d.ts",
+      "import": "./dist/report/validate.js"
+    },
+    "./schemas/report-v1.json": "./schemas/report-v1.json"
+  },
   "files": [
     "dist",
     "schemas",
@@ -60,7 +71,7 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "packageManager": "pnpm@10.27.0",
   "publishConfig": {
@@ -74,7 +85,7 @@
     }
   },
   "scripts": {
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\"",
+    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/adapters/rfc1/schema.json','dist/adapters/rfc1/schema.json')\" && node scripts/generate-report-authorities.mjs",
     "test": "vitest run",
     "fixtures:report": "tsx scripts/generate-report-fixtures.mts",
     "test:coverage": "vitest run --coverage",
@@ -85,19 +96,21 @@
   },
   "dependencies": {
     "ajv": "^8.17.1",
-    "commander": "^15.0.0",
-    "yaml": "^2.8.2"
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@cucumber/cucumber": "12.2.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/github": "^12.0.8",
     "@semantic-release/npm": "^13.1.5",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@types/node": "^25.9.3",
-    "@vitest/coverage-v8": "^4.1.8",
+    "@vitest/coverage-v8": "^5.1.2",
+    "ajv-draft-04": "1.0.0",
     "semantic-release": "^25.0.5",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.8"
+    "vitest": "^5.1.2"
   }
 }

@@ -985,6 +985,9 @@ describe("WP04-C1-002: normalizeDurationsForReplay copies, never aliases (Hazard
 });
 
 describe("--restrict-refs reference hardening (WP01: FR-001..FR-003; RFC-1 §7.2)", () => {
+  beforeEach(() => { vi.stubEnv("MUSTER_SOUL_ROOT", restrictRoot); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it("FR-003 §7.2 absent: escaping reference loads unrestricted (shipped behavior) → exit 0", async () => {
     const { code, stdout } = await run(["check", escapingSoul]);
     expect(code).toBe(0);
@@ -1056,6 +1059,7 @@ describe("--restrict-refs reference hardening (WP01: FR-001..FR-003; RFC-1 §7.2
   });
 
   it("NFR-001 byte-identity: default-path resolve (NO flag) emits bytes equal to the pre-change expected.json fixtures", async () => {
+    vi.stubEnv("MUSTER_SOUL_ROOT", undefined);
     // expected.json fixtures encode the shipped release's canonical bytes;
     // minimal valid AND a composition fixture (reference loading exercised).
     for (const fixture of ["minimal/valid", "composition/local_wins"]) {
@@ -1380,7 +1384,14 @@ describe("crosslayer RFC-1-invalid persona execution contract", () => {
         expect(report).toMatchObject({
           schemaVersion: "1", ok: false, exitCode: 2, summary: "Execution stopped before grading", counts,
         });
-        expect(report.suites).toEqual([{ id: "crosslayer", counts, cases: [] }]);
+        expect(report.suites).toEqual([{
+          id: "crosslayer", counts, cases: [],
+          binding: expect.objectContaining({
+            inputId: report.inputId, toolName: report.toolName, toolVersion: report.toolVersion,
+            artifacts: expect.arrayContaining([expect.objectContaining({role: "manifest"})]),
+          }),
+        }]);
+        expect(report.suites[0].binding).not.toHaveProperty("executions");
       }
     } finally {
       await rm(dir, { recursive: true, force: true });

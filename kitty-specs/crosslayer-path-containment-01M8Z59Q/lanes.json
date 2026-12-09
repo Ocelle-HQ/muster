@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "mission_slug": "crosslayer-path-containment-01M8Z59Q",
+  "mission_id": "01M8Z59QDZV4ZT39660C0R2E7C",
+  "mission_branch": "kitty/mission-crosslayer-path-containment-01M8Z59Q",
+  "target_branch": "feat/crosslayer-path-containment",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/cli/request-plan.ts",
+        "src/crosslayer/composition.ts",
+        "src/crosslayer/manifest-input.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "tests/crosslayer/unit/manifest-input.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-03T23:57:08.041730+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

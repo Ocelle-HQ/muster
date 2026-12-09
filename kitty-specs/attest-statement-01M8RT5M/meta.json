@@ -1,0 +1,18 @@
+{
+  "baseline_merge_commit": "3ae989bac1db9dc031d1a3264d04ddaea0cecb92",
+  "coordination_branch": "kitty/mission-attest-statement-01M8RT5M",
+  "created_at": "2026-12-01T12:44:44.273651+00:00",
+  "flattened": false,
+  "friendly_name": "attest-statement",
+  "mission_id": "01M8RT5MVG4T03PE9F135M8HWM",
+  "mission_number": 15,
+  "mission_slug": "attest-statement-01M8RT5M",
+  "mission_type": "software-dev",
+  "purpose_context": "Wave 2 source work for Ocelle-HQ/muster#148 on dev.",
+  "purpose_tldr": "Implement Muster issue #148 on dev",
+  "slug": "attest-statement-01M8RT5M",
+  "target_branch": "feat/wave-2-148",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-01T12:48:23.482290+00:00"
+}

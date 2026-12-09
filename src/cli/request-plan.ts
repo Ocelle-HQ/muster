@@ -22,7 +22,6 @@ import { peekManifestKind } from "../adapters/a2a/index.js";
 import { loadBehavioralManifest as loadA2aBehavioral, resolveThresholds } from "../adapters/a2a/behavioral-manifest.js";
 import { rfc1Adapter } from "../adapters/rfc1/index.js";
 import { runManifestWithEvidence } from "../crosslayer/manifest-runner.js";
-import { assembleComposedContext } from "../crosslayer/composition.js";
 import type { BehavioralCase } from "../core/behavioral/types.js";
 import { readMemoryReplay, recordedSessionProvenance, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
 import { readSkillHeartbeatPopulation, validateSkillHeartbeatCassette } from "./skill-heartbeat-cassette.js";
@@ -36,6 +35,7 @@ export interface PlanOptions extends MemoryCassetteOptions {
   report?: string;
   reportFormat?: string[];
   reportIncludeTiming?: boolean;
+  reportIncludeModel?: boolean;
   reportIncludeTranscripts?: boolean;
 }
 
@@ -132,6 +132,12 @@ async function lift(load:Loaders["lift"], opts:PlanOptions): Promise<Row[]> {
 type SkillCase = {id:string; skillDir:string} & (
   {type:"static"} | {type:"behavioral"; querySetPath:string; runsPerQuery:number}
 );
+export async function readValidSkillQueries(path:string,id:string,read= utf8) {
+  const querySet=parseYaml(await read(path)) as {shouldTrigger:string[];nearMiss:string[]};
+  if (![querySet.shouldTrigger,querySet.nearMiss].every(axis=>Array.isArray(axis) && axis.every(q=>typeof q==="string"))) throw new Error("Invalid trigger queries: "+id);
+  return querySet;
+}
+
 async function skills(path:string, opts:PlanOptions, load:Loaders["skills"]): Promise<Row[]> {
   const cases = await load();
   const behavioral = cases.filter(c => c.type === "behavioral").map(c=>({id:c.id,runs:c.runsPerQuery}));
@@ -140,14 +146,22 @@ async function skills(path:string, opts:PlanOptions, load:Loaders["skills"]): Pr
   return Promise.all(cases.map(async c => {
     parseSkill(resolve(dirname(path),c.skillDir));
     if (c.type === "static") return row(c.id);
-    const querySet = parseYaml(await utf8(resolve(dirname(path),c.querySetPath))) as {shouldTrigger:string[]; nearMiss:string[]};
-    if (![querySet.shouldTrigger,querySet.nearMiss].every(axis=>Array.isArray(axis) && axis.every(q=>typeof q === "string"))) throw new Error("Invalid trigger queries: "+c.id);
+    const querySet=await readValidSkillQueries(resolve(dirname(path),c.querySetPath),c.id);
     const {shouldTrigger, nearMiss} = querySet;
     const runs = positive(recorded?.get(c.id) ?? c.runsPerQuery);
     // runTriggerConformance returns an ungraded query population below its eight-per-axis minimum.
     const queries = shouldTrigger.length < 8 || nearMiss.length < 8 ? 0 : shouldTrigger.length + nearMiss.length;
     return row(c.id,runs,{tool:bounds(queries*runs)});
   }));
+}
+
+export async function checkHeartbeatInputs(c:ReturnType<typeof loadManifestFile>["cases"][number],local:(p:string)=>string,behavioral:boolean,read=utf8) {
+  if (c.gradingClass !== "interval-config") {
+    const file=local(c.checklistPath);
+    parseHeartbeat(file,await read(file));
+  }
+  if (c.gradingClass !== "static-lint") loadIntervalConfig(local(c.intervalConfig));
+  if (behavioral) loadTickState(local(c.tickState!));
 }
 
 async function heartbeat(path:string, opts:PlanOptions): Promise<Row[]> {
@@ -159,13 +173,8 @@ async function heartbeat(path:string, opts:PlanOptions): Promise<Row[]> {
     ? readSkillHeartbeatPopulation(opts.cassette,inputs,"chat",opts).counts
     : new Map(inputs.map(c=>[c.id,c.runs]));
   return Promise.all(cases.map(async c => {
-    if (c.gradingClass !== "interval-config") {
-      const file = local(c.checklistPath);
-      parseHeartbeat(file,await utf8(file));
-    }
-    if (c.gradingClass !== "static-lint") loadIntervalConfig(local(c.intervalConfig));
+    await checkHeartbeatInputs(c,local,effective.has(c.id));
     if (!effective.has(c.id)) return row(c.id);
-    loadTickState(local(c.tickState!));
     const runs = positive(effective.get(c.id)!);
     return row(c.id,runs,{primary:bounds(runs)});
   }));
@@ -193,14 +202,14 @@ async function sop(path:string, opts:PlanOptions): Promise<Row[]> {
 async function crosslayer(path:string, opts:PlanOptions): Promise<Row[]> {
   let rows:Row[] = [];
   await runManifestWithEvidence(path,{dryRun:true,testClassFilter:opts.staticOnly ? "static" : undefined,
-    onDryRun:async (cases,dir) => {
+    onDryRun:async (cases,_dir,assemble) => {
       const populations = crossLayerPopulations(cases.filter(c=>c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0])));
       const effective = effectiveMemoryRuns(populations.flatMap(p=>[p.baselineId,p.treatmentId]),opts,true);
       const byId = new Map(populations.map(p=>[p.id,p]));
       for (const c of cases) {
         const population = byId.get(c.id);
         if ((c.testClass === "static" && c.expected !== undefined) || population) {
-          await assembleComposedContext({layers:c.layers.map(l=>({...l,fixturePath:resolve(dir,l.fixturePath)})),precedence:c.precedence});
+          await assemble(c);
         }
         if (!population) { rows.push(row(c.id)); continue; }
         const baseline = effective(population.baselineId,population.baselineRuns);
@@ -280,7 +289,7 @@ async function populations(layer:string,path:string,opts:PlanOptions,loaders:Loa
 }
 
 export async function renderRequestPlan(layer:string,path:string,opts:PlanOptions,loaders:Loaders): Promise<string> {
-  if (opts.record || opts.report || opts.reportFormat || opts.reportIncludeTiming || opts.reportIncludeTranscripts) {
+  if (opts.record || opts.reportIncludeModel || opts.report || opts.reportFormat || opts.reportIncludeTiming || opts.reportIncludeTranscripts) {
     throw new Error("--plan cannot be combined with recording or report output options");
   }
   if (["memory","memory-utilization","crosslayer","sop"].includes(layer)) validateMemoryCassette(opts);

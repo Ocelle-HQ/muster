@@ -1,0 +1,89 @@
+{
+  "mission_slug": "claude-subagent-adapter-01M8RCC3",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Parse top-of-file YAML frontmatter on regular Markdown definitions under one supplied directory. Each requested field is checked, and missing `name` or `description` is an error. Bad YAML is a separate error.",
+      "proof_type": "automated_test",
+      "evidence": "Offline focused controls exercise required fields, malformed UTF-8, document delimiters, and strict YAML mappings over an explicit directory.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:55:18.634431+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Report documented hard name constraints separately. Warn about unsupported finite enum values and unknown top-level field spellings; include the field name. Preserve the documented full model ID alternative.",
+      "proof_type": "automated_test",
+      "evidence": "Focused passing and failing controls cover name length and characters, finite enums, unknown spelling, and unrestricted model identifier strings.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:55:18.634431+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Report one error per exact duplicate name across the requested tree, including every participating relative path.",
+      "proof_type": "automated_test",
+      "evidence": "The duplicate-name control yields one error with all participant paths and deterministic ordering.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:55:18.634431+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Link each emitted finding to one rule in the canonical rubric. Each rubric rule quotes the relevant vendor text with the fetch date, separates project policy, and has passing and failing examples in executable fixtures. Index vendor-documentation citations separately from normative citations and record source drift as a gap.",
+      "proof_type": "automated_test",
+      "evidence": "Each finding cites its exact rule. The canonical index retains both vendor-documentation classification and the dev MCP row. Rubric citation and twelve-entry register checks pass.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T08:55:18.634431+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Use the checker in the existing CI workflow over the project's own tree. Document the 17 existing project `roles` warning exceptions and preserve agent source files.",
+      "proof_type": "automated_test",
+      "evidence": "The normal public CLI runs over all 21 unchanged tracked definitions in the existing test suite. It reports exactly 17 documented roles warnings and zero errors. An invalid scratch definition fails.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:01:32.706840+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "After [#144](https://github.com/Ocelle-HQ/muster/issues/144), expose the checker through the approved directory CLI and report contract, with a checked-in example report.",
+      "proof_type": "automated_test",
+      "evidence": "The normal CLI, side-file schema, checked-file digests, installed offline consumer and three published example formats passed. The adopted integrated fixtures and release-version normalization were verified.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:01:32.706840+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "SC-003",
+      "proof_type": "automated_test",
+      "description": "After #144, repeated CLI reports match byte-for-byte, validate against the published layer/schema and the existing required CI job catches a planted invalid agent.",
+      "evidence": "Repeated example generation yields byte-identical artifacts. In-tree Markdown output is rejected before creating artifacts. Identical repeated JSON and JUnit outputs preserve the native result.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:01:32.706840+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Repeated offline runs over identical input yield identical sorted results. No credentials, remote providers, Claude process, tool execution, or user configuration.",
+      "evidence": "Offline local process controls verify stable relative identity, external aliases, partial reads, and no provider or agent execution path.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:01:32.706840+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

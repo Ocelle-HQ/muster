@@ -159,7 +159,10 @@ describe("report projection from completed static and aggregate decisions", () =
       cases: [{ caseId: "tester-case", profileId: "tester", findings: [finding] }],
     }));
     expect(report.counts).toMatchObject({ total: 1, passed: 1 });
-    expect(report.suites[0].findings).toEqual(report.suites[0].cases[0].evidence.findings);
+    const suiteFinding = report.suites[0].findings![0];
+    const caseFinding = report.suites[0].cases[0].evidence.findings![0];
+    expect(caseFinding).toEqual({...suiteFinding, fingerprint:caseFinding.fingerprint});
+    expect(caseFinding.fingerprint).not.toBe(suiteFinding.fingerprint);
     expect(report.rules).toHaveLength(1);
   });
 
@@ -345,6 +348,7 @@ describe("portable static CLI reports", () => {
       for (const name of ["first", "second"]) {
         const root = join(dir, name);
         await mkdir(root);
+        vi.stubEnv("MUSTER_SOUL_ROOT", root);
         const soulPath = join(root, "Soul.md");
         const destination = join(root, "report");
         await writeFile(soulPath, input);
@@ -364,6 +368,7 @@ describe("portable static CLI reports", () => {
       }
       expect(reportBytes[0]).toEqual(reportBytes[1]);
     } finally {
+      vi.unstubAllEnvs();
       await rm(dir, { force: true, recursive: true });
     }
   });

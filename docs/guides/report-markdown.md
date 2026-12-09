@@ -30,9 +30,13 @@ Supply a privacy-projected report that passes both report-v1 validation
 stages. The standalone renderer returns deterministic Markdown and performs
 no I/O.
 
+With version 2.0.0, use the public report entry points shown below.
+Earlier `@garrison-hq/muster` installations use
+`@garrison-hq/muster/dist/core/report/index.js` for validation and
+`@garrison-hq/muster/dist/core/report/markdown.js` for Markdown.
+
 ```js
-import { validateReport } from "@garrison-hq/muster/dist/core/report/index.js";
-import { renderMarkdown } from "@garrison-hq/muster/dist/core/report/markdown.js";
+import { renderMarkdown, validateReport } from "@ocelle/muster/report/validate";
 
 const result = validateReport(report);
 if (!result.valid) throw new Error(JSON.stringify(result.issues));

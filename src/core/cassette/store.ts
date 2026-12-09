@@ -13,7 +13,8 @@
  * this run actually produces (this suite's case files + its index) change.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { readReportInputSync } from "../report/binding.js";
 import { join } from "node:path";
 import { canonicalJson } from "../canonical-json.js";
 import type { CassetteCaseFile, CassetteSuiteIndex } from "./types.js";
@@ -33,7 +34,7 @@ const SUITE_INDEX_FILENAME = "_suite-index.json";
  * characters could collide on disk; case ids are expected to already be
  * simple slug-like identifiers in practice (every fixture in this repo is).
  */
-function caseFileName(caseId: string): string {
+export function caseFileName(caseId: string): string {
   const safe = caseId.replace(/[^A-Za-z0-9._-]/g, "_");
   return `${safe}.json`;
 }
@@ -55,7 +56,7 @@ export function readCassetteCase(dir: string, caseId: string): CassetteCaseFile 
   const path = join(dir, caseFileName(caseId));
   let raw: string;
   try {
-    raw = readFileSync(path, "utf8");
+    raw = readReportInputSync(path,"cassette").toString("utf8");
   } catch {
     return undefined;
   }
@@ -75,7 +76,7 @@ export function readCassetteSuiteIndex(dir: string): CassetteSuiteIndex | undefi
   const path = join(dir, SUITE_INDEX_FILENAME);
   let raw: string;
   try {
-    raw = readFileSync(path, "utf8");
+    raw = readReportInputSync(path,"cassette").toString("utf8");
   } catch {
     return undefined;
   }

@@ -31,6 +31,7 @@
  * probes already do.
  */
 
+import { observeReportDispatch, withReportExecutionCase, withReportExecutionSource } from "../../core/report/executions.js";
 import type { CassetteMissError } from "../../core/cassette/index.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
@@ -193,10 +194,9 @@ async function executeProbeTranscript(
     let lastResponse = "";
     for (const turn of probe.turns) {
       messages.push({ role: "user", content: turn.content });
-      const response = await ctx.client.chat(
-        messages,
-        ctx.temperature === undefined ? {} : { temperature: ctx.temperature }
-      );
+      const sampling = ctx.temperature === undefined ? undefined : { temperature: ctx.temperature };
+      const response = await observeReportDispatch({ role: "subject", sampling },
+        () => ctx.client.chat(messages, sampling ?? {}));
       messages.push({ role: "assistant", content: response });
       lastResponse = response;
     }
@@ -623,7 +623,14 @@ export class MemoryUtilizationAdapter {
       const effective = runs === kase.runsN ? kase : {...kase, runsN:runs};
       let result: CaseResult;
       try {
-        result = await runCase(effective, client);
+        result = await withReportExecutionCase(index, () => {
+          const run = () => runCase(effective, client);
+          if (options.caseSource?.replayed) return withReportExecutionSource({ method: "replay" }, run);
+          if (options.endpoint !== undefined && options.client === undefined && options.caseSource === undefined) {
+            return withReportExecutionSource({ method: "live", requestedModel: options.endpoint.model }, run);
+          }
+          return run();
+        }, kase.id);
       } catch (error) {
         if (!(error instanceof RequestBudgetExceededError)) throw error;
         const cutCases = manifest.cases.slice(index).map(item => ({

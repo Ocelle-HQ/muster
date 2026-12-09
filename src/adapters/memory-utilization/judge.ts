@@ -28,6 +28,7 @@
  * the caller-supplied `seed`.
  */
 
+import { observeReportDispatch } from "../../core/report/executions.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { ChatClient } from "../../core/behavioral/types.js";
 import { blindArmOrder, type ArmPayload } from "./rubric.js";
@@ -135,13 +136,13 @@ export async function gradeArmsWithJudge(
 
   let verdictsByLabel: ReadonlyMap<string, boolean>;
   try {
-    const response = await client.chat(
+    const response = await observeReportDispatch({ role: "judge" }, () => client.chat(
       [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
       {}
-    );
+    ));
     verdictsByLabel = parseVerdicts(response, labels);
   } catch (error) {
     if (error instanceof RequestBudgetExceededError) throw error;

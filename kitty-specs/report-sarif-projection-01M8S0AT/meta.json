@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "bb76d08b9e6bf9d12e6065d813c5b7ed8baa1e2e",
+  "coordination_branch": "kitty/mission-report-sarif-projection-01M8S0AT",
+  "created_at": "2026-12-01T14:32:24.926904+00:00",
+  "flattened": false,
+  "friendly_name": "report sarif projection",
+  "mission_id": "01M8S0AT2YZT0XHG24BE7CA040",
+  "mission_number": 16,
+  "mission_slug": "report-sarif-projection-01M8S0AT",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances report sarif projection on feat/wave-3-96 so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "report sarif projection",
+  "slug": "report-sarif-projection-01M8S0AT",
+  "target_branch": "feat/wave-3-96",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-01T14:38:46.941853+00:00"
+}

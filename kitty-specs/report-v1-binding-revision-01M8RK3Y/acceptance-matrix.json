@@ -1,0 +1,79 @@
+{
+  "mission_slug": "report-v1-binding-revision-01M8RK3Y",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "One additive revision of schemas/report-v1.json, TypeScript contracts and report evidence rubric; every new property optional. Preserve previous v1 reports and schemaVersion. Introduce a stable schema $id and pin exact schema-file bytes.",
+      "proof_type": "automated_test",
+      "evidence": "Portable schema bytes and immutable historical report digest are pinned. The revised standard schema and semantic validator accept all 15 historical positives and reject both known semantic negatives. Duplicate public case IDs retain distinct indexed execution evidence.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T11:22:39.403912+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Report actual manifest, checked-file and fixture bytes for all twelve report-producing command groups. Distinguish no read, failed read, external/private identity and actual consumption; no additional filesystem discovery to fill a report.",
+      "proof_type": "automated_test",
+      "evidence": "The installed CLI and focused command matrix captured consumed raw files across twelve producer groups. Read-before-replacement proves exact bytes and stable external report ownership. One-byte mutation, native path spelling and concurrent scope controls passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:09:24.491775+00:00",
+      "notes": "See reviews/WP06-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Represent observed static, live or replay execution and exact cassette identity. Join heterogeneous executions by zero-based suite-local caseIndex, ordered and unique by index and method. Preserve case order and indices through repeated merge, including duplicate case IDs and skipped cases.",
+      "proof_type": "automated_test",
+      "evidence": "Static and attempted live/replay cases retain actual methods, checked tape identity and skipped/cut omission. Mixed and repeated merges retain source suite rule and case evidence. Mutation reindexing fails.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:17:52.073866+00:00",
+      "notes": "See reviews/WP07-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Add credible per-rule specification/rubric/vendored schema revisions and tool identity per the frozen contract. Expose only actually available/verified provenance.",
+      "proof_type": "automated_test",
+      "evidence": "The installed package resolved independently hashed build-time schema and rubric authority from an unrelated cwd; a one-byte mutation rejects stale authority. Package identity matches installed manifest.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T11:34:38.348953+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Retain default model redaction. Implement explicit report-only opt-in for requested model and actual sampling. No credentials, full endpoints or unintended model exposure.",
+      "proof_type": "automated_test",
+      "evidence": "Eight flag-choice controls preserve native bytes. Separate synthetic role/model, credential, hostname and path collision tests protect default text and allow only observed requested settings opt-in.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:09:24.491775+00:00",
+      "notes": "See reviews/WP06-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Preserve real diagnostic positions; implement path-bound ordinal finding identity, document its stability/limitations, reconcile fingerprint changes with #96/#147/#151.",
+      "proof_type": "automated_test",
+      "evidence": "Red-first heartbeat blank-line, path rename, ordinal and Tools distinct-section controls passed. Display geography remains accurate and protected literal components are omitted before hashing.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T11:31:14.211502+00:00",
+      "notes": "See reviews/WP05-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Reserve only agreed optional fields for #145 case reasons and #147 finding baseline/suppression and waived counts, and approved layer names for #149/#153. No downstream feature execution.",
+      "proof_type": "automated_test",
+      "evidence": "Schema verifies skipped/errored reasons, named adapter layers and visible waived findings. Merge sums explicit known waivers and omits unknown historical totals without performing waiver policy.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:17:52.073866+00:00",
+      "notes": "See reviews/WP07-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

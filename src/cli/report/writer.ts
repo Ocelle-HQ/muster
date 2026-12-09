@@ -1,3 +1,9 @@
+import { caseFileName } from "../../core/cassette/store.js";
+import { projectReportArtifacts, replayCassetteDigest, type ReportInputObservation } from "../../core/report/binding.js";
+import { lookupReportAuthority } from "../../core/report/authority.js";
+import type { ReportExecutionObservation } from "../../core/report/executions.js";
+import type { ExecutionMethod, ReportExecution, ReportExecutionModel, ReportSuiteBinding, Rule } from "../../core/report/types.js";
+import type { StaticProjection } from "./static.js";
 import { createHash, randomUUID } from "node:crypto";
 import { constants, type BigIntStats } from "node:fs";
 import { link, lstat, mkdir, open, readFile, rename, stat, unlink, type FileHandle } from "node:fs/promises";
@@ -5,17 +11,19 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { setTimeout as delay } from "node:timers/promises";
 
 import { canonicalJson } from "../../core/canonical-json.js";
-import { renderJUnit, validateReport, type ReportV1 } from "../../core/report/index.js";
+import { renderJUnit, renderSARIF, validateReport, type ReportV1 } from "../../core/report/index.js";
 import { hasMarkdownIdentity, renderMarkdown } from "../../core/report/markdown.js";
 
 import { hasJUnitIdentity } from "../../core/report/projections/junit.js";
 
-export const reportFormats = ["json", "md", "junit"] as const;
+import { hasSARIFIdentity } from "../../core/report/projections/sarif.js";
+
+export const reportFormats = ["json", "md", "junit", "sarif"] as const;
 export type ReportFormat = typeof reportFormats[number];
 
-const suffix: Record<ReportFormat, string> = { json: ".json", md: ".md", junit: ".junit.xml" };
+export const reportSuffix: Record<ReportFormat, string> = { json: ".json", md: ".md", junit: ".junit.xml", sarif: ".sarif" };
 const serializers: Record<ReportFormat, (report: ReportV1) => string> = {
-  json: canonicalJson, md: renderMarkdown, junit: renderJUnit,
+  json: canonicalJson, md: renderMarkdown, junit: renderJUnit, sarif: renderSARIF,
 };
 
 export interface ReportIdentity {
@@ -64,7 +72,8 @@ export async function identifyReportInput(
   command: string,
   inputPath: string,
   projectRoot = process.cwd(),
-  isPrivatePath: (value: string) => boolean = () => false
+  isPrivatePath: (value: string) => boolean = () => false,
+  observedDigest?: string,
 ): Promise<ReportIdentity> {
   const sourcePath = resolve(projectRoot, inputPath);
   const withinRoot = relative(resolve(projectRoot), sourcePath);
@@ -72,11 +81,14 @@ export async function identifyReportInput(
   let inputId = `${identityLayer}:project:${withinRoot.split(sep).join("/") || "."}`;
   let privateInput: boolean;
   if (isAbsolute(withinRoot) || withinRoot === ".." || withinRoot.startsWith(`..${sep}`)) {
-    let digest = "missing";
-    try {
-      digest = sha256(await readFile(sourcePath));
-    } catch (error) {
-      if (!hasCode(error, "ENOENT")) throw error;
+    let digest = observedDigest;
+    if (digest === undefined) {
+      try {
+        digest = sha256(await readFile(sourcePath));
+      } catch (error) {
+        if (!hasCode(error, "ENOENT")) throw error;
+        digest = "missing";
+      }
     }
     const name = basename(sourcePath);
     const encodedName = encodeURIComponent(name);
@@ -189,6 +201,12 @@ async function checkExisting(
       }
       return existing;
     }
+    if (format === "sarif") {
+      if (!hasSARIFIdentity(await file.readFile(), report)) {
+        throw new Error("existing destination is not an intact SARIF report for this input and command");
+      }
+      return existing;
+    }
     let value: unknown;
     try {
       const bytes = await file.readFile();
@@ -272,7 +290,7 @@ export async function writeReport({ directory, identity, report, formats = ["jso
   const selected = reportFormats.filter(format => formats.includes(format));
   if (selected.length === 0) throw new Error("report has no output format");
   const outputs = selected.map((format): PreparedOutput => {
-    const filename = identity.filename.slice(0, -5) + suffix[format];
+    const filename = identity.filename.slice(0, -5) + reportSuffix[format];
     const destination = join(targetDirectory, filename);
     if (relative(identity.sourcePath, destination) === "") {
       throw new Error("report destination is the source input");
@@ -313,4 +331,76 @@ export async function writeReport({ directory, identity, report, formats = ["jso
       await cleanup(locked.map(({ lock }) => lock));
     }
   }
+}
+
+/** Assemble evidence while the originating case order and private read paths remain available. */
+export function bindOriginalSuite(
+  suite: StaticProjection["suites"][number], identity: ReportIdentity, root: string,
+  producer: {toolName:string; toolVersion:string}, rules: readonly Rule[],
+  inputs: readonly ReportInputObservation[], observations: readonly ReportExecutionObservation[],
+  privateText: (value:string)=>boolean, allowModel: (value:string)=>boolean, includeModel: boolean, verifiedProfileSchema?: string,
+  packRevisions?: ReadonlyMap<string, string>,
+): ReportSuiteBinding {
+  const artifacts = projectReportArtifacts(inputs, input => {
+    // A symlink followed by ".." can reach a different file than lexical normalization.
+    if (input.path.split(sep).includes("..")) return "opaque:"+input.sha256;
+    const path = relative(root,input.path).split(sep).join("/");
+    if (path && !isAbsolute(path) && path !== ".." && !path.startsWith("../") && !privateText(path)) return path;
+    if (resolve(input.path) === identity.sourcePath) return identity.inputId;
+    const name = basename(input.path);
+    return !privateText(name) && path.startsWith("../") ? "external:"+encodeURIComponent(name)+":"+input.sha256
+      : "private:"+input.sha256;
+  });
+  const grouped = new Map<string,{row:ReportExecution; files:Set<string>; models:Map<string,ReportExecutionModel>}>();
+  const methods = new Set<ExecutionMethod>();
+  for (const event of observations) {
+    const {caseIndex,method,model} = event;
+    if (caseIndex !== undefined && (!suite.cases[caseIndex] || suite.cases[caseIndex].status === "skipped")) continue;
+    methods.add(method);
+    if (caseIndex === undefined) continue;
+    const key = canonicalJson([caseIndex,method]);
+    const entry = grouped.get(key) ?? {row:{caseIndex,method},files:new Set<string>(),models:new Map<string,ReportExecutionModel>()};
+    grouped.set(key,entry);
+    if (method === "replay" && event.cassetteLookup && event.cassetteCaseId) entry.files.add(caseFileName(event.cassetteCaseId));
+    if (includeModel && model) {
+      const requestedModel = model.requestedModel && allowModel(model.requestedModel) ? model.requestedModel : undefined;
+      const sampling = model.sampling && Object.fromEntries(Object.entries(model.sampling).filter(([k,v]) =>
+        ["temperature","topP","seed"].includes(k) && typeof v === "number" && Number.isFinite(v) && (k !== "seed" || Number.isSafeInteger(v))));
+      const kept = {role:model.role, ...(requestedModel && {requestedModel}), ...(sampling && Object.keys(sampling).length && {sampling})};
+      if (kept.requestedModel || kept.sampling) entry.models.set(canonicalJson(kept),kept);
+    }
+  }
+  const cmp = (a:string,b:string) => a < b ? -1 : Number(a > b);
+  const executions = [...grouped.values()].map(({row,files,models}) => {
+    if (row.method === "replay") {
+      const pairs = inputs.filter(i => i.role === "cassette" && (basename(i.path) === "_suite-index.json" || files.has(basename(i.path))))
+        .map(i=>[basename(i.path),i.sha256] as const);
+      const digest = replayCassetteDigest(pairs);
+      if (digest) row.cassetteSha256 = digest;
+    }
+    if (models.size) row.models = [...models.values()].sort((a,b)=>cmp(a.role,b.role)||cmp(canonicalJson(a),canonicalJson(b)));
+    return row;
+  }).sort((a,b)=>a.caseIndex-b.caseIndex||cmp(a.method,b.method));
+  const packRules = packRevisions && new Set(suite.cases.flatMap(item =>
+    item.evidence.layer === "rule-pack" ? (item.evidence.findings ?? []).map(finding => finding.ruleId) : []));
+  const ruleRevisions = rules.flatMap(rule => {
+    if (rule.layer === "rule-pack") {
+      const digest = packRevisions?.get(rule.id);
+      return digest !== undefined && packRules?.has(rule.id) ? [{ ruleId: rule.id, rulePackSha256: digest }] : [];
+    }
+    let reference = lookupReportAuthority(rule.shortDescription) ?? (rule.helpUri ? lookupReportAuthority(rule.helpUri) : undefined);
+    if (!reference && ["cts","rfc1","behave"].includes(rule.layer)) {
+      const rfc = lookupReportAuthority("src/adapters/rfc1/schema.json");
+      if (rule.name === "Appendix E") reference = rfc;
+      else if (rule.name.startsWith("§") && rfc?.specVersion) reference = {specVersion:rfc.specVersion};
+    }
+    if (verifiedProfileSchema && rule.id === "skprofile/schema-conformance-violation") {
+      const checked = inputs.find(i => i.role === "fixture" && resolve(i.path) === resolve(verifiedProfileSchema));
+      if (checked) reference = {...reference,schemaSha256:checked.sha256};
+    }
+    return reference ? [{ruleId:rule.id,...reference}] : [];
+  }).sort((a,b)=>cmp(a.ruleId,b.ruleId));
+  return {inputId:identity.inputId,...producer,artifacts,
+    ...(methods.size === 1 && {method:[...methods][0]}),
+    ...(executions.length && {executions}), ...(ruleRevisions.length && {ruleRevisions})};
 }

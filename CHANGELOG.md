@@ -12,6 +12,34 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Added
 
+- **Run repository conformance checks together (#155).** Use `muster init`
+  to discover local inputs, then `muster run` to evaluate configured layers
+  and save individual reports and a merged result.
+
+- **Export static findings as SARIF (#96).** Use `--report-format sarif` on a layer check or report merge to retain available locations, fingerprints and waiver metadata in a local SARIF 2.1.0 file.
+
+- **Check Cursor project rule activation (#153).** Run `muster cursor-rules check <directory>` to see which rules apply automatically, require a manual mention, or have a file format error in the Agents Window.
+
+- **Check Markdown against a local rule pack (#152).** Use
+  `check --rule-pack` for declarative policy rules. Reports cite the policy
+  and bind each custom finding to its pack revision. Lowering a strict RFC
+  error requires an active waiver for each affected finding.
+
+- **Check Claude subagent definitions before merge (#149).** Run `muster claude-subagent check <directory>` to find front-matter errors, unknown fields and duplicate names across local Markdown files.
+
+- **Prepare unsigned report attestations (#148).** Use `muster attest` to bind exact v1 report bytes and named SHA-256 subjects in an in-toto statement.
+
+- **Expose report-v1 package entry points (#150).** ESM consumers can import report types, validation and Markdown helpers, and the standalone schema. The CLI and library require Node 22.12.0 or later.
+
+- Compare saved report-v1 files or directories offline with `muster report diff` (#151). The default gate detects new static findings. Add `--fail-on-inconclusive` to also gate on incomplete or descriptive evidence.
+
+- **Gate on new static findings (#147).** Record reviewed findings with
+  `--write-baseline`, apply them with `--baseline`, and use `--waivers` for
+  expiring exceptions. Policy commands return the gate result while reports
+  retain the native conformance verdict.
+
+- **Bind v1 reports to their inputs and rule sources (#144).** Reports identify the producer package, record digests of consumed inputs and distinguish observed live, replay and static work. Merged suites retain their originating evidence. Use `--report-include-model` with `--report` to include available requested model settings.
+
 - **Offer competing tools in Skills conformance (#82).** Add an ordered
   `distractorTools` list to a non-control behavioral case to offer other
   descriptions alongside the target. Existing cases offer the target alone.
@@ -76,6 +104,14 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- **Scope RFC-1 document reads to a trusted root.** `muster check` and
+  `muster resolve` use the working directory for the input document and its
+  composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
+  when those files live under a different trusted root.
+
+- Crosslayer verifies that relative case includes and layer fixtures resolve
+  to regular files beneath the manifest directory before consuming their
+  contents (#71).
 - Spec Kitty profile findings could cite a schema revision that did not match
   the local schema. `muster skprofile run` now rejects an altered schema file
   or an unknown commit before emitting findings. Reviewed schema copies

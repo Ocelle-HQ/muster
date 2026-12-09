@@ -234,7 +234,7 @@ describe("T019 manifest.json", () => {
 // T019 — Manifest runner: static cases pass, behavioral cases skip
 // ---------------------------------------------------------------------------
 
-describe.sequential("T019 manifest runner", () => {
+describe("T019 manifest runner", { concurrent: false }, () => {
   it("runs without throwing", async () => {
     await expect(runOfflineManifest()).resolves.not.toThrow();
   });
@@ -325,7 +325,7 @@ describe.sequential("T019 manifest runner", () => {
   });
 });
 
-describe.sequential("T019 live manifest runner", () => {
+describe("T019 live manifest runner", { concurrent: false }, () => {
   it.skipIf(resolveEndpointBaseUrl().baseUrl === undefined)(
     "behavioral cases run (not skipped) when an endpoint is configured",
     async () => {
@@ -351,7 +351,7 @@ describe.sequential("T019 live manifest runner", () => {
 // are called), and FR-008 (errored run counts as a failed run).
 // ---------------------------------------------------------------------------
 
-describe.sequential("T019 behavioral path (stub client)", () => {
+describe("T019 behavioral path (stub client)", { concurrent: false }, () => {
   let savedEndpoint: string | undefined;
 
   beforeEach(() => {
@@ -607,7 +607,7 @@ describe("T020 HeartbeatAdapter SpecAdapter boundary", () => {
 // T022 — Static fixture suite: all static cases pass
 // ---------------------------------------------------------------------------
 
-describe.sequential("T022 static fixture suite", () => {
+describe("T022 static fixture suite", { concurrent: false }, () => {
   const staticCaseIds = ["hb-static-001", "hb-static-002", "hb-static-003", "hb-static-004"];
 
   it("all 4 static cases pass in the manifest runner", async () => {

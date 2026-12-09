@@ -13,9 +13,9 @@
  * from outside (in the CLI), and core never imports this module.
  */
 
+import { readReportInputSync, readReportInput } from "../../core/report/binding.js";
 import { budgetClient, RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { resolve as resolvePath, dirname } from "node:path";
 import type {
   EffectiveConfig,
@@ -116,7 +116,7 @@ export interface ManifestSummary {
  * @throws Error if the file is not valid JSON or missing the 'cases' array.
  */
 export function loadManifestFile(manifestPath: string): ManifestFile {
-  const raw = readFileSync(manifestPath, "utf-8");
+  const raw = readReportInputSync(manifestPath, "manifest").toString("utf8");
   const data = JSON.parse(raw) as unknown;
   if (
     typeof data !== "object" ||
@@ -130,34 +130,26 @@ export function loadManifestFile(manifestPath: string): ManifestFile {
   return data as ManifestFile;
 }
 
-/**
- * Check whether a LintReport satisfies the static-lint expectation object.
- * Returns true when all specified expectation fields match the report.
- */
-function checkStaticLintExpectation(
-  report: LintReport,
-  exp: Record<string, unknown>
-): boolean {
-  if ("ok" in exp && exp["ok"] !== undefined && report.ok !== exp["ok"]) {
-    return false;
-  }
-  if ("isEmpty" in exp && exp["isEmpty"] !== undefined && report.isEmpty !== exp["isEmpty"]) {
-    return false;
-  }
-  if ("hasRule" in exp && typeof exp["hasRule"] === "string") {
-    if (!report.findings.some((f) => f.rule === exp["hasRule"])) {
-      return false;
-    }
-  }
-  if (
-    "findings" in exp &&
-    Array.isArray(exp["findings"]) &&
-    (exp["findings"] as unknown[]).length === 0 &&
-    report.findings.length !== 0
-  ) {
-    return false;
-  }
-  return true;
+const staticPolicyEvidence = new WeakMap<CaseResult, {
+  path: string;
+  findings: LintReport["findings"];
+  blocksOk: boolean;
+  blocksEmpty: boolean;
+  residual: boolean;
+}>();
+
+export function heartbeatStaticPolicyEvidence(result: CaseResult) {
+  return staticPolicyEvidence.get(result);
+}
+
+/** Record each native expectation clause before combining the verdict. */
+function checkStaticLintExpectation(report: LintReport, exp: Record<string, unknown>) {
+  const okMatches = exp["ok"] === undefined || report.ok === exp["ok"];
+  const emptyMatches = exp["isEmpty"] === undefined || report.isEmpty === exp["isEmpty"];
+  const ruleMatches = typeof exp["hasRule"] !== "string" ||
+    report.findings.some(finding => finding.rule === exp["hasRule"]);
+  const findingsMatch = !Array.isArray(exp["findings"]) || exp["findings"].length !== 0 || report.findings.length === 0;
+  return { okMatches, emptyMatches, ruleMatches, findingsMatch };
 }
 
 /**
@@ -173,7 +165,7 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
 
   let raw: string;
   try {
-    raw = readFileSync(absPath, "utf-8");
+    raw = readReportInputSync(absPath, "checked-file").toString("utf8");
   } catch {
     return {
       id: kase.id,
@@ -187,9 +179,9 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
 
   const heartbeatFile = parseHeartbeat(absPath, raw);
   const report = lintHeartbeat(heartbeatFile);
-  const passed = checkStaticLintExpectation(report, kase.expectation);
-
-  return {
+  const { okMatches, emptyMatches, ruleMatches, findingsMatch } = checkStaticLintExpectation(report, kase.expectation);
+  const passed = okMatches && emptyMatches && ruleMatches && findingsMatch;
+  const result: CaseResult = {
     id: kase.id,
     description: kase.description,
     gradingClass: kase.gradingClass,
@@ -202,6 +194,13 @@ function gradeStaticLintCase(kase: ManifestCase, projectRoot: string): CaseResul
       findingRules: report.findings.map((f) => f.rule),
     },
   };
+  const blocksOk = !okMatches && kase.expectation["ok"] === true;
+  const blocksEmpty = !findingsMatch && kase.expectation["ok"] !== false;
+  staticPolicyEvidence.set(result, {
+    path: absPath, findings: report.findings, blocksOk, blocksEmpty,
+    residual: !emptyMatches || !ruleMatches || (!okMatches && !blocksOk) || (!findingsMatch && !blocksEmpty),
+  });
+  return result;
 }
 
 /**
@@ -271,7 +270,7 @@ async function runActionDiffCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const recurrenceManifest = buildRecurrenceManifest(kase, absChecklistPath);
   const checklist = applyManifest(fileBase, recurrenceManifest);
@@ -352,7 +351,7 @@ async function runIdempotencyCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const recurrenceManifest = buildRecurrenceManifest(kase, absChecklistPath);
   const checklist = applyManifest(fileBase, recurrenceManifest);
@@ -417,7 +416,7 @@ async function runQuietAckCase(
   k: number
 ): Promise<CaseResult> {
   const absChecklistPath = resolvePath(root, kase.checklistPath);
-  const raw = readFileSync(absChecklistPath, "utf-8");
+  const raw = readReportInputSync(absChecklistPath, "checked-file").toString("utf8");
   const fileBase = parseHeartbeat(absChecklistPath, raw);
   const checklist = applyManifest(fileBase, { checklistPath: absChecklistPath, items: [] });
 
@@ -468,6 +467,11 @@ interface HeartbeatBehavioralSession {
 
 interface HeartbeatRunOptions {
   budget?: RequestBudget;
+  /** Retains final result identity for ordinary live cases with admitted attempts. */
+  validateSkipped?: (kase:ManifestCase,root:string)=>Promise<void>;
+  scopedEndpoint?: Parameters<typeof makeClient>[0] | null;
+  clientFactory?: typeof makeClient;
+  observeLive?: (result: CaseResult, requestedModel: string) => void;
   configureBehavioral?: (
     inputs: {id: string; runs: number}[],
     manifest: ManifestFile,
@@ -532,9 +536,7 @@ async function gradeBehavioralCase(
  * Behavioral cases (action-diff, idempotency, quiet-ack) are skipped when
  * MUSTER_ENDPOINT is not set (pass^k grading requires a BYOM endpoint).
  * When MUSTER_ENDPOINT IS set, they run through the core behavioral client
- * (src/core/behavioral/client.ts) with the WP02/WP03 graders (FR-001,
- * FR-004/005/006, FR-008).
- *
+ * (src/core/behavioral/client.ts) with the WP02/WP03 graders (FR-001, FR-004/005/006, FR-008).
  * @param manifestPath - Absolute or project-relative path to manifest.json.
  * @param projectRoot  - Root directory for resolving relative fixture paths.
  *                       Defaults to the manifest file's parent directory.
@@ -553,7 +555,7 @@ export async function runManifest(
     ? manifest.cases.filter(isBehavioralCase).map(kase => ({id:kase.id, runs:declaredRuns(kase)}))
     : [];
   const start = inputs.length ? configure?.(inputs, manifest) : undefined;
-  const endpointUrl = configure ? undefined : resolveEndpointBaseUrl().baseUrl;
+  const endpointUrl = options.scopedEndpoint !== undefined ? options.scopedEndpoint?.baseUrl : configure ? undefined : resolveEndpointBaseUrl().baseUrl;
 
   const results: CaseResult[] = [];
 
@@ -572,13 +574,19 @@ export async function runManifest(
         if (start) {
           result = await gradeBehavioralSession(kase, root, start(kase.id));
         } else if (endpointUrl !== undefined) {
-          const client = makeClient({
+          const model = options.scopedEndpoint?.model ?? process.env["MUSTER_MODEL"] ?? "default";
+          const client = (options.clientFactory ?? makeClient)(options.scopedEndpoint ?? {
             baseUrl: endpointUrl,
-            model: process.env["MUSTER_MODEL"] ?? "default",
+            model,
             apiKeyEnv: "MUSTER_API_KEY",
           });
           result = await gradeBehavioralCase(kase, root, options.budget ? budgetClient(client, options.budget) : client);
+          const attempts = result.detail?.runResults;
+          if (options.observeLive && Array.isArray(attempts) && attempts.length > 0) {
+            options.observeLive(result, model);
+          }
         } else {
+          await options.validateSkipped?.(kase,root);
           result = {
             id: kase.id,
             description: kase.description,
@@ -644,8 +652,8 @@ export async function runManifest(
  * It reads the file, parses, and lints — byte-stable deterministic output
  * (NFR-001).
  */
-export async function checkHeartbeatFile(filePath: string): Promise<LintReport> {
-  const raw = await readFile(filePath, "utf-8");
+export async function checkHeartbeatFile(filePath: string, checkedBytes?: Buffer): Promise<LintReport> {
+  const raw = (checkedBytes ?? await readReportInput(filePath, "checked-file")).toString("utf8");
   const heartbeatFile = parseHeartbeat(filePath, raw);
   return lintHeartbeat(heartbeatFile);
 }

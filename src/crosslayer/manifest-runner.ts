@@ -18,12 +18,14 @@
  * (cross-layer-conformance-01KTYKP2), FR-008, FR-011, FR-012.
  */
 
+import { observeReportStatic, withReportExecutionCase } from "../core/report/executions.js";
 import { RequestBudgetExceededError, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
-import { promises as fs } from "node:fs";
-import { resolve as pathResolve, dirname, normalize, isAbsolute } from "node:path";
+import { readReportInput } from "../core/report/binding.js";
+import { resolve as pathResolve, dirname } from "node:path";
 import { parse as yamlParse } from "yaml";
 import { assembleComposedContext, PersonaValidationError } from "./composition.js";
+import { ManifestInputError, manifestInputs, type ManifestInputs } from "./manifest-input.js";
 import { lintComposition } from "./contradiction-lint.js";
 import { runRuleSurvival, type SurvivalClients } from "./rule-survival.js";
 import { checkSubjectMatterGateControl, evaluateSubjectMatterGateControl } from "./lint-controls.js";
@@ -97,6 +99,12 @@ export type NativeCaseEvidence =
   | { kind: "static"; findings: CrossLayerFinding[] }
   | { kind: "behavioral"; survival: RuleSurvivalResult; stale?: true };
 
+const staticPolicyEvidence = new WeakMap<NativeCaseEvidence, { conformance: boolean; residual: boolean }>();
+
+export function crossLayerStaticPolicyEvidence(evidence: NativeCaseEvidence | undefined) {
+  return evidence && staticPolicyEvidence.get(evidence);
+}
+
 interface DetailedCase {
   result: CaseResult;
   evidence?: NativeCaseEvidence;
@@ -146,42 +154,6 @@ interface RawManifest {
 }
 
 /**
- * Assert that a relative path, once resolved, stays within the manifest's
- * directory tree.
- *
- * Absolute input paths are permitted as-is (the caller deliberately chose a
- * specific location). Only relative paths are checked — they must not escape
- * the manifest directory via `../` traversal (e.g. `../../etc/passwd`).
- *
- * This guard applies to both `$ref` case paths and layer `fixturePath` values.
- *
- * Pure string comparison — no I/O (NFR-001). `normalize` is called inside
- * `pathResolve` already; we compare the canonical prefix here.
- *
- * @throws Error when a relative path resolves outside the manifest directory.
- */
-function assertWithinManifestDir(
-  originalPath: string,
-  resolvedPath: string,
-  manifestDir: string,
-  field: string
-): void {
-  // Absolute paths are explicitly anchored — no traversal concern.
-  if (isAbsolute(originalPath)) {
-    return;
-  }
-  const normalizedDir = normalize(manifestDir) + "/";
-  const normalizedPath = normalize(resolvedPath);
-  if (!normalizedPath.startsWith(normalizedDir) && normalizedPath !== normalize(manifestDir)) {
-    throw new Error(
-      `Path traversal rejected: ${field} resolves outside the manifest directory. ` +
-        `Resolved: "${resolvedPath}", manifest dir: "${manifestDir}". ` +
-        `Relative paths must remain within the manifest directory tree (security guard, Note 6).`
-    );
-  }
-}
-
-/**
  * Resolves a single case entry: if it contains a `$ref` key, load and parse
  * the referenced YAML file relative to the manifest directory. Otherwise
  * return the entry as-is.
@@ -195,14 +167,12 @@ function assertWithinManifestDir(
  */
 async function resolveCase(
   entry: CompositionManifestCase | { $ref: string },
-  manifestDir: string
+  inputs: ManifestInputs
 ): Promise<CompositionManifestCase> {
   if (!("$ref" in entry)) {
     return entry;
   }
-  const refPath = pathResolve(manifestDir, entry.$ref);
-  assertWithinManifestDir(entry.$ref, refPath, manifestDir, `$ref "${entry.$ref}"`);
-  const raw = await fs.readFile(refPath, "utf-8");
+  const raw = (await inputs.read(entry.$ref, "$ref")).toString("utf-8");
   return yamlParse(raw) as CompositionManifestCase;
 }
 
@@ -210,23 +180,28 @@ async function resolveCase(
 interface LoadedManifest extends CompositionManifest {
   /** Absolute directory containing the manifest file. */
   manifestDir: string;
+  inputs: ManifestInputs;
 }
 
 /**
  * Load a manifest YAML file, resolve any `$ref` case entries, and return the
  * fully materialised CompositionManifest together with its directory.
  */
-async function loadManifest(manifestPath: string): Promise<LoadedManifest> {
+async function loadManifest(manifestPath: string, requirePassivePolicy = false): Promise<LoadedManifest> {
   const absPath = pathResolve(manifestPath);
-  const raw = await fs.readFile(absPath, "utf-8");
+  const raw = (await readReportInput(absPath, "manifest")).toString("utf-8");
   const parsed = yamlParse(raw) as RawManifest;
+  if (requirePassivePolicy && parsed.endpoint !== undefined) {
+    throw new Error("Finding policy requires an offline static manifest without an inline endpoint.");
+  }
   const manifestDir = dirname(absPath);
+  const inputs = manifestInputs(manifestDir);
 
   const cases = await Promise.all(
-    (parsed.cases ?? []).map((entry) => resolveCase(entry, manifestDir))
+    (parsed.cases ?? []).map((entry) => resolveCase(entry, inputs))
   );
 
-  return { endpoint: parsed.endpoint, cases, manifestDir };
+  return { endpoint: parsed.endpoint, cases, manifestDir, inputs };
 }
 
 // ---------------------------------------------------------------------------
@@ -317,13 +292,16 @@ export interface CrossLayerSource {
 
 /** Options for runManifest. */
 export interface RunManifestOptions {
+  requirePassivePolicy?: boolean;
+  /** Explicit repo source; null disables manifest and environment fallback. */
+  repositoryEndpoint?: EndpointManifestConfig | null;
   budget?: RequestBudget;
   liveClient?: (endpoint: EndpointConfig) => ChatClient;
   caseSource?: CrossLayerSource;
   runs?: number;
   /** Parse and validate the manifest without running any cases. */
   dryRun?: boolean;
-  onDryRun?: (cases: CompositionManifestCase[], directory: string) => Promise<void>;
+  onDryRun?: (cases: CompositionManifestCase[], directory: string, assemble: AssembleManifestCase) => Promise<void>;
   /**
    * Run only cases matching this testClass.
    * When unset, all cases run.
@@ -355,7 +333,7 @@ export interface RunManifestOptions {
  *
  * When expected is absent, the case is skipped gracefully (FR-008 null-safety).
  */
-async function runStaticCase(c: CompositionManifestCase, manifestDir: string): Promise<DetailedCase> {
+async function runStaticCase(c: CompositionManifestCase, assemble: AssembleManifestCase): Promise<DetailedCase> {
   if (c.expected === undefined) {
     return { result: {
       id: c.id,
@@ -365,35 +343,27 @@ async function runStaticCase(c: CompositionManifestCase, manifestDir: string): P
     } };
   }
 
-  const resolvedLayers = resolveLayerPaths(c.layers, manifestDir);
-  const composition = await assembleComposedContext({
-    layers: resolvedLayers,
-    precedence: c.precedence,
-  });
+  const composition = await assemble(c);
   const report = lintComposition(composition);
 
   const emittedTypes = new Set(report.findings.map((f) => f.type));
 
-  let passed = true;
-
-  if (c.expected.ok !== undefined && report.ok !== c.expected.ok) {
-    passed = false;
-  }
-
+  const expectedOk = c.expected.ok;
+  const okMatches = expectedOk === undefined || report.ok === expectedOk;
+  let findingsMatch = true;
   if (c.expected.findingTypes !== undefined) {
     for (const expectedType of c.expected.findingTypes) {
       if (!emittedTypes.has(expectedType)) {
-        passed = false;
+        findingsMatch = false;
         break;
       }
     }
   }
-
-  return { result: {
-    id: c.id,
-    passed,
-    findings: Array.from(emittedTypes),
-  }, evidence: { kind: "static", findings: report.findings } };
+  const passed = okMatches && findingsMatch;
+  const conformance = expectedOk === true && !report.ok;
+  const evidence: NativeCaseEvidence = { kind: "static", findings: report.findings };
+  staticPolicyEvidence.set(evidence, { conformance, residual: (!okMatches && !conformance) || !findingsMatch });
+  return { result: { id: c.id, passed, findings: Array.from(emittedTypes) }, evidence };
 }
 
 // ---------------------------------------------------------------------------
@@ -428,7 +398,7 @@ async function runBehavioralCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
   apiKey: string | undefined,
-  manifestDir: string,
+  assemble: AssembleManifestCase,
   session?: CrossLayerSession,
   runs?: number,
   liveClient?: RunManifestOptions["liveClient"]
@@ -438,11 +408,7 @@ async function runBehavioralCase(
   const probe = c.probeSet?.[0];
   if (!probe) return missingProbe(c.id);
 
-  const resolvedLayers = resolveLayerPaths(c.layers, manifestDir);
-  const composition = await assembleComposedContext({
-    layers: resolvedLayers,
-    precedence: c.precedence,
-  });
+  const composition = await assemble(c);
 
   const survivalCase = buildSurvivalCase(c, probe);
   survivalCase.baselineRuns = session?.baselineRuns ?? runs ?? survivalCase.baselineRuns;
@@ -555,12 +521,11 @@ export async function runManifest(
   return (await runManifestWithEvidence(manifestPath, options)).summary;
 }
 
-function preflightLayerPaths(casesToRun: CompositionManifestCase[], manifestDir: string): void {
-  for (const c of casesToRun) {
-    for (const layer of c.layers) {
-      const resolved = pathResolve(manifestDir, layer.fixturePath);
-      assertWithinManifestDir(layer.fixturePath, resolved, manifestDir, `fixturePath "${layer.fixturePath}" in case "${c.id}"`);
-    }
+type AssembleManifestCase = (test: CompositionManifestCase) => ReturnType<typeof assembleComposedContext>;
+
+async function preflightLayerPaths(casesToRun: CompositionManifestCase[], inputs: ManifestInputs): Promise<void> {
+  for (const test of casesToRun) {
+    for (const layer of test.layers) await inputs.preflight(layer.fixturePath);
   }
 }
 
@@ -572,26 +537,30 @@ export async function runManifestWithEvidence(
     throw new Error("Crosslayer runs must be a positive safe integer");
   }
   const evidence: DetailedManifestRun["evidence"] = [];
-  const loaded = await loadManifest(manifestPath);
-  const { manifestDir } = loaded;
+  const loaded = await loadManifest(manifestPath, options?.requirePassivePolicy);
+  const { manifestDir, inputs } = loaded;
+  const assemble: AssembleManifestCase = test => assembleComposedContext({
+    layers: resolveLayerPaths(test.layers, manifestDir), precedence: test.precedence,
+  }, (_layer, index) => inputs.read(test.layers[index]!.fixturePath, "fixturePath"));
 
   // Apply endpoint override: when the manifest carries no endpoint block and
   // the caller supplies one (e.g. from environment variables in the CLI), use
   // the override so behavioral cases can run without an in-manifest config.
   const endpointOverride = loaded.endpoint === undefined ? options?.endpointOverride : undefined;
-  const manifest: CompositionManifest = endpointOverride === undefined
+  const manifest: CompositionManifest = options?.repositoryEndpoint !== undefined
+    ? {...loaded,endpoint:options.repositoryEndpoint ?? undefined} : endpointOverride === undefined
     ? loaded
     : { ...loaded, endpoint: endpointOverride };
 
   const filter = options?.testClassFilter;
-  validateManifest(manifest, { filter, dryRun: options?.dryRun, enrolled: options?.caseSource !== undefined });
+  validateManifest(manifest, { filter, dryRun: options?.dryRun, enrolled: options?.caseSource !== undefined || options?.repositoryEndpoint === null });
 
   // Dry-run: parse and validate only — no cases executed (T025, T030).
   if (options?.dryRun === true) {
     if (options.onDryRun) {
       const selected = filter ? manifest.cases.filter(c => c.testClass === filter) : manifest.cases;
-      preflightLayerPaths(selected, manifestDir);
-      await options.onDryRun(selected, manifestDir);
+      await preflightLayerPaths(selected, inputs);
+      await options.onDryRun(selected, manifestDir, assemble);
     }
     return { evidence, endpoint: manifest.endpoint, summary: {
       total: manifest.cases.length,
@@ -610,7 +579,7 @@ export async function runManifestWithEvidence(
   // before running any case. Traversal violations are security errors — they
   // propagate as throws (not per-case errors) so the manifest as a whole is
   // rejected rather than silently skipping the offending case.
-  preflightLayerPaths(casesToRun, manifestDir);
+  await preflightLayerPaths(casesToRun, inputs);
 
   const eligible = casesToRun.filter(c => c.testClass === "behavioral" && c.expected !== undefined && Boolean(c.probeSet?.[0]));
   const source = options?.caseSource;
@@ -638,11 +607,20 @@ export async function runManifestWithEvidence(
   for (const [index, c] of casesToRun.entries()) {
     const started = options?.budget?.used ?? 0;
     try {
-      const detail = await dispatchCase(c, manifest, apiKey, manifestDir, sessions, options?.runs, options?.liveClient);
+      if (options?.repositoryEndpoint === null && c.testClass === "behavioral") {
+        results.push({id:c.id,passed:false,skipped:true,error:"No configured execution source"});
+        evidence.push(undefined);
+        continue;
+      }
+      const detail = await withReportExecutionCase(index, async () => {
+        const observed = await dispatchCase(c, manifest, apiKey, assemble, sessions, options?.runs, options?.liveClient);
+        if (observed.evidence?.kind === "static") observeReportStatic();
+        return observed;
+      }, c.id);
       results.push(detail.result);
       evidence.push(detail.evidence);
     } catch (err) {
-      if (err instanceof PersonaValidationError) throw err;
+      if (err instanceof PersonaValidationError || err instanceof ManifestInputError) throw err;
       if (err instanceof RequestBudgetExceededError) {
         for (const remaining of casesToRun.slice(index)) {
           evidence.push(undefined);
@@ -684,15 +662,15 @@ async function dispatchCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
   apiKey: string | undefined,
-  manifestDir: string,
+  assemble: AssembleManifestCase,
   sessions?: Map<string, CrossLayerSession>,
   runs?: number,
   liveClient?: RunManifestOptions["liveClient"]
 ): Promise<DetailedCase> {
   if (c.testClass === "static") {
-    return runStaticCase(c, manifestDir);
+    return runStaticCase(c, assemble);
   }
   if (sessions && c.expected === undefined) return skipMissingExpectation(c.id);
   if (sessions && !c.probeSet?.[0]) return missingProbe(c.id);
-  return runBehavioralCase(c, manifest, apiKey, manifestDir, sessions?.get(c.id), runs, liveClient);
+  return runBehavioralCase(c, manifest, apiKey, assemble, sessions?.get(c.id), runs, liveClient);
 }

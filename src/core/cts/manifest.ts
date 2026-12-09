@@ -10,7 +10,7 @@
  * the whole `src/core/cts/` surface).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../report/binding.js";
 import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Mode } from "../adapter.js";
@@ -257,7 +257,7 @@ export async function loadManifest(path: string): Promise<CtsCase[] | Violation[
 
   let raw: string;
   try {
-    raw = await readFile(manifestPath, "utf8");
+    raw = (await readReportInput(manifestPath, "manifest")).toString("utf8");
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return [violation("manifest", `cannot read manifest "${manifestPath}": ${reason}`)];
