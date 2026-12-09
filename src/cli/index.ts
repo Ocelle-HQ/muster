@@ -169,7 +169,7 @@ import { registerAttestCommand } from "./report/attest.js";
 import { registerReportCommands } from "./report/diff.js";
 import { createReportFinalizer, readReportOptions, registerReportOptions, type DeferReport, type ReportOptions } from "./report/options.js";
 import { behaveEvidence, projectTrial, skillsEvidence, projectSop, projectCrossLayer, projectHeartbeatCase, projectA2aCase, verdictTiming, withTiming } from "./report/behavioral.js";
-import { endpointIdentity, reportTextRedactor, scrubProjection, scrubWaiverSuppression, type EndpointIdentity } from "./report/privacy.js";
+import { endpointIdentity, modelNameLooksLikePath, reportTextRedactor, scrubProjection, scrubWaiverSuppression, type EndpointIdentity } from "./report/privacy.js";
 import { portableDiagnosticText, Projection, withFindingIdentity, nativeOutcome, projectSkillsStaticCase, reportCase } from "./report/static.js";
 import { CrossLayerCassette, SopCassette } from "./sop-crosslayer-cassette.js";
 import { sopStaleRun } from "../adapters/openclaw-sop/manifest.js";
@@ -446,7 +446,7 @@ async function runReported(
     }));
     const safeModel = reportTextRedactor(identities,true);
     const allowModel = (value:string) => safeModel(value) === value &&
-      !/([a-z][a-z0-9+.-]*:\/\/|^[/\\]|^[A-Z]:[/\\]|(?:^|[/\\])\.\.(?:[/\\]|$))/iu.test(value);
+      !modelNameLooksLikePath(value);
     const producer = {toolName:PACKAGE.name,toolVersion:VERSION};
     const artifactRoot = inputKind === "directory" && !locate(primaryPath) ? primaryPath : root;
     for (const suite of reportOptions ? projection.suites : []) {

@@ -50,6 +50,19 @@ it("indexes real ATX headings, balances fence markers, and stops a section at an
   expect(check("# Different\n", text)[0]?.message).toMatch(/missing/u);
 });
 
+it.each([
+  ["three-space opening and longer close", "   ~~~~md\n~~~~~ \t\n# Escalation\n", true],
+  ["four-space indentation", "    ~~~md\n# Escalation\n", true],
+  ["short or different closing marker", "````md\n```\n~~~~\n# Escalation\n", false],
+  ["backtick in backtick info", "```md`tag\n# Escalation\n", true],
+  ["backtick in tilde info", "~~~md`tag\n# Escalation\n", false],
+  ["nonblank closing tail", "~~~md\n~~~ tail\n# Escalation\n", false],
+  ["CRLF fences", "~~~md\r\n~~~\r\n# Escalation\n", true],
+] as const)("preserves heading eligibility for %s", (_example, source, visible) => {
+  const escalation = spec({ kind: "required-section", heading: "Escalation" });
+  expect(check(source, escalation)).toHaveLength(visible ? 0 : 1);
+});
+
 it("checks nested front matter once against exact own property paths", () => {
   const input = "---\nworkflow:\n  steps: [1, 2]\n---\nBody\n";
   const steps = spec({ kind: "front-matter-schema", schema: { type: "array", items: { type: "integer" } } },

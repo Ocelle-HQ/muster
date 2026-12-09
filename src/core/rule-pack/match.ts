@@ -83,6 +83,19 @@ function headingTitle(raw: string): string {
   return end === 0 || before === " " || before === "\t" ? title.slice(0, end).trimEnd() : title;
 }
 
+function scanFence(text: string) {
+  let start = 0;
+  while (start < 3 && text[start] === " ") start++;
+  const marker = text[start];
+  if (marker !== "`" && marker !== "~") return undefined;
+
+  let end = start + 1;
+  while (text[end] === marker) end++;
+  const length = end - start;
+  if (length < 3) return undefined;
+  return { marker, length, tail: text.slice(end) };
+}
+
 function sectionsIn(source: string, document: MarkdownBody): Map<string, Section[]> {
   const sections = new Map<string, Section[]>();
   const openSections: Section[] = [];
@@ -95,12 +108,12 @@ function sectionsIn(source: string, document: MarkdownBody): Map<string, Section
     const end = newline === -1 ? source.length : newline;
     const next = newline === -1 ? end : end + 1;
     const text = source.slice(start, end);
-    const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/su.exec(text);
+    const fenceLine = scanFence(text);
     if (fence) {
-      if (fenceLine && fenceLine[1]![0] === fence.marker && fenceLine[1]!.length >= fence.length &&
-          /^[ \t]*$/u.test(fenceLine[2]!)) fence = undefined;
-    } else if (fenceLine && (fenceLine[1]![0] === "~" || !fenceLine[2]!.includes("`"))) {
-      fence = { marker: fenceLine[1]![0]!, length: fenceLine[1]!.length };
+      if (fenceLine && fenceLine.marker === fence.marker && fenceLine.length >= fence.length &&
+          /^[ \t]*$/u.test(fenceLine.tail)) fence = undefined;
+    } else if (fenceLine && (fenceLine.marker === "~" || !fenceLine.tail.includes("`"))) {
+      fence = { marker: fenceLine.marker, length: fenceLine.length };
     } else {
       const heading = /^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)/su.exec(text);
       if (heading) {
