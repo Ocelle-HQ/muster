@@ -10,6 +10,22 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ## Unreleased
 
+## 2.0.0
+
+The first release under the `@ocelle` npm scope.
+
+**Version history.** The registry only ever held `@garrison-hq/muster` up to
+1.3.0, and 1.3.0 is the newest published release. The tags v1.0.1 through
+v1.4.0 exist in git, but v1.4.0 was tagged and never published, because the
+release pipeline was broken (#143). This section therefore covers everything
+after the 1.3.0 release, including the changes inside the v1.4.0 tag, and
+2.0.0 is the next version anyone can install.
+
+### Breaking changes
+
+- **The npm package moved from `@garrison-hq/muster` to `@ocelle/muster`.**
+  Update install commands and import paths to the new name.
+
 ### Added
 
 - **Run repository conformance checks together (#155).** Use `muster init`
