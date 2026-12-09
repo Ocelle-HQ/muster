@@ -59,6 +59,20 @@ export function reportTextRedactor(identities: EndpointIdentity[], allowModel = 
   return redactEndpoints(allowModel ? all.map(({model: _model, ...sensitive}) => sensitive) : all);
 }
 
+/** Exclude URI and local path spellings while allowing namespaced model names. */
+export function modelNameLooksLikePath(value: string): boolean {
+  if (/^[A-Z]:[/\\]/iu.test(value) || /^[/\\]/u.test(value)) return true;
+  if (value.split(/[/\\]/u).includes("..")) return true;
+
+  let inScheme = false;
+  for (let index = 0; index < value.length; index++) {
+    const character = value.charAt(index);
+    if (inScheme && character === ":" && value.startsWith("//", index + 1)) return true;
+    inScheme = /[a-z]/iu.test(character) || (inScheme && /[0-9+.-]/u.test(character));
+  }
+  return false;
+}
+
 /** Reserve public IDs before assigning deterministic opaque IDs to private values. */
 function projectIds(projection: StaticProjection, scrub: (value: string) => string): Map<string, string> {
   const ids = new Set(projection.rules.map(rule => rule.id));
