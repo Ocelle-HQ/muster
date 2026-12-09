@@ -96,6 +96,7 @@ it.each(reportFixtureInputs)("writes one JUnit side file for %s and preserves na
 });
 
 it("writes native fatal zero-case XML while preserving stdout, stderr and exit 2", async () => {
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   const args = ["check", join(root, "unavailable.md")];
   const baseline = await capture(args);
   expect(baseline.status).toBe(2);

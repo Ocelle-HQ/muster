@@ -985,6 +985,9 @@ describe("WP04-C1-002: normalizeDurationsForReplay copies, never aliases (Hazard
 });
 
 describe("--restrict-refs reference hardening (WP01: FR-001..FR-003; RFC-1 §7.2)", () => {
+  beforeEach(() => { vi.stubEnv("MUSTER_SOUL_ROOT", restrictRoot); });
+  afterEach(() => { vi.unstubAllEnvs(); });
+
   it("FR-003 §7.2 absent: escaping reference loads unrestricted (shipped behavior) → exit 0", async () => {
     const { code, stdout } = await run(["check", escapingSoul]);
     expect(code).toBe(0);
@@ -1056,6 +1059,7 @@ describe("--restrict-refs reference hardening (WP01: FR-001..FR-003; RFC-1 §7.2
   });
 
   it("NFR-001 byte-identity: default-path resolve (NO flag) emits bytes equal to the pre-change expected.json fixtures", async () => {
+    vi.stubEnv("MUSTER_SOUL_ROOT", undefined);
     // expected.json fixtures encode the shipped release's canonical bytes;
     // minimal valid AND a composition fixture (reference loading exercised).
     for (const fixture of ["minimal/valid", "composition/local_wins"]) {

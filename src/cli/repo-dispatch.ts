@@ -48,7 +48,7 @@ export async function repoOperationalReport(layer:RepoLayer,root:string,logicalI
   const command=repoRoutes[layer][0] === "check" ? "check" : repoRoutes[layer].join(" ");
   const adapter=layer === "markdown" ? "rule-pack" : layer === "heartbeat-check" ? "heartbeat" : layer === "a2a-check" ? "a2a" : layer;
   const scrub=reportTextRedactor([]);
-  const identity=await identifyReportInput(adapter,command,logicalInput,root,value=>scrub(value)!==value);
+  const identity=await identifyReportInput(adapter,command,logicalInput,root,value=>scrub(value)!==value,command === "check" ? "missing" : undefined);
   const pkg=createRequire(import.meta.url)("../../package.json") as {name:string;version:string};
   return {directory,formats:["json"],identity,report:assembleReport({command,inputId:identity.inputId,toolName:pkg.name,
     toolVersion:pkg.version,ok:false,exitCode:2,summary:"Execution stopped before grading",rules:[],suites:[]})};

@@ -179,6 +179,7 @@ it("distinguishes a first admitted failed Behave call from a zero-budget cut", a
 });
 
 it("keeps a missing input fatal without inventing read bytes or an execution", async () => {
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   const directory = join(root,"missing-report");
   const result = await invoke(["check",join(root,"missing.md"),"--json","--report",directory]);
   expect(result).toMatchObject({status:2,stdout:""});

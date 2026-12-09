@@ -118,8 +118,9 @@ walks through a local example.
 ### Apply a declarative rule pack
 
 Use `muster check AGENTS.md --adapter markdown --rule-pack rules.yaml` for
-a Markdown file. The default RFC adapter runs applicable pack rules
-alongside its native check. A strict RFC override that lowers an error needs
+a Markdown file. This adapter keeps the checked document within the
+project root, independent of `MUSTER_SOUL_ROOT`. The default RFC adapter
+runs applicable pack rules alongside its native check. A strict RFC override that lowers an error needs
 an active waiver for every affected finding. Reports retain the unwaived
 verdict and identify the loaded policy revision.
 
@@ -211,6 +212,13 @@ diagnostic to stderr. If cleanup fails after publication, Muster reports the
 cleanup warning and preserves the published output and merged verdict.
 
 ## Persona (Soul.md)
+
+For RFC-1 `check` and `resolve`, the working directory bounds both the
+positional document and recursive composition inputs. The host can set an
+absolute `MUSTER_SOUL_ROOT` to choose a different trusted directory. Relative
+arguments still resolve from the working directory. Contained aliases resolve
+through their canonical paths. `--restrict-refs [dir]` can only narrow
+reference loading. [Reference resolution](/muster/guides/reference-resolution/)
 
 ### `muster check <soul.md>`
 

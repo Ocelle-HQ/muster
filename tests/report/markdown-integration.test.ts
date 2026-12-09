@@ -108,6 +108,7 @@ describe("Markdown CLI format selection", () => {
   });
 
   it("retains fatal exit and emits both siblings for an execution abort", async () => {
+    vi.stubEnv("MUSTER_SOUL_ROOT", root);
     const args = ["check", join(root, "missing.md")];
     const baseline = await capture(args);
     expect(baseline.status).toBe(2);

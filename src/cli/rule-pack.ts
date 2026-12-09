@@ -1,6 +1,4 @@
-import { constants } from "node:fs";
-import { open } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isAbsolute, relative, sep } from "node:path";
 import { observeReportInput } from "../core/report/binding.js";
 import type { ReportLocation } from "../core/report/types.js";
 import type { RulePackOverride } from "../core/rule-pack/format.js";
@@ -8,6 +6,7 @@ import { loadRulePack } from "../core/rule-pack/load.js";
 import { decodeRulePackMarkdown, evaluateRulePack, MAX_RULE_PACK_MARKDOWN_BYTES, type RulePackFinding } from "../core/rule-pack/match.js";
 import { attributeResidual, type FindingAttribution } from "./report/finding-attribution.js";
 import { reportTextRedactor, safeRulePackCitation } from "./report/privacy.js";
+import type { SoulInput } from "./soul-input.js";
 import { projectRulePack, type StaticProjection } from "./report/static.js";
 
 export interface RulePackCheck {
@@ -17,46 +16,19 @@ export interface RulePackCheck {
   exitCode: 0 | 1;
 }
 
-async function readMarkdown(path: string): Promise<string> {
-  const handle = await open(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
-  try {
-    const file = await handle.stat({ bigint: true });
-    if (!file.isFile()) throw new Error("Rule pack check needs a regular Markdown file.");
-    if (file.size > BigInt(MAX_RULE_PACK_MARKDOWN_BYTES)) throw new Error("Rule pack Markdown exceeds the 1 MiB size limit.");
-    const buffer = Buffer.alloc(Number(file.size) + 1);
-    let offset = 0;
-    while (offset < buffer.length) {
-      const { bytesRead } = await handle.read(buffer, offset, buffer.length - offset, null);
-      if (bytesRead === 0) break;
-      offset += bytesRead;
-    }
-    const final = await handle.stat({ bigint: true });
-    if (BigInt(offset) !== file.size || file.size !== final.size || file.mtimeNs !== final.mtimeNs || file.ctimeNs !== final.ctimeNs) {
-      throw new Error("Rule pack Markdown changed while reading.");
-    }
-    const bytes = buffer.subarray(0, offset);
-    const markdown = decodeRulePackMarkdown(bytes);
-    observeReportInput(path, "checked-file", bytes);
-    return markdown;
-  } finally {
-    await handle.close();
-  }
-}
-
-export async function prepareRulePackCheck(input: string, packPath: string, adapter: string, mode: string, projectRoot = process.cwd()): Promise<RulePackCheck> {
+export async function prepareRulePackCheck(input: string, packPath: string, adapter: string, mode: string, projectRoot: string, source: SoulInput): Promise<RulePackCheck> {
   if (adapter !== "markdown" && adapter !== "rfc1") throw new Error("Rule pack check requires the markdown or rfc1 adapter.");
   const pack = await loadRulePack(packPath, (path, bytes) => observeReportInput(path, "rule-pack", bytes));
   if (pack.overrides.length && (adapter !== "rfc1" || mode !== "strict")) {
     throw new Error("Rule pack overrides require a strict RFC check.");
   }
-  const path = resolve(input);
-  if (!/\.(?:md|markdown)$/iu.test(path)) throw new Error("Rule pack check requires a Markdown file.");
-  const fromRoot = relative(projectRoot, path);
+  if (!/\.(?:md|markdown)$/iu.test(input)) throw new Error("Rule pack check requires a Markdown file.");
+  const fromRoot = relative(projectRoot, input);
   const portablePath = fromRoot.split(sep).join("/");
   if (!portablePath || isAbsolute(fromRoot) || portablePath === ".." || portablePath.startsWith("../")) {
     throw new Error("Rule pack check requires a project-relative Markdown file.");
   }
-  const markdown = await readMarkdown(path);
+  const markdown = decodeRulePackMarkdown(await source.read(input, "checked-file", { maxBytes: MAX_RULE_PACK_MARKDOWN_BYTES }));
   const findings = evaluateRulePack(markdown, portablePath, adapter, pack.rules);
   return { markdown, findings, overrides: pack.overrides,
     exitCode: findings.some(finding => finding.level === "error") ? 1 : 0 };

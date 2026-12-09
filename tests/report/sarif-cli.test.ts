@@ -155,6 +155,7 @@ it("merges mixed input to stdout or create-only .sarif files, preserving native 
 });
 
 it("retains native fatal exit and rejects duplicate format options",async()=>{
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   const output = join(root,"fatal");
   const fatal = await invoke(["check",join(root,"missing.md"),"--report",output,"--report-format","sarif"]);
   expect(fatal.status).toBe(2);

@@ -104,6 +104,11 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- **Scope RFC-1 document reads to a trusted root.** `muster check` and
+  `muster resolve` use the working directory for the input document and its
+  composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
+  when those files live under a different trusted root.
+
 - Crosslayer verifies that relative case includes and layer fixtures resolve
   to regular files beneath the manifest directory before consuming their
   contents (#71).
