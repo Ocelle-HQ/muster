@@ -111,6 +111,11 @@ changes in that tag.
 
 ### Fixed
 
+- **Drop the outdated version claim from the `MUSTER_BASE_URL` deprecation
+  notice (#208).** The notice said the alias remained supported through v1.2.x,
+  but 2.0.0 still honors it. It now points to the conformance guide and names no
+  removal version. The alias behaves as before; use `MUSTER_ENDPOINT` instead.
+
 - **Keep model-name screening and Markdown fence matching linear (#202).** The
   check that keeps URL and path-like model names out of reports, and the fence
   matching behind `check --rule-pack` section rules, no longer use regular

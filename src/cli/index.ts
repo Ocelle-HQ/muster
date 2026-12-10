@@ -1335,7 +1335,7 @@ function endpointBaseUrlFromEnv(io: Io): string | undefined {
 function warnDeprecatedEndpointAlias(io: Io): void {
   io.errLine(
     "muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead " +
-      "(MUSTER_BASE_URL remains supported through v1.2.x; see FR-002)."
+      "(see the conformance guide)."
   );
 }
 
