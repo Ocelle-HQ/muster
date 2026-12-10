@@ -10,6 +10,24 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ## Unreleased
 
+## 2.0.0
+
+2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0
+were published to npm as `@garrison-hq/muster`, like 1.0.0; 1.3.0 (2026-08-07)
+was the last. Of the git tags after 1.3.0, only `v1.4.0` exists, and it was never
+published (#143). This section covers everything since 1.3.0, including the
+changes in that tag.
+
+### Breaking changes
+
+- **The npm package moved from `@garrison-hq/muster` to `@ocelle/muster` (2.0.0).**
+  Replace `npm install -g @garrison-hq/muster` with
+  `npm install -g @ocelle/muster`. The command is still `muster`. The report
+  entry points `@ocelle/muster/report/types`,
+  `@ocelle/muster/report/validate` and `@ocelle/muster/schemas/report-v1.json`
+  exist only under `@ocelle/muster`. The minimum Node version is now 22.12.0
+  (it was 22).
+
 ### Added
 
 - **Run repository conformance checks together (#155).** Use `muster init`
@@ -48,6 +66,13 @@ high-level changelog; detailed per-release notes are published automatically to
   descriptions and input schemas with `tools pin`. Opt in to descriptor shape
   checks and pin comparison per `tools run` case, with findings in the tools report.
 
+- **Plan and cap behavioral model requests (#145).** Add `--plan` to a behavioral
+  command to print the scheduled cases and request counts without sending
+  anything. Add `--max-requests N` to share one request allowance across a run:
+  when the next request would exceed it, the command exits 2 and reports the
+  remaining cases as errored, while completed cases keep their outcomes. A replay
+  makes no live requests.
+
 - **Replay skills and heartbeat checks offline (#161).** Record skill tool
   calls and heartbeat probes with `--cassette <dir> --record`, then reproduce
   the verdicts with `--replay` without an endpoint or API key. Missing
@@ -82,6 +107,71 @@ high-level changelog; detailed per-release notes are published automatically to
 - **See which queries improve or regress after a skill description edit (#156).** Run `muster skills diff` on two saved routing reports to compare per-query selections, abstentions and errors. Tuning and held-out results have separate totals.
 - **Compare overlapping skill descriptions (#139).** Run `muster skills compare` to see which skill the model chose for each query, including valid abstentions and the queries behind each mix-up.
 
+- **Explain a resolved Soul setting (#140).** Add `--explain voice.verbosity` to `muster resolve` to see each contribution and the file and configuration path that supplied the effective value.
+
+### Fixed
+
+- **Drop the outdated version claim from the `MUSTER_BASE_URL` deprecation
+  notice (#208).** The notice said the alias remained supported through v1.2.x,
+  but 2.0.0 still honors it. It now points to the conformance guide and names no
+  removal version. The alias behaves as before; use `MUSTER_ENDPOINT` instead.
+
+- **Keep model-name screening and Markdown fence matching linear (#202).** The
+  check that keeps URL and path-like model names out of reports, and the fence
+  matching behind `check --rule-pack` section rules, no longer use regular
+  expressions that could slow down on unusual input. Results are unchanged.
+
+- **Scope RFC-1 document reads to a trusted root.** `muster check` and
+  `muster resolve` use the working directory for the input document and its
+  composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
+  when those files live under a different trusted root.
+
+- **Keep API key redaction and JUnit time formatting linear (#200).** Trimming
+  padding from the key in tool-request redaction and zeros from JUnit `time`
+  values no longer uses regular expressions that could slow down on long runs of
+  spaces, tabs or zeros. Output is unchanged.
+
+- Crosslayer verifies that relative case includes and layer fixtures resolve
+  to regular files beneath the manifest directory before consuming their
+  contents (#71).
+- Spec Kitty profile findings could cite a schema revision that did not match
+  the local schema. `muster skprofile run` now rejects an altered schema file
+  or an unknown commit before emitting findings. Reviewed schema copies
+  continue to work with their matching pins, including offline (#66).
+- The live Skills CTS accepts its discrimination control only when both axes
+  record runs without errors, the verdict fails, and the should-trigger rate
+  falls below a valid threshold (#76, #109).
+- Commands that read `MUSTER_ENDPOINT` now honor `MUSTER_BASE_URL` as its
+  deprecated fallback. Clear both variables to keep optional behavioral probes
+  offline (#125).
+- Crosslayer contradiction checks now recognize complete operator phrases
+  such as “without exception” within a clause (#86).
+- Crosslayer runs now stop with exit 2 and a field diagnostic when a selected
+  persona fails RFC-1 strict validation. Completed grading failures still exit 1 (#70).
+- `sop run --json` preserves judge replies and judge failure details in
+  an optional `reason` field on each judge grade (#118).
+- **See when SOP probes need an endpoint or cassette (#98).** When probes run
+  without either source, `sop run` explains the missing configuration once
+  on stderr and in the failed attempts. Static lint still runs.
+- `skills run` now checks that each declared static violation matches an
+  actual finding by both path and severity. A fixture fails when an expected
+  violation is missing, even if the overall lint outcome matches (#129).
+- **Credit Skills controls that demonstrate discrimination (#77).** A declared
+  control passes when a clean run shows that the grader can detect the expected
+  failure. Controls with an unexpected raw pass, run errors, or stale evidence
+  fail. JSON preserves the raw verdict and both grading axes.
+- **A2A controls fail when grading cannot reach a verdict (#120).** Missing
+  fixtures and inconclusive probe errors now produce a failed case with
+  `errored: true` in the JSON report. The run exits 1.
+
+## 1.3.0 - 2026-08-07
+
+This section is partial: it lists only the entries that were under Unreleased
+when v1.3.0 was tagged. The full 1.3.0 notes, and the notes for 1.0.1 to 1.2.2,
+are on [GitHub Releases](https://github.com/Ocelle-HQ/muster/releases).
+
+### Added
+
 - **Cassette record/replay for `behave run`.** `behave run --cassette <dir>
   --record` captures a behavioral suite's chat exchanges against a live,
   credentialed endpoint into a byte-stable, canonical-JSON cassette
@@ -100,51 +190,12 @@ high-level changelog; detailed per-release notes are published automatically to
   ordinary conformance failure or a silent pass; the rest of the suite still
   completes and the overall exit code stays non-zero.
 
-- **Explain a resolved Soul setting (#140).** Add `--explain voice.verbosity` to `muster resolve` to see each contribution and the file and configuration path that supplied the effective value.
-
 ### Fixed
 
-- **Scope RFC-1 document reads to a trusted root.** `muster check` and
-  `muster resolve` use the working directory for the input document and its
-  composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
-  when those files live under a different trusted root.
-
-- Crosslayer verifies that relative case includes and layer fixtures resolve
-  to regular files beneath the manifest directory before consuming their
-  contents (#71).
-- Spec Kitty profile findings could cite a schema revision that did not match
-  the local schema. `muster skprofile run` now rejects an altered schema file
-  or an unknown commit before emitting findings. Reviewed schema copies
-  continue to work with their matching pins, including offline (#66).
-- The live Skills CTS accepts its discrimination control only when both axes
-  record runs without errors, the verdict fails, and the should-trigger rate
-  falls below a valid threshold (#76, #109).
-- Commands that read `MUSTER_ENDPOINT` now honor `MUSTER_BASE_URL` as its
-  deprecated fallback. Clear both variables to keep optional behavioral probes
-  offline (#125).
-- Crosslayer contradiction checks now recognize complete operator phrases
-  such as “without exception” within a clause (#86).
 - `sop run` transcripts no longer stamp `model: "mock"`, `baseUrl:
   "mock://test"`, or `durationMs: 0` regardless of the endpoint actually
   used. They now carry the real endpoint's model and hostname and a measured
   `durationMs`, so recorded provenance is trustworthy (#90).
-- Crosslayer runs now stop with exit 2 and a field diagnostic when a selected
-  persona fails RFC-1 strict validation. Completed grading failures still exit 1 (#70).
-- `sop run --json` preserves judge replies and judge failure details in
-  an optional `reason` field on each judge grade (#118).
-- **See when SOP probes need an endpoint or cassette (#98).** When probes run
-  without either source, `sop run` explains the missing configuration once
-  on stderr and in the failed attempts. Static lint still runs.
-- `skills run` now checks that each declared static violation matches an
-  actual finding by both path and severity. A fixture fails when an expected
-  violation is missing, even if the overall lint outcome matches (#129).
-- **Credit Skills controls that demonstrate discrimination (#77).** A declared
-  control passes when a clean run shows that the grader can detect the expected
-  failure. Controls with an unexpected raw pass, run errors, or stale evidence
-  fail. JSON preserves the raw verdict and both grading axes.
-- **A2A controls fail when grading cannot reach a verdict (#120).** Missing
-  fixtures and inconclusive probe errors now produce a failed case with
-  `errored: true` in the JSON report. The run exits 1.
 
 ## 1.0.0
 

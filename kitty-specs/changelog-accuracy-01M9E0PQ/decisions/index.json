@@ -1,0 +1,106 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-09T18:23:55.046567Z",
+      "decision_id": "01M9E0REN6CAKP9N92CMYM0Q8P",
+      "final_answer": "State the true range: 1.0.1-1.3.0 were published; only v1.4.0 was tagged and never published (#143); 2.0.0 covers all changes since 1.3.0 incl. the v1.4.0 tag content, with the scope rename as BREAKING. Correction to be posted on #207.",
+      "input_key": "unpublished_range",
+      "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+      "mission_slug": "changelog-accuracy-01M9E0PQ",
+      "opened_by": "cli",
+      "options": [
+        "State the true range (only v1.4.0 unpublished); 2.0.0 covers all changes since 1.3.0",
+        "Amend OQ-1: backfill published 1.0.1-1.3.0 sections plus fold v1.4.0 into 2.0.0",
+        "Follow the issue text literally (v1.0.1-v1.4.0 unpublished)",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "The OQ-1 decision says v1.0.1-v1.4.0 were tagged but never published, but npm and GitHub Releases show 1.0.1-1.3.0 published and only v1.4.0 unpublished. How should the CHANGELOG state the version history?",
+      "rationale": null,
+      "resolved_at": "2026-12-09T18:26:42.416775Z",
+      "resolved_by": null,
+      "slot_key": "specify.history.unpublished-range",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-09T18:26:46.372247Z",
+      "decision_id": "01M9E0XNZ4AM6WPVZ65ZN4T745",
+      "final_answer": "Supersede #215: own branch and PR from dev; #215 untouched; operator decides whether to close it once this PR is ready.",
+      "input_key": "pr_215_disposition",
+      "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+      "mission_slug": "changelog-accuracy-01M9E0PQ",
+      "opened_by": "cli",
+      "options": [
+        "This mission supersedes #215; close it after ours is ready (you do the closing)",
+        "Reuse #215 branch: this mission rebases onto it and corrects it",
+        "Independent; leave #215 alone for now",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "PR #215 already carries a version of this change (docs/207-changelog-accuracy -> dev, CI green). What is the relationship between it and this mission's PR?",
+      "rationale": null,
+      "resolved_at": "2026-12-09T18:27:58.526497Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.pr-215",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-09T18:38:20.613955Z",
+      "decision_id": "01M9E1JVY5Y82674Y6SXA5H41B",
+      "final_answer": "Partial 1.3.0 section (2026-08-07, labelled partial) with only the four entries first shipped in published 1.3.0; 2.0.0 = everything since 1.3.0.",
+      "input_key": "v130_entries_home",
+      "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+      "mission_slug": "changelog-accuracy-01M9E0PQ",
+      "opened_by": "cli",
+      "options": [
+        "Minimal partial 1.3.0 section with only those four, 2.0.0 = everything since 1.3.0 (Recommended)",
+        "Keep them in 2.0.0 annotated first published in 1.3.0",
+        "Drop them, rely on the v1.3.0 GitHub Release",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Four Unreleased entries (cassette record/replay for behave run, replayed:true marker, stale-cassette failure, sop run no longer stamps mock #90) shipped in published 1.3.0. Where do they go?",
+      "rationale": null,
+      "resolved_at": "2026-12-09T18:39:56.072704Z",
+      "resolved_by": null,
+      "slot_key": "specify.history.v130-entries",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-09T18:38:24.507512Z",
+      "decision_id": "01M9E1JZQVCZN5JTN85FHJACEB",
+      "final_answer": "Add entries for #173, #200 and #202 in the curated voice.",
+      "input_key": "missing_entries",
+      "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+      "mission_slug": "changelog-accuracy-01M9E0PQ",
+      "opened_by": "cli",
+      "options": [
+        "Add entries for all three in the curated voice (Recommended)",
+        "Add only #173; leave #200/#202 out as internal hardening",
+        "Add none; this mission only moves and corrects existing entries",
+        "Other"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Three user-facing commits since 1.3.0 have no CHANGELOG entry: #173 (bounded behavioral model requests, closes #145, in v1.4.0), #200 and #202 (hardening fixes, after v1.4.0). Add entries for them in this mission?",
+      "rationale": null,
+      "resolved_at": "2026-12-09T18:39:59.799644Z",
+      "resolved_by": null,
+      "slot_key": "specify.scope.missing-entries",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+  "version": 1
+}
