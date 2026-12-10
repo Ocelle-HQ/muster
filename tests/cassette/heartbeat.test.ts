@@ -184,7 +184,7 @@ it("fails absent and empty behavioral replay without native skip or provider fal
 it("keeps static-only output exactly unchanged and preserves the no-flag alias warning", async () => {
   provider(true);
   const live = await cli([]);
-  expect(live.stderr).toBe("muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead (MUSTER_BASE_URL remains supported through v1.2.x; see FR-002).\n");
+  expect(live.stderr).toBe("muster: MUSTER_BASE_URL is deprecated — use MUSTER_ENDPOINT instead (see the conformance guide).\n");
   expect(output(live.stdout).replayed).toBeUndefined();
   const never = offline();
   write(manifest, {cases:cases.slice(3)});

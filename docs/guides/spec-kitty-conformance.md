@@ -136,7 +136,7 @@ intentional, exit codes. §3 explains why.
 ## 2. The environment-variable matrix
 
 `MUSTER_ENDPOINT` is the **canonical** base-URL variable; `MUSTER_BASE_URL` is
-a **deprecated alias supported through v1.2.x**, honored wherever
+a **deprecated alias**, honored wherever
 `MUSTER_ENDPOINT` is read. Unset both variables for static-only skills, SOP,
 tools, and heartbeat runs. Use `crosslayer run --static-only` to skip
 behavioral cases even when a manifest or the environment supplies an endpoint.
