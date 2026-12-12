@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +24,7 @@ import {
 import type { ConformanceReport } from "../../src/core/report.js";
 import { assembleReport, validateReport } from "../../src/core/report/index.js";
 
+const sha256 = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const source = { uri: "fixtures/Soul.md", uriBaseId: "projectRoot" };
 const baseline: ConformanceReport = {
   spec: "1.0.0-rc1", soul_id: "org.example.sample", mode: "strict",
@@ -409,16 +411,54 @@ describe("portable static CLI reports", () => {
     }
   });
 
-  it("writes distinct reports for identical same-basename project inputs", async () => {
-    const dir = await mkdtemp(join(process.cwd(), ".muster-report-identity-"));
+  it("writes distinct reports for external same-basename inputs with distinct bytes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), ".muster-report-identity-"));
+    vi.stubEnv("MUSTER_SOUL_ROOT", dir);
     const destination = join(dir, "report");
     const raw = await readFile("cts/fixtures/minimal/valid/Soul.md", "utf8");
+    // OD-004: outside the trusted root the report identity is digest-keyed on
+    // the input bytes (writer.ts:95), so equal-name/equal-byte inputs collapse
+    // into a single report; distinct bytes keep the two inputs distinct.
+    const contents = [raw, raw + "\n"];
     try {
-      for (const name of ["a", "b"]) {
+      for (const [index, name] of ["a", "b"].entries()) {
         const root = join(dir, name);
         await mkdir(root);
         const soulPath = join(root, "Soul.md");
-        await writeFile(soulPath, raw);
+        await writeFile(soulPath, contents[index]);
+        expect(await runCli(["check", soulPath, "--report", destination], {
+          out: () => {}, err: () => {},
+        })).toBe(0);
+      }
+      const names = await readdir(destination);
+      expect(names).toHaveLength(2);
+      const reports = await Promise.all(names.map(async (name) =>
+        JSON.parse(await readFile(join(destination, name), "utf8"))
+      ));
+      const inputIds = reports.map(({ inputId }) => inputId).sort();
+      expect(new Set(inputIds).size).toBe(2);
+      // NFR-004: the external identity carries the digest of the written bytes;
+      // verified against the real report output, not assumed.
+      expect(inputIds).toEqual(contents.map(content =>
+        "rfc1:external:Soul.md:" + sha256(content)).sort());
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
+  it("writes distinct reports for identical same-basename project inputs", async () => {
+    // Only the report output is staged; the inputs stay tracked fixtures inside
+    // the project root, so no stub is needed. The two fixtures are byte-identical
+    // with the same basename at distinct project paths: in-root identities key on
+    // the full project-relative path (writer.ts:63-66), so the two inputs stay
+    // distinct (PR #218 finding 3).
+    const tracked = ["examples/soul/Soul.md", "examples/behave/Soul.md"];
+    const destination = await mkdtemp(join(tmpdir(), ".muster-report-project-"));
+    try {
+      const [first, second] = tracked;
+      expect(await sha256(await readFile(first))).toBe(await sha256(await readFile(second)));
+      for (const soulPath of tracked) {
         expect(await runCli(["check", soulPath, "--report", destination], {
           out: () => {}, err: () => {},
         })).toBe(0);
@@ -430,7 +470,7 @@ describe("portable static CLI reports", () => {
       ));
       expect(new Set(reports.map(({ inputId }) => inputId)).size).toBe(2);
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(destination, { force: true, recursive: true });
     }
   });
 });
