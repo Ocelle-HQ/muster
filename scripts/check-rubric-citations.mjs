@@ -69,10 +69,29 @@ export function repoRootFromScriptUrl(scriptUrl) {
  * is in `exclude` and never following symlinks. Every directory listing is
  * sorted before recursion/return, so output never depends on the
  * filesystem's own directory-entry order.
+ *
+ * FR-001 (issue #205): exactly one error class is swallowed by design —
+ * ENOENT from the `readdirSync` below, when a directory vanishes between
+ * the parent listing and this recursion (e.g. a test's temp dir removed
+ * mid-walk). The vanished subtree is treated as empty: the walk continues.
+ * Every other error class re-throws: ENOTDIR is the only other class
+ * reachable in the same window; EACCES/ELOOP are unreachable because
+ * symlinks are skipped before recursion. One swallowed class is acceptable
+ * for a drift-check walker — it must never crash the release gate over a
+ * vanishing temp dir.
  */
 export function walk(dir, exclude) {
   const files = [];
-  const entries = readdirSync(dir, { withFileTypes: true })
+  let rawEntries;
+  try {
+    rawEntries = readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      return files;
+    }
+    throw err;
+  }
+  const entries = rawEntries
     .slice()
     .sort((a, b) => compareStrings(a.name, b.name));
   for (const entry of entries) {
