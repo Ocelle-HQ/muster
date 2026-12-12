@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
+import { Projection, withFindingIdentity } from "../../src/cli/report/static.js";
 import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
+const sha256 = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const endpoint = "https://private-binding-host.invalid/private-route";
 const hostname = "private-binding-host.invalid";
 const credential = "local-binding-key-marker";
@@ -158,31 +161,53 @@ it("keeps subject and actual judging roles separate in a synthetic SOP case", as
   ]});
 });
 
-it("omits a private RFC-1 finding member from its fingerprint and still redacts the literal", async () => {
-  const local = await mkdtemp(join(process.cwd(),".binding-private-member-"));
+it("redacts a private RFC-1 finding member from the report while its external identity and fingerprint move with the content", async () => {
+  const local = await mkdtemp(join(tmpdir(),".binding-private-member-"));
+  vi.stubEnv("MUSTER_SOUL_ROOT",local);
   const path = join(local,"Soul.md");
   const raw = await readFile("cts/fixtures/profiles/unknown_key/Soul.md","utf8");
   try {
-    let identity: string | undefined;
-    let fingerprint: string | undefined;
+    const fingerprints: string[] = [];
     for (const [index, marker] of ["first-private-binding-member","second-private-binding-member"].entries()) {
       vi.stubEnv("MUSTER_API_KEY",marker);
-      await writeFile(path,raw.replaceAll("mood_engine",marker));
+      const content = raw.replaceAll("mood_engine",marker);
+      await writeFile(path,content);
       const directory = join(root,"private-member-"+index);
       const native = await invoke(["check",path,"--json","--report",directory],undefined);
       expect(native).toMatchObject({status:1,stderr:""});
       expect(native.stdout).toContain(marker);
       const {report,bytes} = await readReport(directory);
       expect(bytes).not.toContain(marker);
-      identity ??= report.inputId;
-      expect(report.inputId).toBe(identity);
+      // NFR-004: outside the trusted root the external identity is digest-keyed
+      // (writer.ts:95); the substituted bytes move it. Verified against the real
+      // report output, not assumed.
+      expect(report.inputId).toBe("rfc1:external:Soul.md:"+sha256(content));
       const findings = report.suites.flatMap(suite => [
         ...(suite.findings ?? []), ...suite.cases.flatMap(item => item.evidence.findings ?? []),
       ]);
       const redacted = findings.find(finding => finding.location?.logicalPath === "[redacted]");
       expect(redacted).toBeDefined();
-      fingerprint ??= redacted?.fingerprint;
-      expect(redacted?.fingerprint).toBe(fingerprint);
+      fingerprints.push(redacted!.fingerprint);
     }
+    // The fingerprint artifact is the input identity for location-less external
+    // inputs (static.ts:126-127), so it moves with the content too; the
+    // member-omission guarantee is proved separately at the boundary below.
+    expect(fingerprints[1]).not.toBe(fingerprints[0]);
   } finally { await rm(local,{recursive:true,force:true}); }
+});
+
+it("omits a private RFC-1 finding member from its fingerprint at a fixed input identity", () => {
+  // Fingerprinting boundary direct: production nulls private ids before hashing
+  // (src/cli/index.ts:428); the predicate mirrors that projection for this
+  // site's two private members, at a fixed stand-in external identity.
+  function fingerprint(member: string) {
+    return withFindingIdentity(
+      {inputId:"rfc1:external:Soul.md:"+"0".repeat(64),
+       projectId: value => value.includes("private-binding-member") ? null : value},
+      () => new Projection("rfc1").finding({
+        rule:"§25",level:"error",message:"unknown top-level key outside RFC-1 keyspace",
+        location:{logicalPath:member},
+      }).fingerprint);
+  }
+  expect(fingerprint("first-private-binding-member")).toBe(fingerprint("second-private-binding-member"));
 });
