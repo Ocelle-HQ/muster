@@ -187,7 +187,7 @@ it("retains the boundary UTC date and redacts private suppression text", async (
   expect(await readFile(waivers, "utf8")).toBe(bytes);
 });
 
-it("rejects narrowed prune and output collisions without writing artifacts", async () => {
+it("rejects narrowed prune, overlapping waivers, and output collisions without writing artifacts", async () => {
   const { fingerprint, bytes: baselineBytes } = await generate();
   const output = join(root, "report");
   await check("--report", output);
@@ -207,6 +207,30 @@ it("rejects narrowed prune and output collisions without writing artifacts", asy
   const missingManifest = join(root, "absent.yaml");
   expect(await invoke(["cts", "run", missingManifest, "--filter", "subset*", ...flags]))
     .toMatchObject({ exitCode: 2, stdout: "", stderr: expect.stringMatching(/unfiltered/i) });
+
+  // The overlapping-waiver rejection needs a tracked project input: the path
+  // glob selector matches the projected finding location uri, which only a
+  // project identity provides.
+  const fixture = "examples/baseline-and-waivers/HEARTBEAT.md";
+  // The checked input is a committed repo fixture, so the trusted root must cover the repo root.
+  vi.stubEnv("MUSTER_SOUL_ROOT", process.cwd());
+  const fixtureBaseline = join(root, "fixture-baseline.json");
+  const built = await invoke(["check", fixture, "--adapter", "heartbeat", "--json", "--write-baseline", fixtureBaseline]);
+  expect(built.exitCode, built.stderr).toBe(0);
+  const { fingerprints } = parseFindingBaseline(await readFile(fixtureBaseline, "utf8"));
+  expect(fingerprints).toHaveLength(1);
+  const overlaps = join(root, "overlaps.yaml");
+  const overlapBytes = JSON.stringify({ waivers: [
+    { ...metadata, fingerprint: fingerprints[0] },
+    { ...metadata, ruleId: "heartbeat/heartbeat/length-advisory", path: "**/HEARTBEAT.md" },
+  ] });
+  await writeFile(overlaps, overlapBytes);
+  const overlapReport = join(root, "overlap-report");
+  expect(await invoke(["check", fixture, "--adapter", "heartbeat", "--json",
+    "--waivers", overlaps, "--as-of", date, "--prune-waivers", "--report", overlapReport]))
+    .toMatchObject({ exitCode: 2, stderr: expect.stringMatching(/overlaps waiver/i) });
+  expect(await readFile(overlaps, "utf8")).toBe(overlapBytes);
+  await expect(readdir(overlapReport)).rejects.toMatchObject({ code: "ENOENT" });
 });
 
 it("rejects permissive RFC pruning without disturbing a waiver active in strict mode", async () => {

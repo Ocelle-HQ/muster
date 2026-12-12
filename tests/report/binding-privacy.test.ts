@@ -211,3 +211,43 @@ it("omits a private RFC-1 finding member from its fingerprint at a fixed input i
   }
   expect(fingerprint("first-private-binding-member")).toBe(fingerprint("second-private-binding-member"));
 });
+
+it("omits a private RFC-1 finding member from its fingerprint at a fixed project identity through the production wiring", async () => {
+  // The boundary case above stubs its own predicate; this case drives the
+  // production isPrivate/projectId wiring (src/cli/index.ts:406,428) end to
+  // end. The chdir seam pins io.cwd (index.ts:3417) to a tmpdir identity
+  // root, so the checked input keeps its lexical project identity across
+  // content edits instead of moving to a digest-keyed external identity.
+  const raw = await readFile("cts/fixtures/profiles/unknown_key/Soul.md","utf8");
+  const local = await mkdtemp(join(tmpdir(),".binding-private-identity-"));
+  const startingCwd = process.cwd();
+  try {
+    process.chdir(local);
+    vi.stubEnv("MUSTER_SOUL_ROOT",local);
+    const fingerprints: string[] = [];
+    for (const [index, marker] of ["first-private-binding-member","second-private-binding-member"].entries()) {
+      vi.stubEnv("MUSTER_API_KEY",marker);
+      await writeFile(join(local,"Soul.md"),raw.replaceAll("mood_engine",marker));
+      const directory = join(root,"private-identity-"+index);
+      const native = await invoke(["check","Soul.md","--json","--report",directory],undefined);
+      expect(native).toMatchObject({status:1,stderr:""});
+      expect(native.stdout).toContain(marker);
+      const {report,bytes} = await readReport(directory);
+      expect(bytes).not.toContain(marker);
+      // Fixed project identity: the lexical relative path (writer.ts:81).
+      expect(report.inputId).toBe("rfc1:project:Soul.md");
+      const findings = report.suites.flatMap(suite => [
+        ...(suite.findings ?? []), ...suite.cases.flatMap(item => item.evidence.findings ?? []),
+      ]);
+      const redacted = findings.find(finding => finding.location?.logicalPath === "[redacted]");
+      expect(redacted).toBeDefined();
+      fingerprints.push(redacted!.fingerprint);
+    }
+    // No stub predicate anywhere: the production projectId nulls each private
+    // member, while the uri-based artifact and every other key part stay equal.
+    expect(fingerprints[1]).toBe(fingerprints[0]);
+  } finally {
+    process.chdir(startingCwd);
+    await rm(local,{recursive:true,force:true});
+  }
+});

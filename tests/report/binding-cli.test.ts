@@ -126,6 +126,48 @@ it("binds the changed input byte and re-identifies the changed external input by
   } finally { await rm(local,{recursive:true,force:true}); }
 });
 
+it("binds the changed input byte while keeping the portable path and prior output ownership outside the input", async () => {
+  // Restored project-identity case: the chdir seam pins io.cwd (index.ts:3417)
+  // so the checked input is lexically inside the identity root and keeps a
+  // stable project identity across content edits.
+  const raw = await readFile("cts/fixtures/minimal/missing_mandatory/Soul.md");
+  const local = await mkdtemp(join(tmpdir(),".binding-input-project-"));
+  const startingCwd = process.cwd();
+  const reports = join(root,"stable-output-project");
+  try {
+    process.chdir(local);
+    vi.stubEnv("MUSTER_SOUL_ROOT",local);
+    await writeFile(join(local,"Soul.md"),raw);
+    const args = ["check","Soul.md","--json","--report",reports];
+    const firstNative = await invoke(args);
+    const first = await sideFile(reports);
+    expect(first.report.suites[0]?.binding).toMatchObject({
+      method:"static", artifacts:[{id:"Soul.md",role:"checked-file",sha256:sha256(raw)}],
+    });
+    expect(first.report.inputId).toBe("rfc1:project:Soul.md");
+    expect(await invoke(args)).toEqual(firstNative);
+    expect((await sideFile(reports)).bytes).toEqual(first.bytes);
+
+    const edited = Buffer.concat([raw,Buffer.from("\n")]);
+    await writeFile(join(local,"Soul.md"),edited);
+    expect(await invoke(args)).toEqual(firstNative);
+    const second = await sideFile(reports);
+    expect(second.filename).toBe(first.filename);
+    expect(second.report.inputId).toBe(first.report.inputId);
+    expect(second.report.suites[0]?.binding?.artifacts).toEqual([
+      {id:"Soul.md",role:"checked-file",sha256:sha256(edited)},
+    ]);
+    const fingerprints = (report: ReportV1) => report.suites.flatMap(suite =>
+      [...(suite.findings ?? []), ...suite.cases.flatMap(item => item.evidence.findings ?? [])]
+        .map(finding => finding.fingerprint));
+    expect(fingerprints(first.report).length).toBeGreaterThan(0);
+    expect(fingerprints(second.report)).toEqual(fingerprints(first.report));
+  } finally {
+    process.chdir(startingCwd);
+    await rm(local,{recursive:true,force:true});
+  }
+});
+
 it("uses final case indices for mixed static and live Skills cases with duplicate public IDs", async () => {
   const manifest = join(root,"skills.json");
   const skillDir = resolve("examples/skills/valid/weather-lookup");
