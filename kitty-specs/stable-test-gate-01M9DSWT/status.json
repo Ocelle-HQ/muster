@@ -1,0 +1,98 @@
+{
+  "event_count": 77,
+  "last_event_id": "01M9KCNQH4M1SW9QF9TQF9JQNH",
+  "materialized_at": "2026-12-11T20:28:20.900441+00:00",
+  "mission_number": "",
+  "mission_slug": "stable-test-gate-01M9DSWT",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 11,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNHCKSD8Q6HA4Z9TEDNNC",
+      "last_transition_at": "2026-12-11T20:28:14.611791+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNQH4M1SW9QF9TQF9JQNH",
+      "last_transition_at": "2026-12-11T20:28:20.900441+00:00"
+    },
+    "WP03": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNJE4FMNHPV5WQF7W251S",
+      "last_transition_at": "2026-12-11T20:28:15.684552+00:00"
+    },
+    "WP04": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNK5B4JQX142H3385YW79",
+      "last_transition_at": "2026-12-11T20:28:16.427453+00:00"
+    },
+    "WP05": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNKNMVKCGJCK1N52XEX2P",
+      "last_transition_at": "2026-12-11T20:28:16.948772+00:00"
+    },
+    "WP06": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNM684P1HY5FMPME8PPJ3",
+      "last_transition_at": "2026-12-11T20:28:17.480051+00:00"
+    },
+    "WP07": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNMR24JSE7AC9EA87M6AG",
+      "last_transition_at": "2026-12-11T20:28:18.050769+00:00"
+    },
+    "WP08": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M9KCNN9D8CX3TZ39AN6PCAFY",
+      "last_transition_at": "2026-12-11T20:28:18.605281+00:00"
+    },
+    "WP09": {
+      "actor": "merge",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M9KCNNV5PK1EBH3V0X1EE7E7",
+      "last_transition_at": "2026-12-11T20:28:19.173042+00:00"
+    },
+    "WP10": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNPCVTWRZ78TMRTVBQ7EA",
+      "last_transition_at": "2026-12-11T20:28:19.739840+00:00"
+    },
+    "WP11": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9KCNPZX301CRCZX5SMWW93G",
+      "last_transition_at": "2026-12-11T20:28:20.349944+00:00"
+    }
+  }
+}
