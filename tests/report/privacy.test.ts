@@ -60,6 +60,15 @@ it("scrubs endpoint identities from a real graded report across both independent
 });
 
 it.each(["local", "external"])("obscures a private %s input basename across repeat writes and opt-ins", async mode => {
+  // KEEP under cwd (spec site table, site 5): the local/external parameterization proves
+  // privacy in both identity namespaces — in-root project vs out-of-root external
+  // (identifyReportInput, src/cli/report/writer.ts). Migrating the local case would collapse
+  // both modes into the external namespace and the test would silently stop proving what its
+  // name claims. `behave` is not root-confined (makeSoulInput only from check
+  // src/cli/index.ts:2866 / resolve :2895), so FR-002 does not gate this site. Residual:
+  // `privacy-path-` is not in BASE_EXCLUDES, so this kept site stays a race surface protected
+  // by FR-001's tolerance and FR-005's read tolerance — not by migration. Do not "migrate"
+  // the local branch; the mode-conditional staging is deliberate.
   const root = await mkdtemp(join(mode === "local" ? process.cwd() : tmpdir(), "privacy-path-"));
   const host = "input-host.invalid";
   const credential = "path % # token";
@@ -100,7 +109,8 @@ it.each(["local", "external"])("obscures a private %s input basename across repe
 });
 
 it("obscures a local input identified only by a mixed-case endpoint hostname", async () => {
-  const root = await mkdtemp(join(process.cwd(), "privacy-mixed-host-"));
+  const root = await mkdtemp(join(tmpdir(), "privacy-mixed-host-"));
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   vi.stubEnv("MUSTER_ENDPOINT", "https://example.private.invalid/endpoint");
   try {
     const manifest = join(root, "Example.Private.INVALID.md");
