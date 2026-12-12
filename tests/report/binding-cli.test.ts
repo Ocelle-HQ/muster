@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join, relative, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { reportFixtureInputs } from "../../scripts/generate-report-fixtures.mjs";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
@@ -83,13 +83,14 @@ it.each(reportFixtureInputs)("binds the actual main input for %s without changin
   }
 });
 
-it("binds the changed input byte while keeping the portable path and prior output ownership outside the input", async () => {
-  const local = await mkdtemp(join(process.cwd(),".binding-input-"));
+it("binds the changed input byte and re-identifies the changed external input by digest while keeping the output outside the input", async () => {
+  const local = await mkdtemp(join(tmpdir(),".binding-input-"));
+  vi.stubEnv("MUSTER_SOUL_ROOT",resolve(local));
   const file = join(local,"Soul.md");
   const reports = join(root,"stable-output");
   try {
     const raw = await readFile("cts/fixtures/minimal/missing_mandatory/Soul.md");
-    const id = relative(process.cwd(),file).replaceAll("\\","/");
+    const id = "rfc1:external:Soul.md:"+sha256(raw);
     const args = ["check",file,"--json","--report",reports];
     await writeFile(file,raw);
     const firstNative = await invoke(args);
@@ -101,19 +102,27 @@ it("binds the changed input byte while keeping the portable path and prior outpu
     expect((await sideFile(reports)).bytes).toEqual(first.bytes);
 
     const edited = Buffer.concat([raw,Buffer.from("\n")]);
+    const editedId = "rfc1:external:Soul.md:"+sha256(edited);
     await writeFile(file,edited);
     expect(await invoke(args)).toEqual(firstNative);
-    const second = await sideFile(reports);
-    expect(second.filename).toBe(first.filename);
-    expect(second.report.inputId).toBe(first.report.inputId);
-    expect(second.report.suites[0]?.binding?.artifacts).toEqual([
-      {id,role:"checked-file",sha256:sha256(edited)},
+    const names = await readdir(reports);
+    expect(names).toHaveLength(2);
+    expect(names).toContain(first.filename);
+    expect(await readFile(join(reports,first.filename))).toEqual(first.bytes);
+    const secondName = names.find(name => name !== first.filename)!;
+    const second = JSON.parse((await readFile(join(reports,secondName))).toString("utf8")) as ReportV1;
+    expect(validateReport(second)).toEqual({valid:true,issues:[]});
+    expect(second.inputId).toBe(editedId);
+    expect(second.inputId).not.toBe(first.report.inputId);
+    expect(second.suites[0]?.binding?.artifacts).toEqual([
+      {id:editedId,role:"checked-file",sha256:sha256(edited)},
     ]);
     const fingerprints = (report: ReportV1) => report.suites.flatMap(suite =>
       [...(suite.findings ?? []), ...suite.cases.flatMap(item => item.evidence.findings ?? [])]
         .map(finding => finding.fingerprint));
     expect(fingerprints(first.report).length).toBeGreaterThan(0);
-    expect(fingerprints(second.report)).toEqual(fingerprints(first.report));
+    // External inputs lose their location uri, so finding fingerprints fall back to the digest-keyed inputId.
+    expect(fingerprints(second)).not.toEqual(fingerprints(first.report));
   } finally { await rm(local,{recursive:true,force:true}); }
 });
 
