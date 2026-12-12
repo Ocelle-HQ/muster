@@ -19,6 +19,15 @@ const provider = vi.fn(() => { throw new Error("offline rule pack must not open 
 let root: string;
 
 beforeEach(async () => {
+  // KEEP under cwd (OD-002, spec site table site 7): the checked input must stay
+  // project-relative — prepareRulePackCheck (src/cli/rule-pack.ts:26-29) rejects any
+  // input whose path relative to io.repo?.root ?? io.cwd (src/cli/index.ts:523, where
+  // io.cwd is pinned to process.cwd() at :3417) escapes the root. MUSTER_SOUL_ROOT does
+  // not move this resolution (src/cli/soul-input.ts:15 confines soul inputs only), and
+  // RunCliOptions (src/cli/index.ts:207-222) has no cwd seam. Tests 1/2/5 stage writable
+  // custom-byte inputs no repo fixture can replace (test 3 checks a committed fixture and
+  // survives regardless). Do not "migrate" this staging: a tmpdir root would fail the
+  // project-relative check, and no seam exists to repair it without a src change.
   root = await mkdtemp(join(process.cwd(), ".rule-pack-cli-"));
   vi.stubGlobal("fetch", provider);
   for (const key of ["MUSTER_ENDPOINT", "MUSTER_BASE_URL", "MUSTER_A2A_ENDPOINT", "MUSTER_MODEL", "MUSTER_API_KEY", "OPENAI_API_KEY", "MUSTER_A2A_TOKEN"]) vi.stubEnv(key, undefined);

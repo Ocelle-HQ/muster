@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { isContainedInput, openCheckedFile } from "../../src/core/verified-file.js";
 import { identifyReportInput } from "../../src/cli/report/writer.js";
@@ -48,7 +49,7 @@ it.each(["check", "resolve"])("requires an absolute configured root for %s", asy
 });
 
 it("checks permitted bytes under an explicit host root and records their exact digest", async () => {
-  const root = await mkdtemp(join(process.cwd(), ".muster-soul-root-"));
+  const root = await mkdtemp(join(tmpdir(), ".muster-soul-root-"));
   vi.stubEnv("MUSTER_SOUL_ROOT", resolve(root));
   try {
     const input = join(root, "Soul.md");
@@ -61,9 +62,11 @@ it("checks permitted bytes under an explicit host root and records their exact d
     expect(files).toHaveLength(1);
     const report: ReportV1 = JSON.parse(await readFile(join(output, files[0]!), "utf8"));
     expect(validateReport(report).valid).toBe(true);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    // External inputs (outside the repo root) carry the digest-keyed external identity
+    // (<layer>:external:<encoded-basename>:<sha256-of-input-bytes>); no location property.
     expect(report.suites[0]?.binding?.artifacts).toContainEqual({
-      role: "checked-file", id: relative(process.cwd(), input).split(sep).join("/"),
-      sha256: createHash("sha256").update(bytes).digest("hex"),
+      role: "checked-file", id: `rfc1:external:Soul.md:${digest}`, sha256: digest,
     });
 
     const resolved = await invoke("resolve", input, "--explain", "voice.verbosity");
@@ -77,7 +80,7 @@ it("checks permitted bytes under an explicit host root and records their exact d
 it.each(["check", "resolve"])("honors a denied physical-policy decision before %s opens content", async command => {
   const root = resolve(fixture);
   const input = join(root, "Soul.md");
-  const reports = await mkdtemp(join(process.cwd(), ".muster-soul-report-"));
+  const reports = await mkdtemp(join(tmpdir(), ".muster-soul-report-"));
   vi.stubEnv("MUSTER_SOUL_ROOT", root);
   vi.mocked(isContainedInput).mockReturnValueOnce(false);
   try {
@@ -98,7 +101,7 @@ it("resolves an authorized nested reference and reports the bytes consumed from 
   vi.stubEnv("MUSTER_SOUL_ROOT", resolve(dir));
   const result = await invoke("resolve", input);
   expect(result).toEqual({ code: 0, stdout: await readFile(join(dir, "expected.json"), "utf8"), stderr: "" });
-  const reports = await mkdtemp(join(process.cwd(), ".muster-soul-report-"));
+  const reports = await mkdtemp(join(tmpdir(), ".muster-soul-report-"));
   try {
     const checked = await invoke("check", input, "--report", reports);
     expect(checked.code, checked.stderr).toBe(0);

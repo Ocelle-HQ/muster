@@ -1,0 +1,32 @@
+{
+  "accept_commit": "8aaaff05cf4b749b70365e308398bd47309edea2",
+  "acceptance_history": [
+    {
+      "accept_commit": "8aaaff05cf4b749b70365e308398bd47309edea2",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-11T20:25:28.962047+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "57b34eed9eb1dfcfb2fd54b3ab79a5970e56a5aa"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-11T20:25:28.962047+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "57b34eed9eb1dfcfb2fd54b3ab79a5970e56a5aa",
+  "baseline_merge_commit": "8f40a24621ae9ddfe73417f70147c41ac330c8ba",
+  "created_at": "2026-12-09T16:23:57.808034+00:00",
+  "flattened": false,
+  "friendly_name": "Stable test gate",
+  "mission_id": "01M9DSWT3FPWNHN3MT22Q9VR6H",
+  "mission_number": null,
+  "mission_slug": "stable-test-gate-01M9DSWT",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "M37 of release programme #204, wave 1: close the temp-dir/readdirSync race between cwd-staged tests and scripts/check-rubric-citations.mjs so prepublishOnly (pnpm build && pnpm test) cannot flake a release build. Defense in depth: ENOENT-tolerant walk plus migrating check/resolve cwd temp dirs to tmpdir() with a stubbed MUSTER_SOUL_ROOT.",
+  "purpose_tldr": "Make the test suite deterministic so the release gate cannot flake.",
+  "slug": "stable-test-gate-01M9DSWT",
+  "target_branch": "feat/stable-test-gate",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-10T18:50:08.309025+00:00"
+}
