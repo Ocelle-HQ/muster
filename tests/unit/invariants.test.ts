@@ -41,6 +41,7 @@
  * work runs once at module load and is timed.
  */
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   lstatSync,
   mkdirSync,
@@ -52,10 +53,58 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import type { Dirent } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// ---------------------------------------------------------------------------
+// Vanished-input race probe (stable-test-gate mission, FR-004/FR-005): the
+// hoisted-flag-gated node:fs mock below wraps readdirSync and readFileSync.
+// The vi.mock hoist places it above this file's module-load execution, so the
+// module-load scans run against the wrapped functions. Each wrapper passes
+// through unless its hoisted flag is armed, and clears the flag after firing
+// (one-shot), so every other call in this file is untouched:
+//   - walkParent/walkChild (FR-004): delete a fixture subdirectory right
+//     after its parent's listing, so the recursion into it meets a genuine
+//     ENOENT mid-walk. Armed from the FR-004 it() block below.
+//   - vanishedFile (FR-005): delete the staged fixture the moment the NI-001
+//     scan reads it, reproducing a staged file that vanished between the git
+//     enumeration and the per-file read — the surface that actually races
+//     (OD-003). Armed from the module body, just before the NI-001 scan.
+// Both wrappers pass their arguments through to the real functions verbatim;
+// the only readdirSync callers in this file are walk()'s own
+// `{ withFileTypes: true }` listings, and every readFileSync call passes
+// "utf8" — the wrapper signatures mirror exactly those shapes.
+// ---------------------------------------------------------------------------
+const race = vi.hoisted(() => ({
+  vanishedFile: "",
+  walkParent: "",
+  walkChild: "",
+}));
+vi.mock("node:fs", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  return {
+    ...fs,
+    readdirSync: ((path: string, options: { withFileTypes: true }) => {
+      const entries = fs.readdirSync(path, options);
+      if (race.walkParent !== "" && path === race.walkParent) {
+        fs.rmSync(race.walkChild, { recursive: true, force: true });
+        race.walkParent = "";
+        race.walkChild = "";
+      }
+      return entries;
+    }),
+    readFileSync: ((path: string, options: BufferEncoding) => {
+      if (race.vanishedFile !== "" && path === race.vanishedFile) {
+        fs.rmSync(race.vanishedFile, { force: true });
+        race.vanishedFile = "";
+      }
+      return fs.readFileSync(path, options);
+    }),
+  };
+});
 
 /** Repo root resolved from this file's location — never from cwd. */
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -72,11 +121,22 @@ const BASE_EXCLUDES = new Set([
 /**
  * Recursively collect file paths under `dir`. Entries whose *name* is in the
  * exclusion set are skipped entirely; symlinks are never followed (neither
- * symlinked directories nor symlinked files are visited).
+ * symlinked directories nor symlinked files are visited). A directory that
+ * disappears between its parent's listing and this call's own listing (ENOENT)
+ * is skipped and its subtree treated as empty — the vanished-directory
+ * tolerance of stable-test-gate FR-004 (BD-005 as amended); every other error
+ * class re-throws.
  */
 function walk(dir: string, opts: { exclude: ReadonlySet<string> }): string[] {
   const files: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return files;
+    throw err;
+  }
+  for (const entry of entries) {
     if (opts.exclude.has(entry.name)) continue;
     if (entry.isSymbolicLink()) continue;
     const full = join(dir, entry.name);
@@ -313,11 +373,39 @@ const secretPatterns: ReadonlyArray<{ name: string; re: RegExp }> = [
 
 /** Location of a hit: repo-relative file + character index. NEVER the text. */
 const secretHits: Array<{ file: string; index: number; pattern: string }> = [];
+/** Repo-relative paths the NI-001 scan skipped because the file vanished
+ *  between the git enumeration and the read (stable-test-gate FR-005). */
+const secretScanSkipped: string[] = [];
 const secretScanExcludes = new Set([...BASE_EXCLUDES, "kitty-specs"]);
+// --- FR-005 race arm (stable-test-gate): stage a file under a git-enumerated
+// prefix and make it vanish between the enumeration below and the per-file
+// read. The hoisted mock deletes the fixture the moment the scan reads it, so
+// the read meets a genuine ENOENT exactly where the mission's race lives: a
+// staged file that disappears between `git ls-files` listing it and
+// `readFileSync` opening it (OD-003 — the surface that actually races). The
+// basename matches no citation-candidate shape in the rubric corpus, and the
+// content is inert to every repo-wide guard; the wrapper deletes the fixture
+// on read, so nothing persists after the scan.
+const vanishedFixture = join(repoRoot, `vanished-fixture-${randomUUID().slice(0, 8)}.txt`);
+writeFileSync(vanishedFixture, "inert fixture content for the stable-test-gate FR-005 vanished-file race probe.\n");
+race.vanishedFile = vanishedFixture;
 const secretScanFiles = listSecretScanFiles(repoRoot, secretScanExcludes);
 {
   for (const file of secretScanFiles) {
-    const content = readFileSync(file, "utf8");
+    let content: string;
+    try {
+      content = readFileSync(file, "utf8");
+    } catch (err) {
+      // Stable-test-gate FR-005: a file that vanished between the git
+      // enumeration above and this read is skipped, not crashed on — the
+      // surface that actually races (OD-003). ENOENT-only, like FR-004's
+      // walk(); every other error class re-throws.
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+        secretScanSkipped.push(rel(file));
+        continue;
+      }
+      throw err;
+    }
     for (const { name, re } of secretPatterns) {
       const match = re.exec(content);
       if (match !== null) {
@@ -499,6 +587,45 @@ describe("NI-001 scan set (muster#67)", () => {
     expect(reports.length).toBeGreaterThanOrEqual(14);
     expect(files).toEqual(expect.arrayContaining(reports));
     expect(files.length).toBeGreaterThan(200);
+  });
+});
+
+describe("walk() vanished-directory tolerance (stable-test-gate FR-004)", () => {
+  it("skips a directory that disappears mid-walk instead of throwing ENOENT", () => {
+    // FR-003's pinned mechanism, in-file: the hoisted mock's readdirSync
+    // wrapper (top of file) deletes the fixture subdirectory right after its
+    // parent's listing, so the recursion into it meets a genuine ENOENT.
+    // Against the pre-tolerance walk() this failed with ENOENT propagating
+    // out of readdirSync; with the tolerance the vanished subtree is treated
+    // as empty and the stable branch survives untouched.
+    const root = mkdtempSync(join(tmpdir(), "muster-walk-race-"));
+    try {
+      mkdirSync(join(root, "stable"));
+      writeFileSync(join(root, "stable", "file.txt"), "x\n");
+      mkdirSync(join(root, "vanishing"));
+      writeFileSync(join(root, "vanishing", "gone.txt"), "y\n");
+      race.walkParent = root;
+      race.walkChild = join(root, "vanishing");
+      const files = walk(root, { exclude: BASE_EXCLUDES });
+      expect(files).toEqual([join(root, "stable", "file.txt")]);
+    } finally {
+      race.walkParent = "";
+      race.walkChild = "";
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("NI-001 vanished-file read tolerance (stable-test-gate FR-005)", () => {
+  it("skips a file that vanished between the git listing and the read, and completes the scan", () => {
+    // The module-load arm above staged vanishedFixture; the hoisted mock
+    // deleted it the moment the scan read it. This it() running at all proves
+    // the module load survived the vanished file — pre-tolerance the module
+    // load itself died with ENOENT inside the scan. The two assertions pin
+    // the halves of the race: the file was enumerated before it vanished, and
+    // the scan recorded the skip instead of crashing.
+    expect(secretScanFiles).toContain(vanishedFixture);
+    expect(secretScanSkipped).toContain(rel(vanishedFixture));
   });
 });
 
