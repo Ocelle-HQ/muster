@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { link, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
@@ -14,10 +15,11 @@ const date = "2026-03-01";
 const transport = vi.fn(() => { throw new Error("transport must not open in a finding policy run"); });
 
 beforeEach(async () => {
-  root = await mkdtemp(join(process.cwd(), ".policy-cli-"));
+  root = await mkdtemp(join(tmpdir(), ".policy-cli-"));
   checklist = join(root, "HEARTBEAT.md");
   baselinePath = join(root, "baseline.json");
   await writeFile(checklist, "# Checklist\n" + "- Review notes\n".repeat(55));
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   for (const key of ["MUSTER_ENDPOINT", "MUSTER_BASE_URL", "MUSTER_A2A_ENDPOINT", "MUSTER_MODEL", "MUSTER_API_KEY", "OPENAI_API_KEY", "MUSTER_A2A_TOKEN"]) vi.stubEnv(key, undefined);
   vi.stubGlobal("fetch", transport);
   transport.mockClear();
@@ -185,7 +187,7 @@ it("retains the boundary UTC date and redacts private suppression text", async (
   expect(await readFile(waivers, "utf8")).toBe(bytes);
 });
 
-it("rejects narrowed prune, ambiguous policy, and output collisions without writing artifacts", async () => {
+it("rejects narrowed prune, overlapping waivers, and output collisions without writing artifacts", async () => {
   const { fingerprint, bytes: baselineBytes } = await generate();
   const output = join(root, "report");
   await check("--report", output);
@@ -198,22 +200,43 @@ it("rejects narrowed prune, ambiguous policy, and output collisions without writ
   const waivers = join(root, "waivers.yaml");
   const metadata = { owner: "Fixture", reason: "Local test", expires: date };
   const bytes = JSON.stringify({ waivers: [
-    { ...metadata, fingerprint }, { ...metadata, ruleId: "heartbeat/heartbeat/length-advisory", path: "**/HEARTBEAT.md" },
+    { ...metadata, fingerprint },
   ] });
   await writeFile(waivers, bytes);
   const flags = ["--waivers", waivers, "--as-of", date, "--prune-waivers"];
   const missingManifest = join(root, "absent.yaml");
   expect(await invoke(["cts", "run", missingManifest, "--filter", "subset*", ...flags]))
     .toMatchObject({ exitCode: 2, stdout: "", stderr: expect.stringMatching(/unfiltered/i) });
-  const absentSideFile = join(root, "absent-report");
-  expect(await check(...flags, "--report", absentSideFile))
+
+  // The overlapping-waiver rejection needs a tracked project input: the path
+  // glob selector matches the projected finding location uri, which only a
+  // project identity provides.
+  const fixture = "examples/baseline-and-waivers/HEARTBEAT.md";
+  // The checked input is a committed repo fixture, so the trusted root must cover the repo root.
+  vi.stubEnv("MUSTER_SOUL_ROOT", process.cwd());
+  const fixtureBaseline = join(root, "fixture-baseline.json");
+  const built = await invoke(["check", fixture, "--adapter", "heartbeat", "--json", "--write-baseline", fixtureBaseline]);
+  expect(built.exitCode, built.stderr).toBe(0);
+  const { fingerprints } = parseFindingBaseline(await readFile(fixtureBaseline, "utf8"));
+  expect(fingerprints).toHaveLength(1);
+  const overlaps = join(root, "overlaps.yaml");
+  const overlapBytes = JSON.stringify({ waivers: [
+    { ...metadata, fingerprint: fingerprints[0] },
+    { ...metadata, ruleId: "heartbeat/heartbeat/length-advisory", path: "**/HEARTBEAT.md" },
+  ] });
+  await writeFile(overlaps, overlapBytes);
+  const overlapReport = join(root, "overlap-report");
+  expect(await invoke(["check", fixture, "--adapter", "heartbeat", "--json",
+    "--waivers", overlaps, "--as-of", date, "--prune-waivers", "--report", overlapReport]))
     .toMatchObject({ exitCode: 2, stderr: expect.stringMatching(/overlaps waiver/i) });
-  expect(await readFile(waivers, "utf8")).toBe(bytes);
-  await expect(readdir(absentSideFile)).rejects.toMatchObject({ code: "ENOENT" });
+  expect(await readFile(overlaps, "utf8")).toBe(overlapBytes);
+  await expect(readdir(overlapReport)).rejects.toMatchObject({ code: "ENOENT" });
 });
 
 it("rejects permissive RFC pruning without disturbing a waiver active in strict mode", async () => {
   const soul = "cts/fixtures/state/trigger_unknown_state/Soul.md";
+  // The checked input is a committed repo fixture, so the trusted root must cover the repo root.
+  vi.stubEnv("MUSTER_SOUL_ROOT", process.cwd());
   const args = ["check", soul, "--json"];
   expect((await invoke(args)).exitCode).toBe(1);
   const permissive = await invoke([...args, "--mode", "permissive"]);

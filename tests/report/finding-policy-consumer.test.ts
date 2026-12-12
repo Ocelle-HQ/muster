@@ -1,4 +1,5 @@
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Ajv } from "ajv";
 import { expect, it, vi } from "vitest";
@@ -22,7 +23,8 @@ async function sideFile(directory: string): Promise<string> {
 }
 
 it("validates the generated baseline and waiver example through the native report merge", async () => {
-  const root = await mkdtemp(join(process.cwd(), ".finding-policy-consumer-"));
+  const root = await mkdtemp(join(tmpdir(), ".finding-policy-consumer-"));
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   const transport = vi.fn(() => { throw new Error("offline example must not open a client"); });
   vi.stubGlobal("fetch", transport);
   for (const key of ["MUSTER_ENDPOINT", "MUSTER_BASE_URL", "MUSTER_A2A_ENDPOINT"]) vi.stubEnv(key, undefined);

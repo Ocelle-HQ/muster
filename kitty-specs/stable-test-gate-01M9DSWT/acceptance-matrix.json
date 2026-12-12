@@ -1,0 +1,59 @@
+{
+  "mission_slug": "stable-test-gate-01M9DSWT",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "scripts/check-rubric-citations.mjs walk() tolerates a vanished directory (ENOENT-only catch at the readdirSync); other error classes re-thrown",
+      "proof_type": "automated_test",
+      "evidence": "WP02 (ENOENT-only catch, check-rubric-citations.mjs:89) + WP03 (NI-001 read tolerance, invariants.test.ts:403); C-004 guard 20/20 byte-untouched in every WP review; red-first WP01 (walk-enoent.test.ts) green after WP02",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-11T20:25:00Z",
+      "notes": "Hand-filled at the accept gate per the ruling-#4 seam class: 3.2.5 provides no verdict-writing command for this CLI-derived file. The ENOENT-only scope is not test-pinned (WP02/WP03 reviewers) — recorded as a post-merge follow-up (tasks.md operator step 5), not a mission WP."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "No test exercising check/resolve creates a temp dir under the repo root — exception: site 7 kept under cwd per OD-002; every migrated check/resolve site uses tmpdir() with an absolute MUSTER_SOUL_ROOT stub",
+      "proof_type": "automated_test",
+      "evidence": "SC-002 broadened grep on the integrated mission tree (9455fa6): exactly 3 lines — site 5 privacy.test.ts:72 (kept, mode-conditional behave staging), site 7 rule-pack-cli.test.ts:31 (kept per OD-002), walk-enoent.test.ts:5 (doc comment); all migrated sites tmpdir()+absolute stub (WP04-WP11 reviews)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-11T20:25:00Z",
+      "notes": "Site-3 reclassification erratum (implement-phase rulings #9/#11): the overlap clause was dropped from the CLI test, guarantee preserved at the unit boundary (finding-policy.test.ts:139-140); see the spec site-table erratum."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "tests/scripts/walk-enoent.test.ts proves the race (red-first ENOENT mid-walk) and the corpus check completes without ENOENT after the fix",
+      "proof_type": "automated_test",
+      "evidence": "WP01 (in-process hoisted-flag vi.mock; red signature: ENOENT ... scandir <staged-subdir> from walk()'s readdirSync); green after the WP02 catch landed; the expected-red window closed at the WP02 merge and full-suite runs have been green since",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-11T20:25:00Z",
+      "notes": "Red-window isolation per PR #218 finding 2: interim green/red commands named explicitly in the tasks.md orchestration rules; the whole tests/scripts/ directory was never run as an interim green check."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "tests/unit/invariants.test.ts walk() module-load scan tolerates vanished directories",
+      "proof_type": "automated_test",
+      "evidence": "WP03 (P2 probe-verified in-file seam, no restructure; OD-003); invariants green in every combined scoped run (WP04-WP11 reviews)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-11T20:25:00Z",
+      "notes": "The walker's roots cannot enumerate the staging dirs (OD-003) — this tolerance is defense-in-depth per FR-004/BD-005."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "NI-001 git-enumerated per-file reads tolerate vanished files (ENOENT-only)",
+      "proof_type": "automated_test",
+      "evidence": "WP03 (read tolerance at invariants.test.ts:403, ENOENT-only); WP03 reviewer verified the tolerance and the red-first evidence; green in every run since",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-11T20:25:00Z",
+      "notes": "The ENOENT-only scope is not test-pinned (WP03 reviewer, scratch experiments C/D) — recorded as a post-merge follow-up (tasks.md operator step 5), not a mission WP."
+    }
+  ],
+  "negative_invariants": []
+}
