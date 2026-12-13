@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
       - name: Publish to dev.to
-        uses: sinedied/publish-devto@c713cc0934b35cb3df9fca759b98e36e6a540a85 # v2
+        uses: sinedied/publish-devto@1493aff0bfc2db00c40f9da60424742fcebfa0ea # v2
         with:
           devto_key: ${{ secrets.DEV_TO_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
