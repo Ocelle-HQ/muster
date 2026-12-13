@@ -59,6 +59,15 @@ jobs:
       # 2026-12-12 probes show it still answering. A registry failure
       # surfaces as ERR_PNPM_AUDIT_BAD_RESPONSE -- distinguishable from advisory
       # findings, which print the advisory table.
+      # Fail-closed companion to the audit guard: pnpm 10.27.0 silently
+      # REPLACES (never merges) pnpm-workspace.yaml `overrides:` with a
+      # package.json `pnpm.overrides:` field, so a re-added pnpm field would
+      # drop the esbuild/undici pins with no warning on the stock pnpm CI
+      # installs. Block-scalar run keeps the message verbatim (contains ": ").
+      - name: Assert overrides stay in pnpm-workspace.yaml
+        run: |
+          node -e "if (JSON.parse(require('fs').readFileSync('package.json','utf8')).pnpm) { console.error('package.json carries a pnpm field: on pnpm 10.27.0 it silently replaces the overrides in pnpm-workspace.yaml; move the pins to pnpm-workspace.yaml'); process.exit(1) }"
+
       - name: Audit prod dependencies
         run: pnpm audit --prod
 
