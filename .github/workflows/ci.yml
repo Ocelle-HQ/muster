@@ -48,6 +48,20 @@ jobs:
           node dist/cli/index.js check souls/voice-frontdesk/Soul.md
           node dist/cli/index.js cts run cts/manifest.yaml
 
+      # Fail-closed prod-advisory guard: exact command, no extra flags, default
+      # audit-level low -- a prod-advisory regression must fail this job. Lives in
+      # build-test (no `if:`) so it also runs on fork PRs, unlike the sonar job.
+      # Known risk, documented not mitigated: stock pnpm 10.27.0 queries the
+      # legacy registry audit endpoint (pnpm.cjs:127528). npm retired it once
+      # (2026-04-15, HTTP 410, intermittent; pnpm/pnpm#11265, reverted "for now"),
+      # and trackers record a second retirement on 2026-07-15 described as
+      # permanent (pnpm/pnpm#13033; JFrog advisory; discussion #192768), yet
+      # 2026-12-12 probes show it still answering. A registry failure
+      # surfaces as ERR_PNPM_AUDIT_BAD_RESPONSE -- distinguishable from advisory
+      # findings, which print the advisory table.
+      - name: Audit prod dependencies
+        run: pnpm audit --prod
+
   sonar:
     name: sonarcloud scan
     runs-on: ubuntu-latest
