@@ -48,7 +48,7 @@ node dist/cli/index.js memory-utilization run examples/memory-utilization/manife
 | Variable | Canonical for | Notes |
 |---|---|---|
 | `MUSTER_ENDPOINT` | `skills`, `sop`, `crosslayer`, `tools`, `heartbeat`, `memory-utilization` | Canonical endpoint base URL |
-| `MUSTER_BASE_URL` | Same readers as `MUSTER_ENDPOINT` | Deprecated alias supported through v1.2.x. When selected, it emits a one-line stderr notice. `MUSTER_ENDPOINT` wins silently when both are set |
+| `MUSTER_BASE_URL` | Same readers as `MUSTER_ENDPOINT` | Deprecated alias. When selected, it emits a one-line stderr notice. `MUSTER_ENDPOINT` wins silently when both are set |
 | `MUSTER_MODEL` | Same readers as `MUSTER_ENDPOINT` | Defaults to `gpt-4o-mini` for skills, SOP, and crosslayer, `gpt-4o` for tools, `default` for heartbeat, and `llama3.2` for memory-utilization. |
 | `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) | Model-backed chat clients using the default key variables, including `behave` | Read at call time only, never logged |
 | `--base-url` / `--model` flags | `behave run`, `memory run --behavioral`, `memory-utilization run` | `behave` overrides its manifest endpoint; `memory` defaults to local Ollama; `memory-utilization` gives the flags precedence over the environment |

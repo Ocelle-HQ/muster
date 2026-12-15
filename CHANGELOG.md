@@ -121,6 +121,12 @@ changes in that tag.
 - **Failure and summary output now says what actually happened (#223).** A missing manifest file used to surface as a two-line validation violation; it is now a single `<adapter> manifest read/parse error:` line, while genuine validation violations keep the F.1 wrapper. `run --config <missing>` names the given path instead of the basename only. A behavioral replay that ran probes reports the probe count instead of "all 0 case(s) passed". `memory-utilization` with no reachable endpoint attributes the failure to the endpoint instead of suggesting the model refused. Skills and a2a human summaries show how many discrimination controls were held.
 
 - **Re-recording a cassette follows one rule everywhere, and recording never demands an API key (#224).** The crosslayer recording path no longer requires an API key — it records against the endpoint alone, with an unset-key stderr warning on the record path. Every recording command refuses an existing cassette target unless `--force` is passed, with the same message and exit code across layers; the shared publication-policy helper owns the refusal and suite-ownership logic, and behave's unconditional overwrite is gone.
+
+- **Drop the outdated version claim from the `MUSTER_BASE_URL` deprecation
+  notice (#208).** The notice said the alias remained supported through v1.2.x,
+  but 2.0.0 still honors it. It now points to the conformance guide and names no
+  removal version. The alias behaves as before; use `MUSTER_ENDPOINT` instead.
+
 - **Keep model-name screening and Markdown fence matching linear (#202).** The
   check that keeps URL and path-like model names out of reports, and the fence
   matching behind `check --rule-pack` section rules, no longer use regular
