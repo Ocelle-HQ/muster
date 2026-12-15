@@ -113,3 +113,33 @@ keeps current wording.
 
 T014–T019 complete in the lane; red-first evidence captured; `owned_files` only; report to the
 orchestrator.
+
+## Activity Log
+
+### 2026-12-15 — WP04 implementation (lane-a, agent M42ImplWP04)
+
+**Files changed (owned_files only — NO out-of-map edits):**
+- `src/core/behavioral/client.ts` (owned): new `EndpointUnreachableError` (`Error` subclass; message byte-identical to the plain error `chat request to ${host} failed: ${reason}`); the fetch-throw catch (plan anchor `:288-291`, now `:306-310`) throws the typed class; the HTTP-status path (`:294-305`) is untouched (BD-004).
+- `src/adapters/memory-utilization/index.ts` (owned): `ProbeRunContext.runTally` (case-scoped `{total, connectionClass}`); `executeProbeTranscript` counts every run and captures the error class BEFORE generic flattening (`instanceof EndpointUnreachableError`, after the `RequestBudgetExceededError` rethrow precedent at the same seam); `runCase` evaluates the quantifier after all probe runs (lift + abstention, every arm) and passes the additive guard signal; the `evaluateAllRefuseGuard` call moved after the abstention runs (pure function — no observable ordering change). FR-009 counting unchanged.
+- `src/adapters/memory-utilization/controls.ts` (owned): `AllRefuseGuardSignal` (additive/optional second parameter); reason reworded to the bound string only when the quantifier holds; `AllRefuseGuardResult` field set unchanged (JSON `:1247` shape stable); single-arg callers keep the genuine-refusal wording byte-unchanged.
+- `src/cli/index.ts` (owned, allowed regions only): attribution comment block (plan anchor `:1342-1352`, now `:1349-1359`) + detail-lines docstring (`:1427-1446` region, now `:1433`) — both line-count-neutral → no `docs/rubric/recorded-gaps.md` citation-anchor drift, so no recorded out-of-map allowance was needed. No functional change required there: the reworded reason flows through the existing `all-refuse-guard: ` detail line and the `:1247` JSON projection.
+- `docs/rubric/memory-utilization-taxonomy.md` (owned): §6.1 "Endpoint attribution (FR-004)" paragraph — attribution wording only, no version bump.
+- `tests/memory-utilization/endpoint-attribution.test.ts` (owned, new per create_intent): 6 tests.
+
+**Gates (post-change):**
+- `pnpm typecheck`: green. `pnpm typecheck:tests`: green.
+- `pnpm test`: 185 files — 3275 passed | 1 failed | 4 skipped (3280). The single failure is `legacy-compatibility.test.ts` → "memory-utilization.human stdout bytes" (`tests/report/fixtures/legacy-expected.json:135-142`) — the R2-01 parity allowance until WP06 re-pins (tasks.md merge-order rule). Pre-change baseline: 184 files, 3270 passed | 4 skipped, fully green.
+- Five pin groups: `tests/memory-utilization/cli.test.ts:447-456,464-531,559-575`, `tests/adapters/memory-utilization/index.test.ts:348-363,371-397`, `tests/cassette/memory-fixtures.test.ts:53-54` — plus `tests/adapters/memory-utilization/controls.test.ts` and the `tests/unit/cli.test.ts` message pin — all green (ran with `tests/behavioral/runner.test.ts` client-hygiene: 6 files, 156 tests passed). New file: 6/6 passed.
+
+**Red-first evidence** (`/tmp/ocelle-implement/m42-wp04-red.txt`, pre-fix `pnpm vitest run tests/memory-utilization/endpoint-attribution.test.ts`): 4 failed | 2 passed (6). The unreachable-endpoint test failed on the old `all-refuse: every arm scored zero passes` wording (right reason); the typed-error and mixed-class tests failed on `EndpointUnreachableError` being undefined (right reason — class missing); the guard-signal test failed on the ignored signal (old reason). The HTTP-status and genuine-refusal scoping pins passed pre-fix by design (they pin unchanged behaviour).
+
+**Regression coverage:** no existing assertion was changed or removed (no migration). All five pin groups + the `tests/unit/cli.test.ts` message pin verified green post-change; the red run above proves the new tests fail on the pre-fix state for the right reasons.
+
+**d4-style before/after:** Before (red run + corpus row `legacy-expected.json:135-138`): exit 1, `verdict=baseline-invalid`, `all-refuse-guard: all-refuse: every arm scored zero passes — indeterminate (the model may have refused every probe…)`. After (real-process env-scrubbed run against an unreachable endpoint, `/tmp/ocelle-implement/m42-wp04-d4-after.txt`): exit 1, `verdict=baseline-invalid`, `all-refuse-guard: no reachable endpoint: every run of every probe errored with a connection-class failure — the model was never reached`.
+
+**Rubric no-bump rationale (N2, for the PR body):** attribution wording only — guard firing conditions, `AllRefuseGuardResult` field set, `measurement.verdict` (still `baseline-invalid`), exit code (still 1, BD-002) and the report JSON shape are all unchanged; no grading-semantics change → no version increment (front matter stays v2.0.0).
+
+**Interpretations:**
+- Quantifier scope: the case-scoped tally counts every probe-transcript execution (lift-mechanical, judge transcripts, abstention; all three arms) — "every run of every probe in the case"; judge-grading calls are not probe runs and are not counted. The `total > 0` guard means a zero-run case never rewords.
+- The test file reaches `EndpointUnreachableError` via dynamic import + optional property access (commented exception to the static-import rule): a static named import would fail the whole file's ESM link pre-fix, masking the wording-level red reasons.
+- `CutLiftCase status:"errored"` excluded (exit-2 path untouched); sop/crosslayer missing-endpoint conventions untouched (C-004); no cassette-format change (C-003); no commit/push/GitHub writes performed.

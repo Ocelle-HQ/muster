@@ -8,6 +8,9 @@ requirement_refs:
 planning_base_branch: feat/cli-output-accuracy
 merge_target_branch: feat/cli-output-accuracy
 branch_strategy: Planning artifacts for this mission were generated on feat/cli-output-accuracy. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/cli-output-accuracy unless the human explicitly redirects the landing branch.
+base_branch: kitty/mission-cli-output-accuracy-01M9PG3J
+base_commit: 15040a232c3ee9a6754e12b4a34f71b31d241157
+created_at: '2026-12-15T02:03:44.182373+00:00'
 subtasks:
 - T006
 - T007
@@ -70,3 +73,15 @@ and the redactor are untouched.
 
 T006–T008 complete in the lane; red-first evidence captured; `owned_files` only; report to the
 orchestrator.
+
+## Activity Log
+
+### 2026-12-15 — WP02 implemented in lane-b (M42ImplWP02)
+
+- **Files changed (owned)**: `src/cli/repo-inputs.ts` (optional `display` param threaded through `inspect`/`checkRepoPath`/`readRepoFile`, defaulting to `path`; all seven `failure()` call sites name `display`; emitter `failure()` text at `:12-14` untouched); `src/cli/repo-config.ts:61` (read still keyed on `root` + `basename(full)`, given `configPath` passed as display path). **Out-of-map**: none. `tests/repo/config.test.ts` unchanged.
+- **Baseline (pre-edit)**: `pnpm test` green — 183 files, 3267 passed | 4 skipped (3271).
+- **Red-first (T006)**: `run --config nested/missing.yaml` (missing) before fix → `muster: Repository input "missing.yaml" is missing or inaccessible.` exit 2 — basename-only, wrong reason per IC-02 (evidence `/tmp/ocelle-implement/m42-wp02-red-rel.log`; absolute-path variant `m42-wp02-red-cli.log`).
+- **Green (T008)**: same command after fix → `muster: Repository input "nested/missing.yaml" is missing or inaccessible.` exit 2 (`m42-wp02-green-rel.log`); `pnpm typecheck` clean; `pnpm vitest run tests/repo/config.test.ts` 23/23 green (pins `:27` `"cts.yml"` / `:32` `"alias"` untouched and green — they flow through the unchanged emitter with `display` defaulting to `path`); `pnpm test` green — 183 files, 3267 passed | 4 skipped (3271), identical to baseline (`m42-wp02-final-test.log`).
+- **Portability limitation (for PR body, orchestrator)**: a quoted ABSOLUTE given path is rewritten by `portableDiagnosticText` to `Repository input "[absolute path]" is missing or inaccessible.` (`m42-wp02-abs.log`) — intentional per ruling; redactor not extended.
+- **Regression coverage**: N/A — no assertion changed or removed; no new test added (WP binds existing pins stay green + recorded d2-style output).
+- **Blockers**: none.

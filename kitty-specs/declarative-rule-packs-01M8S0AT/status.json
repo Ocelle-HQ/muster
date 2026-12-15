@@ -1,5 +1,5 @@
 {
-  "event_count": 33,
+  "event_count": 37,
   "last_event_id": "01M8S2DE7X3KGPQ3BFRQWCB5X2",
   "materialized_at": "2026-12-01T15:08:48.253990+00:00",
   "mission_number": "16",
@@ -19,31 +19,65 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8S2DCKKAMHKJJ69FJZ811DA",
-      "last_transition_at": "2026-12-01T15:08:46.579762+00:00"
+      "last_transition_at": "2026-12-01T15:08:46.579762+00:00",
+      "review_result": null,
+      "shell_pid": 599937,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
     },
     "WP02": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8S2DBH8YCSS666J6A96KB24",
-      "last_transition_at": "2026-12-01T15:08:45.480413+00:00"
+      "last_transition_at": "2026-12-01T15:08:45.480413+00:00",
+      "review_result": null,
+      "shell_pid": 614184,
+      "subtasks": {
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
     },
     "WP03": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8S2DDENGWWJAPE8EFE65ANY",
-      "last_transition_at": "2026-12-01T15:08:47.445109+00:00"
+      "last_transition_at": "2026-12-01T15:08:47.445109+00:00",
+      "review_result": null,
+      "shell_pid": 642132,
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done"
+      }
     },
     "WP04": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8S2DE7X3KGPQ3BFRQWCB5X2",
-      "last_transition_at": "2026-12-01T15:08:48.253990+00:00"
+      "last_transition_at": "2026-12-01T15:08:48.253990+00:00",
+      "review_result": null,
+      "shell_pid": 646265,
+      "subtasks": {
+        "T012": "planned",
+        "T013": "planned",
+        "T014": "planned"
+      }
     }
   }
 }

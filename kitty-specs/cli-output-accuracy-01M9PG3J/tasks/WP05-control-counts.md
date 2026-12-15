@@ -96,3 +96,26 @@ controls-count vocabulary + docs suffice.
 
 T020–T024 complete in the lane; red-first evidence captured; `owned_files` only; report to the
 orchestrator.
+
+## Activity Log
+
+### 2026-12-15 — WP05 implementation (lane-a, agent M42ImplWP05)
+
+**Files changed (owned_files + one recorded out-of-map allowance):**
+- `src/cli/index.ts` (owned, allowed regions only): `formatA2aSummaryHuman` (plan anchor `:1949-1965`; now `:1956-1980`) — held predicate `detail.controlInverted && passed` (read-only from `a2a/index.ts` `applyControlInversion`), `(N control held)` appended end-of-line, omitted entirely at zero; `formatSkillsResultHuman` (anchor `:2434-2446`; now `:2449-2469`) — held predicate `isControl ∧ controlDiscriminated ∧ passed ∧ not skipped` (mirrors the live predicate in `runBehavioralSkillCase`), clause mid-line after the passed count, `skippedSuffix` follows it, denominator `total - skipped` unchanged; `a2a run` help text (now `:3103-3120`) + `skills run` help text (now `:3166-3181`) — additive-only control-count paragraphs pointing at the new guide (loose pins `tests/skills/cli.test.ts:295-306` untouched). doCtsRun region (WP01) and comment/detail regions (WP04) untouched.
+- `docs/guides/discrimination-controls.md` (owned, new per create_intent): control-count vocabulary (per-adapter clause shape + held definitions; R2-10 zero-control omission; R2-14/R5-F1 held∧skipped composition); `graderRawPassed`/`controlDiscriminated`/`controlInverted` discoverability via `--json`; memory-utilization stated accurately — the held reason (`controls.ts:52-55`) stays in the structured result and the human summary prints the scrambled-control reason only on FAILURE; the doc does not claim it prints.
+- `tests/skills/control-counts.test.ts` (owned, new per create_intent): 7 tests — skills held (exact mid-line first line), skills ran-but-not-held (clause absent), skills static-only zero-held (byte-identical), skills `--json` measurements unchanged + no human clause, a2a held (exact end-of-line first line), a2a zero-held (byte-identical), a2a `--json` `controlInverted` detail unchanged. All CLI-wired (`runCli` + injected mock `TriggerChatClient` / real offline static-lint leg), per rule 7.
+- `docs/rubric/recorded-gaps.md` (OUT-OF-MAP, recorded allowance — mechanical anchor update, checker-gated, no version bump): the src insertions shifted live citation anchors; RG-007 `src/cli/index.ts:2433`→`:2441`, `:2565`→`:2581`; RG-010 `:2061`→`:2069`. `tests/scripts/check-register-schema.test.ts` + `tests/scripts/check-rubric-citations.test.ts` were red on the first post-src gate run and green after the anchor update.
+
+**Gates (post-change):**
+- `pnpm typecheck`: green.
+- `pnpm test`: 186 files — 3282 passed | 1 failed | 4 skipped (3287). The single failure is the allowed one: `legacy-compatibility.test.ts` → "memory-utilization.human stdout bytes" (`legacy-expected.json:135-142`, WP04's rows — R2-01 parity until WP06). Pre-change baseline (before first edit): 185 files, 3275 passed | 1 failed | 4 skipped (3280) — the same single allowed red, confirmed the only red before proceeding. Note: corpus rows `:347/:357` (skills-alias/skills-both human) now also churn — their replay scenarios carry a held control — but the parity assert fails at the first mismatch (memory-utilization.human, earlier in matrix row order), so the visible assertion is unchanged; WP06 re-pins both.
+- Task-card pins: `tests/skills/cli.test.ts:199/:211/:295-306/:687/:718` green (full skills cli suite green; 15-file run incl. all of `tests/a2a/`: 429 tests passed).
+
+**Red-first evidence** (`/tmp/ocelle-implement/m42-wp05-red.log`, pre-implementation `pnpm vitest run tests/skills/control-counts.test.ts`): 2 failed | 5 passed (7). Both held-clause tests failed on the old format for the right reason — skills received `skills: PASS — 17/17 cases passed, 0 failed` (held control proven present by the concurrently-passing JSON test: `controlDiscriminated:true` pre-fix), a2a received `a2a: PASS — 2 passed, 0 failed, 3 skipped of 5` (two static controls held). The five old-format guards (zero-held omission ×2, ran-but-not-held, JSON-unchanged ×2) passed pre-fix by design.
+
+**Regression coverage:** no existing assertion changed or removed — purely additive; the rule-6 migration loop is not applicable. The only non-owned edits are the checker-gated anchor updates above. Key confinement verified on the full diff (no `/home/` paths, emails, or key material).
+
+**Baseline evidence** (`/tmp/ocelle-implement/m42-wp05-baseline-tail.log` + identity re-run): exactly one red pre-edit — `legacy-compatibility.test.ts > preserves original process bytes and exit status with and without a report` → `AssertionError: memory-utilization.human stdout bytes` — the tolerated R2-01 parity failure; nothing else red, so work proceeded.
+
+**Interpretations:** held counts use the adapter-native predicates per the plan (skills mirrors `runBehavioralSkillCase`'s live predicate; a2a uses `applyControlInversion`'s `controlInverted` detail, read-only). BD-005 honored: no `[CONTROL-HELD]` mechanism — counts + docs suffice. Zero-control omission (R2-10) is proven byte-identical by the existing pins plus the new tests. Help-text additions are additive-only (no pin rewritten).

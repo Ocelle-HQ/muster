@@ -1,5 +1,5 @@
 {
-  "event_count": 38,
+  "event_count": 42,
   "last_event_id": "01M8RXCPV5BFARRKSF51X26N9K",
   "materialized_at": "2026-12-01T13:41:01.413453+00:00",
   "mission_number": "15",
@@ -19,31 +19,66 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8RXCM4XYFHV1XKRXEW2R7E0",
-      "last_transition_at": "2026-12-01T13:40:58.653344+00:00"
+      "last_transition_at": "2026-12-01T13:40:58.653344+00:00",
+      "review_result": null,
+      "shell_pid": 509357,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
     },
     "WP02": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8RXCN76FV30P1Y6HZT3DDSD",
-      "last_transition_at": "2026-12-01T13:40:59.750714+00:00"
+      "last_transition_at": "2026-12-01T13:40:59.750714+00:00",
+      "review_result": null,
+      "shell_pid": 553201,
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done"
+      }
     },
     "WP03": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8RXCP4WPA1F3JK8FE978J4R",
-      "last_transition_at": "2026-12-01T13:41:00.700674+00:00"
+      "last_transition_at": "2026-12-01T13:41:00.700674+00:00",
+      "review_result": null,
+      "shell_pid": 576162,
+      "subtasks": {
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      }
     },
     "WP04": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8RXCPV5BFARRKSF51X26N9K",
-      "last_transition_at": "2026-12-01T13:41:01.413453+00:00"
+      "last_transition_at": "2026-12-01T13:41:01.413453+00:00",
+      "review_result": null,
+      "shell_pid": 579747,
+      "subtasks": {
+        "T013": "planned",
+        "T014": "planned",
+        "T015": "planned"
+      }
     }
   }
 }

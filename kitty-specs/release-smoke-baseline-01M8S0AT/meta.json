@@ -11,6 +11,7 @@
   "purpose_context": "This mission advances release smoke baseline on feat/wave-3-177 so stakeholders can track the work from mission creation onward.",
   "purpose_tldr": "release smoke baseline",
   "slug": "release-smoke-baseline-01M8S0AT",
+  "status_phase": "1",
   "target_branch": "feat/wave-3-177",
   "topology": "lanes_with_coord",
   "vcs": "git",

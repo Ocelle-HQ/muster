@@ -1,5 +1,5 @@
 {
-  "event_count": 50,
+  "event_count": 55,
   "last_event_id": "01M8SA6J6YQ19GHSAVR4KB41H4",
   "materialized_at": "2026-12-01T17:24:51.550786+00:00",
   "mission_number": "17",
@@ -19,38 +19,83 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8SA6E48S5RBBXX6D9FM7XX8",
-      "last_transition_at": "2026-12-01T17:24:47.368608+00:00"
+      "last_transition_at": "2026-12-01T17:24:47.368608+00:00",
+      "review_result": null,
+      "shell_pid": 665789,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
     },
     "WP02": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8SA6GDMS7DMW5N0V12GVQDK",
-      "last_transition_at": "2026-12-01T17:24:49.716861+00:00"
+      "last_transition_at": "2026-12-01T17:24:49.716861+00:00",
+      "review_result": null,
+      "shell_pid": 680904,
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
     },
     "WP03": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8SA6FDTJHBSC3DBMF98J8F5",
-      "last_transition_at": "2026-12-01T17:24:48.698214+00:00"
+      "last_transition_at": "2026-12-01T17:24:48.698214+00:00",
+      "review_result": null,
+      "shell_pid": 683074,
+      "subtasks": {
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      }
     },
     "WP04": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8SA6HBF6TH5GRJ14R0RFF1C",
-      "last_transition_at": "2026-12-01T17:24:50.671772+00:00"
+      "last_transition_at": "2026-12-01T17:24:50.671772+00:00",
+      "review_result": null,
+      "shell_pid": 690793,
+      "subtasks": {
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done"
+      }
     },
     "WP05": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8SA6J6YQ19GHSAVR4KB41H4",
-      "last_transition_at": "2026-12-01T17:24:51.550786+00:00"
+      "last_transition_at": "2026-12-01T17:24:51.550786+00:00",
+      "review_result": null,
+      "shell_pid": 708532,
+      "subtasks": {
+        "T018": "planned",
+        "T019": "planned",
+        "T020": "planned"
+      }
     }
   }
 }
