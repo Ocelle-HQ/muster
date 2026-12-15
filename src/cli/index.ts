@@ -179,7 +179,8 @@ import {
   cassetteSuiteId, registerSkillHeartbeatCassette, SkillHeartbeatCassette, validateSkillHeartbeatCassette,
   type CassetteStaleLookup, type SkillHeartbeatCassetteOptions,
 } from "./skill-heartbeat-cassette.js";
-import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type MemoryCassetteOptions } from "./memory-cassette.js";
+import { prepareCappedBehaveRecording, MemoryCassette, registerMemoryCassette, validateMemoryCassette, type CappedBehaveRecording, type MemoryCassetteOptions } from "./memory-cassette.js";
+import {assertCassetteTargets, fileName, forceDescription, forceDiscipline, indexName} from "./cassette-publication.js";
 import {
   applyRulePackOverrides, combinedRulePackProjection, prepareRulePackCheck, rulePackDiagnostics, type RulePackCheck,
 } from "./rule-pack.js";
@@ -686,6 +687,8 @@ interface BehaveOpts extends GlobalOpts {
   record?: boolean;
   /** Replay a previously recorded cassette from --cassette <dir> (FR-007/009). */
   replay?: boolean;
+  /** Refuse existing cassette targets unless set (mission recording-policy-consistency; FR-003). */
+  force?: boolean;
 }
 
 /**
@@ -755,6 +758,7 @@ function validateCassetteFlags(opts: BehaveOpts): void {
   if (opts.cassette !== undefined && opts.record !== true && opts.replay !== true) {
     throw new ExecutionError("behave run: --cassette requires --record or --replay");
   }
+  if (opts.force === true && opts.record !== true) throw new ExecutionError(`behave run: ${forceDiscipline}`);
 }
 
 // FR-014/015: resolve the replay run count from the cassette suite index
@@ -889,11 +893,27 @@ async function doBehaveRun(
     temperature: opts.temperature ?? loaded.defaults.temperature,
   };
   const budget = requestBudget(opts.maxRequests,io.repo?.budget);
+  // FR-004/F-03: the uncapped legacy path has no recordTargets preflight —
+  // refuse existing targets once, before the case loop (per-write gating would
+  // refuse mid-run after partial files). Capped recording keeps its gate inside
+  // prepareCappedBehaveRecording (no double gate). Record mode only (BD-005).
+  if (opts.record === true && opts.cassette !== undefined && !budget) {
+    try {
+      assertCassetteTargets(opts.cassette, [...loaded.cases.map(kase => fileName(kase.id)), indexName], opts.force === true);
+    } catch (error) {
+      throw new ExecutionError(`behave run: ${errorMessage(error)}`);
+    }
+  }
   const live = clientFactory(endpoint);
   const client = budget && !opts.replay ? budgetClient(live, budget) : live;
-  const publish = opts.record && opts.cassette && budget
-    ? prepareCappedBehaveRecording(opts.cassette, loaded.cases.map(kase => kase.id), toAbsolute(manifestPath))
-    : undefined;
+  let publish: CappedBehaveRecording | undefined;
+  if (opts.record && opts.cassette && budget) {
+    try {
+      publish = prepareCappedBehaveRecording(opts.cassette, loaded.cases.map(kase => kase.id), toAbsolute(manifestPath), opts.force === true);
+    } catch (error) {
+      throw new ExecutionError(`behave run: ${errorMessage(error)}`);
+    }
+  }
   const staged: CassetteCaseFile[] = [];
   const cutCases: {id:string; status:"errored"; reason:string; runs?:RunVerdict[]}[] = [];
 
@@ -1050,7 +1070,11 @@ async function doMemoryRun(
     selectedSource = opts.replay ? {method:"replay"} : {method:"live",requestedModel:endpoint.model};
     if (opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined || io.repo?.budget) {
       const ids = [...(manifest.recallCases ?? []), ...(manifest.privacyCases ?? [])].map(kase => kase.id);
-      cassette = new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests,io.repo?.budget)}, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
+      try {
+        cassette = new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests,io.repo?.budget)}, ids, {layer:"memory", manifest:absManifestPath}, () => ({endpoint, client:clientFactory(endpoint)}));
+      } catch (error) {
+        throw new ExecutionError(`memory adapter run failed: ${errorMessage(error)}`);
+      }
       adapterOptions.startCase = cassette.start;
       adapterOptions.replayed = cassette.replayed;
     } else {
@@ -1400,10 +1424,15 @@ async function doMemoryUtilizationRun(
     requestedModel = endpoint.model;
     return {endpoint, client:clientFactory(endpoint)};
   };
-  const cassette = opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined || io.repo?.budget
-    ? new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests,io.repo?.budget)}, manifest.cases.map(kase => kase.id),
-        {layer:"memory-utilization", manifest:absManifestPath}, liveSource)
-    : undefined;
+  let cassette: MemoryCassette | undefined;
+  if (opts.cassette || opts.runs !== undefined || opts.maxRequests !== undefined || io.repo?.budget) {
+    try {
+      cassette = new MemoryCassette({...opts, budget:requestBudget(opts.maxRequests,io.repo?.budget)}, manifest.cases.map(kase => kase.id),
+        {layer:"memory-utilization", manifest:absManifestPath}, liveSource);
+    } catch (error) {
+      throw new ExecutionError(`memory-utilization adapter run failed: ${errorMessage(error)}`);
+    }
+  }
   const source = cassette ? {caseSource:cassette} : {client:liveSource().client};
   const adapter = createMemoryUtilizationAdapter();
 
@@ -1605,7 +1634,7 @@ async function doCrossLayerRun(
 
   const budget = requestBudget(opts.maxRequests,io.repo?.budget);
   if (opts.cassette) {
-    const cassette = new CrossLayerCassette({...opts,budget}, absManifestPath, clientFactory);
+    const cassette = new CrossLayerCassette({...opts,budget}, absManifestPath, clientFactory, io.errLine);
     const resolved = opts.replay ? undefined : resolveEndpointBaseUrl();
     const options: RunManifestOptions = {caseSource:cassette,budget,
       endpointOverride:resolved?.baseUrl ? crossLayerEndpointFromEnv(resolved.baseUrl) : undefined,
@@ -2975,6 +3004,7 @@ function buildProgram(
       "replay a previously recorded cassette from --cassette <dir> — zero " +
         "network I/O (FR-007/009)"
     )
+    .option("--force", forceDescription)
     .addHelpText(
       "after",
       "\nAPI key: read from the MUSTER_API_KEY environment variable " +

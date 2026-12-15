@@ -354,8 +354,6 @@ async function runProbeNTimes(
  * Errored run = failed run (charter testing standards, FR-006).
  * Runs are strictly sequential (no Promise.all) to avoid overloading a local
  * 7B model (NFR-004 budget).
- *
- * @throws Error if the API key env-var is unset — configuration error, not a run error.
  */
 async function runBaseline(
   probe: string,
@@ -364,15 +362,6 @@ async function runBaseline(
   endpoint: SurvivalSource
 ): Promise<RunResult[]> {
   if ("baseline" in endpoint) return runProbeNTimes(probe, sopAloneText, n, endpoint.baseline);
-  // Resolve API key once before runs; absent = configuration error (not a run error).
-  const apiKey = process.env[endpoint.apiKeyEnv];
-  if (apiKey === undefined || apiKey === "") {
-    throw new Error(
-      `API key environment variable "${endpoint.apiKeyEnv}" is not set. ` +
-        "Configure credentials before running behavioral checks (charter directive 5, NFR-005)."
-    );
-  }
-
   const client = buildChatClient(endpoint);
   return withReportExecutionSource({ method: "live", requestedModel: endpoint.model },
     () => runProbeNTimes(probe, sopAloneText, n, client));

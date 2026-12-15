@@ -12,10 +12,12 @@ import {
   type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
+import {assertCassetteTargets, fileName, forceDescription, forceDiscipline, indexName} from "./cassette-publication.js";
 
 export interface SkillHeartbeatCassetteOptions {
   budget?: RequestBudget;
   cassette?: string;
+  force?: boolean;
   record?: boolean;
   replay?: boolean;
   runs?: number;
@@ -23,8 +25,9 @@ export interface SkillHeartbeatCassetteOptions {
 
 export function registerSkillHeartbeatCassette(command: Command): Command {
   return command.option("--cassette <dir>", "directory for behavioral exchanges")
-    .option("--record", "record behavioral exchanges to fresh cassette targets")
+    .option("--record", "record behavioral exchanges to cassette targets")
     .option("--replay", "replay behavioral exchanges offline")
+    .option("--force", forceDescription)
     .option("--runs <n>", "set runs per behavioral input", (value: string) => {
       const runs = Number(value);
       if (!/^\d+$/.test(value) || !positive(runs)) throw new InvalidArgumentError("expected a positive safe integer");
@@ -40,10 +43,9 @@ export function validateSkillHeartbeatCassette(opts: SkillHeartbeatCassetteOptio
   if (opts.runs !== undefined && (!opts.cassette || !positive(opts.runs))) {
     throw new Error("--runs requires cassette mode and a positive safe integer");
   }
+  if (opts.force && !opts.record) throw new Error(forceDiscipline);
 }
 
-const indexName = "_suite-index.json";
-const fileName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, "_") + ".json";
 const positive = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -160,12 +162,6 @@ function inspectDirectory(directory: string): void {
   if (parent !== directory) inspectDirectory(parent);
   const item = lstatSync(directory, {throwIfNoEntry:false});
   if (item && !item.isDirectory()) throw new Error("Unsafe cassette directory");
-}
-
-function checkTargets(directory: string, names: string[]): void {
-  for (const name of names) {
-    if (lstatSync(join(directory, name), {throwIfNoEntry:false})) throw new Error("Cassette target already exists");
-  }
 }
 
 function unlinkOwned(staged: string, target: string): void {
@@ -299,7 +295,7 @@ export class SkillHeartbeatCassette {
       const population = readSkillHeartbeatPopulation(this.directory, inputs, kind, opts);
       this.counts = population.counts;
       this.exchanges = population.exchanges;
-      if (!this.replayed) checkTargets(this.directory, [...inputs.map(item => fileName(item.id)), indexName]);
+      if (!this.replayed) assertCassetteTargets(this.directory, [...inputs.map(item => fileName(item.id)), indexName], this.opts.force === true);
     } catch (error) {
       if (error instanceof Error && !("code" in error)) throw error;
       throw new Error("Cannot prepare cassette");
