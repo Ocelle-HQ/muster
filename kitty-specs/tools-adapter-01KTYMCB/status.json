@@ -22,28 +22,62 @@
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KTZZXG37BPHA8A2C5DSY7P3W",
-      "last_transition_at": "2026-06-13T08:00:04.199720+00:00"
+      "last_transition_at": "2026-06-13T08:00:04.199720+00:00",
+      "subtasks": {
+        "T001": "planned",
+        "T002": "planned",
+        "T003": "planned",
+        "T004": "planned",
+        "T005": "planned",
+        "T006": "planned",
+        "T007": "planned"
+      }
     },
     "WP02": {
       "actor": "finalize-tasks",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KTZZXG6BCH255GGYH963HBAZ",
-      "last_transition_at": "2026-06-13T08:00:04.299446+00:00"
+      "last_transition_at": "2026-06-13T08:00:04.299446+00:00",
+      "subtasks": {
+        "T008": "planned",
+        "T009": "planned",
+        "T010": "planned",
+        "T011": "planned",
+        "T012": "planned",
+        "T013": "planned",
+        "T014": "planned"
+      }
     },
     "WP03": {
       "actor": "finalize-tasks",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KTZZXG6J5TFA0P44QEQ1W4EZ",
-      "last_transition_at": "2026-06-13T08:00:04.306647+00:00"
+      "last_transition_at": "2026-06-13T08:00:04.306647+00:00",
+      "subtasks": {
+        "T015": "planned",
+        "T016": "planned",
+        "T017": "planned",
+        "T018": "planned",
+        "T019": "planned",
+        "T020": "planned",
+        "T021": "planned"
+      }
     },
     "WP04": {
       "actor": "finalize-tasks",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KTZZXG6TYMW6DR292CK1AE8T",
-      "last_transition_at": "2026-06-13T08:00:04.314768+00:00"
+      "last_transition_at": "2026-06-13T08:00:04.314768+00:00",
+      "subtasks": {
+        "T022": "planned",
+        "T023": "planned",
+        "T024": "planned",
+        "T025": "planned",
+        "T026": "planned"
+      }
     }
   }
 }

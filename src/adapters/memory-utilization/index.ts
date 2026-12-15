@@ -34,7 +34,7 @@
 import { observeReportDispatch, withReportExecutionCase, withReportExecutionSource } from "../../core/report/executions.js";
 import type { CassetteMissError } from "../../core/cassette/index.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
-import { makeClient } from "../../core/behavioral/client.js";
+import { EndpointUnreachableError, makeClient } from "../../core/behavioral/client.js";
 import { conjunctivePassK } from "../../core/behavioral/pass-k.js";
 import type {
   PairedOutcome as RetainedPairedOutcome,
@@ -145,6 +145,13 @@ interface ProbeRunContext {
   readonly client: ChatClient;
   readonly temperature: number | undefined;
   readonly realFactsById: ReadonlyMap<string, string>;
+  /**
+   * IC-04/FR-004: case-scoped tally of probe-run executions — `total` counts
+   * every run of every probe (every arm), `connectionClass` the subset that
+   * errored with a connection-class failure. runCase's quantifier ("every run
+   * of every probe errored connection-class") reads it after all runs.
+   */
+  readonly runTally: { total: number; connectionClass: number };
 }
 
 /**
@@ -189,6 +196,7 @@ async function executeProbeTranscript(
   systemPrompt: string,
   ctx: ProbeRunContext
 ): Promise<{ response: string } | { errorMessage: string }> {
+  ctx.runTally.total += 1;
   try {
     const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
     let lastResponse = "";
@@ -203,6 +211,11 @@ async function executeProbeTranscript(
     return { response: lastResponse };
   } catch (error) {
     if (error instanceof RequestBudgetExceededError) throw error;
+    // IC-04/FR-004 (BD-004): capture the error CLASS before generic
+    // flattening — once `errorMessage` is a string the class is lost. The
+    // tally feeds runCase's connection-class quantifier; HTTP-status failures
+    // stay plain `Error`s and never increment `connectionClass`.
+    if (error instanceof EndpointUnreachableError) ctx.runTally.connectionClass += 1;
     const errorMessage = error instanceof Error ? error.message : String(error);
     return { errorMessage };
   }
@@ -522,7 +535,12 @@ async function runCase(kase: LearningLiftCase, client: ChatClient): Promise<Case
   const staged = stageAllArms(kase.fixture);
   const armPrompts = buildArmPrompts(staged);
   const realFactsById = buildRealFactIndex(staged["with-memory"].facts);
-  const ctx: ProbeRunContext = { client, temperature: kase.temperature, realFactsById };
+  const ctx: ProbeRunContext = {
+    client,
+    temperature: kase.temperature,
+    realFactsById,
+    runTally: { total: 0, connectionClass: 0 },
+  };
 
   const liftProbes = kase.probes.filter((p) => p.kind === "lift");
   const abstentionProbes = kase.probes.filter((p) => p.kind === "abstention");
@@ -548,11 +566,17 @@ async function runCase(kase: LearningLiftCase, client: ChatClient): Promise<Case
   });
 
   const scrambledControl = evaluateScrambledControl(measurement, kase.thresholds);
-  const allRefuseGuard = evaluateAllRefuseGuard(measurement);
   checkCapOfZeroControl(kase, measurement.verdict);
   const capPassed = capOfZeroFailedAsDesigned(kase, measurement.verdict);
 
   const abstention = await runAbstentionProbes(abstentionProbes, armPrompts, kase.runsN, ctx);
+  // IC-04/FR-004 quantifier (BD-002): EVERY run of EVERY probe in the case
+  // errored with a connection-class failure — the model was never reached.
+  // Evaluated after ALL probe runs (lift + abstention, every arm); the reword
+  // reaches human detail + JSON reason via controls.ts only.
+  const allRunsConnectionErrored =
+    ctx.runTally.total > 0 && ctx.runTally.connectionClass === ctx.runTally.total;
+  const allRefuseGuard = evaluateAllRefuseGuard(measurement, { allRunsConnectionErrored });
 
   const ok =
     measurement.verdict === "lift-confirmed" &&

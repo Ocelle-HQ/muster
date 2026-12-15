@@ -42,6 +42,8 @@ import { checkSoul, makeFsLoadRef, type CheckResult } from "../core/pipeline.js"
 import {
   isManifestError,
   loadManifest,
+  ManifestParseError,
+  ManifestReadError,
 } from "../core/cts/manifest.js";
 import { runCts, type RunCtsOptions } from "../core/cts/runner.js";
 import {
@@ -635,7 +637,12 @@ async function doCtsRun(
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
-  const loaded = await loadManifest(toAbsolute(manifest));
+  const loaded = await loadManifest(toAbsolute(manifest)).catch((error: unknown) => {
+    if (error instanceof ManifestReadError || error instanceof ManifestParseError) {
+      throw new ExecutionError(`cts manifest read/parse error: ${error.message}`);
+    }
+    throw error;
+  });
   if (isManifestError(loaded)) {
     throw new ExecutionError(
       `CTS manifest failed Appendix F.1 validation:\n${violationLines(loaded)}`
@@ -1344,11 +1351,11 @@ function warnDeprecatedEndpointAlias(io: Io): void {
  * NFR-005: BYOM, credentials from the environment only). Precedence:
  * `--base-url`/`--model` flags, then `MUSTER_ENDPOINT`/`MUSTER_MODEL`, then
  * the same local-Ollama default the `memory` adapter's behavioral path uses.
- * Unlike the other adapters this capability has no static-only path (C-002:
- * it IS the behavioral suite) — an endpoint is always constructed so the
- * injected `clientFactory` seam (tests, CI smoke) always has one to build
- * from; a genuinely unreachable endpoint surfaces as per-run errors (FR-009:
- * an errored run counts as a failed run), not a silent skip.
+ * No static-only path (C-002: it IS the behavioral suite) — an endpoint is
+ * always constructed for the `clientFactory` seam (tests, CI smoke); an
+ * unreachable endpoint surfaces as per-run errors (FR-009), not a silent
+ * skip — and when EVERY run of every probe errors connection-class, the
+ * guard reason names the missing endpoint (IC-04/FR-004); exit 1 unchanged.
  */
 function resolveMemoryUtilizationEndpoint(
   opts: MemoryUtilizationRunOpts,
@@ -1423,7 +1430,7 @@ async function doMemoryUtilizationRun(
   return result.cutCases ? 2 : report.exitCode;
 }
 
-/** Per-case detail lines (bounded null, controls, contamination, abstention) for the human summary. */
+/** Per-case detail lines (bounded null, controls, endpoint attribution, contamination, abstention) for the human summary. */
 function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): string[] {
   const lines: string[] = [];
   if (c.stale) lines.push(`      [cassette stale] ${c.caseId}`);
@@ -1949,8 +1956,16 @@ async function doA2aRun(
 function formatA2aSummaryHuman(summary: A2aManifestSummary): string {
   const lines: string[] = [];
   const statusWord = summary.failed > 0 ? "FAIL" : "PASS";
+  // IC-05 (FR-005): held discrimination controls — the a2a held count is
+  // `detail.controlInverted && passed` (applyControlInversion, a2a/index.ts).
+  // The clause is omitted entirely at zero held (R2-10): the zero-control
+  // summary line is byte-identical to the pre-IC-05 format.
+  const held = summary.results.filter(
+    (r) => r.detail?.["controlInverted"] === true && r.passed
+  ).length;
+  const heldClause = held > 0 ? ` (${held} control held)` : "";
   lines.push(
-    `a2a: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}`
+    `a2a: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}${heldClause}`
   );
   for (const result of summary.results) {
     if (result.skipped) {
@@ -2434,8 +2449,16 @@ async function doSkillsRun(
 function formatSkillsResultHuman(result: SkillsRunResult, interrupted = false): string {
   const statusWord = interrupted ? "ERROR" : result.ok ? "PASS" : "FAIL";
   const skippedSuffix = result.skipped > 0 ? `, ${result.skipped} skipped` : "";
+  // IC-05 (FR-005): held discrimination controls — skills held = isControl ∧
+  // controlDiscriminated ∧ passed ∧ not skipped (mirrors the live predicate in
+  // runBehavioralSkillCase). Mid-line per the bound example; omitted entirely
+  // at zero held (R2-10): the zero-control line is byte-identical.
+  const held = result.results.filter(
+    (r) => r.isControl === true && r.controlDiscriminated === true && r.passed === true && r.skipped !== true
+  ).length;
+  const heldClause = held > 0 ? ` (${held} control held)` : "";
   const lines: string[] = [
-    `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed, ${result.failed} failed${skippedSuffix}`,
+    `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed${heldClause}, ${result.failed} failed${skippedSuffix}`,
   ];
   if (result.replayed) lines.push("  [replayed]");
   for (const r of result.results) {
@@ -3090,7 +3113,10 @@ function buildProgram(
         "  1  at least one non-skipped case failed\n" +
         "  2  manifest could not be read or was structurally invalid\n" +
         "\nCredentials never appear in argv — only the env-var name is used (NFR-005).\n" +
-        "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY."
+        "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY.\n" +
+        "\nHuman-summary control counts (FR-005): a held discrimination control\n" +
+        "appends ' (N control held)' to the summary line; the clause is omitted\n" +
+        "entirely when no control is held. See docs/guides/discrimination-controls.md."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "a2a run", manifest, deferReport, io, (capture, withPolicy) =>
@@ -3148,7 +3174,10 @@ function buildProgram(
         "  0  all non-skipped cases passed (or all cases were skipped)\n" +
         "  1  at least one non-skipped case failed\n" +
         "  2  manifest could not be read or was structurally invalid\n" +
-        "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
+        "\nCredentials never appear in argv — only env-var names are used (NFR-005).\n" +
+        "\nHuman-summary control counts (FR-005): held discrimination controls\n" +
+        "append ' (N control held)' after the passed count; the clause is omitted\n" +
+        "entirely when no control is held. See docs/guides/discrimination-controls.md."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skills run", manifest, deferReport, io, capture =>

@@ -1,5 +1,5 @@
 {
-  "event_count": 18,
+  "event_count": 21,
   "last_event_id": "01KTT55QWBS7F84KMT4DGWQS09",
   "materialized_at": "2026-06-11T01:36:30.603039+00:00",
   "mission_number": "2",
@@ -19,24 +19,48 @@
   "work_packages": {
     "WP01": {
       "actor": "user",
+      "agent": "claude",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KTT46S7EYM8T2R7XA5Y1J2RW",
-      "last_transition_at": "2026-06-11T01:19:36.174816+00:00"
+      "last_transition_at": "2026-06-11T01:19:36.174816+00:00",
+      "review_result": null,
+      "shell_pid": 1912099,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
     },
     "WP02": {
       "actor": "user",
+      "agent": "claude",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KTT3TDVTGBWVG2GM6JXCF1A2",
-      "last_transition_at": "2026-06-11T01:12:51.322026+00:00"
+      "last_transition_at": "2026-06-11T01:12:51.322026+00:00",
+      "review_result": null,
+      "shell_pid": 1876919,
+      "subtasks": {
+        "T006": "done",
+        "T007": "done"
+      }
     },
     "WP03": {
       "actor": "user",
+      "agent": "claude",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KTT55QWBS7F84KMT4DGWQS09",
-      "last_transition_at": "2026-06-11T01:36:30.603039+00:00"
+      "last_transition_at": "2026-06-11T01:36:30.603039+00:00",
+      "review_result": null,
+      "shell_pid": 1949484,
+      "subtasks": {
+        "T008": "done",
+        "T009": "done"
+      }
     }
   }
 }

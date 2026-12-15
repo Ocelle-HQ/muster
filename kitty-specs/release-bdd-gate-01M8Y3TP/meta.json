@@ -11,6 +11,7 @@
   "purpose_context": "Continue #177 and draft PR #189 with a repository-owned Gherkin smoke suite and Spec Kitty software development governance. Use a clean candidate tarball and keep publishing disabled.",
   "purpose_tldr": "Govern Muster release QA with executable behavior scenarios.",
   "slug": "release-bdd-gate-01M8Y3TP",
+  "status_phase": "1",
   "target_branch": "feat/wave-3-177",
   "topology": "lanes_with_coord",
   "vcs": "git",

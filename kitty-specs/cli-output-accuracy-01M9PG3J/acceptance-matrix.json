@@ -1,0 +1,59 @@
+{
+  "mission_slug": "cli-output-accuracy-01M9PG3J",
+  "mission_number": "",
+  "mission_type": "",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/cli-output-accuracy-01M9PG3J/tasks/WP01-cts-manifest-errors.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:21:59.283837+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/cli-output-accuracy-01M9PG3J/tasks/WP02-repo-config-path.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:22:21.505639+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/cli-output-accuracy-01M9PG3J/tasks/WP03-probe-count-summary.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:22:23.221037+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/cli-output-accuracy-01M9PG3J/tasks/WP04-endpoint-attribution.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:22:24.930795+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/cli-output-accuracy-01M9PG3J/tasks/WP05-control-counts.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:22:26.650284+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

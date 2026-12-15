@@ -482,6 +482,17 @@ A run that qualifies for more than one verdict resolves by this table's
 paired statistic is even computed), then `contaminated` (veto, §6.3), then
 `lift-confirmed`/`no-lift`/inconclusive by §3.4's CI-vs-threshold rule.
 
+**Endpoint attribution (FR-004).** The all-refuse guard's *reason* is
+attribution wording, not a grading input. When — and only when — every run of
+every probe in a case errors with a connection-class failure (the endpoint was
+never reachable), the guard still fires and the verdict is still
+`baseline-invalid`, but the reason names the missing endpoint ("no reachable
+endpoint: every run of every probe errored with a connection-class failure —
+the model was never reached") instead of the genuine-refusal wording;
+HTTP-status failures and genuine refusals keep their wording byte-unchanged.
+Guard conditions, verdict, and exit code are unchanged — attribution wording
+only, hence no version increment.
+
 ### §6.2 Double Confirmation (CI + McNemar)
 
 **[MUSTER-OWN]**, motivated by `research.md` §4A offering the CI and the

@@ -6,6 +6,7 @@
   "mission_slug": "heartbeat-adapter-01KTYMCG",
   "mission_type": "software-dev",
   "slug": "heartbeat-adapter-01KTYMCG",
-  "target_branch": "main",
-  "source_description": "Schedule adapter: HEARTBEAT.md static lint plus behavioral tick probes (action-diff, idempotency, quiet-when-nothing-to-do via HEARTBEAT_OK/ackMaxChars), interval-config aware. v1-extended."
+  "source_description": "Schedule adapter: HEARTBEAT.md static lint plus behavioral tick probes (action-diff, idempotency, quiet-when-nothing-to-do via HEARTBEAT_OK/ackMaxChars), interval-config aware. v1-extended.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

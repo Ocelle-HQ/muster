@@ -389,11 +389,20 @@ describe("muster cts run (RFC-1 Appendix F; FR-014/FR-015)", () => {
     expect(stdout).toContain("0 passed, 1 failed of 1");
   });
 
-  it("Appendix F.1: unreadable/invalid manifest → exit 2, stdout empty", async () => {
-    const missing = await run(["cts", "run", join(tempDir, "no-manifest.yaml")]);
-    expect(missing.code).toBe(2);
-    expect(missing.stdout).toBe("");
-    expect(missing.stderr).toContain("Appendix F.1");
+  it("unreadable manifest → read/parse error line; invalid manifest → F.1 wrapper (exit 2, stdout empty)", async () => {
+    const missing = join(tempDir, "no-manifest.yaml");
+    const missingRun = await run(["cts", "run", missing]);
+    expect(missingRun.code).toBe(2);
+    expect(missingRun.stdout).toBe("");
+    expect(missingRun.stderr).toContain(
+      `cts manifest read/parse error: cannot read cts manifest "${missing}": ENOENT`
+    );
+    const invalid = join(tempDir, "invalid-manifest.yaml");
+    await writeFile(invalid, "- id: only-id\n", "utf8");
+    const invalidRun = await run(["cts", "run", invalid]);
+    expect(invalidRun.code).toBe(2);
+    expect(invalidRun.stdout).toBe("");
+    expect(invalidRun.stderr).toContain("Appendix F.1");
   });
 
   it("Appendix F: --json stdout is a parseable CtsCaseResult[] (stdout purity)", async () => {
