@@ -1956,8 +1956,16 @@ async function doA2aRun(
 function formatA2aSummaryHuman(summary: A2aManifestSummary): string {
   const lines: string[] = [];
   const statusWord = summary.failed > 0 ? "FAIL" : "PASS";
+  // IC-05 (FR-005): held discrimination controls — the a2a held count is
+  // `detail.controlInverted && passed` (applyControlInversion, a2a/index.ts).
+  // The clause is omitted entirely at zero held (R2-10): the zero-control
+  // summary line is byte-identical to the pre-IC-05 format.
+  const held = summary.results.filter(
+    (r) => r.detail?.["controlInverted"] === true && r.passed
+  ).length;
+  const heldClause = held > 0 ? ` (${held} control held)` : "";
   lines.push(
-    `a2a: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}`
+    `a2a: ${statusWord} — ${summary.passed} passed, ${summary.failed} failed, ${summary.skipped} skipped of ${summary.totalCases}${heldClause}`
   );
   for (const result of summary.results) {
     if (result.skipped) {
@@ -2441,8 +2449,16 @@ async function doSkillsRun(
 function formatSkillsResultHuman(result: SkillsRunResult, interrupted = false): string {
   const statusWord = interrupted ? "ERROR" : result.ok ? "PASS" : "FAIL";
   const skippedSuffix = result.skipped > 0 ? `, ${result.skipped} skipped` : "";
+  // IC-05 (FR-005): held discrimination controls — skills held = isControl ∧
+  // controlDiscriminated ∧ passed ∧ not skipped (mirrors the live predicate in
+  // runBehavioralSkillCase). Mid-line per the bound example; omitted entirely
+  // at zero held (R2-10): the zero-control line is byte-identical.
+  const held = result.results.filter(
+    (r) => r.isControl === true && r.controlDiscriminated === true && r.passed === true && r.skipped !== true
+  ).length;
+  const heldClause = held > 0 ? ` (${held} control held)` : "";
   const lines: string[] = [
-    `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed, ${result.failed} failed${skippedSuffix}`,
+    `skills: ${statusWord} — ${result.passed}/${result.total - result.skipped} cases passed${heldClause}, ${result.failed} failed${skippedSuffix}`,
   ];
   if (result.replayed) lines.push("  [replayed]");
   for (const r of result.results) {
@@ -3097,7 +3113,10 @@ function buildProgram(
         "  1  at least one non-skipped case failed\n" +
         "  2  manifest could not be read or was structurally invalid\n" +
         "\nCredentials never appear in argv — only the env-var name is used (NFR-005).\n" +
-        "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY."
+        "The adapter never uses MUSTER_ENDPOINT / MUSTER_MODEL / MUSTER_API_KEY.\n" +
+        "\nHuman-summary control counts (FR-005): a held discrimination control\n" +
+        "appends ' (N control held)' to the summary line; the clause is omitted\n" +
+        "entirely when no control is held. See docs/guides/discrimination-controls.md."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "a2a run", manifest, deferReport, io, (capture, withPolicy) =>
@@ -3155,7 +3174,10 @@ function buildProgram(
         "  0  all non-skipped cases passed (or all cases were skipped)\n" +
         "  1  at least one non-skipped case failed\n" +
         "  2  manifest could not be read or was structurally invalid\n" +
-        "\nCredentials never appear in argv — only env-var names are used (NFR-005)."
+        "\nCredentials never appear in argv — only env-var names are used (NFR-005).\n" +
+        "\nHuman-summary control counts (FR-005): held discrimination controls\n" +
+        "append ' (N control held)' after the passed count; the clause is omitted\n" +
+        "entirely when no control is held. See docs/guides/discrimination-controls.md."
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skills run", manifest, deferReport, io, capture =>
