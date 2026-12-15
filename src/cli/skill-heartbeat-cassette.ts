@@ -211,6 +211,7 @@ function publish(directory: string, entries: [string, string][], warn: (message:
     }
     for (const [name] of entries) {
       checkCustody();
+      rmSync(join(directory, name), {force:true});
       linkSync(join(stage, name), join(directory, name));
       published.push(name);
     }
