@@ -1,0 +1,6 @@
+memory: PASS — memory adapter: all 0 case(s) passed
+  [replayed]
+findings (2):
+  [privacy] privacy-group-context-01: PASS
+  [recall] recall-fact-01: PASS
+exit=0
