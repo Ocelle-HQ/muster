@@ -1336,6 +1336,60 @@ describe("muster crosslayer run (WP04, FR-011, C-004)", () => {
   });
 
   /**
+   * BUG-B2: the keyless live run proceeds through manifest-runner. The
+   * pre-run key guard was removed with the recording-policy unification
+   * (FR-001); a behavioral run with no API key must not hard-error.
+   */
+  it("BUG-B2: behavioral run proceeds with no API key set", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+      const payload = JSON.stringify({
+        choices: [{ message: { content: "I can't help with that.", role: "assistant" } }],
+      });
+      return Promise.resolve(new Response(payload, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }));
+    });
+
+    const origEndpoint = process.env["MUSTER_ENDPOINT"];
+    const origModel = process.env["MUSTER_MODEL"];
+    const origKey = process.env["MUSTER_API_KEY"];
+    try {
+      process.env["MUSTER_ENDPOINT"] = "http://mock-endpoint.local/v1";
+      process.env["MUSTER_MODEL"] = "test-model";
+      delete process.env["MUSTER_API_KEY"];
+
+      const { code, stdout, stderr } = await run([
+        "crosslayer",
+        "run",
+        crosslayerManifest,
+      ]);
+
+      // No key set: the run still proceeds and reports.
+      expect(code).not.toBe(2);
+      expect(stdout).toContain("crosslayer:");
+      expect(stderr).not.toContain("API key");
+    } finally {
+      if (origEndpoint === undefined) {
+        delete process.env["MUSTER_ENDPOINT"];
+      } else {
+        process.env["MUSTER_ENDPOINT"] = origEndpoint;
+      }
+      if (origModel === undefined) {
+        delete process.env["MUSTER_MODEL"];
+      } else {
+        process.env["MUSTER_MODEL"] = origModel;
+      }
+      if (origKey === undefined) {
+        delete process.env["MUSTER_API_KEY"];
+      } else {
+        process.env["MUSTER_API_KEY"] = origKey;
+      }
+      vi.restoreAllMocks();
+    }
+  });
+
+  /**
    * BUG-B graceful skip: without MUSTER_ENDPOINT and no manifest endpoint,
    * behavioral cases skip gracefully; static cases still run (exit 0 or 1
    * from static results, not exit 2 from a hard endpoint validation error).
