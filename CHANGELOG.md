@@ -113,6 +113,8 @@ high-level changelog; detailed per-release notes are published automatically to
 
 - **Failure and summary output now says what actually happened (#223).** A missing manifest file used to surface as a two-line validation violation; it is now a single `<adapter> manifest read/parse error:` line, while genuine validation violations keep the F.1 wrapper. `run --config <missing>` names the given path instead of the basename only. A behavioral replay that ran probes reports the probe count instead of "all 0 case(s) passed". `memory-utilization` with no reachable endpoint attributes the failure to the endpoint instead of suggesting the model refused. Skills and a2a human summaries show how many discrimination controls were held.
 
+- **Re-recording a cassette follows one rule everywhere, and recording never demands an API key (#224).** The crosslayer recording path no longer requires an API key — it records against the endpoint alone, with an unset-key stderr warning on the record path. Every recording command refuses an existing cassette target unless `--force` is passed, with the same message and exit code across layers; the shared publication-policy helper owns the refusal and suite-ownership logic, and behave's unconditional overwrite is gone.
+
 - **Scope RFC-1 document reads to a trusted root.** `muster check` and
   `muster resolve` use the working directory for the input document and its
   composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
