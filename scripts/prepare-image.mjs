@@ -1,7 +1,7 @@
 // Prepare a fresh Docker context from the verified release and the lock at its source revision.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { dirname, join, resolve } from "node:path";
@@ -41,9 +41,14 @@ try {
   }
   await copyFile(manifest, join(closure, "package.json"));
   await copyFile(lockfile, join(closure, "pnpm-lock.yaml"));
+  const workspace = join(dirname(resolve(lockfile)), "pnpm-workspace.yaml");
+  if (!existsSync(workspace)) {
+    throw new Error(`Release source predates the secure-dependencies migration; pnpm-workspace.yaml is required beside ${resolve(lockfile)}`);
+  }
+  await copyFile(workspace, join(closure, "pnpm-workspace.yaml"));
   // Relative executable links keep host staging paths out of the image.
   execFileSync("pnpm", ["install", "--offline", "--prod", "--frozen-lockfile", "--ignore-scripts",
-    "--ignore-workspace", "--config.prefer-symlinked-executables=true", "--package-import-method=copy", "--store-dir", resolve(store)], { cwd: closure, stdio: "inherit" });
+    "--config.prefer-symlinked-executables=true", "--package-import-method=copy", "--store-dir", resolve(store)], { cwd: closure, stdio: "inherit" });
   await rename(join(closure, "node_modules"), join(app, "node_modules"));
   await rm(closure, { recursive: true });
   // Keep runtime modules and pnpm's relative links, discard machine-local install metadata.

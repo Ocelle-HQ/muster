@@ -1,0 +1,19 @@
+{
+  "baseline_merge_commit": "426b911090f1a3182ef34041b35859c4874b68b7",
+  "coordination_branch": "kitty/mission-secure-dependencies-01M9DZT6",
+  "created_at": "2026-12-09T18:07:23.542048+00:00",
+  "flattened": false,
+  "friendly_name": "Secure dependencies",
+  "mission_id": "01M9DZT6CMY7YJHYWHJAKEWR1F",
+  "mission_number": 19,
+  "mission_slug": "secure-dependencies-01M9DZT6",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "M38 of release programme #204, wave 1 (Issue Ocelle-HQ/muster#206): release-blocking — must land on dev before draft PR #203 (release muster 2.0.0 under the @ocelle npm scope) is marked ready/merged. pnpm 10.27.0 ignores package.json pnpm.overrides without a pnpm-workspace.yaml, so the esbuild/undici pins hold only by lockfile luck; pnpm audit --prod reports 11 vulnerabilities (all fast-uri 3.1.2 via ajv, patched >=3.1.9). Migrate overrides to pnpm-workspace.yaml, refresh the lockfile to clear prod advisories, and (per operator decision on OQ-B) add a pnpm audit --prod CI guard. OQ-A: dev-side criticals deferred per operator decision. No file overlap with M37/M39/M40.",
+  "purpose_tldr": "Make the security pins the pinned pnpm actually honours, and clear the prod dependency advisories before the first public release under @ocelle/muster.",
+  "slug": "secure-dependencies-01M9DZT6",
+  "target_branch": "feat/secure-dependencies",
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-12T11:50:39.072016+00:00"
+}

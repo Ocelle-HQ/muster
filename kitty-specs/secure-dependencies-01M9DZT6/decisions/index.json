@@ -1,0 +1,75 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-09T18:07:39.519099Z",
+      "decision_id": "01M9DZTNZZB7G58QH1E1DGTBE8",
+      "final_answer": "(a) defer",
+      "input_key": "bd-001",
+      "mission_id": "01M9DZT6CMY7YJHYWHJAKEWR1F",
+      "mission_slug": "secure-dependencies-01M9DZT6",
+      "opened_by": "orchestrator",
+      "options": [
+        "(a) defer - dev-only exposure, not in the published tarball",
+        "(b) bump dev dependencies now"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-A: how should the dev-side critical advisories (handlebars x2 via @semantic-release/commit-analyzer, cross-spawn via @cucumber/cucumber) be handled?",
+      "rationale": "Operator decision via orchestrator ask, 2026-12-09. Robbie's evidence: dev-only exposure, not in the published tarball (@cucumber/cucumber pinned exact 12.2.0 for the smoke pack); hygiene, not a release gate.",
+      "resolved_at": "2026-12-09T18:07:47.933535Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-09T18:07:48.617247Z",
+      "decision_id": "01M9DZTYW9JJMGE4XX2QF904N1",
+      "final_answer": "(a) add pnpm audit --prod CI step",
+      "input_key": "bd-002",
+      "mission_id": "01M9DZT6CMY7YJHYWHJAKEWR1F",
+      "mission_slug": "secure-dependencies-01M9DZT6",
+      "opened_by": "orchestrator",
+      "options": [
+        "(a) add pnpm audit --prod CI step in this mission",
+        "(b) leave CI unchanged"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-B: should this mission add a pnpm audit --prod step to CI that fails on prod advisories?",
+      "rationale": "Operator decision via orchestrator ask, 2026-12-09. Cheap; directly prevents this class of regression (no CI step runs audit today).",
+      "resolved_at": "2026-12-09T18:08:00.387053Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-002",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-09T18:08:01.116594Z",
+      "decision_id": "01M9DZVB2WPNKYSPSZHP6RPMBX",
+      "final_answer": "skip",
+      "input_key": "bd-003",
+      "mission_id": "01M9DZT6CMY7YJHYWHJAKEWR1F",
+      "mission_slug": "secure-dependencies-01M9DZT6",
+      "opened_by": "orchestrator",
+      "options": [
+        "skip - lockfile refresh + CI audit guard suffice",
+        "add the explicit override floor"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Should WP2 also add an explicit fast-uri override floor in pnpm-workspace.yaml (optional tail per the issue brief)?",
+      "rationale": "Operator decision via orchestrator ask, 2026-12-09. The lockfile refresh clears the advisories and the new CI audit guard catches any regression; the override floor adds no coverage.",
+      "resolved_at": "2026-12-09T18:08:01.814636Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-003",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9DZT6CMY7YJHYWHJAKEWR1F",
+  "version": 1
+}

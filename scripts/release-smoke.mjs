@@ -71,7 +71,7 @@ function prepare(cwd, temp, sha, version, store, env, mutation, checkLifecycle) 
   const pkg = json(manifestFile);
   requireThat(pkg.name === packageName && pkg.bin.muster === "dist/cli/index.js");
   writeFileSync(manifestFile,JSON.stringify({...pkg,version},null,2)+"\n");
-  const install = ["install","--offline","--frozen-lockfile","--ignore-scripts","--ignore-workspace","--store-dir",store];
+  const install = ["install","--offline","--frozen-lockfile","--ignore-scripts","--store-dir",store];
   success("pnpm",install,src,env,180_000);
   if (mutation === regression) applyRehearsalMutation(src);
   if (checkLifecycle) {

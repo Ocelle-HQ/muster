@@ -1,0 +1,42 @@
+{
+  "event_count": 21,
+  "last_event_id": "01M9NTFWKQHVQG7WC65PXTWSRM",
+  "materialized_at": "2026-12-12T19:08:18.423648+00:00",
+  "mission_number": "19",
+  "mission_slug": "secure-dependencies-01M9DZT6",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 3,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9NTE5CARSTY3FCKVBCD3HZT",
+      "last_transition_at": "2026-12-12T19:07:21.866965+00:00"
+    },
+    "WP02": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9NTFWKQHVQG7WC65PXTWSRM",
+      "last_transition_at": "2026-12-12T19:08:18.423648+00:00"
+    },
+    "WP03": {
+      "actor": "merge",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9NTFVXGBA2SNM73R6JFXS0R",
+      "last_transition_at": "2026-12-12T19:08:17.712525+00:00"
+    }
+  }
+}

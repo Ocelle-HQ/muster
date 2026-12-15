@@ -104,6 +104,13 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- **Dependency security pins are now enforced by the pinned pnpm (mission; #206).**
+  The esbuild and undici pins in `package.json` were silently ignored by pnpm 10
+  because no `pnpm-workspace.yaml` existed, holding only because the lockfile
+  happened to resolve them. The pins now live in `pnpm-workspace.yaml` where the
+  pinned pnpm honours them, the prod dependency tree carries no known advisories,
+  and CI fails on any prod-advisory regression.
+
 - **Scope RFC-1 document reads to a trusted root.** `muster check` and
   `muster resolve` use the working directory for the input document and its
   composition references. Set `MUSTER_SOUL_ROOT` to an absolute directory
