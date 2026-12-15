@@ -320,6 +320,17 @@ async function runPrivacyCase(
 }
 
 /**
+ * Outcome of one behavioral probe case (IC-03). run() derives the success
+ * summary's probe count from these results; when every probe ran to
+ * completion the population length equals probeResults.length.
+ */
+interface BehavioralProbeResult {
+  kind: "recall" | "privacy";
+  caseId: string;
+  passed: boolean;
+}
+
+/**
  * Run behavioral (recall + privacy) probe cases and accumulate findings.
  * Extraction-only refactor — identical control flow to the original block.
  */
@@ -337,13 +348,14 @@ async function runBehavioralCases(
   manifest: AdapterManifest,
   options: AdapterOptions,
   allFindings: Finding[]
-): Promise<{ok: boolean; interruption?: AdapterResult["interruption"]}> {
+): Promise<{ok: boolean; interruption?: AdapterResult["interruption"]; probeResults: BehavioralProbeResult[]}> {
   const recallRunner = new RecallProbeRunner();
   const privacyRunner = new PrivacyLeakProbeRunner();
   const population = [
     ...(manifest.recallCases ?? []).map(kase => ({kind: "recall" as const, kase})),
     ...(manifest.privacyCases ?? []).map(kase => ({kind: "privacy" as const, kase})),
   ];
+  const probeResults: BehavioralProbeResult[] = [];
   let ok = true;
   for (const [index, {kind, kase}] of population.entries()) {
     let progress: {completedRuns: number; probeId: string} | undefined;
@@ -352,31 +364,41 @@ async function runBehavioralCases(
       const passed = await withReportExecutionCase(0, () => kind === "recall"
         ? runRecallCase(kase, options, recallRunner, allFindings, onCut)
         : runPrivacyCase(kase, options, privacyRunner, allFindings, onCut), kase.id);
+      probeResults.push({kind, caseId: kase.id, passed});
       if (!passed) ok = false;
     } catch (error) {
       if (!(error instanceof RequestBudgetExceededError)) throw error;
-      const probes: CutProbe[] = population.slice(index).map(({kind, kase}, offset) =>
+      const cutProbes: CutProbe[] = population.slice(index).map(({kind, kase}, offset) =>
         offset === 0
           ? {kind, caseId:kase.id, completedRuns:0, ...progress, state:"interrupted"}
           : {kind, caseId:kase.id, probeId:unstartedProbeId(kase.probePath), completedRuns:0, state:"unstarted"}
       );
-      return {ok:false, interruption:{reason:error.message, probes}};
+      return {ok:false, interruption:{reason:error.message, probes:cutProbes}, probeResults};
     }
   }
-  return {ok};
+  return {ok, probeResults};
 }
 
 /**
  * Build the human-readable summary string (S3358: no nested ternary).
+ * IC-03: when behavioral probes ran (probeCount > 0) the success summary
+ * reports the probe count — `all M probe(s) passed` at static count 0,
+ * `all N case(s) passed, all M probe(s) passed` when mixed. probeCount 0
+ * keeps the static-only string byte-identical (NFR-001); the failure path
+ * (:381-382 vocabulary) is unchanged.
  */
 function buildSummary(
   allOk: boolean,
   totalCases: number,
   passCount: number,
-  behavioral: boolean
+  behavioral: boolean,
+  probeCount: number,
+  probePassCount: number
 ): string {
   if (allOk) {
-    return `memory adapter: all ${totalCases} case(s) passed`;
+    if (probeCount === 0) return `memory adapter: all ${totalCases} case(s) passed`;
+    if (totalCases === 0) return `memory adapter: all ${probeCount} probe(s) passed`;
+    return `memory adapter: all ${totalCases} case(s) passed, all ${probePassCount} probe(s) passed`;
   }
   const staticPart = `memory adapter: ${totalCases - passCount} of ${totalCases} static case(s) failed`;
   const behavioralSuffix = behavioral ? "; behavioral probe(s) may have failed" : "";
@@ -477,9 +499,11 @@ export class MemoryAdapter {
 
     // ── Behavioral cases (only when options.behavioral === true) ────────────
     let interruption: AdapterResult["interruption"];
+    let probeResults: BehavioralProbeResult[] = [];
     if (options.behavioral === true) {
       const behavioral = await runBehavioralCases(resolvedManifest, options, allFindings);
       interruption = behavioral.interruption;
+      probeResults = behavioral.probeResults;
       if (!behavioral.ok) {
         allOk = false;
       }
@@ -490,7 +514,9 @@ export class MemoryAdapter {
 
     const passCount = resolvedManifest.cases.filter((_, i) => lintReports[i]?.ok).length;
     const totalCases = resolvedManifest.cases.length;
-    const summary = buildSummary(allOk, totalCases, passCount, options.behavioral === true);
+    const probeCount = probeResults.length;
+    const probePassCount = probeResults.filter(probe => probe.passed).length;
+    const summary = buildSummary(allOk, totalCases, passCount, options.behavioral === true, probeCount, probePassCount);
 
     const result: AdapterResult = {
       ok: allOk,
