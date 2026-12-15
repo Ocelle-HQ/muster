@@ -32,6 +32,9 @@ it("resolves direct refs from the config root and identifies missing or symlinke
     await expect(loadRepoConfig(join(root,"nested","muster.yaml"))).rejects.toThrow("alias");
   } finally {await rm(root,{recursive:true,force:true});}
 });
+it("quotes the given config path when the config file is missing",async()=>{
+  await expect(loadRepoConfig("nested/missing.yaml")).rejects.toThrow("nested/missing.yaml");
+});
 it("identifies a budget error when Markdown already has its pack",()=>{
   const yaml="version: 1\nlayers: {markdown: guide.md}\npolicies: {markdown: {rulePack: pack.yml}}\nmaxRequests: -1";
   expect(()=>parseRepoConfig(yaml)).toThrow("maxRequests");
