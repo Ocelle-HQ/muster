@@ -21,28 +21,28 @@ function sameFile(a: BigIntStats, b: BigIntStats): boolean {
   return a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.ctimeNs === b.ctimeNs && a.mtimeNs === b.mtimeNs;
 }
 
-async function inspect(root:string, path:string, kind:"directory"|"file"):Promise<BigIntStats> {
+async function inspect(root:string, path:string, kind:"directory"|"file", display=path):Promise<BigIntStats> {
   const full = join(root,path);
-  const info = await lstat(full,{bigint:true}).catch(()=>{throw failure(path,"is missing or inaccessible");});
-  if (info.isSymbolicLink() || await realpath(full).catch(()=>undefined) !== full) throw failure(path,"has a symbolic link or changed location");
-  if (kind === "directory" ? !info.isDirectory() : !info.isFile() || info.nlink !== 1n) throw failure(path,`must be an unaliased ${kind}`);
+  const info = await lstat(full,{bigint:true}).catch(()=>{throw failure(display,"is missing or inaccessible");});
+  if (info.isSymbolicLink() || await realpath(full).catch(()=>undefined) !== full) throw failure(display,"has a symbolic link or changed location");
+  if (kind === "directory" ? !info.isDirectory() : !info.isFile() || info.nlink !== 1n) throw failure(display,`must be an unaliased ${kind}`);
   return info;
 }
 
-export async function checkRepoPath(root:string,path:string,kind:"directory"|"file"):Promise<BigIntStats> {
-  if (!portable(path)) throw failure(path,"must be a portable project-relative path");
-  return inspect(root,path,kind);
+export async function checkRepoPath(root:string,path:string,kind:"directory"|"file",display=path):Promise<BigIntStats> {
+  if (!portable(path)) throw failure(display,"must be a portable project-relative path");
+  return inspect(root,path,kind,display);
 }
 
-export async function readRepoFile(root:string,path:string):Promise<Buffer> {
-  const before = await checkRepoPath(root,path,"file");
+export async function readRepoFile(root:string,path:string,display=path):Promise<Buffer> {
+  const before = await checkRepoPath(root,path,"file",display);
   const file = await open(join(root,path),constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
-    .catch(()=>{throw failure(path,"could not be opened");});
+    .catch(()=>{throw failure(display,"could not be opened");});
   try {
-    if (!sameFile(before,await file.stat({bigint:true}))) throw failure(path,"changed before capture");
+    if (!sameFile(before,await file.stat({bigint:true}))) throw failure(display,"changed before capture");
     const bytes = await file.readFile();
     if (BigInt(bytes.length) !== before.size || !sameFile(before,await file.stat({bigint:true})) ||
-        !sameFile(before,await checkRepoPath(root,path,"file"))) throw failure(path,"changed during capture");
+        !sameFile(before,await checkRepoPath(root,path,"file",display))) throw failure(display,"changed during capture");
     return bytes;
   } finally {await file.close();}
 }

@@ -58,7 +58,7 @@ export function parseRepoConfig(text: string): RepoConfig {
 export async function loadRepoConfig(configPath: string): Promise<{ root:string; config:RepoConfig }> {
   const full = resolve(configPath);
   const root = dirname(full);
-  const config = parseRepoConfig(new TextDecoder("utf-8",{fatal:true}).decode(await readRepoFile(root,basename(full))));
+  const config = parseRepoConfig(new TextDecoder("utf-8",{fatal:true}).decode(await readRepoFile(root,basename(full),configPath)));
   for (const [layer,path] of Object.entries(config.layers)) {
     await checkRepoPath(root,path,layer === "claude-subagent" || layer === "cursor-rules" ? "directory" : "file");
   }
