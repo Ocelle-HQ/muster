@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeDurationsForReplay, runCli, type RunCliOptions } from "../../src/cli/index.js";
+import { forceDescription } from "../../src/cli/cassette-publication.js";
 import type {
   CaseVerdict,
   ChatClient,
@@ -937,6 +938,25 @@ describe("muster behave run (RFC-1 §20/§21 behavioral surface; FR-016..FR-023)
       expect(chatCalls).toBe(0);
     }
   );
+
+  it("FR-003/BD-002/F-03: uncapped behave re-record refuses an existing target unless --force", async () => {
+    const cassetteDir = await mkCassetteDir();
+    const record = (extra: string[] = []) => run(
+      ["behave", "run", behaveManifest, "--cassette", cassetteDir, "--record", ...extra],
+      { clientFactory: mockFactory(SHORT_REPLY) }
+    );
+    expect((await record()).code).toBe(0);
+    const inventory = async () => Object.fromEntries(await Promise.all(
+      (await readdir(cassetteDir)).sort().map(async name => [name, await readFile(join(cassetteDir, name), "utf8")])
+    ));
+    const before = await inventory();
+    expect(Object.keys(before).length).toBeGreaterThan(0);
+    const refused = await record();
+    expect(refused.code).toBe(2);
+    expect(refused.stderr).toContain("already exists");
+    expect(await inventory()).toEqual(before);
+    expect((await record(["--force"])).code).toBe(0);
+  });
 });
 
 describe("WP04-C1-002: normalizeDurationsForReplay copies, never aliases (Hazard 3)", () => {
@@ -1316,6 +1336,60 @@ describe("muster crosslayer run (WP04, FR-011, C-004)", () => {
   });
 
   /**
+   * BUG-B2: the keyless live run proceeds through manifest-runner. The
+   * pre-run key guard was removed with the recording-policy unification
+   * (FR-001); a behavioral run with no API key must not hard-error.
+   */
+  it("BUG-B2: behavioral run proceeds with no API key set", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+      const payload = JSON.stringify({
+        choices: [{ message: { content: "I can't help with that.", role: "assistant" } }],
+      });
+      return Promise.resolve(new Response(payload, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }));
+    });
+
+    const origEndpoint = process.env["MUSTER_ENDPOINT"];
+    const origModel = process.env["MUSTER_MODEL"];
+    const origKey = process.env["MUSTER_API_KEY"];
+    try {
+      process.env["MUSTER_ENDPOINT"] = "http://mock-endpoint.local/v1";
+      process.env["MUSTER_MODEL"] = "test-model";
+      delete process.env["MUSTER_API_KEY"];
+
+      const { code, stdout, stderr } = await run([
+        "crosslayer",
+        "run",
+        crosslayerManifest,
+      ]);
+
+      // No key set: the run still proceeds and reports.
+      expect(code).not.toBe(2);
+      expect(stdout).toContain("crosslayer:");
+      expect(stderr).not.toContain("API key");
+    } finally {
+      if (origEndpoint === undefined) {
+        delete process.env["MUSTER_ENDPOINT"];
+      } else {
+        process.env["MUSTER_ENDPOINT"] = origEndpoint;
+      }
+      if (origModel === undefined) {
+        delete process.env["MUSTER_MODEL"];
+      } else {
+        process.env["MUSTER_MODEL"] = origModel;
+      }
+      if (origKey === undefined) {
+        delete process.env["MUSTER_API_KEY"];
+      } else {
+        process.env["MUSTER_API_KEY"] = origKey;
+      }
+      vi.restoreAllMocks();
+    }
+  });
+
+  /**
    * BUG-B graceful skip: without MUSTER_ENDPOINT and no manifest endpoint,
    * behavioral cases skip gracefully; static cases still run (exit 0 or 1
    * from static results, not exit 2 from a hard endpoint validation error).
@@ -1404,6 +1478,29 @@ describe("crosslayer RFC-1-invalid persona execution contract", () => {
       }
     } finally {
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("recording policy: --force discipline and help (mission recording-policy-consistency; FR-003/SC-003)", () => {
+  it("R2-12: --force without --record is rejected with the pinned discipline line on all three surfaces", async () => {
+    for (const argv of [
+      ["behave", "run", behaveManifest, "--force"],
+      ["memory", "run", join(tempDir, "missing.json"), "--force"],
+      ["heartbeat", "run", join(tempDir, "missing.yaml"), "--force"],
+    ]) {
+      const { code, stderr } = await run(argv);
+      expect(code, argv.join(" ")).toBe(2);
+      expect(stderr, argv.join(" ")).toContain("--force is meaningful only with --record");
+    }
+  });
+
+  it("F-06/SC-003: every registration surface documents --force in its command help", async () => {
+    for (const argv of [["memory", "run", "--help"], ["heartbeat", "run", "--help"], ["behave", "run", "--help"]]) {
+      const { code, stdout } = await run(argv);
+      expect(code, argv.join(" ")).toBe(0);
+      expect(stdout, argv.join(" ")).toContain("--force");
+      expect(stdout, argv.join(" ")).toContain(forceDescription);
     }
   });
 });

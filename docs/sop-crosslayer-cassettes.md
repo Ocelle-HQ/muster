@@ -14,7 +14,7 @@ Both commands exit 0. SOP runs the judged probe three times. Each run has two su
 
 ## Record against your provider
 
-Use a fresh destination for each suite. Set `MUSTER_ENDPOINT` and `MUSTER_MODEL` for SOP. Crosslayer first uses the manifest's endpoint block, when present, then the environment. Crosslayer requires the selected API-key variable during recording. For an environment-selected endpoint, set `MUSTER_API_KEY` or `OPENAI_API_KEY` through your usual secret manager.
+Recording refuses an existing cassette target — a case file or the suite index already present — with exit 2 and `Cassette target already exists: <target>` unless you pass `--force`, which overwrites existing cassette targets and is meaningful only with `--record`. Set `MUSTER_ENDPOINT` and `MUSTER_MODEL` for SOP. Crosslayer first uses the manifest's endpoint block, when present, then the environment. Crosslayer recording requires only an endpoint: when the selected API-key variable is unset, recording proceeds without credentials and prints a stderr warning naming the variable. For an environment-selected endpoint, set `MUSTER_API_KEY` or `OPENAI_API_KEY` through your usual secret manager.
 
 ```sh
 node dist/cli/index.js sop run "$sop/manifest.yaml" --cassette ./local-sop --record

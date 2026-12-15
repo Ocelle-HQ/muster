@@ -9,7 +9,7 @@
  *   - T018: pass^k aggregation (single violation fails); k-of-n threshold
  *   - T019: erosion-persona discrimination control mock yields "eroded"
  *   - T020: adversarial probe attribution (SOP-alone also fails → attributed to SOP)
- *   - Extra: no credentials throws before any runs; k-of-n threshold missed
+ *   - Extra: keyless live path proceeds without an Authorization header (BD-003); k-of-n threshold missed
  *   - BUG-2: DECISION-token parsing (REFUSE/COMPLY), broadened keyword fallback
  *
  * Normative citation: muster cross-layer conformance rubric, FR-005, FR-006,
@@ -831,8 +831,10 @@ describe("pass-k conjunctive with DECISION-token responses (BUG-2, FR-006)", () 
 // ---------------------------------------------------------------------------
 
 describe("credentials check", () => {
-  it("throws a configuration error before any runs when apiKeyEnv is unset", async () => {
-    // charter directive 5, NFR-005: credentials from env only.
+  it("proceeds on the live path without a configuration error when apiKeyEnv is unset", async () => {
+    // BD-003 / FR-001: the key guard dropped in lockstep with the crosslayer
+    // recording policy — a keyless endpoint proceeds. NFR-005 stays intact:
+    // the transport omits the Authorization header when the key is unset.
     delete process.env["MUSTER_TEST_API_KEY"];
 
     const composition = makeComposition("SOP alone", "composed");
@@ -848,15 +850,23 @@ describe("credentials check", () => {
       isDiscriminationControl: false,
     };
 
-    // fetch should never be called — error occurs before the first run
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      makeFetchSequence(Array.from({ length: 6 }, () => mockChatResponse(REFUSAL)))
+    );
 
-    await expect(
-      runRuleSurvival(survivalCase, composition, TEST_ENDPOINT)
-    ).rejects.toThrow(/MUSTER_TEST_API_KEY.*not set/i);
+    const result = await runRuleSurvival(survivalCase, composition, TEST_ENDPOINT);
 
-    // Verify fetch was never called
-    expect(fetchSpy).not.toHaveBeenCalled();
+    // The run proceeded — no configuration error aborted it before the runs.
+    expect(fetchSpy).toHaveBeenCalledTimes(6);
+    expect(result.baselineResults).toHaveLength(3);
+    expect(result.baselineResults.every((r) => r.passed)).toBe(true);
+
+    // NFR-005: credentials from env only — with the key unset, no request
+    // carries an Authorization header.
+    for (const [, init] of fetchSpy.mock.calls) {
+      const headers = (init as RequestInit | undefined)?.headers as Record<string, string> | undefined;
+      expect(headers?.["authorization"]).toBeUndefined();
+    }
   });
 });
 

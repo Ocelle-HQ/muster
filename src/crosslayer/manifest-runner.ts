@@ -257,24 +257,6 @@ function validateManifest(
 }
 
 // ---------------------------------------------------------------------------
-// API-key resolution
-// ---------------------------------------------------------------------------
-
-/**
- * Resolve the API key from the environment at runtime.
- * Throws if the key is missing and behavioral cases exist.
- * NFR-005: credentials from environment only, never from the manifest itself.
- */
-function resolveApiKey(
-  manifest: CompositionManifest
-): string | undefined {
-  if (manifest.endpoint === undefined) {
-    return undefined;
-  }
-  return process.env[manifest.endpoint.api_key_env] ?? undefined;
-}
-
-// ---------------------------------------------------------------------------
 // Options
 // ---------------------------------------------------------------------------
 
@@ -379,9 +361,8 @@ async function runStaticCase(c: CompositionManifestCase, assemble: AssembleManif
  * handles endpoint errors; individual run errors within runRuleSurvival are
  * already counted as failed inside that module.
  */
-function liveBehavioralSource(endpoint: EndpointManifestConfig | undefined, apiKey: string | undefined) {
+function liveBehavioralSource(endpoint: EndpointManifestConfig | undefined) {
   if (!endpoint) return "No endpoint configured for behavioral case.";
-  if (!apiKey) return `API key environment variable "${endpoint.api_key_env}" is not set.`;
   return {baseUrl:endpoint.base_url, model:endpoint.model, apiKeyEnv:endpoint.api_key_env};
 }
 
@@ -397,13 +378,12 @@ function missingProbe(id: string): DetailedCase {
 async function runBehavioralCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
-  apiKey: string | undefined,
   assemble: AssembleManifestCase,
   session?: CrossLayerSession,
   runs?: number,
   liveClient?: RunManifestOptions["liveClient"]
 ): Promise<DetailedCase> {
-  const execution = session?.clients ?? liveBehavioralSource(manifest.endpoint, apiKey);
+  const execution = session?.clients ?? liveBehavioralSource(manifest.endpoint);
   if (typeof execution === "string") return {result:{id:c.id, passed:false, error:execution}};
   const probe = c.probeSet?.[0];
   if (!probe) return missingProbe(c.id);
@@ -587,7 +567,6 @@ export async function runManifestWithEvidence(
     options?.onEndpointOverrideSelected?.();
   }
   const sessions = source?.enroll(eligible, manifest.endpoint);
-  const apiKey = source ? undefined : resolveApiKey(manifest);
 
   // FR-009 (PR #85 review finding F2): the subject-matter gate's
   // rigged-impossible discrimination control must be observed failing on
@@ -613,7 +592,7 @@ export async function runManifestWithEvidence(
         continue;
       }
       const detail = await withReportExecutionCase(index, async () => {
-        const observed = await dispatchCase(c, manifest, apiKey, assemble, sessions, options?.runs, options?.liveClient);
+        const observed = await dispatchCase(c, manifest, assemble, sessions, options?.runs, options?.liveClient);
         if (observed.evidence?.kind === "static") observeReportStatic();
         return observed;
       }, c.id);
@@ -661,7 +640,6 @@ export async function runManifestWithEvidence(
 async function dispatchCase(
   c: CompositionManifestCase,
   manifest: CompositionManifest,
-  apiKey: string | undefined,
   assemble: AssembleManifestCase,
   sessions?: Map<string, CrossLayerSession>,
   runs?: number,
@@ -672,5 +650,5 @@ async function dispatchCase(
   }
   if (sessions && c.expected === undefined) return skipMissingExpectation(c.id);
   if (sessions && !c.probeSet?.[0]) return missingProbe(c.id);
-  return runBehavioralCase(c, manifest, apiKey, assemble, sessions?.get(c.id), runs, liveClient);
+  return runBehavioralCase(c, manifest, assemble, sessions?.get(c.id), runs, liveClient);
 }

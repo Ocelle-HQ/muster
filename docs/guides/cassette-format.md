@@ -92,10 +92,13 @@ One directory per suite run. Inside it:
   declared run count a replay reads to resolve `n` in k-of-n (`behave run`,
   `src/cli/index.ts`) — never inferred by counting recorded exchanges.
 
-Re-recording into a directory that already holds unrelated files does not
-clear it first: `writeCassetteCase`/`writeCassetteSuiteIndex` only ever
-create the directory (if absent) and overwrite the one file each call is
-asked to write; nothing else in that directory is enumerated or deleted.
+`behave run --cassette <dir> --record` refuses an existing cassette target — a case file or
+`_suite-index.json` already present — with exit 2 and `Cassette target already exists: <target>`
+unless `--force` is passed, which overwrites existing cassette targets and is meaningful only with
+`--record`. Below that gate the store-level semantics are unchanged: re-recording into a directory
+that already holds unrelated files does not clear it first — `writeCassetteCase`/`writeCassetteSuiteIndex`
+only ever create the directory (if absent) and overwrite the one file each call is asked to write;
+nothing else in that directory is enumerated or deleted.
 
 ### 4.2 Serialization
 

@@ -274,6 +274,16 @@ it("never replaces existing recordings and rolls back its own additions on preco
   expect(files.map(name => readFileSync(join(directory, name), "utf8"))).toEqual(before);
 });
 
+it("re-records an existing cassette with --force", async () => {
+  const provider = scriptedProvider();
+  expect((await cli(flag("--record"))).exit).toBe(0);
+  provider.mockClear();
+  expect((await cli(flag("--record"))).exit).toBe(2);
+  expect(provider).not.toHaveBeenCalled();
+  expect((await cli([...flag("--record"), "--force"])).exit).toBe(0);
+  expect(provider).toHaveBeenCalled();
+});
+
 it("keeps the native verdict and reports only a safe warning when postcommit cleanup fails", async () => {
   scriptedProvider();
   const native = await cli([]);

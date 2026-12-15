@@ -149,7 +149,7 @@ it("aborts an unsafe SOP recording without changing a valid earlier suite", asyn
   expect((await cli(flags("--record"),source)).exit).toBe(0);
   const snapshot=()=>readdirSync(tape).map(name=>[name,readFileSync(join(tape,name))]);
   const original=snapshot();
-  const result=await cli(flags("--record"),()=>({chat:async()=>"synthetic-sop-credential"}));
+  const result=await cli([...flags("--record"),"--force"],()=>({chat:async()=>"synthetic-sop-credential"}));
   expect(result).toMatchObject({exit:2,stdout:""});
   expect(result.stderr).not.toContain("synthetic-sop-credential");
   expect(snapshot()).toEqual(original);

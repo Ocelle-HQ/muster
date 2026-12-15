@@ -14,10 +14,12 @@ import {
 } from "../core/cassette/index.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
+import {assertCassetteTargets, fileName, forceDescription, forceDiscipline, indexName} from "./cassette-publication.js";
 
 export interface MemoryCassetteOptions {
   budget?: RequestBudget;
   cassette?: string;
+  force?: boolean;
   record?: boolean;
   replay?: boolean;
   runs?: number;
@@ -27,6 +29,7 @@ export function registerMemoryCassette(command: Command, positiveInt: (value: st
   return command.option("--cassette <dir>", "cassette directory for --record or --replay")
     .option("--record", "record behavioral exchanges into the cassette")
     .option("--replay", "replay behavioral exchanges without a live endpoint")
+    .option("--force", forceDescription)
     .option("--runs <n>", "override behavioral runs; replay must match recorded counts", value => {
       const runs = positiveInt(value);
       if (!positive(runs)) throw new InvalidArgumentError("--runs must be a positive safe integer");
@@ -40,14 +43,12 @@ export function validateMemoryCassette(opts: MemoryCassetteOptions): void {
   if (opts.cassette?.trim() === "" || (opts.cassette !== undefined) !== Boolean(opts.record || opts.replay)) {
     throw new Error("--cassette <dir> requires exactly one of --record or --replay");
   }
+  if (opts.force && !opts.record) throw new Error(forceDiscipline);
 }
 
-const indexName = "_suite-index.json";
-const fileName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, "_") + ".json";
-
-function optionalFile(path: string, replay: boolean): unknown {
+function optionalFile(path: string): unknown {
   let data: Buffer;
-  try { data = replay ? readReportInputSync(path,"cassette") : readFileSync(path); }
+  try { data = readReportInputSync(path,"cassette"); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw new Error("Cannot read cassette metadata");
@@ -68,12 +69,11 @@ function validateIds(ids: string[]): void {
   }
 }
 
-function recordedCounts(directory: string, expectedSuite?: string): Map<string, number> {
-  const data = optionalFile(join(directory, indexName),expectedSuite === undefined);
+function recordedCounts(directory: string): Map<string, number> {
+  const data = optionalFile(join(directory, indexName));
   if (data === undefined) return new Map();
   if (!object(data) || data.schemaVersion !== SCHEMA_VERSION || typeof data.suiteId !== "string" ||
       typeof data.recordedAt !== "string" || !Array.isArray(data.cases)) throw new Error("Invalid cassette suite index");
-  if (expectedSuite !== undefined && data.suiteId !== expectedSuite) throw new Error("Cassette belongs to another suite");
   const counts = new Map<string, number>();
   const ids: string[] = [];
   for (const item of data.cases) {
@@ -107,8 +107,8 @@ function isChatExchange(value: unknown): value is Extract<CassetteExchange, {kin
   return value.requestHash === computeRequestHash({messages, opts:value.request.opts});
 }
 
-function loadExchanges(directory: string, id: string, replay = true): CassetteExchange[] {
-  const data = optionalFile(join(directory, fileName(id)),replay);
+function loadExchanges(directory: string, id: string): CassetteExchange[] {
+  const data = optionalFile(join(directory, fileName(id)));
   if (data === undefined) return [];
   if (!object(data) || data.schemaVersion !== SCHEMA_VERSION || data.caseId !== id || !Array.isArray(data.exchanges)) {
     throw new Error("Invalid cassette case metadata");
@@ -181,9 +181,10 @@ function foldsCase(directory: string): boolean {
 
 type RecordTargets = Map<string, BigIntStats | undefined>;
 
-function recordTargets(directory: string, ids: string[], suiteId: string | undefined, manifest: string): RecordTargets {
+function recordTargets(directory: string, ids: string[], manifest: string, force: boolean): RecordTargets {
   inspectDirectory(directory);
   const names = [...ids.map(fileName), indexName];
+  assertCassetteTargets(directory, names, force);
   if (new Set(names.map(name => name.toLowerCase())).size !== names.length && foldsCase(directory)) {
     throw new Error("Cassette names alias on this filesystem");
   }
@@ -197,13 +198,6 @@ function recordTargets(directory: string, ids: string[], suiteId: string | undef
     const identity = stat.dev + ":" + stat.ino;
     if (sameFile(stat, source) || files.has(identity)) throw new Error("Cassette destination aliases another input or target");
     files.add(identity);
-  }
-  if (suiteId === undefined) return targets;
-  const prior = recordedCounts(directory, suiteId);
-  for (const id of ids) {
-    if (!targets.get(fileName(id))) continue;
-    if (!prior.has(id)) throw new Error("Existing file is not owned by this cassette suite");
-    loadExchanges(directory, id,false);
   }
   return targets;
 }
@@ -412,10 +406,13 @@ function publish(directory: string, files: CassetteCaseFile[], index: CassetteSu
   } finally { closeSync(lockFd); }
 }
 
-/** Legacy behave recording replaces its own named files, regardless of the previous suite ID. */
-export function prepareCappedBehaveRecording(directory: string, ids: string[], manifest: string) {
+/** The publisher returned by prepareCappedBehaveRecording: publishes staged case files and the suite index. */
+export type CappedBehaveRecording = (files: CassetteCaseFile[], index: CassetteSuiteIndex, warn: (message: string) => void) => void;
+
+/** Capped behave recording: refuses existing targets unless --force. */
+export function prepareCappedBehaveRecording(directory: string, ids: string[], manifest: string, force: boolean): CappedBehaveRecording {
   validateIds(ids);
-  const targets = recordTargets(directory, ids, undefined, manifest);
+  const targets = recordTargets(directory, ids, manifest, force);
   return (files: CassetteCaseFile[], index: CassetteSuiteIndex, warn: (message: string) => void) => {
     let committed = false;
     try {
@@ -490,7 +487,7 @@ export class MemoryCassette {
       if (opts.record) {
         const suiteId = filesystemOperation("identify cassette input", () => recordSuiteId(input.layer, input.manifest));
         this.suiteId = suiteId;
-        this.targets = filesystemOperation("inspect cassette targets", () => recordTargets(this.directory, ids, suiteId, input.manifest));
+        this.targets = filesystemOperation("inspect cassette targets", () => recordTargets(this.directory, ids, input.manifest, opts.force === true));
       }
       const live = source();
       this.source = opts.budget ? {...live, client: budgetClient(live.client, opts.budget)} : live;

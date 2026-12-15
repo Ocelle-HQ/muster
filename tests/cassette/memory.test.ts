@@ -162,11 +162,11 @@ it("protects a previously valid suite on privacy or mid-publication failure",asy
   const snapshot=()=>readdirSync(cassette).map(n=>[n,readFileSync(join(cassette,n),"utf8")]);
   const before=snapshot();
   vi.stubEnv("MUSTER_API_KEY","synthetic-echo-marker");
-  const unsafe=await cli(flags("--record"),()=>({chat:async()=>"synthetic-echo-marker"}));
+  const unsafe=await cli([...flags("--record"),"--force"],()=>({chat:async()=>"synthetic-echo-marker"}));
   expect(unsafe.exit).toBe(2); expect(unsafe.stderr).not.toContain("synthetic-echo-marker");
   expect(snapshot()).toEqual(before);
   failure.target=recorded("priv");
-  const interrupted=await cli(flags("--record"),()=>({chat:async()=>"changed response"}));
+  const interrupted=await cli([...flags("--record"),"--force"],()=>({chat:async()=>"changed response"}));
   expect(interrupted.exit).toBe(2); expect(snapshot()).toEqual(before);
 });
 
@@ -241,7 +241,8 @@ it.each(["source","hardlink","unrelated","malformed","other-suite","wrong-case",
     const snapshot=()=>readdirSync(cassette).map(name=>[name,readFileSync(join(cassette,name),"utf8")]);
     const before=snapshot();
     const factory=vi.fn(scripted);
-    expect((await cli(flags("--record"),factory)).exit).toBe(2);
+    const args=kind==="source"||kind==="hardlink"?[...flags("--record"),"--force"]:flags("--record");
+    expect((await cli(args,factory)).exit).toBe(2);
     expect(factory).not.toHaveBeenCalled();
     expect(snapshot()).toEqual(before);
   }
@@ -271,7 +272,7 @@ it("respects native filename distinctions on repeated recordings",async()=>{
     return;
   }
   expect((await cli(flags("--record"),scripted)).exit).toBe(0);
-  expect((await cli(flags("--record"),scripted)).exit).toBe(0);
+  expect((await cli([...flags("--record"),"--force"],scripted)).exit).toBe(0);
   expect(readdirSync(cassette).sort()).toEqual(["Repeat.json","_suite-index.json","repeat.json"]);
 });
 
@@ -325,7 +326,7 @@ it.each(["rollback", "stage", "lock"])("preserves an unrelated replacement durin
   const previous = readFileSync(recorded("rec"));
   failure.replace = kind;
   failure.target = recorded("priv");
-  const result = await cli(flags("--record"), () => ({chat:async () => "new bytes"}));
+  const result=await cli([...flags("--record"),"--force"], () => ({chat:async () => "new bytes"}));
   expect(result.exit).toBe(2);
   expect(result.stderr).not.toContain(root);
   if (kind === "lock") {
@@ -376,7 +377,7 @@ it.each([
 ])("retains native exit $exit after verified publication with failed $target cleanup", async ({target,response,exit}) => {
   expect((await cli(flags("--record"), scripted)).exit).toBe(0);
   failure.cleanup = target.split("/").join(sep);
-  const outcome = await cli(flags("--record"), () => ({chat:async () => response}));
+  const outcome=await cli([...flags("--record"),"--force"], () => ({chat:async () => response}));
   expect(outcome.exit).toBe(exit);
   expect(outcome.stderr).toMatch(/recorded.*cleanup/i);
   expect(outcome.stderr).not.toContain(root);
@@ -395,13 +396,13 @@ it("blocks normalized endpoint echoes before writing and preserves the previous 
   const snapshot = () => readdirSync(cassette).map(name => [name, readFileSync(join(cassette,name))]);
   const before = snapshot();
   for (const echo of [new URL(endpoint).href, "hTTpS://PROVIDER.EXAMPLE:443/./V1?tenant=Case"]) {
-    const blocked = await cli(args, () => ({chat:async () => "Provider replied (" + echo + ")."}));
+    const blocked = await cli([...args,"--force"], () => ({chat:async () => "Provider replied (" + echo + ")."}));
     expect(blocked).toMatchObject({exit:2, stdout:""});
     expect(blocked.stderr).toContain("Unsafe cassette content");
     expect(blocked.stderr).not.toContain("tenant");
     expect(snapshot()).toEqual(before);
   }
-  const permitted = await cli(args, () => ({chat:async () =>
+  const permitted=await cli([...args,"--force"],()=>({chat:async()=>
     "provider.example https://provider.example/v1?tenant=Case https://provider.example/V1?tenant=case"}));
   expect(permitted.exit).toBe(1);
   expect(readFileSync(recorded("rec"), "utf8")).toContain("https://provider.example/v1?tenant=Case");
@@ -414,9 +415,27 @@ it("preserves an existing tape when a Markdown row echoes the endpoint", async (
   const original = snapshot();
   for (const host of ["provider.example", "PrOvIdEr.ExAmPlE"]) {
     const row = "|Endpoint|https://" + host + "/V1?tenant=Case|active|";
-    const outcome = await cli(args, () => ({chat:async () => row}));
+    const outcome=await cli([...args,"--force"],()=>({chat:async()=>row}));
     expect(outcome).toMatchObject({exit:2, stdout:"", stderr:expect.stringContaining("Unsafe cassette content")});
     expect(outcome.stderr).not.toContain(host);
     expect(snapshot()).toEqual(original);
   }
+});
+
+it("refuses a re-record and an add-a-case record unless --force", async () => {
+  expect((await cli(flags("--record"), scripted)).exit).toBe(0);
+  const snapshot = () => readdirSync(cassette).sort().map(name => [name, readFileSync(join(cassette, name), "utf8")]);
+  const before = snapshot();
+  const factory = vi.fn(scripted);
+  const refused = await cli(flags("--record"), factory);
+  expect(refused.exit).toBe(2);
+  expect(refused.stderr).toContain("already exists");
+  expect(factory).not.toHaveBeenCalled();
+  expect(snapshot()).toEqual(before);
+  write(manifest, {cases:[], recallCases:[{id:"rec",probePath:"recall"},{id:"extra",probePath:"recall"}], privacyCases:[{id:"priv",probePath:"privacy"}]});
+  const added = await cli(flags("--record"), factory);
+  expect(added.exit).toBe(2);
+  expect(added.stderr).toContain("already exists");
+  expect(factory).not.toHaveBeenCalled();
+  expect(snapshot()).toEqual(before);
 });
