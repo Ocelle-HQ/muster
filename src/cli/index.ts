@@ -42,6 +42,8 @@ import { checkSoul, makeFsLoadRef, type CheckResult } from "../core/pipeline.js"
 import {
   isManifestError,
   loadManifest,
+  ManifestParseError,
+  ManifestReadError,
 } from "../core/cts/manifest.js";
 import { runCts, type RunCtsOptions } from "../core/cts/runner.js";
 import {
@@ -635,7 +637,12 @@ async function doCtsRun(
   io: Io,
   capture?: ReportCapture
 ): Promise<number> {
-  const loaded = await loadManifest(toAbsolute(manifest));
+  const loaded = await loadManifest(toAbsolute(manifest)).catch((error: unknown) => {
+    if (error instanceof ManifestReadError || error instanceof ManifestParseError) {
+      throw new ExecutionError(`cts manifest read/parse error: ${error.message}`);
+    }
+    throw error;
+  });
   if (isManifestError(loaded)) {
     throw new ExecutionError(
       `CTS manifest failed Appendix F.1 validation:\n${violationLines(loaded)}`

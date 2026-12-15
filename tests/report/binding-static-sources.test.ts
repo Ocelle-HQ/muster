@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import { rfc1Adapter } from "../../src/adapters/rfc1/index.js";
-import { loadManifest as loadCtsManifest, isManifestError } from "../../src/core/cts/manifest.js";
+import { loadManifest as loadCtsManifest, isManifestError, ManifestParseError, ManifestReadError } from "../../src/core/cts/manifest.js";
 import { runCts } from "../../src/core/cts/runner.js";
 import { runManifest as runHeartbeat, type CaseResult as HeartbeatResult } from "../../src/adapters/heartbeat/index.js";
 import { loadMcpCaseInputs, runManifest as runTools, runBudgetedManifest as runBudgetedTools } from "../../src/adapters/tools/index.js";
@@ -60,9 +60,11 @@ it("includes complete malformed manifest bytes but omits an unreadable source", 
     await writeFile(path,Buffer.from("\ufeffnot: [valid\r\n","utf8"));
     const capture = createReportInputCapture();
     const [malformed, missing] = await capture.run(() =>
-      Promise.all([loadCtsManifest(path),loadCtsManifest(resolve(dir,"missing.yaml"))]));
-    expect(isManifestError(malformed)).toBe(true);
-    expect(isManifestError(missing)).toBe(true);
+      Promise.allSettled([loadCtsManifest(path),loadCtsManifest(resolve(dir,"missing.yaml"))]));
+    expect(malformed.status).toBe("rejected");
+    expect(missing.status).toBe("rejected");
+    expect(malformed.status === "rejected" ? malformed.reason : undefined).toBeInstanceOf(ManifestParseError);
+    expect(missing.status === "rejected" ? missing.reason : undefined).toBeInstanceOf(ManifestReadError);
     expect(capture.snapshot()).toEqual([observedFile(path,"manifest")]);
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
