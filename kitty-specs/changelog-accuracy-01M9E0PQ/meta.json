@@ -1,0 +1,34 @@
+{
+  "accept_commit": "2d5758b3f98628432a79242b67e94e45460e3b55",
+  "acceptance_history": [
+    {
+      "accept_commit": "2d5758b3f98628432a79242b67e94e45460e3b55",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-09T20:22:38.019699+00:00",
+      "accepted_by": "claude-orchestrator",
+      "accepted_from_commit": "d150b964609976a2c30d30439144faa81a33fc46"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-09T20:22:38.019699+00:00",
+  "accepted_by": "claude-orchestrator",
+  "accepted_from_commit": "d150b964609976a2c30d30439144faa81a33fc46",
+  "baseline_merge_commit": "163050215433c274f5087a2e8682bac3731b25c7",
+  "coordination_branch": "kitty/mission-changelog-accuracy-01M9E0PQ",
+  "created_at": "2026-12-09T18:22:59.229150+00:00",
+  "flattened": false,
+  "friendly_name": "Changelog accuracy",
+  "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+  "mission_number": 19,
+  "mission_slug": "changelog-accuracy-01M9E0PQ",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "The changelog lists features already inside the v1.4.0 tag as unreleased and never mentions the @garrison-hq to @ocelle scope rename. v1.0.1 to v1.4.0 were tagged but never published, so readers and the first public 2.0.0 release need a history that matches what the npm registry actually held.",
+  "purpose_tldr": "Make CHANGELOG.md tell the true version history, including the npm scope rename, before the first public release under @ocelle.",
+  "slug": "changelog-accuracy-01M9E0PQ",
+  "status_phase": "1",
+  "target_branch": "feat/changelog-accuracy",
+  "topology": "coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-09T20:08:10.056224+00:00"
+}
