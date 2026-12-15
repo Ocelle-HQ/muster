@@ -1,0 +1,10 @@
+# Orchestrator verification of R1-L3 (traceability) claims — M44
+
+Verified 2026-12-13 by the orchestrator:
+
+1. **F-L3-01 — CONFIRMED (both specs need this erratum).** `git rev-list --count 6ac978a..cbdfb18` = **14** commits; `git diff --stat` = 53 files changed, 5252 insertions; `git diff --name-only | grep -c '^src/'` = **0**. The spec preambles' "#218 (the only commit since) touched tests and scripts only" is wrong on both count and file classes (kitty-specs + scripts + tests). The re-verification conclusion survives: zero `src/` changes, so every `src/` citation at 6ac978a still holds on the branch.
+2. **F-L3-02 — CONFIRMED (both specs need this erratum).** "Disjoint files" with M42 is false: both missions edit `src/cli/index.ts` — M44's FR-004/FR-005 sites (`:2941-2955` behave options, `:887-889` capped gate, `:951/:964/:969` uncapped writes, `:1046` memory construction, `:1397-1399` MU construction) and M42's FR-004/FR-005 sites (`:1341-1351` endpoint resolution, `:2219-2228` skills control inversion). Correct statement: disjoint REGIONS of `src/cli/index.ts`. The M38 half of the no-overlap claim is true (package.json/pnpm files).
+3. **F-L3-03 — CONFIRMED.** Spec line 46 (FR-004): "Uniform refusal *without* a flag is not an option" — the issue says "not recommended". Misquote erratum. (C-001 at line 64 already quotes the issue correctly.)
+4. **"Five adapters" → six — CONFIRMED** (L2's F-L2-06 request answered): non-crosslayer recording commands are behave, skills, sop, memory, memory-utilization, heartbeat (six); the issue's own enumeration omitted memory-utilization.
+
+Issue-coverage verdict from the lens: issue #212 fully covered — both WPs, all six acceptance lines, scope, OQ-7→BD-002 bound correctly, done-when verbatim-faithful. No REJ candidates. 4 findings: sev2 ×3, sev1 ×1 — all FIND, all in the errata list for R4.
