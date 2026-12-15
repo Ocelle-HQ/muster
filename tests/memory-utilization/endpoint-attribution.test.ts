@@ -22,23 +22,10 @@ import { join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { runCli, type RunCliOptions } from "../../src/cli/index.js";
-import { makeClient } from "../../src/core/behavioral/client.js";
+import { EndpointUnreachableError, makeClient } from "../../src/core/behavioral/client.js";
 import { evaluateAllRefuseGuard } from "../../src/adapters/memory-utilization/controls.js";
 import type { LiftMeasurement } from "../../src/adapters/memory-utilization/verdict.js";
 import type { ChatClient, ChatMessage, EndpointConfig } from "../../src/core/behavioral/types.js";
-
-/**
- * Exception to the static-import rule (test exercising a module-loading
- * boundary on purpose): the typed connection-class error does not exist yet
- * at red-first time, and a static named import would fail the whole file's
- * ESM link — masking the behavioural failures' right reason (old wording).
- * Dynamic import + optional property access keeps the file loadable so the
- * behavioural tests below fail on the WORDING, not on a module-link error.
- */
-type ClientModule = {
-  readonly EndpointUnreachableError?: new (message: string) => Error;
-};
-const clientModule = (await import("../../src/core/behavioral/client.js")) as ClientModule;
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -131,13 +118,6 @@ function measurementStub(overrides: Partial<LiftMeasurement> = {}): LiftMeasurem
   };
 }
 
-/** Cast keeps the additive-signal call type-checkable before the signature lands. */
-type GuardWithSignal = (
-  measurement: LiftMeasurement,
-  signal?: { readonly allRunsConnectionErrored?: boolean }
-) => { readonly fired: boolean; readonly reason: string };
-const guard = evaluateAllRefuseGuard as GuardWithSignal;
-
 let tempDir: string;
 const SAVED_ENV = [
   "MUSTER_ENDPOINT",
@@ -210,15 +190,13 @@ describe("endpoint attribution (FR-004 / BD-002 / BD-004)", () => {
   });
 
   it("typed connection-class error: fetch-throw rejects with EndpointUnreachableError carrying the invariant message", async () => {
-    const TypedError = clientModule.EndpointUnreachableError;
-    expect(TypedError).toBeDefined();
     vi.stubEnv("MUSTER_API_KEY", undefined);
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new TypeError("connect ECONNREFUSED 127.0.0.1:9");
     }));
 
     const error: unknown = await makeClient(UNREACHABLE_ENDPOINT).chat(CLIENT_MESSAGES, {}).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(TypedError!);
+    expect(error).toBeInstanceOf(EndpointUnreachableError);
     // Message invariance: byte-identical to the plain Error it replaces —
     // 14 behavioral/client consumers and the tests/unit/cli.test.ts mock pin
     // match on this message, never the class.
@@ -258,8 +236,6 @@ describe("endpoint attribution (FR-004 / BD-002 / BD-004)", () => {
   });
 
   it("mixed error classes: the quantifier does not hold — genuine-refusal wording survives (BD-004 scoping)", async () => {
-    const TypedError = clientModule.EndpointUnreachableError;
-    expect(TypedError).toBeDefined();
     const manifestPath = await writeManifest("mixed-error-classes.json", {
       cases: [makeCase("mixed-error-case", [liftProbe("p-0", "memory-facts-0", false)])],
     });
@@ -268,7 +244,7 @@ describe("endpoint attribution (FR-004 / BD-002 / BD-004)", () => {
       async chat() {
         call += 1;
         if (call % 2 === 0) {
-          throw new TypedError!("chat request to 127.0.0.1:9 failed: fetch failed");
+        throw new EndpointUnreachableError("chat request to 127.0.0.1:9 failed: fetch failed");
         }
         throw new Error("chat request to 127.0.0.1:9 failed: HTTP 500");
       },
@@ -289,16 +265,16 @@ describe("endpoint attribution (FR-004 / BD-002 / BD-004)", () => {
     expect(single.reason).toBe(GENUINE_REASON);
 
     // Quantifier holds → bound reworded reason, field set unchanged.
-    const reworded = guard(allZero, { allRunsConnectionErrored: true });
+    const reworded = evaluateAllRefuseGuard(allZero, { allRunsConnectionErrored: true });
     expect(reworded.fired).toBe(true);
     expect(reworded.reason).toBe(NO_REACHABLE_REASON);
 
     // Signal present but quantifier false/absent → genuine-refusal wording.
-    expect(guard(allZero, {}).reason).toBe(GENUINE_REASON);
-    expect(guard(allZero, { allRunsConnectionErrored: false }).reason).toBe(GENUINE_REASON);
+    expect(evaluateAllRefuseGuard(allZero, {}).reason).toBe(GENUINE_REASON);
+    expect(evaluateAllRefuseGuard(allZero, { allRunsConnectionErrored: false }).reason).toBe(GENUINE_REASON);
 
     // Not all-zero → guard does not fire regardless of the signal.
-    const off = guard(measurementStub({ passRateWithMemory: 0.4 }), { allRunsConnectionErrored: true });
+    const off = evaluateAllRefuseGuard(measurementStub({ passRateWithMemory: 0.4 }), { allRunsConnectionErrored: true });
     expect(off.fired).toBe(false);
     expect(off.reason).toBe("");
   });
