@@ -1351,11 +1351,11 @@ function warnDeprecatedEndpointAlias(io: Io): void {
  * NFR-005: BYOM, credentials from the environment only). Precedence:
  * `--base-url`/`--model` flags, then `MUSTER_ENDPOINT`/`MUSTER_MODEL`, then
  * the same local-Ollama default the `memory` adapter's behavioral path uses.
- * Unlike the other adapters this capability has no static-only path (C-002:
- * it IS the behavioral suite) — an endpoint is always constructed so the
- * injected `clientFactory` seam (tests, CI smoke) always has one to build
- * from; a genuinely unreachable endpoint surfaces as per-run errors (FR-009:
- * an errored run counts as a failed run), not a silent skip.
+ * No static-only path (C-002: it IS the behavioral suite) — an endpoint is
+ * always constructed for the `clientFactory` seam (tests, CI smoke); an
+ * unreachable endpoint surfaces as per-run errors (FR-009), not a silent
+ * skip — and when EVERY run of every probe errors connection-class, the
+ * guard reason names the missing endpoint (IC-04/FR-004); exit 1 unchanged.
  */
 function resolveMemoryUtilizationEndpoint(
   opts: MemoryUtilizationRunOpts,
@@ -1430,7 +1430,7 @@ async function doMemoryUtilizationRun(
   return result.cutCases ? 2 : report.exitCode;
 }
 
-/** Per-case detail lines (bounded null, controls, contamination, abstention) for the human summary. */
+/** Per-case detail lines (bounded null, controls, endpoint attribution, contamination, abstention) for the human summary. */
 function memoryUtilizationCaseDetailLines(c: MemoryUtilizationReportCase): string[] {
   const lines: string[] = [];
   if (c.stale) lines.push(`      [cassette stale] ${c.caseId}`);

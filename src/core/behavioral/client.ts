@@ -54,6 +54,25 @@ export class EmptyResponseError extends Error {
 }
 
 /**
+ * Connection-class failure (BD-004, IC-04/FR-004): the endpoint could not be
+ * reached at all (connection refused, DNS failure, timeout) — as opposed to an
+ * HTTP-status failure, which keeps the plain-`Error` wording below. Typed so
+ * the memory-utilization adapter can capture the error CLASS at its
+ * flattening seam (the class is otherwise lost when the message string is all
+ * that survives) and attribute an all-connection-class case to "no reachable
+ * endpoint" instead of baseline-invalid / all-refuse wording. The message is
+ * BYTE-IDENTICAL to the plain error it replaces — `chat request to ${host}
+ * failed: ${reason}` — so every existing consumer and message pin sees no
+ * change; classification is `instanceof` only.
+ */
+export class EndpointUnreachableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "EndpointUnreachableError";
+  }
+}
+
+/**
  * Hostname for error context — never the full URL (no path/query leakage).
  * Exported (C-004, FR-004) so the cassette module (`src/core/cassette/`)
  * reuses this exact extraction rather than adding a parallel implementation.
@@ -288,7 +307,7 @@ export function makeClient(endpoint: EndpointConfig): ChatClient {
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         // Hostname only — never the full URL, never headers.
-        throw new Error(`chat request to ${host} failed: ${reason}`);
+        throw new EndpointUnreachableError(`chat request to ${host} failed: ${reason}`);
       }
 
       if (!response.ok) {
