@@ -67,6 +67,7 @@
   "computed_at": "2026-12-16T19:49:21.074538+00:00",
   "computed_from": "dependency_graph+ownership",
   "planning_artifact_wps": [],
+  "planning_commit_sha": "4f7b18d2822f03ac572298d39c33d7f03e3ed526",
   "collapse_report": {
     "events": [
       {
