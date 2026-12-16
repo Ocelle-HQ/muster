@@ -79,7 +79,7 @@
     },
     "WP03": {
       "actor": "omp",
-      "agent": "claude",
+      "agent": "omp",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
@@ -88,7 +88,8 @@
       "last_transition_at": "2026-12-16T23:17:48.651324+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "record gate no-eligible diagnostic; 75/75 cassette tests; legacy corpus 1/1"
+        "record gate no-eligible diagnostic; 75/75 cassette tests; legacy corpus 1/1",
+        "record gate no-eligible diagnostic; reviewer APPROVE (77f9f13, 75/75, red-first + 3 mutations reproduced); --force for assignee-match warning"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
