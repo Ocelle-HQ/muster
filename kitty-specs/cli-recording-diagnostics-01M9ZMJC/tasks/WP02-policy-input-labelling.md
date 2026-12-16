@@ -13,7 +13,7 @@ subtasks:
 - T002
 - T003
 history: []
-agent_profile: lexical-larry
+agent_profile: implementer-ivan
 model: sonnet
 authoritative_surface: src/cli/report/policy-options.ts
 create_intent: []
