@@ -11,5 +11,7 @@
   "purpose_tldr": "cli recording diagnostics",
   "slug": "cli-recording-diagnostics-01M9ZMJC",
   "target_branch": "feat/cli-recording-diagnostics",
-  "topology": "lanes_with_coord"
+  "topology": "lanes_with_coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-16T21:41:26.011452+00:00"
 }

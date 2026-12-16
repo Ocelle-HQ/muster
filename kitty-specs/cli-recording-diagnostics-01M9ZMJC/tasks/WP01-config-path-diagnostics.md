@@ -7,17 +7,19 @@ requirement_refs:
 planning_base_branch: feat/cli-recording-diagnostics
 merge_target_branch: feat/cli-recording-diagnostics
 branch_strategy: Planning artifacts for this mission were generated on feat/cli-recording-diagnostics. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/cli-recording-diagnostics unless the human explicitly redirects the landing branch.
-created_at: '2026-12-16T00:00:00Z'
+base_branch: kitty/mission-cli-recording-diagnostics-01M9ZMJC
+base_commit: 49174226bb8aab248be2d4410693270c873c07f5
+created_at: '2026-12-16T21:41:27.486880+00:00'
 subtasks:
 - T001
 - T002
 - T003
 history: []
 agent_profile: reviewer-renata
-model: sonnet
 authoritative_surface: src/cli/repo-run.ts
 create_intent: []
 execution_mode: code_change
+model: sonnet
 owned_files:
 - src/cli/repo-run.ts
 - tests/repo/run.test.ts
