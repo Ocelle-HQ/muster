@@ -49,7 +49,7 @@
     },
     "WP02": {
       "actor": "omp",
-      "agent": "claude",
+      "agent": "omp",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
@@ -58,7 +58,8 @@
       "last_transition_at": "2026-12-16T22:18:27.748701+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "policy-input labelling; 51 passed across 3 files; full suite at WP04 gate"
+        "policy-input labelling; 51 passed across 3 files; full suite at WP04 gate",
+        "policy-input labelling; reviewer APPROVE (a8bdfda, 51/51, red-first+mutation reproduced); matrix c62ef5c; --force for assignee-match warning"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
