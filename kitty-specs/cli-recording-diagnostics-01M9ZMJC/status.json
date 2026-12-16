@@ -1,7 +1,7 @@
 {
-  "event_count": 3,
-  "last_event_id": "01MA06DX3FWG7P6PCP3E7S379B",
-  "materialized_at": "2026-12-16T19:49:20.623519+00:00",
+  "event_count": 4,
+  "last_event_id": "01MA06DXB0J883QNQEZWJ3M29B",
+  "materialized_at": "2026-12-16T19:49:20.864228+00:00",
   "mission_number": "",
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
   "mission_type": "software-dev",
@@ -14,7 +14,7 @@
     "for_review": 0,
     "in_progress": 0,
     "in_review": 0,
-    "planned": 3
+    "planned": 4
   },
   "work_packages": {
     "WP01": {
@@ -37,6 +37,13 @@
       "lane": "planned",
       "last_event_id": "01MA06DX3FWG7P6PCP3E7S379B",
       "last_transition_at": "2026-12-16T19:49:20.623519+00:00"
+    },
+    "WP04": {
+      "actor": "finalize-tasks",
+      "force_count": 0,
+      "lane": "planned",
+      "last_event_id": "01MA06DXB0J883QNQEZWJ3M29B",
+      "last_transition_at": "2026-12-16T19:49:20.864228+00:00"
     }
   }
 }
