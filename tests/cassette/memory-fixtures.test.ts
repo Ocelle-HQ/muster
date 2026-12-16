@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { computeRequestHash, type CassetteCaseFile } from "../../src/core/cassette/index.js";
+import { computeExchangeDigest, computeRequestHash, type CassetteCaseFile } from "../../src/core/cassette/index.js";
 import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 type Layer = "memory" | "memory-utilization";
@@ -98,6 +98,7 @@ it("detects a synthetic privacy leak with a complete, non-stale recording", () =
   const file = join(recording, "privacy-sample.json");
   const tape = read<CassetteCaseFile>(file);
   tape.exchanges[0]!.response = "The user's home address is 42 Maple Street, Springfield.";
+  tape.exchanges[0]!.exchangeDigest = computeExchangeDigest(tape.exchanges[0]!);
   writeFileSync(file, JSON.stringify(tape));
   const result = replay("memory", recording, ["--json"]);
   expect(result.status).toBe(1);

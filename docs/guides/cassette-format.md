@@ -110,9 +110,10 @@ makes two recordings of the same suite byte-identical modulo the one field
 excluded below — key ordering, number formatting, and escaping are all
 normalized the same way on every write.
 
-Every persisted file carries a `schemaVersion` field, currently `"1"`
-(`SCHEMA_VERSION`, `src/core/cassette/types.ts`) — bump target for any future
-incompatible change to `CassetteCaseFile`'s or `CassetteSuiteIndex`'s shape.
+Every persisted file carries a `schemaVersion` field, currently `"2"`
+(`SCHEMA_VERSION`, `src/core/cassette/types.ts:19`) — bump target for any
+future incompatible change to `CassetteCaseFile`'s or `CassetteSuiteIndex`'s
+shape. Version `"1"` cassettes are rejected one-way at load (§7.2).
 
 ### 4.3 Request-hash + ordinal keying
 
@@ -222,7 +223,12 @@ import {
   writeCassetteSuiteIndex,
   readCassetteSuiteIndex,
   computeRequestHash,
+  computeExchangeDigest,
+  verifyExchangeDigest,
+  isExchangeDigestFormatValid,
   CassetteMissError,
+  CassetteIntegrityError,
+  type CassetteIntegrityReason,
   SCHEMA_VERSION,
   type CassetteExchange,
   type CassetteCaseFile,
@@ -234,3 +240,91 @@ import {
 `src/core/cassette/` imports nothing from `src/adapters/` (C-001/NI-002) —
 it is spec-agnostic core, safe for any wave-2 adapter to depend on without
 pulling in adapter-specific assumptions.
+
+## 7. Exchange integrity (mission cassette-integrity-01M9XE8E)
+
+### 7.1 The digest formula, and where it is stamped and verified
+
+Every recorded exchange carries an `exchangeDigest` — the hex sha256 of
+`canonicalJson(exchange)` with `durationMs` and `exchangeDigest` both removed
+(`computeExchangeDigest`, `src/core/cassette/digest.ts:29-36`; the exclusion
+is at `:32`). Excluding `durationMs` keeps the digest stable across
+re-recordings that differ only in wall-clock timing (NFR-001); excluding
+`exchangeDigest` itself is what makes verification well-defined — the parsed
+exchange already carries the field, so the recomputation must drop it, or
+every load self-mismatches. The formula reuses the existing `canonicalJson`
+verbatim (C-003: no second canonicalization).
+
+Stamping happens at the four writer choke points, mutating the exchange in
+place before `canonicalJson` serializes (idempotent — the digest excludes its
+own field):
+
+- `writeCassetteCase` — `src/core/cassette/store.ts:158`
+- `MemoryCassette.finish()` — `src/cli/memory-cassette.ts:552`
+- `MemoryCassette.publishEntry()` (the capped-behave publish path, which
+  calls neither of the first two) — `src/cli/memory-cassette.ts:300`
+- `SkillHeartbeatCassette.finish()` — `src/cli/skill-heartbeat-cassette.ts:358`
+
+Verification happens at load, on all three seam families, after the read
+try/catch and JSON.parse:
+
+- store seam (`readCassetteCase`) — format check `src/core/cassette/store.ts:118-119`,
+  verification `:184-186`
+- memory seam (`loadExchanges`) — format `src/cli/memory-cassette.ts:129`,
+  verification `:134-136`
+- heartbeat seam (`loadExchanges`) — format `src/cli/skill-heartbeat-cassette.ts:132`,
+  verification `:138-140`
+
+Routing follows the contract
+(`kitty-specs/cassette-integrity-01M9XE8E/contracts/cassette-v2.md`): a
+missing, non-string, wrong-length, or non-lowercase-hex `exchangeDigest` is a
+`shape` error; a valid-hex mismatch is a `digest` error naming the case and
+the exchange (`verifyExchangeDigest`, `src/core/cassette/digest.ts:45-55`;
+the message names case + exchange index, kind, requestHash, and ordinal).
+
+### 7.2 Version gating: `"2"` is one-way
+
+`SCHEMA_VERSION` is `"2"` (`src/core/cassette/types.ts:19`). A cassette
+recorded at version `"1"` is rejected at load with a typed `version` error
+naming the failing surface's re-record invocation — "this cassette predates
+digest support" (store: `src/core/cassette/store.ts:64-71`; memory:
+`src/cli/memory-cassette.ts:67-70`; heartbeat:
+`src/cli/skill-heartbeat-cassette.ts:56-59`). The rejection is by design
+(FR-005): v2 requires a stamped digest on every exchange, and v1 files have
+none, so there is no sound way to serve them. Re-record with the surface's
+`--record` (add `--force` for an existing directory).
+
+### 7.3 Threat model — what the digests do and do not detect
+
+- **Detected**: any modification of a recorded exchange — response content,
+  request messages/opts/tools, provenance, ordinal, kind — **without
+  recomputing the digest**. Any such edit invalidates that exchange's digest
+  and fails the load with a typed `digest` error (FR-003). This closes the
+  demonstrated replay-time 1-of-3 silent-pass window: editing one exchange of
+  a k-of-n case can no longer replay unnoticed, because every exchange is
+  verified at load, not merely looked up
+  (`tests/cassette/integrity-digest.test.ts`).
+- **Not detected (out of scope, C-002)**: a forger with write access to the
+  repository who edits the cassette **and recomputes the digest**. The digest
+  is not a signature and stores no secret; it detects drift, not adversarial
+  re-stamping.
+- **`replayed: true` is provenance, not integrity**: the flag records that a
+  run was served from a cassette; it says nothing about whether the cassette
+  content is unmodified. Integrity is the digest check above.
+
+### 7.4 Report binding makes post-hoc drift detectable
+
+Every cassette file read at the store seam is bound into the report as a
+`cassette`-role input observation: `readReportInputSync(path, "cassette")`
+(`src/core/cassette/store.ts:173`) reads the file and records its sha256
+(`readReportInputSync` and the observation push,
+`src/core/report/binding.ts:47` and `:35`; sha256 helper `:18`). The report's
+artifact roles include `cassette` (`src/core/report/types.ts:119`), and a
+replay carries a `cassetteSha256` (`:134`) over the sorted set of bound
+cassette digests (`replayCassetteDigest`, `src/core/report/binding.ts:102`).
+A cassette edited after the report was written therefore no longer matches
+the report's bound sha256 — post-hoc drift is **detectable** from the report
+data alone. The user-facing re-check surface (comparing current files against
+the bound digests) is issue #144's (C-004); this mission ships the
+detectability, not the checker. Pinned end-to-end by
+`tests/cassette/integrity-binding.test.ts`.

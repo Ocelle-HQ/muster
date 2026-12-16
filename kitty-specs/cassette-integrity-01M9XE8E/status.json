@@ -1,0 +1,92 @@
+{
+  "event_count": 12,
+  "last_event_id": "01M9YK58MKGPG4B8JAVDDPVBF4",
+  "materialized_at": "2026-12-16T04:53:20.147563+00:00",
+  "mission_number": "",
+  "mission_slug": "cassette-integrity-01M9XE8E",
+  "mission_type": "software-dev",
+  "schema_version": 2,
+  "summary": {
+    "approved": 2,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "orchestrator",
+      "agent": "orchestrator",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 1,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01M9YF8WFDH2E2QJ9K1HN4Q5FP",
+      "last_transition_at": "2026-12-16T03:45:24.461749+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 typed cassette errors: 18 leak sites converted, barrel exports error API, 20-test red-first file, replay-client re-pointed; full suite 3317 passed/0 failed",
+        "APPROVE (recorded by orchestrator on behalf of reviewer MassiveUnicorn; SINGLE_BRANCH_REVIEW_NOT_INDEPENDENT artifact: the WP01 implementer claim and the review dispatch both resolved to omp::reviewer-renata, so the reviewer's own move-task was refused — the independent review itself was performed in full). Verified: 18/18 sites converted; no typed raise inside read try/catch; red-first reproduced (19 failed/1 passed, right reasons); scoped gate 25/25; regression #3 re-introduced and caught (md5-verified restore green); pins hold (skills:244, memory:155, sop:121 — 61/61); src/cli/index.ts zero line shift (recorded-gaps cites 53/53); tests/cassette 166/166; scope+key confinement clean; full suite 3317 passed/4 skipped/0 failed. Non-blocking: (1) contract 'unknown fields rejected on all seams' realized at store seam only in WP01 — routed to WP02 follow-up checklist; (2) store non-ENOENT read failures still swallow to undefined (pre-existing, io scoped to memory/heartbeat by ruling)."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cassette-integrity/kitty-specs/cassette-integrity-01M9XE8E/tasks/WP01-typed-cassette-errors/review-cycle-1.md",
+        "reference": "review-cycle://cassette-integrity-01M9XE8E/WP01-typed-cassette-errors/review-cycle-1.md",
+        "reviewer": "orchestrator",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 28940,
+      "shell_pid_created_at": "1797380548.93",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP02": {
+      "actor": "omp",
+      "agent": "omp::reviewer-renata",
+      "agent_profile": "reviewer-renata",
+      "agent_profile_version": "1.0",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01M9YK58MKGPG4B8JAVDDPVBF4",
+      "last_transition_at": "2026-12-16T04:53:20.147563+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 exchange digests: formula per contract, 4 choke points stamp in place, verify at load 3 seam families, SCHEMA_VERSION 2 + 23 fixtures migrated (idempotent script), tamper tests pinned + durationMs positive control, binding test, guide integrity section; gates: test 3333/0, build, typecheck:tests green; 5 out-of-map test edits approved+logged",
+        "Review passed. Formula byte-identical to contract (sha256_hex(canonicalJson(exchange minus durationMs+exchangeDigest)), canonicalJson reused, C-003). Stamps at the four writer choke points (store.ts:158, MemoryCassette.finish + publishEntry, heartbeat finish), in-place before canonicalJson, idempotent. Verify after the read try/catch on all three seam families with contract format routing (malformed -> shape, valid-hex mismatch -> digest naming case+exchange); v1 rejection \"predates digest support\" names each surface re-record invocation. Gates re-run green: scoped integrity-digest+binding 16/16; pnpm test 191 files 3333 passed/4 skipped; pnpm build; pnpm typecheck:tests. IC-04 re-run: (a) real v2 loader over all 23 files, 243 exchanges valid; (b) fixture diff = exactly the 23 cassettes, 7 non-cassettes untouched; (c) rigged-case content identical modulo schemaVersion+exchangeDigest, discrimination-control green. Migration proven: base-tree copy reproduces committed fixtures byte-identically; second run no-op (idempotent). Red-first reproduced on scratch copy: verify loop removed -> 1-of-3 tamper fails \"nothing was thrown\". WP01 pins intact (\"Ambiguous\" memory.test.ts:155 / sop.test.ts:122 substring, \"cassette metadata\" skills.test.ts:244); src/cli/index.ts zero shift; scope confined to owned files + 5 recorded allowances. Shared-file protocol: edits to WP01-owned seam files follow the documented sequential WP01->WP02 protocol. Interpretations judged: ruling #8 (CLI-seam unknown-field side not expanded) consistent with binding ruling; TS-optional exchangeDigest with runtime shape enforcement as approved; 4 latent WP01 type fixes minimal and behavior-preserving. Non-blocking evidence note: replay-client regression reproduction quote imprecise (observed failure is reason mismatch shape-vs-digest, not \"nothing thrown\"); the test does bite and the new expected reason is contract-correct."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cassette-integrity/kitty-specs/cassette-integrity-01M9XE8E/tasks/WP02-exchange-digests/review-cycle-1.md",
+        "reference": "review-cycle://cassette-integrity-01M9XE8E/WP02-exchange-digests/review-cycle-1.md",
+        "reviewer": "omp::reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 28940,
+      "shell_pid_created_at": "1797380548.93",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done",
+        "T014": "done"
+      }
+    }
+  }
+}

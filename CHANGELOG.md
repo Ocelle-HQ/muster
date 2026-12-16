@@ -127,6 +127,8 @@ changes in that tag.
   but 2.0.0 still honors it. It now points to the conformance guide and names no
   removal version. The alias behaves as before; use `MUSTER_ENDPOINT` instead.
 
+- **Replayed cassettes now detect tampered exchange content (mission; #211).** Every recorded exchange carries a SHA-256 digest stamped at record time; on load, every replay seam verifies it, so a cassette whose exchange content no longer matches its recorded digest fails with a typed `digest` reason instead of replaying silently. Cassette load failures are typed end to end (`corrupt`, `version`, `digest`, `shape`, `io`), so a malformed cassette names its failure instead of surfacing as a raw parse error; a missing case stays a replay miss. Cassettes recorded before this release (schema v1) are rejected with an explicit "predates digest support" message and must be re-recorded.
+
 - **Keep model-name screening and Markdown fence matching linear (#202).** The
   check that keeps URL and path-like model names out of reports, and the fence
   matching behind `check --rule-pack` section rules, no longer use regular
