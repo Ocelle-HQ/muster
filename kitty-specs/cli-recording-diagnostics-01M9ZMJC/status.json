@@ -87,6 +87,9 @@
       "last_event_id": "01MA0HH71XT9EXGXHJ00STAW6D",
       "last_transition_at": "2026-12-16T23:03:23.453637+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "record gate no-eligible diagnostic; 75/75 cassette tests; legacy corpus 1/1"
+      ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
       "shell_pid": 6833,
