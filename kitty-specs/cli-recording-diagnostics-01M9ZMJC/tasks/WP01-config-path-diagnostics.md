@@ -33,7 +33,7 @@ tracker_refs: []
 
 ## Red first
 
-`pnpm build`, then `node dist/cli/index.js run --config /tmp/definitely-missing/muster.yaml` → today: `muster: Repository input "[absolute path]" is missing or inaccessible.` exit 2. Red test in `tests/repo/run.test.ts`: `expect(stderr).toContain("<abs path>")` fails pre-fix while stderr holds `"[absolute path]"`. New tests clear all seven redactor env vars (`privacy.ts:55-57`; the `offline()` idiom) and confirm reports stay redacted.
+`pnpm build`, then `node dist/cli/index.js run --config /tmp/definitely-missing/muster.yaml` → today: `muster: Repository input "[absolute path]" is missing or inaccessible.` exit 2. Red test in `tests/repo/run.test.ts`: `expect(stderr).toContain("<abs path>")` fails pre-fix while stderr holds `"[absolute path]"`. New tests clear all seven redactor env vars — `MUSTER_ENDPOINT`, `MUSTER_MODEL`, `MUSTER_API_KEY`, `MUSTER_BASE_URL`, `OPENAI_API_KEY`, `MUSTER_A2A_ENDPOINT`, `MUSTER_A2A_TOKEN` (`src/cli/report/privacy.ts:55-57`) — inline with `vi.stubEnv` per var per the in-file pattern at `tests/repo/run.test.ts:344-347` (note: `tests/cassette/heartbeat.test.ts:50` clears only four of the seven), and confirm reports stay redacted.
 
 ## Subtasks
 

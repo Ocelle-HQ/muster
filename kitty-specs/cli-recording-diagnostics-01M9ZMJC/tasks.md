@@ -27,6 +27,8 @@ Shared-region protocol (multi-editor files, disjoint regions): `src/cli/index.ts
 3. **Squad deviation** — the standing Opus seat routing was unavailable in the plan squad; seats ran as omp/task agents (recorded in `reviews/plan.squad.md`). Model routing here follows the Ocelle table (sonnet/sonnet/opus/sonnet per WP) as written.
 4. **FR-only requirement_refs** — frontmatter `requirement_refs` lists only FR ids (FR-001..FR-004, one per WP per the plan's IC↔FR mapping); NFR/C/SC/BD/E references are cited in the WP bodies, not in the refs list.
 
+5. **WP02 test file already exists (L3-F8 refuted)** — `tests/report/finding-policy-cli.test.ts` exists and is tracked at HEAD (added in `8f6b0e9` "test(report): restore three coverage guarantees dropped by the staging migration"); WP02's red phase ADDS tests to the existing file rather than creating it.
+
 ## Hand-back points
 
 - Full offline suite (`pnpm test`) + `pnpm typecheck` + `pnpm typecheck:tests` = mission gate, run at WP04 (last code WP), NFR-001/SC-005.
