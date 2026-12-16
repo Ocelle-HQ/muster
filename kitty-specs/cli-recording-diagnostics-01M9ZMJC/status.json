@@ -1,19 +1,19 @@
 {
-  "event_count": 13,
-  "last_event_id": "01MA0EYQ5G1R0HQEC6F4CKH02V",
-  "materialized_at": "2026-12-16T22:18:20.208239+00:00",
+  "event_count": 14,
+  "last_event_id": "01MA0EYYH426X6NCJ49QCPYNFV",
+  "materialized_at": "2026-12-16T22:18:27.748701+00:00",
   "mission_number": "",
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 1,
+    "approved": 2,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
     "done": 0,
     "for_review": 0,
     "in_progress": 0,
-    "in_review": 1,
+    "in_review": 0,
     "planned": 2
   },
   "work_packages": {
@@ -48,19 +48,25 @@
       }
     },
     "WP02": {
-      "actor": "claude",
+      "actor": "omp",
       "agent": "claude",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
-      "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01MA0DXKY158FDZA9CH6CC1JR5",
-      "last_transition_at": "2026-12-16T22:00:15.553895+00:00",
+      "force_count": 1,
+      "lane": "approved",
+      "last_event_id": "01MA0EYYH426X6NCJ49QCPYNFV",
+      "last_transition_at": "2026-12-16T22:18:27.748701+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "policy-input labelling; 51 passed across 3 files; full suite at WP04 gate"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP02-policy-input-labelling/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP02-policy-input-labelling/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 6833,
       "shell_pid_created_at": "1797431336.31",
