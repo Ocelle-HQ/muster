@@ -36,3 +36,30 @@ export class CassetteMissError extends Error {
     this.kind = kind;
   }
 }
+
+/** The load-time failure reasons a cassette file can raise (FR-001). */
+export type CassetteIntegrityReason = "corrupt" | "version" | "digest" | "shape" | "io";
+
+/**
+ * Raised when a cassette file fails any load-time integrity check (FR-001):
+ * invalid JSON (`corrupt`), an unsupported schema version (`version`), a
+ * valid-hex `exchangeDigest` mismatch (`digest`), a strict-shape violation
+ * (`shape`), or a non-ENOENT read failure (`io`). The CLI top catch maps it
+ * to a clean exit-2 message; `CassetteMissError` (a replay key miss) stays
+ * untouched and keeps its stale-labeling role.
+ */
+export class CassetteIntegrityError extends Error {
+  readonly reason: CassetteIntegrityReason;
+  /** When the failure is attributable to one case (optional per the data model). */
+  readonly caseId?: string;
+  /** The human-readable message (also carried as the `Error` message). */
+  readonly detail: string;
+
+  constructor(reason: CassetteIntegrityReason, detail: string, caseId?: string) {
+    super(detail);
+    this.name = "CassetteIntegrityError";
+    this.reason = reason;
+    this.detail = detail;
+    if (caseId !== undefined) this.caseId = caseId;
+  }
+}

@@ -60,7 +60,7 @@ import {
   readCassetteSuiteIndex,
   writeCassetteSuiteIndex,
   SCHEMA_VERSION as CASSETTE_SCHEMA_VERSION,
-  type CassetteExchange, type CassetteCaseFile,
+  CassetteIntegrityError, type CassetteExchange, type CassetteCaseFile,
   type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import type {
@@ -3502,7 +3502,7 @@ export async function runCli(
         ? 0
         : 2;
     }
-    if (error instanceof ExecutionError) {
+    if (error instanceof ExecutionError || error instanceof CassetteIntegrityError) {
       io.errLine(`muster: ${error.message}`);
     } else {
       io.errLine(`muster: unexpected error: ${errorMessage(error)}`);

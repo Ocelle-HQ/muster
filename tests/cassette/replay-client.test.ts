@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { CassetteMissError } from "../../src/core/cassette/index.js";
+import { CassetteIntegrityError, CassetteMissError } from "../../src/core/cassette/index.js";
 import { cassetteClient, load } from "./replay-client.js";
 
 const directory = join(process.cwd(), "fixtures/cassettes/memory/recording");
@@ -31,20 +31,22 @@ it.each(["case ID", "schema version", "stored request", "duplicate ordinal"] as 
     const file = load(directory, caseId);
     if (mismatch === "case ID") file.caseId = "different-case";
     if (mismatch === "schema version") file.schemaVersion = "unsupported";
-    if (mismatch === "stored request") file.exchanges[0]!.request.messages[0]!.content += " changed";
+    if (mismatch === "stored request") for (const exchange of file.exchanges) exchange.request.messages[0]!.content += " changed";
 
     if (mismatch === "duplicate ordinal") file.exchanges[1]!.ordinal = file.exchanges[0]!.ordinal;
 
     const scratch = mkdtempSync(join(tmpdir(), "muster-cassette-control-"));
     try {
       writeFileSync(join(scratch, caseId + ".json"), JSON.stringify(file));
-      const expected = {
-        "case ID": /Invalid or missing cassette case/,
-        "schema version": /Invalid or missing cassette case/,
-        "stored request": /Request hash mismatch/,
-        "duplicate ordinal": /Invalid ordinal/,
-      };
-      expect(() => load(scratch, caseId)).toThrow(expected[mismatch]);
+      const expectedReason = mismatch === "schema version" ? "version" : "shape";
+      let error: unknown;
+      try {
+        load(scratch, caseId);
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(CassetteIntegrityError);
+      expect((error as CassetteIntegrityError).reason).toBe(expectedReason);
     } finally {
       rmSync(scratch, { recursive: true, force: true });
     }
