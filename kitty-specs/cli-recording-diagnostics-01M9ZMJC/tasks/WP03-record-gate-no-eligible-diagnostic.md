@@ -7,7 +7,9 @@ requirement_refs:
 planning_base_branch: feat/cli-recording-diagnostics
 merge_target_branch: feat/cli-recording-diagnostics
 branch_strategy: Planning artifacts for this mission were generated on feat/cli-recording-diagnostics. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into feat/cli-recording-diagnostics unless the human explicitly redirects the landing branch.
-created_at: '2026-12-16T00:00:00Z'
+base_branch: kitty/mission-cli-recording-diagnostics-01M9ZMJC
+base_commit: 7328daaca9164efeeee490f50467461432836328
+created_at: '2026-12-16T22:19:10.547828+00:00'
 subtasks:
 - T001
 - T002
@@ -16,10 +18,10 @@ subtasks:
 - T005
 history: []
 agent_profile: architect-alphonso
-model: opus
 authoritative_surface: src/cli/index.ts
 create_intent: []
 execution_mode: code_change
+model: opus
 owned_files:
 - src/cli/memory-cassette.ts
 - src/cli/sop-crosslayer-cassette.ts
