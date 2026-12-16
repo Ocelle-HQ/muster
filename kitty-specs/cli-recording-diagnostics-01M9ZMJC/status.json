@@ -27,6 +27,9 @@
       "last_event_id": "01MA0DYYAGH6J41R8Z3TM68Q3H",
       "last_transition_at": "2026-12-16T22:00:58.960927+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "config-path diagnostics; 41 passed; untouched pins green"
+      ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
       "shell_pid": 6833,
