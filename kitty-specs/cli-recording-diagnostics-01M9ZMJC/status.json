@@ -1,19 +1,19 @@
 {
-  "event_count": 18,
-  "last_event_id": "01MA0HHA45KMBPWE8971WFTPME",
-  "materialized_at": "2026-12-16T23:03:26.597275+00:00",
+  "event_count": 19,
+  "last_event_id": "01MA0JBKZBAXE8C9GBN2Q5FSTN",
+  "materialized_at": "2026-12-16T23:17:48.651324+00:00",
   "mission_number": "",
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
   "mission_type": "software-dev",
   "summary": {
-    "approved": 2,
+    "approved": 3,
     "blocked": 0,
     "canceled": 0,
     "claimed": 0,
     "done": 0,
     "for_review": 0,
     "in_progress": 0,
-    "in_review": 1,
+    "in_review": 0,
     "planned": 1
   },
   "work_packages": {
@@ -78,19 +78,25 @@
       }
     },
     "WP03": {
-      "actor": "claude",
+      "actor": "omp",
       "agent": "claude",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
-      "force_count": 0,
-      "lane": "in_review",
-      "last_event_id": "01MA0HHA45KMBPWE8971WFTPME",
-      "last_transition_at": "2026-12-16T23:03:26.597275+00:00",
+      "force_count": 1,
+      "lane": "approved",
+      "last_event_id": "01MA0JBKZBAXE8C9GBN2Q5FSTN",
+      "last_transition_at": "2026-12-16T23:17:48.651324+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "record gate no-eligible diagnostic; 75/75 cassette tests; legacy corpus 1/1"
       ],
       "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
       "role": "reviewer",
       "shell_pid": 1485387,
       "shell_pid_created_at": "1797460175.32",
