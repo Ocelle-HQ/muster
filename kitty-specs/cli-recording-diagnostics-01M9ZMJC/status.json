@@ -1,10 +1,10 @@
 {
-  "event_count": 4,
-  "last_event_id": "01MA06DXB0J883QNQEZWJ3M29B",
-  "materialized_at": "2026-12-16T19:49:20.864228+00:00",
+  "event_count": 6,
+  "last_event_id": "01MA0CV6BRVFDQMNA4XJ7DVQYD",
+  "materialized_at": "2026-12-16T21:41:27.541029+00:00",
   "mission_number": "",
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
-  "mission_type": "software-dev",
+  "mission_type": "",
   "summary": {
     "approved": 0,
     "blocked": 0,
@@ -12,17 +12,20 @@
     "claimed": 0,
     "done": 0,
     "for_review": 0,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 4
+    "planned": 3
   },
   "work_packages": {
     "WP01": {
-      "actor": "finalize-tasks",
+      "actor": "claude",
+      "agent": "claude",
       "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01MA06DVV78VB1VQZCS0A0PVB6",
-      "last_transition_at": "2026-12-16T19:49:19.335127+00:00"
+      "lane": "in_progress",
+      "last_event_id": "01MA0CV6BRVFDQMNA4XJ7DVQYD",
+      "last_transition_at": "2026-12-16T21:41:27.541029+00:00",
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
     },
     "WP02": {
       "actor": "finalize-tasks",
