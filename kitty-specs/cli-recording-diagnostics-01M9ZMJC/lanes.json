@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+  "mission_id": "01M9ZMJCC7DZK3QW7TDQ5MK09Q",
+  "mission_branch": "kitty/mission-cli-recording-diagnostics-01M9ZMJC",
+  "target_branch": "feat/cli-recording-diagnostics",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/cli/repo-run.ts",
+        "tests/repo/run.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/cli/report/policy-options.ts",
+        "tests/report/finding-policy-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03",
+        "WP04"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/cassette-format.md",
+        "docs/guides/cassette-migration.md",
+        "docs/guides/skills-heartbeat-cassettes.md",
+        "docs/memory-cassettes.md",
+        "docs/sop-crosslayer-cassettes.md",
+        "src/cli/index.ts",
+        "src/cli/memory-cassette.ts",
+        "src/cli/skill-heartbeat-cassette.ts",
+        "src/cli/sop-crosslayer-cassette.ts",
+        "tests/cassette/crosslayer.test.ts",
+        "tests/cassette/heartbeat.test.ts",
+        "tests/cassette/memory.test.ts",
+        "tests/cassette/skills.test.ts",
+        "tests/cassette/sop.test.ts"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-16T19:49:21.074538+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP03",
+        "wp_b": "WP04",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/memory-cassette.ts' vs 'src/cli/memory-cassette.ts', 'src/cli/index.ts' vs 'src/cli/index.ts'; WP04 depends on WP03"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}
