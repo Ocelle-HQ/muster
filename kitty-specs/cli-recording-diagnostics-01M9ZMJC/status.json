@@ -19,7 +19,7 @@
   "work_packages": {
     "WP01": {
       "actor": "omp",
-      "agent": "claude",
+      "agent": "omp",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
@@ -28,7 +28,8 @@
       "last_transition_at": "2026-12-16T22:18:20.208239+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "config-path diagnostics; 41 passed; untouched pins green"
+        "config-path diagnostics; 41 passed; untouched pins green",
+        "config-path diagnostics; reviewer APPROVE (99aa1b0, 41/41, red-first+mutation reproduced); matrix c62ef5c; --force for assignee-match warning"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
