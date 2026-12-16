@@ -42,6 +42,9 @@
       "last_event_id": "01MA0DXGVQZ70Y8TN609TBJR1G",
       "last_transition_at": "2026-12-16T22:00:12.407838+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "policy-input labelling; 51 passed across 3 files; full suite at WP04 gate"
+      ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
       "shell_pid": 6833,
