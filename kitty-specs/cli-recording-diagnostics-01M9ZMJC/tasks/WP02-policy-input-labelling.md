@@ -57,3 +57,31 @@ SC-002 green: each diagnostic names the responsible option and a safe identifier
 - Edits confined to `owned_files`; nothing else in the tree may change.
 - No network in the offline suite; new tests run against local fixtures only (NFR-002).
 - Stop on any pin drift outside the deliberate-update sets named in the plan (E-6 list and the untouched-pin set) — re-open before proceeding.
+
+## Activity Log
+
+### 2026-12-16 — M49WP02 implementer (lane-b)
+
+**Files changed** (owned only, `git status` = 2 modified, no out-of-map edits):
+- `src/cli/report/policy-options.ts` (+24/-5): new module-local `policyInputLabel(option, given)` (fold-safe identifier per DQ-2: relative path quoted verbatim, absolute → `basename`; absolute detection mirrors the `portableDiagnosticText` fold criteria incl. drive-letter/UNC prefixes); existence loop now iterates `[["--baseline", flags.baseline, baselinePath], ["--waivers", flags.waivers, waiverPath]]` and prefixes the throw with the label; new `labelParse` wrapper prefixes the two core parse calls (`parseFindingBaseline` / `parseFindingWaivers`) with `--baseline`/`--waivers` + identifier. Core parsers untouched (filename-free); `decideFindingPolicy` :273-277-equivalent entry-index wording, `verifyPassiveRoute`, `policyRouteError`, combination guards, `--write-baseline` all untouched (E-3 siblings).
+- `tests/report/finding-policy-cli.test.ts` (+29, additive per Ruling 5): one new `it` — 7 cases (missing/invalid baseline and waivers separately; both missing; both invalid; relative-form missing) asserting `exitCode: 2`, `stdout: ""` (artifact-only → parseable), and `stderr` contains `muster: <option> "<identifier>": <original message>`.
+
+**Gates** (counts):
+- `pnpm build` green (twice: pre-fix for red repro, post-fix for CLI verification).
+- Red phase: `npx vitest run tests/report/finding-policy-cli.test.ts -t "labels missing and invalid"` → 1 failed | 10 skipped (pre-fix).
+- `pnpm typecheck` green; `pnpm typecheck:tests` green.
+- `npx vitest run tests/report/finding-policy-cli.test.ts tests/repo/run.test.ts tests/repo/dispatch.test.ts` → 3 files, 51 tests passed (11 policy-cli incl. the new one; sibling pins `run.test.ts:335` + `dispatch.test.ts:133` green without edit).
+- Full offline suite NOT run here (mission gate, WP04).
+
+**Red-first evidence**:
+- CLI (pre-fix, `pnpm build` then `node dist/cli/index.js heartbeat run <scratch checklist> --baseline /tmp/ocelle-scratch/m49-wp02-definitely-missing.json`): `muster: Finding policy input must be an existing regular file.` exit 2 — anonymous, no option, no file (QA-002/X2 reproduced). Invalid-parse variants: `muster: Invalid baseline JSON.` and `muster: Invalid waiver YAML; use one document with distinct keys.`, both exit 2, both anonymous.
+- Test (pre-fix): new test FAILED with `expected 'muster: Finding policy input must be …' to contain 'muster: --baseline "absent-baseline.json": …'` — red for the right reason (anonymous message, missing label).
+- CLI (post-fix): `muster: --baseline "m49-wp02-definitely-missing.json": Finding policy input must be an existing regular file.` exit 2; combined invalid inputs name `--baseline "m49-wp02-bad-baseline.json": Invalid baseline JSON.`; relative form `--baseline m49-wp02-absent.json` keeps the verbatim quoted label (survives `locate=()=>undefined`); stdout 0 bytes on all failure paths.
+
+**Regression-coverage evidence**: N/A — additive only; no existing assertion changed or removed (verified: no test in the corpus pins the anonymous message strings; `grep -rn "existing regular file|Invalid baseline JSON|YAML parse failed|Invalid waiver YAML" tests/` empty at base). All pre-existing tests in the owned test file and both sibling pin files pass unedited.
+
+**Interpretations**:
+- "Together" cases name the FIRST responsible option (`--baseline`): the existence loop and the parse calls fail fast at the first bad input; labelling preserves the original single-throw semantics (C-002 diagnostics-only, IC-02 minimal diff). Aggregating both failures would change emission behaviour beyond labelling — not done.
+- `labelParse` wraps only the two parse calls; a `readFile` failure between existence check and parse stays unlabelled (outside FR-002's cited sites).
+- Two intermediate range-replaces in `policy-options.ts` briefly dropped `resolvedPaths`/`primary` and `waiverBytes` lines; both restored within the same session and the final diff/typecheck/tests confirm the region is otherwise byte-identical to base outside the labelled sites.
+- Scratch artifacts under `/tmp/ocelle-scratch/m49-wp02-*` (checklist, invalid fixtures, stdout/stderr captures). No commits, no status changes, no GitHub writes performed (orchestrator-owned).
