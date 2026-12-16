@@ -8,7 +8,7 @@ import { budgetClient, type RequestBudget } from "../core/behavioral/request-bud
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import {
-  CassetteIntegrityError, CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION,
+  CassetteIntegrityError, CassetteMissError, computeExchangeDigest, computeRequestHash, isExchangeDigestFormatValid, makeCassetteClient, SCHEMA_VERSION, verifyExchangeDigest,
   type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
@@ -53,9 +53,9 @@ const object = (value: unknown): value is Record<string, unknown> =>
 
 /** Version errors name the failing surface's re-record invocation; this seam's
  *  loaders serve the heartbeat family (`heartbeat run` / `skills run`). */
-function versionError(got: string): CassetteIntegrityError {
+function versionError(got: unknown): CassetteIntegrityError {
   return new CassetteIntegrityError("version",
-    `unsupported cassette schema version "${got}": expected "${SCHEMA_VERSION}"; re-record with the surface's --record (e.g. "heartbeat run --record"; add --force for an existing directory)`);
+    `unsupported cassette schema version "${got}": expected "${SCHEMA_VERSION}"; this cassette predates digest support — re-record with the surface's --record (e.g. "heartbeat run --record"; add --force for an existing directory)`);
 }
 
 function validateIds(ids: string[]): void {
@@ -129,10 +129,14 @@ function loadExchanges(directory: string, id: string, kind: CassetteExchange["ki
   const keys = new Set<string>();
   for (const item of data.exchanges) {
     if (!isExchange(item, kind)) throw new CassetteIntegrityError("shape", "Invalid cassette exchange");
+    if (!isExchangeDigestFormatValid(item.exchangeDigest)) throw new CassetteIntegrityError("shape", "Missing or malformed cassette exchange digest");
     const key = item.requestHash + ":" + item.ordinal;
     if (keys.has(key)) throw new CassetteIntegrityError("shape", "Duplicate cassette exchange ordinal");
     keys.add(key);
     exchanges.push(item);
+  }
+  for (const [index, exchange] of exchanges.entries()) {
+    verifyExchangeDigest(exchange, { caseId: id, index });
   }
   return exchanges;
 }
@@ -349,6 +353,9 @@ export class SkillHeartbeatCassette {
     if (this.recorded.size === 0) return;
     const files: CassetteCaseFile[] = Array.from(this.recorded, ([caseId, exchanges]) =>
       ({schemaVersion:SCHEMA_VERSION, caseId, exchanges}));
+    // Stamp at the serialization choke point (data-model "Writer seams"):
+    // in place, before canonicalJson serializes; idempotent.
+    for (const file of files) for (const exchange of file.exchanges) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const index: CassetteSuiteIndex = {
       schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(),
       cases:files.map(({caseId}) => ({id:caseId, runs:this.counts.get(caseId)!})),

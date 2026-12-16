@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CassetteIntegrityError,
   SCHEMA_VERSION,
+  computeExchangeDigest,
   computeRequestHash,
   readCassetteCase,
   readCassetteSuiteIndex,
@@ -29,7 +30,7 @@ import type { ChatClient } from "../../src/core/behavioral/types.js";
 const MESSAGES = [{ role: "user" as const, content: "hello" }];
 
 function validExchange(overrides: Partial<CassetteExchange> = {}): CassetteExchange {
-  return {
+  const exchange = {
     kind: "chat",
     requestHash: computeRequestHash({ messages: MESSAGES, opts: {} }),
     ordinal: 1,
@@ -38,6 +39,9 @@ function validExchange(overrides: Partial<CassetteExchange> = {}): CassetteExcha
     provenance: { model: "m", hostname: "api.example.com" },
     ...overrides,
   } as CassetteExchange;
+  // v2 requires a stamped digest on every exchange (WP02).
+  exchange.exchangeDigest = computeExchangeDigest(exchange);
+  return exchange;
 }
 
 function validCaseFile(exchanges: CassetteExchange[] = [validExchange()]): CassetteCaseFile {

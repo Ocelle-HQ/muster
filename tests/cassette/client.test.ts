@@ -6,6 +6,7 @@ import { assertToolClient } from "./assert-tool-client.js";
 import { makeCassetteClient } from "../../src/core/cassette/client.js";
 import { CassetteMissError } from "../../src/core/cassette/errors.js";
 import { computeRequestHash } from "../../src/core/cassette/hash.js";
+import { computeExchangeDigest } from "../../src/core/cassette/digest.js";
 import type { CassetteExchange } from "../../src/core/cassette/types.js";
 import type { ChatClient, ChatMessage } from "../../src/core/behavioral/types.js";
 import type { ToolChatClient } from "../../src/core/behavioral/client.js";
@@ -319,6 +320,7 @@ describe("makeCassetteClient — replay mode (FR-009)", () => {
         provenance: { model: "m", hostname: "api.example.com" },
       },
     ];
+    for (const exchange of replaySource) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const client = makeCassetteClient(inner, { mode: "replay", caseId: "case-1", replaySource });
     const result = await client.chat(messages, OPTS);
     expect(result).toBe("recorded-response");
@@ -337,6 +339,7 @@ describe("makeCassetteClient — replay mode (FR-009)", () => {
       response: `recorded-response-${ordinal}`,
       provenance: { model: "m", hostname: "api.example.com" },
     }));
+    for (const exchange of replaySource) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const client = makeCassetteClient(inner, { mode: "replay", caseId: "case-1", replaySource });
 
     const r1 = await client.chat(messages, OPTS);
@@ -383,6 +386,7 @@ describe("makeCassetteClient — replay mode (FR-009)", () => {
       response: `recorded-response-${ordinal}`,
       provenance: { model: "m", hostname: "api.example.com" },
     }));
+    for (const exchange of replaySource) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const client = makeCassetteClient(inner, { mode: "replay", caseId: "case-1", replaySource });
     await client.chat(messages, OPTS);
     await client.chat(messages, OPTS);

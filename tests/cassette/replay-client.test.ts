@@ -38,7 +38,7 @@ it.each(["case ID", "schema version", "stored request", "duplicate ordinal"] as 
     const scratch = mkdtempSync(join(tmpdir(), "muster-cassette-control-"));
     try {
       writeFileSync(join(scratch, caseId + ".json"), JSON.stringify(file));
-      const expectedReason = mismatch === "schema version" ? "version" : "shape";
+      const expectedReason = mismatch === "schema version" ? "version" : mismatch === "stored request" ? "digest" : "shape";
       let error: unknown;
       try {
         load(scratch, caseId);

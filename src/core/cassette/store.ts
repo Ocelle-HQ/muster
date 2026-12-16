@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { canonicalJson } from "../canonical-json.js";
 import { SCHEMA_VERSION, type CassetteCaseFile, type CassetteSuiteIndex } from "./types.js";
 import { CassetteIntegrityError } from "./errors.js";
+import { computeExchangeDigest, isExchangeDigestFormatValid, verifyExchangeDigest } from "./digest.js";
 
 /**
  * Reserved suite-index filename. Chosen to be extremely unlikely to collide
@@ -48,7 +49,6 @@ const EXCHANGE_KEYS: Record<string, true> = { kind: true, requestHash: true, ord
 const PROVENANCE_KEYS: Record<string, true> = { model: true, hostname: true };
 const SUITE_INDEX_KEYS: Record<string, true> = { schemaVersion: true, suiteId: true, cases: true, recordedAt: true };
 const CASE_ENTRY_KEYS: Record<string, true> = { id: true, runs: true };
-const DIGEST_FORMAT = /^[0-9a-f]{64}$/;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -65,7 +65,7 @@ function versionError(got: string, path: string, caseId?: string): CassetteInteg
   return new CassetteIntegrityError(
     "version",
     `unsupported cassette schema version "${got}" in ${path}: expected "${SCHEMA_VERSION}"; ` +
-      `re-record with "behave run --record" (add --force for an existing directory, or use a fresh one)`,
+      `this cassette predates digest support — re-record with "behave run --record" (add --force for an existing directory, or use a fresh one)`,
     caseId
   );
 }
@@ -112,18 +112,18 @@ function parseCaseFile(data: unknown, path: string, caseId: string): CassetteCas
       throw shapeError(`${where}: ill-typed provenance field`, path, caseId);
     if (exchange.durationMs !== undefined && (typeof exchange.durationMs !== "number" || !Number.isFinite(exchange.durationMs)))
       throw shapeError(`${where}: ill-typed field "durationMs"`, path, caseId);
-    // Digest format routing (contract): a present-but-malformed `exchangeDigest`
-    // is a shape violation; absence stays legal until the v2 bump makes it required.
-    if (exchange.exchangeDigest !== undefined &&
-        (typeof exchange.exchangeDigest !== "string" || !DIGEST_FORMAT.test(exchange.exchangeDigest)))
-      throw shapeError(`${where}: malformed field "exchangeDigest"`, path, caseId);
+    // Digest format routing (contract): missing, non-string, wrong-length, or
+    // non-lowercase-hex `exchangeDigest` is a shape violation — required since
+    // the v2 bump; a valid-hex mismatch is verified after the shape loop.
+    if (!isExchangeDigestFormatValid(exchange.exchangeDigest))
+      throw shapeError(`${where}: missing or malformed field "exchangeDigest"`, path, caseId);
     // Duplicate `requestHash:ordinal` PAIRS only — repeated bare ordinals are
     // legitimate (k-of-n cases).
     const pair = `${exchange.requestHash}:${String(exchange.ordinal)}`;
     if (pairs.has(pair)) throw shapeError(`duplicate exchange pair (requestHash:ordinal=${pair})`, path, caseId);
     pairs.add(pair);
   }
-  return data as CassetteCaseFile;
+  return data as unknown as CassetteCaseFile;
 }
 
 /** Strict shape check for the suite index, run AFTER the read try/catch and
@@ -146,12 +146,16 @@ function parseSuiteIndex(data: unknown, path: string): CassetteSuiteIndex {
     if (typeof entry.runs !== "number" || !Number.isSafeInteger(entry.runs) || entry.runs <= 0)
       throw shapeError(`${where}: ill-typed field "runs"`, path);
   }
-  return data as CassetteSuiteIndex;
+  return data as unknown as CassetteSuiteIndex;
 }
 
 /** Persist one case's recorded exchanges (FR-003). Creates `dir` if absent;
  *  overwrites only this case's own file. */
 export function writeCassetteCase(dir: string, caseFile: CassetteCaseFile): void {
+  // Stamp at the serialization choke point (data-model "Writer seams"):
+  // in place, before canonicalJson; idempotent — the digest excludes its
+  // own field.
+  for (const exchange of caseFile.exchanges) exchange.exchangeDigest = computeExchangeDigest(exchange);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, caseFileName(caseFile.caseId));
   writeFileSync(path, canonicalJson(caseFile), "utf8");
@@ -176,7 +180,11 @@ export function readCassetteCase(dir: string, caseId: string): CassetteCaseFile 
   } catch {
     throw new CassetteIntegrityError("corrupt", `cassette case file is not valid JSON: ${path}`, caseId);
   }
-  return parseCaseFile(data, path, caseId);
+  const parsed = parseCaseFile(data, path, caseId);
+  for (const [index, exchange] of parsed.exchanges.entries()) {
+    verifyExchangeDigest(exchange, { caseId, index });
+  }
+  return parsed;
 }
 
 /** Persist the suite index/provenance file (FR-003/design decision #1).

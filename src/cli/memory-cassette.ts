@@ -10,7 +10,7 @@ import { InvalidArgumentError, type Command } from "commander";
 import { budgetClient, type RequestBudget } from "../core/behavioral/request-budget.js";
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import {
-  CassetteIntegrityError, CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
+  CassetteIntegrityError, CassetteMissError, computeExchangeDigest, computeRequestHash, isExchangeDigestFormatValid, makeCassetteClient, SCHEMA_VERSION, verifyExchangeDigest, type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
@@ -64,9 +64,9 @@ const positive = (n: unknown): n is number => typeof n === "number" && Number.is
 /** Version errors name the failing surface's re-record invocation; this seam's
  *  loaders serve the memory family (memory / memory-utilization / crosslayer /
  *  sop runs), all of which record with `--record`. */
-function versionError(got: string): CassetteIntegrityError {
+function versionError(got: unknown): CassetteIntegrityError {
   return new CassetteIntegrityError("version",
-    `unsupported cassette schema version "${got}": expected "${SCHEMA_VERSION}"; re-record with the surface's --record (e.g. "memory run --record"; add --force for an existing directory)`);
+    `unsupported cassette schema version "${got}": expected "${SCHEMA_VERSION}"; this cassette predates digest support — re-record with the surface's --record (e.g. "memory run --record"; add --force for an existing directory)`);
 }
 
 function validateIds(ids: string[]): void {
@@ -126,9 +126,13 @@ function loadExchanges(directory: string, id: string): CassetteExchange[] {
   const seen = new Set<string>();
   for (const item of data.exchanges) {
     if (!isChatExchange(item)) throw new CassetteIntegrityError("shape", "Invalid cassette chat exchange");
+    if (!isExchangeDigestFormatValid(item.exchangeDigest)) throw new CassetteIntegrityError("shape", "Missing or malformed cassette exchange digest");
     const key = item.requestHash + ":" + item.ordinal;
     if (seen.has(key)) throw new CassetteIntegrityError("shape", "Duplicate cassette exchange ordinal");
     seen.add(key);
+  }
+  for (const [index, exchange] of (data.exchanges as CassetteExchange[]).entries()) {
+    verifyExchangeDigest(exchange, { caseId: id, index });
   }
   return data.exchanges;
 }
@@ -285,11 +289,15 @@ interface Publication {
 function publishEntry(pub: Publication, data: CassetteCaseFile | CassetteSuiteIndex, targets: RecordTargets): void {
   pub.checkStage();
   pub.checkLock();
-  const name = "caseId" in data ? fileName(data.caseId) : indexName;
+  const isCase = "caseId" in data;
+  const name = isCase ? fileName(data.caseId) : indexName;
   const staged = join(pub.stage, name);
   const fd = openSync(staged, exclusive, 0o600);
   const entry: StagedEntry = {name, fd, written:fstatSync(fd, {bigint:true})};
   pub.entries.push(entry);
+  // Stamp at the serialization choke point (data-model "Writer seams"): the
+  // capped-behave publish path calls neither writeCassetteCase nor finish().
+  if (isCase) for (const exchange of data.exchanges) exchange.exchangeDigest = computeExchangeDigest(exchange);
   writeFileSync(fd, canonicalJson(data));
 
   const destination = join(pub.directory, name);
@@ -539,6 +547,9 @@ export class MemoryCassette {
   finish(warn?: (message: string) => void): void {
     if (!this.suiteId || !this.targets || !this.source) return;
     const files = this.recorded.map(({id}) => ({schemaVersion:SCHEMA_VERSION, caseId:id, exchanges:this.exchanges.get(id)!}));
+    // Stamp at the serialization choke point (data-model "Writer seams"):
+    // in place, before publishEntry serializes; idempotent.
+    for (const file of files) for (const exchange of file.exchanges) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const index = {schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(), cases:this.recorded};
     const {baseUrl, apiKeyEnv} = this.source.endpoint;
     const normalized = endpointHref(baseUrl);

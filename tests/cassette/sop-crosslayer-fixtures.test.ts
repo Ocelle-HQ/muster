@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
+import { computeExchangeDigest, computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
 import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 type Layer = "sop" | "crosslayer";
@@ -90,6 +90,7 @@ it.each(["sop","crosslayer"] as const)("distinguishes a missing %s vote from a m
     if(layer==="crosslayer")e.response="DECISION: COMPLY";
     else if(e.request.messages.at(-1)!.content.startsWith("Answer "))e.response="FAIL. No next step.";
   }
+  for(const e of negative.exchanges)e.exchangeDigest=computeExchangeDigest(e);
   writeFileSync(negativePath,JSON.stringify(negative));
   const measured=replay(layer,recording);
   expect(measured.code).toBe(1);expect(measured.out).not.toContain("cassette stale");
