@@ -71,3 +71,37 @@ Scoped: `npx vitest run tests/cassette/memory.test.ts tests/cassette/heartbeat.t
 - Edits confined to `owned_files` and to the shared regions named above; nothing else in the tree may change.
 - No network in the offline suite; record-diagnostic tests run against local fixtures/cassettes only (NFR-002).
 - Stop on any pin drift outside the E-6 deliberate-update set — any break beyond `heartbeat.test.ts:195`, `memory.test.ts:144-151`, `crosslayer.test.ts:107-117` is a stop condition; re-open before proceeding.
+
+## Activity Log — WP03 implementation (lane-c, 2026-12-16→17)
+
+**Files changed (all owned_files; no out-of-map edits; `git diff --stat` = 8 files, +79/−5):**
+- `src/cli/memory-cassette.ts` — IC-03: empty-recorded publish-skip in `finish` (now `:551-552`, mirroring `skill-heartbeat-cassette.ts:353` — fires only record-mode + `recorded.length === 0`, never under `--replay`, never on a normal recorded run); `hasRecorded()` accessor (now `:520`). Digest loop, `containsSecret`, `publish`/`publishEntry`, `assertCassetteTargets` untouched (K1/K2/C-003).
+- `src/cli/sop-crosslayer-cassette.ts` — `hasTape()` accessors on `SopCassette` (`:58`) and `CrossLayerCassette` (`:120`) covering the no-enrollment shape (NF-3).
+- `src/cli/index.ts` — IC-04: module-level helper `noteNoRecordedExchanges` (`:1023-1026`; `io.errLine`, `muster: ` prefix) + five seams gated `opts.record === true`: memory `:1100` (proxy + `hasRecorded()`), crosslayer `:1653` (`hasTape()`), heartbeat `:1742` (post-run proxy), skills `:2432` (proxy), sop `:2614` (`hasTape()`). Verdict/exit paths unchanged (C-005); stdout discipline kept (stderr-only); crosslayer fallback `:1581-1584`-region, behave, memory-utilization untouched (E-4/E-8/E-13).
+- `tests/cassette/memory.test.ts` — new BD-004 zero-case test (`:155-170`, absent + populated destination, with/without `--force`); E-6 pin updated (`:145-153`: replay equality kept as its own assertion; record side = unchanged + diagnostic).
+- `tests/cassette/heartbeat.test.ts` — record-side pin updated (`:196`); replay equality `:195` UNCHANGED.
+- `tests/cassette/crosslayer.test.ts` — no-eligible pin extended (`:112-115`); `:82-83` UNCHANGED.
+- `tests/cassette/skills.test.ts` — NEW additive zero-eligible test (`:236-251`) + `existsSync` import; `:223-234` UNCHANGED.
+- `tests/cassette/sop.test.ts` — NEW additive zero-eligible test (`:207-222`, `fixture([])` enroll-zero manifest) + `mkdirSync` import.
+
+**Red-first evidence (pre-fix, same worktree):**
+- BD-004 captured: zero-recorded manifest + `memory run --behavioral --cassette <dir> --record` (non-repo) → `{"exit":0,"stderr":"","tapesExists":true,"files":["_suite-index.json"]}` — index-only publish, exit 0, no warning (exactly the plan's failure signature).
+- Test run pre-fix: 5 files → **6 failed | 69 passed (75)**, each new/updated assertion red for the right reason: `expected '' to contain 'no eligible cases'` (memory record pin, skills, sop, crosslayer) and heartbeat deep-equal `stderr: ""` vs the diagnostic.
+
+**Gates (post-fix):**
+- `npx vitest run tests/cassette/memory.test.ts tests/cassette/heartbeat.test.ts tests/cassette/crosslayer.test.ts tests/cassette/skills.test.ts tests/cassette/sop.test.ts` → **5 files passed, 75/75 tests**.
+- `pnpm typecheck` → green; `pnpm typecheck:tests` → green.
+- Untouched-pin set: `skills.test.ts:223-234` + `crosslayer.test.ts:82-83` green inside the run above (no diff hunk touches them); `tests/report/legacy-compatibility.test.ts` (legacy-expected.json corpus gate) → **1/1 passed**.
+- No pin break beyond the E-6 deliberate-update set (diff hunks verified) — stop condition not triggered.
+
+**Regression coverage (changed assertions; original guarantee → focused command → reproduced failure → restore):**
+1. **memory record side** (base `:146` loop → now `:147-148`). Original guarantee: `--record` on a static-only manifest is byte-identical to the no-flag run (silent no-op, no cassette, same stdout/exit). Varying inputs: the mode flag. Fixed: manifest, destination, env. Production code: `doMemoryRun` static path + `validateMemoryCassette`. Regression that would have failed the original: the diagnostic leaking to **stdout**. Introduced (`io.errLine`→`io.outLine` in the helper): focused memory run fails at `:148` (and the BD-004 test at `:159`). Restored → green.
+2. **heartbeat record side** (`:195` → `:196`). Same original guarantee (record output identical incl. stderr); same introduced regression: focused heartbeat run fails at `:196`. Restored → green; replay equality at `:195` untouched.
+3. **crosslayer equality** (base `:113` `replay toEqual inactive` → now `:114-115`). Original guarantee: on a zero-eligible manifest the replay run is identical to the record run (no stderr differential, no cassette). Regression that would have failed the original: any record↔replay stderr differential. Mutation B (record gate removed): focused crosslayer run fails at `:115` — the replacement equality (replay leaks the diagnostic). Mutation C (gate inverted to `opts.replay`): fails at `:113` (record side silent). Both restored → green.
+
+**Interpretations:**
+- Diagnostic wording (shared helper, single source): `muster: --record found no eligible cases; no exchanges were recorded`. WP04 owns the final docs/CHANGELOG wording.
+- Memory seam needs proxy **and** `hasRecorded()`: the behavioral gate constructs the cassette eagerly (its constructor calls the client factory immediately) with `ids=[]` tolerated, while a non-behavioral `--record` never constructs it (true silent no-op, NF-1).
+- sop/crosslayer use tape presence: `tape` is built only at enrollment with plans (`sop-crosslayer-cassette.ts:31-36`; `:80` early return), so the no-enrollment shape (NF-3) is invisible to `finish`; the BD-004 skip covers the tape-delegating empty-recorded shape.
+- The memory adapter constructor eagerly calls `clientFactory`; the zero-case tests pass the `scripted` factory (never used for chat).
+- Scratch: `/tmp/ocelle-scratch/m49-wp03-*` (repro script, index backup used for mutation restore).
