@@ -119,6 +119,9 @@
       "last_event_id": "01MA0NAW8FJ81NXM2PNXDKPJR9",
       "last_transition_at": "2026-12-17T00:09:50.096011+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "recording guidance; mission gate 3336 green; recorded-gaps anchors per Ruling 6"
+      ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
       "shell_pid": 1485387,
