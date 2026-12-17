@@ -730,3 +730,76 @@ describe("MemoryUtilizationAdapter.run — manifest guards", () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// Opt-in conjunctive expectation (BD-004, FR-002/FR-003) — a second
+// fact-substring union member `requiredFactIds`: the probe passes only
+// when EVERY listed fact text is non-empty and a literal substring of
+// the response; missing/unknown ids always fail (empty-fact guard
+// survives). The single-fact form above is untouched.
+// ---------------------------------------------------------------------------
+
+function conjunctiveLiftProbe(
+  id: string,
+  requiredFactIds: readonly string[],
+  requiresMemory: boolean
+): LearningLiftProbe {
+  return {
+    id,
+    turns: [{ role: "user", content: `[[${id}|${requiredFactIds[0]}]] Please answer the question.` }],
+    expected: { kind: "fact-substring", requiredFactIds },
+    requiresMemory,
+    kind: "lift",
+  };
+}
+
+describe("MemoryUtilizationAdapter.run — conjunctive expectation (BD-004)", () => {
+  it("conjunctive: the probe passes when every required fact text is a substring of the response", async () => {
+    const probe = conjunctiveLiftProbe("conj-1", ["memory-facts-0", "memory-facts-4"], true);
+    const bothTexts = `${FACT_TEXT["memory-facts-0"]!} ${FACT_TEXT["memory-facts-4"]!}`;
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? bothTexts : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(1);
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["no-memory"]).toBe(0);
+  });
+
+  it("conjunctive: a partial response crediting only one listed fact fails", async () => {
+    const probe = conjunctiveLiftProbe("conj-partial", ["memory-facts-0", "memory-facts-4"], true);
+    // The responder credits only the first listed fact — a first-id-only
+    // implementation would pass this, the conjunctive grade must not.
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? FACT_TEXT["memory-facts-0"]! : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-partial-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(0);
+  });
+
+  it("conjunctive: an unknown fact id always fails even when every known id is credited", async () => {
+    const probe = conjunctiveLiftProbe("conj-phantom", ["memory-facts-0", "memory-facts-does-not-exist"], true);
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? FACT_TEXT["memory-facts-0"]! : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-phantom-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(0);
+  });
+});

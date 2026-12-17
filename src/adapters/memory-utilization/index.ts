@@ -179,8 +179,20 @@ function gradeProbeResponse(
         "(internal routing bug)."
     );
   }
-  const requiredText = realFactsById.get(probe.expected.requiredFactId) ?? "";
-  return requiredText.length > 0 && response.toLowerCase().includes(requiredText.toLowerCase());
+  if ("requiredFactId" in probe.expected) {
+    const requiredText = realFactsById.get(probe.expected.requiredFactId) ?? "";
+    return requiredText.length > 0 && response.toLowerCase().includes(requiredText.toLowerCase());
+  }
+  // BD-004 conjunctive form: EVERY listed fact must be non-empty and a
+  // literal substring; a missing/unknown id resolves to "" and fails.
+  const loweredResponse = response.toLowerCase();
+  for (const factId of probe.expected.requiredFactIds) {
+    const text = realFactsById.get(factId) ?? "";
+    if (text.length === 0 || !loweredResponse.includes(text.toLowerCase())) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**
