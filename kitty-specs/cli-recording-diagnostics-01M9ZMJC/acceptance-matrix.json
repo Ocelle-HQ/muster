@@ -28,10 +28,10 @@
       "criterion_id": "FR-003",
       "description": "Verify FR-003 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "WP03+WP04 reviews (77f9f13/cb7a31c, 75/75 + mission gate 3336 green, behave zero-case exit 2)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:55:00.784763+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
