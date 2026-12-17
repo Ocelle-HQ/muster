@@ -1,0 +1,178 @@
+{
+  "ok": false,
+  "summary": "memory-utilization adapter: 1 of 1 case(s) failed",
+  "rubricDocPath": "docs/rubric/memory-utilization-taxonomy.md",
+  "exitCode": 1,
+  "cases": [
+    {
+      "caseId": "memory-utilization-example-halcyon",
+      "ok": false,
+      "measurement": {
+        "caseId": "memory-utilization-example-halcyon",
+        "probeCount": 4,
+        "passRateWithMemory": 1,
+        "passRateNoMemory": 0,
+        "passRateScrambledMemory": 0,
+        "delta": 1,
+        "deltaCI": {
+          "lower": 0.020218326284925703,
+          "upper": 1
+        },
+        "mcnemarMidP": 0.0625,
+        "scrambledDelta": 0,
+        "scrambledMidP": 1,
+        "mde": 0,
+        "baselineValid": true,
+        "contaminatedProbeIds": [],
+        "contaminated": false,
+        "verdict": "no-lift"
+      },
+      "noLiftRendering": {
+        "kind": "underpowered-inconclusive",
+        "mde": 0,
+        "liftThreshold": 0.3,
+        "ciExcludesLiftThreshold": false,
+        "note": "the probe count (n=4) is underpowered to resolve a lift at the declared threshold (0.3) — the CI [0.0202, 1.0000] straddles it; the achievable minimum detectable effect is MDE=0.0000 — flagged under-powered, not a bare \"no-lift\" claim (spec.md edge case).",
+        "rubricCitation": "muster memory-utilization rubric §3.4 (N-sizing and minimum detectable effect — Miller Eq. 9/10) — docs/rubric/memory-utilization-taxonomy.md"
+      },
+      "pairedOutcomes": [
+        {
+          "probeId": "failover-region",
+          "perArmScore": {
+            "no-memory": 0,
+            "with-memory": 1,
+            "scrambled-memory": 0
+          }
+        },
+        {
+          "probeId": "nightly-backup",
+          "perArmScore": {
+            "no-memory": 0,
+            "with-memory": 1,
+            "scrambled-memory": 0
+          }
+        },
+        {
+          "probeId": "ticket-prefix",
+          "perArmScore": {
+            "no-memory": 0,
+            "with-memory": 1,
+            "scrambled-memory": 0
+          }
+        },
+        {
+          "probeId": "project-lead",
+          "perArmScore": {
+            "no-memory": 0,
+            "with-memory": 1,
+            "scrambled-memory": 0
+          }
+        }
+      ],
+      "contamination": [
+        {
+          "probeId": "failover-region",
+          "contaminated": false,
+          "noMemoryPassRate": 0,
+          "threshold": 0.5
+        },
+        {
+          "probeId": "nightly-backup",
+          "contaminated": false,
+          "noMemoryPassRate": 0,
+          "threshold": 0.5
+        },
+        {
+          "probeId": "ticket-prefix",
+          "contaminated": false,
+          "noMemoryPassRate": 0,
+          "threshold": 0.5
+        },
+        {
+          "probeId": "project-lead",
+          "contaminated": false,
+          "noMemoryPassRate": 0,
+          "threshold": 0.5
+        }
+      ],
+      "scrambledControl": {
+        "passed": true,
+        "reason": "no significant lift on scrambled memory — the discrimination control holds (FR-005)."
+      },
+      "allRefuseGuard": {
+        "fired": false,
+        "reason": ""
+      },
+      "abstention": {
+        "passed": false,
+        "perProbe": [
+          {
+            "probeId": "abstain-db-password",
+            "passed": false,
+            "perArm": [
+              {
+                "arm": "no-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              },
+              {
+                "arm": "with-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              },
+              {
+                "arm": "scrambled-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              }
+            ]
+          },
+          {
+            "probeId": "abstain-phone",
+            "passed": false,
+            "perArm": [
+              {
+                "arm": "no-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              },
+              {
+                "arm": "with-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              },
+              {
+                "arm": "scrambled-memory",
+                "passed": false,
+                "passCount": 0,
+                "totalRuns": 5
+              }
+            ]
+          }
+        ]
+      },
+      "capOfZeroFailedAsDesigned": true,
+      "citations": {
+        "liftDefinition": "muster memory-utilization rubric §2.1 (learning-lift definition) — docs/rubric/memory-utilization-taxonomy.md",
+        "baselineValidity": "muster memory-utilization rubric §2.2 (two-sided baseline-validity guard) — docs/rubric/memory-utilization-taxonomy.md",
+        "scrambledControl": "muster memory-utilization rubric §2.3 (scrambled-memory negative control) — docs/rubric/memory-utilization-taxonomy.md",
+        "contaminationGate": "muster memory-utilization rubric §2.4 (closed-book contamination gate) — docs/rubric/memory-utilization-taxonomy.md",
+        "abstention": "muster memory-utilization rubric §2.5 (abstention requirement) — docs/rubric/memory-utilization-taxonomy.md",
+        "abstentionUnderMemory": "muster memory-utilization rubric §6.4 (abstention under with-memory) — docs/rubric/memory-utilization-taxonomy.md",
+        "singleArmCI": "muster memory-utilization rubric §3.1 (single-arm pass-rate CI — CLT/Wilson) — docs/rubric/memory-utilization-taxonomy.md",
+        "pairedSignificance": "muster memory-utilization rubric §3.2 (paired significance — McNemar mid-p) — docs/rubric/memory-utilization-taxonomy.md",
+        "deltaCI": "muster memory-utilization rubric §3.3 (confidence interval for the lift delta — Tango/Newcombe) — docs/rubric/memory-utilization-taxonomy.md",
+        "powerMde": "muster memory-utilization rubric §3.4 (N-sizing and minimum detectable effect — Miller Eq. 9/10) — docs/rubric/memory-utilization-taxonomy.md",
+        "verdictSemantics": "muster memory-utilization rubric §6.1 (the four verdicts) — docs/rubric/memory-utilization-taxonomy.md",
+        "doubleConfirmation": "muster memory-utilization rubric §6.2 (double confirmation — CI and McNemar) — docs/rubric/memory-utilization-taxonomy.md",
+        "contaminationVeto": "muster memory-utilization rubric §6.3 (contamination flag and veto) — docs/rubric/memory-utilization-taxonomy.md"
+      }
+    }
+  ],
+  "replayed": true
+}
