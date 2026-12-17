@@ -25,7 +25,7 @@ export interface SkillHeartbeatCassetteOptions {
 
 export function registerSkillHeartbeatCassette(command: Command): Command {
   return command.option("--cassette <dir>", "directory for behavioral exchanges")
-    .option("--record", "record behavioral exchanges to cassette targets")
+    .option("--record", "record behavioral exchanges to cassette targets; with no eligible cases, the command records nothing, prints one stderr diagnostic and preserves the verdict and exit code")
     .option("--replay", "replay behavioral exchanges offline")
     .option("--force", forceDescription)
     .option("--runs <n>", "set runs per behavioral input", (value: string) => {

@@ -143,6 +143,12 @@ export interface LoadedFindingPolicy {
   pruning?: PolicyFileSnapshot;
 }
 
+/** Option-name + fold-safe identifier prefix for loadFindingPolicy diagnostics (DQ-2). */
+function policyInputLabel(option: string, given: string): string {
+  const absolute = given.startsWith("/") || given.startsWith("\\\\") || /^[A-Za-z]:[\\/]/u.test(given);
+  return `${option} "${absolute ? basename(given) : given}"`;
+}
+
 export async function loadFindingPolicy(command: Command, route: string, primaryInput: string, repository = false): Promise<LoadedFindingPolicy | undefined> {
   if (!hasFindingPolicyOptions(command)) return undefined;
   verifyPassiveRoute(command, route, repository);
@@ -164,9 +170,12 @@ export async function loadFindingPolicy(command: Command, route: string, primary
   const paths = [writePath, baselinePath, waiverPath].filter((path): path is string => path !== undefined);
   const resolvedPaths = await Promise.all(paths.map(policyPath));
   const primary = await policyPath(resolve(primaryInput));
-  for (const input of [baselinePath, waiverPath]) {
-    if (input !== undefined && !resolvedPaths.find(entry => entry.path === input)?.info?.isFile()) {
-      throw new Error("Finding policy input must be an existing regular file.");
+  for (const [option, given, resolved] of [
+    ["--baseline", flags.baseline, baselinePath], ["--waivers", flags.waivers, waiverPath],
+  ] as const) {
+    if (given !== undefined && resolved !== undefined &&
+        !resolvedPaths.find(entry => entry.path === resolved)?.info?.isFile()) {
+      throw new Error(`${policyInputLabel(option, given)}: Finding policy input must be an existing regular file.`);
     }
   }
   resolvedPaths.forEach((path, index) => {
@@ -181,8 +190,18 @@ export async function loadFindingPolicy(command: Command, route: string, primary
   const pruning = prune && waiverPath !== undefined ? await readPolicySnapshot(waiverPath) : undefined;
   const waiverBytes = waiverPath === undefined ? undefined : pruning?.bytes ?? await readFile(waiverPath);
   const decoder = new TextDecoder("utf-8", { fatal: true });
-  const baseline = baselinePath === undefined ? undefined : parseFindingBaseline(decoder.decode(await readFile(baselinePath)));
-  const waivers = waiverBytes === undefined ? undefined : parseFindingWaivers(decoder.decode(waiverBytes));
+  const labelParse = <T>(option: string, given: string, parse: () => T): T => {
+    try {
+      return parse();
+    } catch (error) {
+      throw new Error(`${policyInputLabel(option, given)}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const baselineBytes = baselinePath === undefined ? undefined : await readFile(baselinePath);
+  const baseline = baselineBytes === undefined || flags.baseline === undefined ? undefined
+    : labelParse("--baseline", flags.baseline, () => parseFindingBaseline(decoder.decode(baselineBytes)));
+  const waivers = waiverBytes === undefined || flags.waivers === undefined ? undefined
+    : labelParse("--waivers", flags.waivers, () => parseFindingWaivers(decoder.decode(waiverBytes)));
   const writeBaseline = writePath === undefined ? undefined : await readPolicySnapshot(writePath, true);
   return { paths, baseline, waivers, asOf, prune, writeBaseline, pruning };
 }

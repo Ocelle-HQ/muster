@@ -54,6 +54,7 @@ let calls = 0;
 const scripted = (): ChatClient => ({chat:async () => { calls++; return goodReply; }});
 const forbidden = (): never => { throw new Error("unexpected live factory"); };
 const flags = (mode:string) => ["--behavioral", "--cassette", cassette, mode];
+const noEligible = "muster: --record found no eligible cases; no exchanges were recorded\n";
 async function cli(args:string[], factory:()=>ChatClient = forbidden) {
   let stdout = "", stderr = "";
   const exit = await runCli(["memory","run",manifest,"--json",...args],{
@@ -143,11 +144,29 @@ it("accepts absent counts but rejects present corrupt metadata and conflicting k
 
 it("keeps static-only bytes and validates modes without creating a cassette",async()=>{
   const expected=await cli([]);
-  for(const mode of ["--record","--replay"]) expect(await cli(["--cassette",cassette,mode])).toEqual(expected);
+  expect(await cli(["--cassette",cassette,"--replay"])).toEqual(expected);
+  expect(await cli(["--cassette",cassette,"--record"])).toEqual({...expected,stderr:expected.stderr+noEligible});
   for(const options of [["--record"],["--replay"],["--cassette",cassette],["--cassette",cassette,"--record","--replay"]]){
     expect((await cli(options)).exit).toBe(2);
   }
   expect(readdirSync(root)).not.toContain("tapes");
+});
+
+it("writes nothing and explains the empty recording on absent and populated destinations",async()=>{
+  write(manifest,{cases:[]});
+  const absent=await cli(["--behavioral","--cassette",cassette,"--record"],scripted);
+  expect(absent).toMatchObject({exit:0});
+  expect(absent.stderr).toContain("no eligible cases");
+  expect(readdirSync(root)).not.toContain("tapes");
+  mkdirSync(cassette);
+  writeFileSync(join(cassette,"keep"),"original");
+  for(const extra of [[],["--force"]]){
+    const populated=await cli(["--behavioral","--cassette",cassette,"--record",...extra],scripted);
+    expect(populated).toMatchObject({exit:0});
+    expect(populated.stderr).toContain("no eligible cases");
+    expect(readdirSync(cassette)).toEqual(["keep"]);
+    expect(readFileSync(join(cassette,"keep"),"utf8")).toBe("original");
+  }
 });
 
 it("rejects ambiguous or reserved IDs before live-source creation",()=>{

@@ -27,7 +27,7 @@ export interface MemoryCassetteOptions {
 
 export function registerMemoryCassette(command: Command, positiveInt: (value: string) => number): Command {
   return command.option("--cassette <dir>", "cassette directory for --record or --replay")
-    .option("--record", "record behavioral exchanges into the cassette")
+    .option("--record", "record behavioral exchanges into the cassette; with no eligible cases the command records nothing — memory, crosslayer and sop runs print one stderr diagnostic and preserve the verdict and exit code; memory-utilization run rejects an empty manifest as a usage error")
     .option("--replay", "replay behavioral exchanges without a live endpoint")
     .option("--force", forceDescription)
     .option("--runs <n>", "override behavioral runs; replay must match recorded counts", value => {
@@ -517,6 +517,8 @@ export class MemoryCassette {
     return recordedSessionProvenance(records);
   }
 
+  hasRecorded(): boolean { return this.recorded.length > 0; }
+
   start = (id: string, declared: number): MemoryCaseSession => {
     const runs = this.counts.get(id) ?? this.opts.runs ?? declared;
     if (!positive(runs)) throw new Error("Cassette run count must be a positive safe integer");
@@ -546,6 +548,8 @@ export class MemoryCassette {
 
   finish(warn?: (message: string) => void): void {
     if (!this.suiteId || !this.targets || !this.source) return;
+    // BD-004: an empty recording publishes nothing (mirrors the heartbeat tape no-op).
+    if (this.recorded.length === 0) return;
     const files = this.recorded.map(({id}) => ({schemaVersion:SCHEMA_VERSION, caseId:id, exchanges:this.exchanges.get(id)!}));
     // Stamp at the serialization choke point (data-model "Writer seams"):
     // in place, before publishEntry serializes; idempotent.

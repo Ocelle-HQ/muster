@@ -110,7 +110,9 @@ it("skips entries without expected outcomes and keeps real configuration failure
   const inactive=await cli(flags("--record"));expect(inactive.exit).toBe(0);
   expect(JSON.parse(inactive.stdout)).toMatchObject({total:3,passed:1,skipped:2,failed:0});
   expect(readdirSync(root)).not.toContain("recording");
-  expect(await cli(flags("--replay"))).toEqual(inactive);
+  expect(inactive.stderr).toContain("no eligible cases");
+  const replay=await cli(flags("--replay"));
+  expect(replay).toEqual({...inactive,stderr:""});
   const entry=suite.cases[1]!;entry.expected={verdict:"survived"};entry.composedRuns=Number.MAX_SAFE_INTEGER+1;write(manifest,suite);
   expect(await cli(flags("--record"))).toMatchObject({exit:2,stdout:"",stderr:expect.stringContaining("safe integer")});
   expect(forbidden).not.toHaveBeenCalled();

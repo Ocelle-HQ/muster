@@ -14,7 +14,7 @@ The `--replay` flag marks behavioral replay in human and JSON output. Static and
 
 ## Record your own suite
 
-Use the usual `MUSTER_ENDPOINT` configuration, set credentials through the environment if your endpoint needs them, and supply `--cassette <new-directory> --record` instead of replay. To select a different run count, also supply `--runs <n>` with a positive safe integer. Recording refuses existing targets: if a target case file or the suite index is already present, the command exits 2 with `Cassette target already exists: <target>` unless you pass `--force`, which overwrites existing cassette targets and is meaningful only with `--record`. Returned tool payloads are recorded in full. Record only suites whose prompts and provider responses you intend to retain.
+Use the usual `MUSTER_ENDPOINT` configuration, set credentials through the environment if your endpoint needs them, and supply `--cassette <new-directory> --record` instead of replay. To select a different run count, also supply `--runs <n>` with a positive safe integer. Recording refuses existing targets: if a target case file or the suite index is already present, the command exits 2 with `Cassette target already exists: <target>` unless you pass `--force`, which overwrites existing cassette targets and is meaningful only with `--record`. Returned tool payloads are recorded in full. Record only suites whose prompts and provider responses you intend to retain. A record request with no eligible cases records nothing: one stderr diagnostic (`muster: --record found no eligible cases; no exchanges were recorded`), the static verdict and exit code unchanged, and no cassette file created — even with `--force`.
 
 ## Regenerate the scripted fixtures
 

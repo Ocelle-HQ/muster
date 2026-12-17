@@ -349,3 +349,45 @@ it("rejects admitted model work with a named policy error before opening the pol
   expect(hooks.beforeOpen).toHaveBeenCalledWith(policy);
   expect(hooks.transport).not.toHaveBeenCalled();
 });
+
+it("names the given absolute config path verbatim on the run-action stderr line", async () => {
+  vi.stubEnv("MUSTER_ENDPOINT", "");
+  vi.stubEnv("MUSTER_MODEL", "");
+  vi.stubEnv("MUSTER_API_KEY", "");
+  vi.stubEnv("MUSTER_BASE_URL", "");
+  vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("MUSTER_A2A_ENDPOINT", "");
+  vi.stubEnv("MUSTER_A2A_TOKEN", "");
+  const missing = join(scratch, "definitely-missing", "muster.yaml");
+  const result = await invoke("run", "--config", missing);
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain(missing);
+  expect(result.stderr).not.toContain("[absolute path]");
+});
+
+it("names the given relative config path verbatim on the run-action stderr line", async () => {
+  vi.stubEnv("MUSTER_ENDPOINT", "");
+  vi.stubEnv("MUSTER_MODEL", "");
+  vi.stubEnv("MUSTER_API_KEY", "");
+  vi.stubEnv("MUSTER_BASE_URL", "");
+  vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("MUSTER_A2A_ENDPOINT", "");
+  vi.stubEnv("MUSTER_A2A_TOKEN", "");
+  const result = await invoke("run", "--config", "nested/missing.yaml");
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain("nested/missing.yaml");
+});
+
+it("keeps the redactor active on the run-action line so given secrets stay redacted", async () => {
+  vi.stubEnv("MUSTER_ENDPOINT", "");
+  vi.stubEnv("MUSTER_MODEL", "");
+  vi.stubEnv("MUSTER_API_KEY", "m49-redaction-probe");
+  vi.stubEnv("MUSTER_BASE_URL", "");
+  vi.stubEnv("OPENAI_API_KEY", "");
+  vi.stubEnv("MUSTER_A2A_ENDPOINT", "");
+  vi.stubEnv("MUSTER_A2A_TOKEN", "");
+  const result = await invoke("run", "--config", join(scratch, "m49-redaction-probe", "muster.yaml"));
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain("[redacted]");
+  expect(result.stderr).not.toContain("m49-redaction-probe");
+});
