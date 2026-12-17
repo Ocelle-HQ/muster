@@ -282,3 +282,32 @@ it("uses the effective policy exit in the child process and preserves report-onl
   expect(command.status, command.stderr).toBe(0);
   expect(command.stderr).toContain("policy gate exit 0 (native exit 1)");
 });
+
+it("labels missing and invalid baseline and waivers inputs with the responsible option", async () => {
+  const missingBaseline = join(root, "absent-baseline.json");
+  const missingWaivers = join(root, "absent-waivers.yaml");
+  const badBaseline = join(root, "bad-baseline.json");
+  const badWaivers = join(root, "bad-waivers.yaml");
+  await writeFile(badBaseline, "{not json\n");
+  await writeFile(badWaivers, "waivers:\n\t- owner: fixture\n");
+  const cases = [
+    { args: ["--baseline", missingBaseline],
+      label: '--baseline "absent-baseline.json": Finding policy input must be an existing regular file.' },
+    { args: ["--waivers", missingWaivers],
+      label: '--waivers "absent-waivers.yaml": Finding policy input must be an existing regular file.' },
+    { args: ["--baseline", missingBaseline, "--waivers", missingWaivers],
+      label: '--baseline "absent-baseline.json": Finding policy input must be an existing regular file.' },
+    { args: ["--baseline", badBaseline], label: '--baseline "bad-baseline.json": Invalid baseline JSON.' },
+    { args: ["--waivers", badWaivers],
+      label: '--waivers "bad-waivers.yaml": Invalid waiver YAML; use one document with distinct keys.' },
+    { args: ["--baseline", badBaseline, "--waivers", badWaivers],
+      label: '--baseline "bad-baseline.json": Invalid baseline JSON.' },
+    { args: ["--baseline", "m49-wp02-absent.json"],
+      label: '--baseline "m49-wp02-absent.json": Finding policy input must be an existing regular file.' },
+  ];
+  for (const { args, label } of cases) {
+    const result = await check(...args);
+    expect(result, JSON.stringify(args)).toMatchObject({ exitCode: 2, stdout: "" });
+    expect(result.stderr).toContain(`muster: ${label}`);
+  }
+});

@@ -54,6 +54,8 @@ export class SopCassette {
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+
+  hasTape(): boolean { return this.tape !== undefined; }
 }
 
 export function crossLayerPopulations(cases: Parameters<CrossLayerSource["enroll"]>[0]) {
@@ -114,4 +116,6 @@ export class CrossLayerCassette implements CrossLayerSource {
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+
+  hasTape(): boolean { return this.tape !== undefined; }
 }

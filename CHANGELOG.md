@@ -10,6 +10,20 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ## Unreleased
 
+### Added
+
+- **No-eligible-case diagnostics for `--record` (#228).** `heartbeat run`,
+  `skills run`, `memory run`, `sop run` and `crosslayer run` with
+  `--cassette <dir> --record` now explain a record request that finds no
+  eligible cases: one stderr diagnostic (`muster: --record found no eligible
+  cases; no exchanges were recorded`), the verdict and exit code preserved,
+  and no cassette created, truncated or replaced — even with `--force`. The
+  memory family no longer publishes an index-only `_suite-index.json` for a
+  zero-case behavioral record. Mixed and live recording, `--replay` and
+  `behave run` (which rejects a zero-case manifest as a usage error before
+  recording) are unchanged. The `--record` help texts and the cassette
+  guides document the behavior.
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0

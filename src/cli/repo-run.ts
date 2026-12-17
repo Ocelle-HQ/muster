@@ -34,6 +34,12 @@ function safeDiagnostic(error: unknown): string {
     .replace(/[\u0000-\u001f\u007f-\u009f]+/gu, " ");
 }
 
+/** Like `safeDiagnostic` without the `portableDiagnosticText` fold: the run-action stderr line names the operator-given input verbatim (FR-001). */
+function runActionDiagnostic(error: unknown): string {
+  const message = error instanceof Error ? error.message : "Repository operation failed.";
+  return reportTextRedactor([])(message).replace(/[\u0000-\u001f\u007f-\u009f]+/gu, " ");
+}
+
 function contains(root: string, child: string): boolean {
   const fragment = relative(root, child);
   return !isAbsolute(fragment) && fragment !== ".." && !fragment.startsWith(".." + sep);
@@ -202,7 +208,7 @@ export function registerRepoCommands(
       try {
         setExit(await runRepository(options, io, version, native));
       } catch (error) {
-        io.errLine(`muster: ${safeDiagnostic(error)}`);
+        io.errLine(`muster: ${runActionDiagnostic(error)}`);
         setExit(2);
       }
     });

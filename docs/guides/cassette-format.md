@@ -17,7 +17,9 @@ serves those exact exchanges back with **zero network I/O**, so a suite can
 be re-graded deterministically without a live model behind it. Recording and
 replay both go through one seam: `makeCassetteClient` (`src/core/cassette/
 client.ts`), a decorator that wraps an existing `ChatClient`/`ToolChatClient`
-instance and never opens a fetch call site of its own.
+instance and never opens a fetch call site of its own. A zero-case manifest
+never reaches this seam: the behavioral loader rejects an empty `cases` list
+as a usage error (exit 2) before any cassette handling.
 
 ## 2. The fidelity asymmetry (FR-012) — read this before trusting a `chat` cassette for anything beyond content
 
@@ -98,7 +100,9 @@ unless `--force` is passed, which overwrites existing cassette targets and is me
 `--record`. Below that gate the store-level semantics are unchanged: re-recording into a directory
 that already holds unrelated files does not clear it first — `writeCassetteCase`/`writeCassetteSuiteIndex`
 only ever create the directory (if absent) and overwrite the one file each call is asked to write;
-nothing else in that directory is enumerated or deleted.
+nothing else in that directory is enumerated or deleted. A zero-case manifest
+cannot reach this gate: the loader's non-empty `cases` validation fails first
+with a usage error (exit 2).
 
 ### 4.2 Serialization
 
@@ -208,7 +212,9 @@ error raised before the manifest is even loaded (FR-016). In replay mode,
 `--runs` is validated against the cassette's own recorded per-case count
 before any case executes: a conflicting explicit `--runs` fails fast, naming
 both the requested and recorded counts (FR-014/015), rather than silently
-picking one.
+picking one. A zero-case manifest is likewise rejected during load (exit 2,
+usage error), before any cassette handling — record mode never meets an empty
+suite on this surface.
 
 ## 6. Public surface
 
@@ -292,7 +298,9 @@ digest support" (store: `src/core/cassette/store.ts:64-71`; memory:
 `src/cli/skill-heartbeat-cassette.ts:56-59`). The rejection is by design
 (FR-005): v2 requires a stamped digest on every exchange, and v1 files have
 none, so there is no sound way to serve them. Re-record with the surface's
-`--record` (add `--force` for an existing directory).
+`--record` (add `--force` for an existing directory). A re-record request
+writes a cassette only when eligible cases exist; a zero-case manifest is
+rejected as a usage error at load (exit 2).
 
 ### 7.3 Threat model — what the digests do and do not detect
 

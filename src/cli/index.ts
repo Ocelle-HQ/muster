@@ -1020,6 +1020,11 @@ async function doBehaveRun(
   return verdicts.every((verdict) => verdict.passed) ? 0 : 1;
 }
 
+/** FR-003: one actionable stderr diagnostic when an explicit --record request finds no eligible cases (BD-003). */
+function noteNoRecordedExchanges(io: Io): void {
+  io.errLine("muster: --record found no eligible cases; no exchanges were recorded");
+}
+
 // ─── muster memory run ──────────────────────────────────────────────────────
 
 /**
@@ -1092,6 +1097,7 @@ async function doMemoryRun(
       `memory adapter run failed: ${errorMessage(error)}`
     );
   }
+  if (opts.record === true && (cassette === undefined || !cassette.hasRecorded())) noteNoRecordedExchanges(io);
 
   io.outLine(opts.json === true ? JSON.stringify(result, null, 2) : formatMemoryResultHuman(result));
   const omitted=io.repo && !adapterOptions.behavioral ? [...(manifest.recallCases ?? []),...(manifest.privacyCases ?? [])].map(item=>item.id) : [];
@@ -1644,6 +1650,7 @@ async function doCrossLayerRun(
         {method:"live",requestedModel:cassette.identities[0]?.model}, () =>
         runCrossLayerManifest(absManifestPath, options, capture, cassette.identities));
       if (!summary.errored) cassette.finish(io.errLine);
+      if (opts.record === true && !cassette.hasTape()) noteNoRecordedExchanges(io);
       return emitCrossLayerSummary(summary, opts, io);
     } catch (error) {
       throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
@@ -1732,6 +1739,7 @@ async function doHeartbeatRun(
       } : undefined,
     });
     if (!summary.errored) cassette?.finish(io.errLine);
+    if (opts.record === true && cassette === undefined) noteNoRecordedExchanges(io);
     if (cassette?.attemptedReplay) summary.replayed = true;
   } catch (error) {
     throw new ExecutionError(
@@ -2421,6 +2429,7 @@ async function doSkillsRun(
 
   try { if (!cutCases.length) cassette?.finish(io.errLine); }
   catch (error) { throw new ExecutionError(errorMessage(error)); }
+  if (opts.record === true && cassette === undefined) noteNoRecordedExchanges(io);
 
   const total = results.length + cutCases.length;
   const skipped = results.filter((r) => r.skipped === true).length;
@@ -2602,6 +2611,7 @@ async function doSopRun(
   } catch (error) {
     throw new ExecutionError(`sop manifest run failed: ${errorMessage(error)}`);
   }
+  if (opts.record === true && !cassette?.hasTape()) noteNoRecordedExchanges(io);
 
   if (attemptedWithoutEndpoint) io.errLine(SOP_MISSING_ENDPOINT);
   capture?.("sop", (locate, options) => addSkipped(projectSop(report, options, locate(report.sopFile)),"sop",omitted), cassette?.identities ?? [{model, baseUrl}]);
@@ -2997,7 +3007,8 @@ function buildProgram(
     )
     .option(
       "--record",
-      "record a cassette into --cassette <dir> from a live endpoint (FR-007/008)"
+      "record a cassette into --cassette <dir> from a live endpoint (FR-007/008); " +
+        "a manifest with no cases is rejected as a usage error before recording"
     )
     .option(
       "--replay",

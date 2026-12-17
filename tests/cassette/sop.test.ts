@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { runCli } from "../../src/cli/index.js";
@@ -202,4 +202,21 @@ it.each(["model_server:8000", "local..service:8001"])("replays an untouched reco
   expect(replay.exit, replay.stderr).toBe(0);
   expect(JSON.parse(replay.stdout)).toEqual({...JSON.parse(recorded.stdout), replayed:true});
   expect(forbidden).not.toHaveBeenCalled();
+});
+
+it("explains an empty recording on an enroll-zero manifest without creating a tape",async()=>{
+  write(manifest,fixture([]));
+  const absent=await cli(flags("--record"));
+  expect(absent.exit,absent.stderr).toBe(0);
+  expect(absent.stderr).toContain("no eligible cases");
+  expect(readdirSync(root)).not.toContain("recording");
+  mkdirSync(tape);
+  writeFileSync(file("keep"),"foreign data");
+  for(const extra of [[],["--force"]]){
+    const populated=await cli([...flags("--record"),...extra]);
+    expect(populated.exit,populated.stderr).toBe(0);
+    expect(populated.stderr).toContain("no eligible cases");
+    expect(readdirSync(tape)).toEqual(["keep.json"]);
+    expect(readFileSync(file("keep"),"utf8")).toBe("foreign data");
+  }
 });

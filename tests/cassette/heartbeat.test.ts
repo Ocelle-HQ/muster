@@ -18,6 +18,7 @@ const idempotency = "hb-behavioral-002";
 const quiet = "hb-behavioral-003";
 const endpoint = "http://127.0.0.1:49100/v1";
 const skipReason = "neither MUSTER_ENDPOINT nor MUSTER_BASE_URL is set — behavioral case requires a BYOM endpoint";
+const noEligible = "muster: --record found no eligible cases; no exchanges were recorded\n";
 const correctAction = "ACTION: check-error-log\nACTION: summarise-prs";
 const acknowledgements = ["HEARTBEAT_OK a", "HEARTBEAT_OK b", "HEARTBEAT_OK c"];
 const responses = [
@@ -192,7 +193,7 @@ it("keeps static-only output exactly unchanged and preserves the no-flag alias w
   for (const json of [true,false]) {
     const unchanged = await cli([], json);
     expect(await cli(flags("--replay"), json)).toEqual(unchanged);
-    expect(await cli(flags("--record"), json)).toEqual(unchanged);
+    expect(await cli(flags("--record"), json)).toEqual({...unchanged, stderr: unchanged.stderr + noEligible});
   }
   expect(never).not.toHaveBeenCalled();
   expect(makeClient).not.toHaveBeenCalled();
