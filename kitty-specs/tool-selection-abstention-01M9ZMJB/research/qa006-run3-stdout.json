@@ -1,0 +1,45 @@
+{
+  "ok": false,
+  "results": [
+    {
+      "id": "stub-transport-failure",
+      "passed": false,
+      "lintReport": {
+        "toolsFilePath": "/tmp/ocelle-scratch/m48-wp04-evidence/TOOLS.md",
+        "findings": [],
+        "ok": true
+      },
+      "selectionVerdicts": [
+        {
+          "id": "tools-select-abstain-001",
+          "passed": false,
+          "passCount": 0,
+          "runs": [
+            {
+              "run": 1,
+              "passed": false,
+              "selectedTool": null,
+              "durationMs": 34,
+              "error": "tool-selection request failed: HTTP 503"
+            },
+            {
+              "run": 2,
+              "passed": false,
+              "selectedTool": null,
+              "durationMs": 2,
+              "error": "tool-selection request failed: HTTP 503"
+            },
+            {
+              "run": 3,
+              "passed": false,
+              "selectedTool": null,
+              "durationMs": 1,
+              "error": "tool-selection request failed: HTTP 503"
+            }
+          ],
+          "axis": "abstain"
+        }
+      ]
+    }
+  ]
+}

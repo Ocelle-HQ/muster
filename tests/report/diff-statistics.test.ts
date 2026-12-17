@@ -45,7 +45,7 @@ async function selection(base: boolean[], head: boolean[], repeated = false) {
     const payloads = new Set<string>();
     vi.stubGlobal("fetch", async (_input: unknown, init: RequestInit) => {
       payloads.add(String(init.body));
-      return Response.json({ choices: [{ message: {tool_calls:
+      return Response.json({ choices: [{ message: {content:"answer", tool_calls:
       outcomes[calls++] ? [] : [{type:"function",function:{name:"list_files",arguments:"{}"}}],
     } }] });
     });
