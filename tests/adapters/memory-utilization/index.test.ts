@@ -25,6 +25,7 @@ import {
   CONDITION_ARMS,
   MemoryUtilizationAdapter,
   createMemoryUtilizationAdapter,
+  gradeProbeResponse,
   type LearningLiftCase,
   type LearningLiftManifest,
   type LearningLiftProbe,
@@ -801,5 +802,34 @@ describe("MemoryUtilizationAdapter.run — conjunctive expectation (BD-004)", ()
 
     const caseResult = result.cases[0]!;
     expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Untrusted-JSON fail-closed guards (land-squad F-1): validateCase rejects a
+// fact-substring probe carrying neither id form with a descriptive Error
+// (manifest.test.ts); gradeProbeResponse's Array.isArray guard is the second
+// line of defense for programmatic callers that bypass validation — it must
+// score false, never crash the conjunctive iteration with a TypeError.
+// ---------------------------------------------------------------------------
+
+describe("gradeProbeResponse — malformed id-form guard", () => {
+  it("scores malformed id forms false instead of throwing", () => {
+    const facts = new Map([["memory-facts-0", FACT_TEXT["memory-facts-0"]!]]);
+    const response = FACT_TEXT["memory-facts-0"]!;
+    const neither = {
+      id: "neither-form",
+      turns: [{ role: "user", content: "[[neither-form]] Please answer." }],
+      expected: { kind: "fact-substring" },
+      requiresMemory: true,
+      kind: "lift",
+    } as unknown as LearningLiftProbe;
+    const numeric = {
+      ...neither,
+      id: "numeric-form",
+      expected: { kind: "fact-substring", requiredFactIds: 5 },
+    } as unknown as LearningLiftProbe;
+    expect(gradeProbeResponse(neither, response, facts)).toBe(false);
+    expect(gradeProbeResponse(numeric, response, facts)).toBe(false);
   });
 });

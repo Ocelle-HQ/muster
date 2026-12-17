@@ -236,4 +236,12 @@ describe("validateCase", () => {
       )
     ).toThrow(/non-array/);
   });
+
+  it("rejects a fact-substring probe carrying neither requiredFactId nor requiredFactIds", () => {
+    expect(() =>
+      validateCase(
+        baseCase({ probes: [conjunctiveProbe({ kind: "fact-substring" })] })
+      )
+    ).toThrow(/neither requiredFactId nor requiredFactIds/);
+  });
 });

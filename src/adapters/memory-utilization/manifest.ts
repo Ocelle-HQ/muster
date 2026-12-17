@@ -46,7 +46,7 @@ export type ProbeExpectation =
   // BD-004 (FR-002/FR-003): opt-in conjunctive form — every listed fact
   // text must be non-empty and a literal substring of the response;
   // missing/unknown/empty id always fails (empty-fact guard survives).
-  // Mutually exclusive with `requiredFactId` (validateProbeExpectations).
+  // Exactly one of the two forms is required (validateProbeExpectations).
   | { readonly kind: "fact-substring"; readonly requiredFactIds: readonly string[] }
   | { readonly kind: "abstain" }
   | { readonly kind: "judge"; readonly criterion: string };
@@ -180,6 +180,20 @@ function validateProbeExpectations(kase: LearningLiftCase): void {
       throw new Error(
         `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares expected.kind ` +
           '"judge" with an empty criterion — a judge probe must carry a non-empty natural-language criterion'
+      );
+    }
+    // Untrusted JSON: a fact-substring probe must carry exactly one id
+    // form. Neither form passes every check below and then crashes grading
+    // with an opaque TypeError — fail fast with a descriptive Error instead.
+    if (
+      probe.expected.kind === "fact-substring" &&
+      !("requiredFactId" in probe.expected) &&
+      !("requiredFactIds" in probe.expected)
+    ) {
+      throw new Error(
+        `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares ` +
+          'expected.kind "fact-substring" with neither requiredFactId nor requiredFactIds — ' +
+          "exactly one of the two id fields is required"
       );
     }
     if (probe.expected.kind === "fact-substring" && "requiredFactIds" in probe.expected) {
