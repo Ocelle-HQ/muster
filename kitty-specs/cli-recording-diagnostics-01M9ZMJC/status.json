@@ -2,9 +2,9 @@
   "event_count": 28,
   "last_event_id": "01MA0VEWQE7SH74DPX7GKV8CCN",
   "materialized_at": "2026-12-17T01:56:53.102488+00:00",
-  "mission_number": "20",
+  "mission_number": "",
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
-  "mission_type": "software-dev",
+  "mission_type": "",
   "summary": {
     "approved": 0,
     "blocked": 0,
@@ -19,126 +19,71 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
-      "agent": "omp",
-      "agent_profile": "__resolved_profile_absent__",
-      "agent_profile_version": "__resolved_profile_version_absent__",
+      "agent": "claude",
       "force_count": 1,
+      "implementer_of_record": "claude",
       "lane": "done",
       "last_event_id": "01MA0VETWFRX3ZS0KE0EHED5NK",
       "last_transition_at": "2026-12-17T01:56:51.215295+00:00",
-      "model": "__resolved_model_absent__",
-      "notes": [
-        "config-path diagnostics; 41 passed; untouched pins green",
-        "config-path diagnostics; reviewer APPROVE (99aa1b0, 41/41, red-first+mutation reproduced); matrix c62ef5c; --force for assignee-match warning"
-      ],
-      "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP01-config-path-diagnostics/review-cycle-1.md",
         "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP01-config-path-diagnostics/review-cycle-1.md",
         "reviewer": "omp",
         "verdict": "approved"
       },
-      "role": "reviewer",
       "shell_pid": 6833,
-      "shell_pid_created_at": "1797431336.31",
-      "subtasks": {
-        "T001": "done",
-        "T002": "done",
-        "T003": "done"
-      }
+      "shell_pid_created_at": "1797431336.31"
     },
     "WP02": {
       "actor": "merge",
-      "agent": "omp",
-      "agent_profile": "__resolved_profile_absent__",
-      "agent_profile_version": "__resolved_profile_version_absent__",
+      "agent": "claude",
       "force_count": 1,
+      "implementer_of_record": "claude",
       "lane": "done",
       "last_event_id": "01MA0VEVGXFDB9J7RRJ0BJVDZ6",
       "last_transition_at": "2026-12-17T01:56:51.869705+00:00",
-      "model": "__resolved_model_absent__",
-      "notes": [
-        "policy-input labelling; 51 passed across 3 files; full suite at WP04 gate",
-        "policy-input labelling; reviewer APPROVE (a8bdfda, 51/51, red-first+mutation reproduced); matrix c62ef5c; --force for assignee-match warning"
-      ],
-      "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP02-policy-input-labelling/review-cycle-1.md",
         "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP02-policy-input-labelling/review-cycle-1.md",
         "reviewer": "omp",
         "verdict": "approved"
       },
-      "role": "reviewer",
       "shell_pid": 6833,
-      "shell_pid_created_at": "1797431336.31",
-      "subtasks": {
-        "T001": "done",
-        "T002": "done",
-        "T003": "done"
-      }
+      "shell_pid_created_at": "1797431336.31"
     },
     "WP03": {
       "actor": "merge",
-      "agent": "omp",
-      "agent_profile": "__resolved_profile_absent__",
-      "agent_profile_version": "__resolved_profile_version_absent__",
+      "agent": "claude",
       "force_count": 1,
+      "implementer_of_record": "claude",
       "lane": "done",
       "last_event_id": "01MA0VEW46JT1RJD25WS4YMZRV",
       "last_transition_at": "2026-12-17T01:56:52.486851+00:00",
-      "model": "__resolved_model_absent__",
-      "notes": [
-        "record gate no-eligible diagnostic; 75/75 cassette tests; legacy corpus 1/1",
-        "record gate no-eligible diagnostic; reviewer APPROVE (77f9f13, 75/75, red-first + 3 mutations reproduced); --force for assignee-match warning"
-      ],
-      "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
         "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
         "reviewer": "omp",
         "verdict": "approved"
       },
-      "role": "reviewer",
-      "shell_pid": 1485387,
-      "shell_pid_created_at": "1797460175.32",
-      "subtasks": {
-        "T001": "done",
-        "T002": "done",
-        "T003": "done",
-        "T004": "done",
-        "T005": "done"
-      }
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
     },
     "WP04": {
       "actor": "merge",
-      "agent": "omp",
-      "agent_profile": "__resolved_profile_absent__",
-      "agent_profile_version": "__resolved_profile_version_absent__",
+      "agent": "claude",
       "force_count": 1,
+      "implementer_of_record": "claude",
       "lane": "done",
       "last_event_id": "01MA0VEWQE7SH74DPX7GKV8CCN",
       "last_transition_at": "2026-12-17T01:56:53.102488+00:00",
-      "model": "__resolved_model_absent__",
-      "notes": [
-        "recording guidance; mission gate 3336 green; recorded-gaps anchors per Ruling 6",
-        "recording guidance mission gate; reviewer APPROVE (cb7a31c, 3336 green, C-004 + anchors verified); --force for assignee-match warning"
-      ],
-      "provider": "__resolved_provider_absent__",
       "review_result": {
         "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP04-recording-guidance/review-cycle-1.md",
         "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP04-recording-guidance/review-cycle-1.md",
         "reviewer": "omp",
         "verdict": "approved"
       },
-      "role": "reviewer",
       "shell_pid": 1485387,
-      "shell_pid_created_at": "1797460175.32",
-      "subtasks": {
-        "T001": "done",
-        "T002": "done",
-        "T003": "done",
-        "T004": "done"
-      }
+      "shell_pid_created_at": "1797460175.32"
     }
   }
 }
