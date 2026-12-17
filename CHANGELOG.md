@@ -10,6 +10,17 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ## Unreleased
 
+### Fixed
+
+- **Memory-recall grading now credits a concise correct answer in the
+  memory-utilization example (#229; mission; #226).** QA-005's short correct
+  answers (a region, a timestamp, a job name on their own) scored as failures
+  because the grader looked for the full fact sentence inside the response.
+  The example now stores bare per-value facts and probes can opt into a
+  conjunctive `requiredFactIds` expectation that requires every value; the
+  full answer still credits, and wrong, empty, partial multi-part and control
+  responses fail as before. The single-fact grading path is unchanged.
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0
