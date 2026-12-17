@@ -311,3 +311,11 @@ it("labels missing and invalid baseline and waivers inputs with the responsible 
     expect(result.stderr).toContain(`muster: ${label}`);
   }
 });
+
+it("labels a corrupt-encoding baseline decode failure with the responsible option", async () => {
+  const corruptBaseline = join(root, "corrupt-baseline.json");
+  await writeFile(corruptBaseline, Buffer.from([0x7b, 0xff, 0xfe, 0x7d]));
+  const result = await check("--baseline", corruptBaseline);
+  expect(result).toMatchObject({ exitCode: 2, stdout: "" });
+  expect(result.stderr).toContain('muster: --baseline "corrupt-baseline.json": The encoded data was not valid for encoding utf-8');
+});

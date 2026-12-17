@@ -197,9 +197,9 @@ export async function loadFindingPolicy(command: Command, route: string, primary
       throw new Error(`${policyInputLabel(option, given)}: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  const baselineSource = baselinePath === undefined ? undefined : decoder.decode(await readFile(baselinePath));
-  const baseline = baselineSource === undefined || flags.baseline === undefined ? undefined
-    : labelParse("--baseline", flags.baseline, () => parseFindingBaseline(baselineSource));
+  const baselineBytes = baselinePath === undefined ? undefined : await readFile(baselinePath);
+  const baseline = baselineBytes === undefined || flags.baseline === undefined ? undefined
+    : labelParse("--baseline", flags.baseline, () => parseFindingBaseline(decoder.decode(baselineBytes)));
   const waivers = waiverBytes === undefined || flags.waivers === undefined ? undefined
     : labelParse("--waivers", flags.waivers, () => parseFindingWaivers(decoder.decode(waiverBytes)));
   const writeBaseline = writePath === undefined ? undefined : await readPolicySnapshot(writePath, true);
