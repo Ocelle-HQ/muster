@@ -28,6 +28,7 @@ Shared-region protocol (multi-editor files, disjoint regions): `src/cli/index.ts
 4. **FR-only requirement_refs** — frontmatter `requirement_refs` lists only FR ids (FR-001..FR-004, one per WP per the plan's IC↔FR mapping); NFR/C/SC/BD/E references are cited in the WP bodies, not in the refs list.
 
 5. **WP02 test file already exists (L3-F8 refuted)** — `tests/report/finding-policy-cli.test.ts` exists and is tracked at HEAD (added in `8f6b0e9` "test(report): restore three coverage guarantees dropped by the staging migration"); WP02's red phase ADDS tests to the existing file rather than creating it.
+6. **WP04 stop-condition release (recorded-gaps.md anchors)** — WP03's +10-line `src/cli/index.ts` insertion (77f9f13, lane-c) shifted the code anchors cited by `docs/rubric/recorded-gaps.md` (RG-007 :88 → index.ts:1910-1914/:2470/:2610; RG-010 :118 → :2098), reddening the two script-gate suites on lane-c. The drift is pre-existing at lane-c HEAD and not a WP04 regression; `recorded-gaps.md` is in no WP's `owned_files`. Orchestrator authorized the four anchor updates (:1910-1914→:1918-1922, :2470→:2479, :2610→:2620, :2098→:2106) as a recorded out-of-map edit inside the WP04 commit, anchors only, full suite re-run green before review.
 
 ## Hand-back points
 
