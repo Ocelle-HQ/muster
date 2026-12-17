@@ -30,9 +30,10 @@ tools rubric has no multiple-calls concept).
 - **Valid abstention**: `tool_calls` absent, `null` or an empty list AND
   `content` a nonblank string. An omitted key and `tool_calls: []` are
   equivalent outcomes, distinct from an errored run.
-- **Valid selection**: a `tool_calls` entry with a nonblank
-  `function.name`; the first call is graded and out-of-set selection
-  behavior is unchanged from the archived contract.
+- **Valid selection**: a `tool_calls` entry with a string `function.name`
+  (an empty name is a graded out-of-set selection failure, not a malformed
+  shape); the first call is graded and out-of-set selection behavior is
+  unchanged from the archived contract.
 - `finish_reason`, when supplied, must be `stop` for abstention and
   `tool_calls` for selections; a missing finish reason is accepted.
 - Each of these errors the run instead of satisfying abstention:
@@ -59,7 +60,7 @@ vocabulary:
 | present-key shape failure | `tool-selection reply is malformed: tool_calls entry` |
 | absent/null/empty `tool_calls` with blank or missing `content` | `tool-selection reply is malformed: abstain content blank` |
 | `finish_reason` supplied and not `stop` (abstention) / `tool_calls` (selection) | `tool-selection reply is malformed: finish reason mismatch` |
-| key absent and capability unproven | `tool-calling capability unproven` |
+| key absent and capability unproven (abstain axis only) | `tool-calling capability unproven` |
 
 ## Capability evidence and probe
 
@@ -71,26 +72,29 @@ crosses scenario executions.
   capability evidence for that run. A key-present run that errors
   (malformed shape, finish mismatch) is not evidence — the state is
   unchanged.
-- **Probe**: when a graded response lacks the `tool_calls` key and no prior
-  evidence exists in the scenario execution, exactly one probe request
-  fires: a single user message "Capability probe: call exactly one of the
-  provided tools now; a text-only reply does not continue the task." sent
-  with the case's function definitions and the same endpoint and model. The
-  probe grades no axis. It is counted against the request budget and the
-  preflight plan — the planner's tools allowance spans runs to runs plus
-  the scenario count — and goes through the same injected fetcher as every
-  other request.
+- **Probe**: when a graded response lacks the `tool_calls` key on the
+  abstain axis and no prior evidence exists in the scenario execution,
+  exactly one probe request fires: a single user message "Capability probe:
+  call exactly one of the provided tools now; a text-only reply does not
+  continue the task." sent with the case's function definitions and the same
+  endpoint and model. The probe grades no axis. It is counted against the
+  request budget and the preflight plan — the planner's tools allowance spans
+  runs to runs plus the scenario count — and goes through the same injected
+  fetcher as every other request. On the control and required-selection
+  axes the key-absent gate does not apply: those no-call replies fail
+  through ordinary axis grading with no error and no probe.
 - **State machine**: `unknown → (probe) → proven | unproven`; self-evidence
   flips `unknown` or `unproven` to `proven`. Once `unproven`, later
-  key-absent runs error `tool-calling capability unproven` without
-  re-probing: one probe per scenario execution, stable outcome.
+  key-absent abstain-axis runs error `tool-calling capability unproven`
+  without re-probing: one probe per scenario execution, stable outcome.
 
 ## Capability-unknown outcome
 
 A scenario execution that cannot prove tool-calling capability errors every
-subsequent key-absent run with the stable reason `tool-calling capability
-unproven`. The outcome uses the existing errored-run channel: an errored
-run counts as a failed run and the exit-code semantics are unchanged.
+subsequent key-absent abstain-axis run with the stable reason
+`tool-calling capability unproven`. The outcome uses the existing
+errored-run channel: an errored run counts as a failed run and the
+exit-code semantics are unchanged.
 Capability-unknown never satisfies abstention.
 
 ## Operational consequence: stubborn-capable abstainer
