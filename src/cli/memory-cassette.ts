@@ -27,7 +27,7 @@ export interface MemoryCassetteOptions {
 
 export function registerMemoryCassette(command: Command, positiveInt: (value: string) => number): Command {
   return command.option("--cassette <dir>", "cassette directory for --record or --replay")
-    .option("--record", "record behavioral exchanges into the cassette; with no eligible cases, the command records nothing, prints one stderr diagnostic and preserves the verdict and exit code")
+    .option("--record", "record behavioral exchanges into the cassette; with no eligible cases the command records nothing — memory, crosslayer and sop runs print one stderr diagnostic and preserve the verdict and exit code; memory-utilization run rejects an empty manifest as a usage error")
     .option("--replay", "replay behavioral exchanges without a live endpoint")
     .option("--force", forceDescription)
     .option("--runs <n>", "override behavioral runs; replay must match recorded counts", value => {
