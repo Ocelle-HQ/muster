@@ -2,7 +2,7 @@
   "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
   "mission_number": "",
   "mission_type": "software-dev",
-  "overall_verdict": "pending",
+  "overall_verdict": "pass",
   "criteria": [
     {
       "criterion_id": "FR-001",
@@ -38,10 +38,10 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
-      "verified_by": null,
-      "verified_at": null,
+      "evidence": "WP03 review (frozen surfaces untouched, K1/K2 pins byte-identical)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:55:02.564530+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     }
   ],
