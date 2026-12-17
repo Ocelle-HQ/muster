@@ -34,6 +34,15 @@ Shared-region protocol (multi-editor files, disjoint regions): `src/cli/index.ts
    - **F2 disposition (R1-L3 F2, sev2)**: the baseline UTF-8 decode moves inside `labelParse` (`policy-options.ts`), mirroring the waivers side, so a corrupt-encoding `--baseline` names the option; pin test added to `tests/report/finding-policy-cli.test.ts`. `readFile` I/O failures stay unlabelled on both sides (symmetric; outside DQ-2's recorded scope).
    - **F1 disposition (R1-L3 F1, sev2)**: the shared `--record` help sentence (`memory-cassette.ts:30`, registered for memory/memory-utilization/crosslayer/sop) is reworded to scope the stderr-diagnostic promise to the three diagnosing commands and state memory-utilization's actual behaviour (empty manifest rejected as a usage error before recording — the E-13 exclusion). No test pins the help sentence (tests/cassette pins cover the runtime diagnostic string), so no pin conflict; the heartbeat help is accurate for its two surfaces and stays.
 
+8. **R-9 — Landing pass (second-opinion squad, 2026-12-17)** — Correctness and fail-closed/boundary lenses over the integrated diff at `9e60181`: no sev4/sev5; gates green on both. Dispositions:
+   - **`proof_type: "mixed"` (boundary sev2-1)**: outside the documented enumeration in `acceptance-matrix.json`; the enumeration is expanded here to admit `mixed` where one criterion half is pin-covered and the other review-verified, and no automated test exists for the guidance half. Sole occurrence; the matrix validator does not reject it.
+   - **Budget-interruption misattribution (boundary sev2-2)**: evaluated and ruled effectively unreachable — interruption is budget-only and `start` pushes before chat; recorded, no code change.
+   - **POSIX `basename` on Windows paths (boundary sev3)**: the fold still collapses the path so the option name survives; identifier-only loss, no regression. Recorded, no code change.
+   - **Historical gate count 3336 in evidence (boundary sev1)**: correct as a historical citation of the WP04 mission gate; HEAD count is 3345 after the R-8 pin test. Kept as-is.
+   - **Crosslayer `--static-only --record` bypasses the diagnostic seam (correctness sev2)**: pre-existing and unpinned; outside this mission's acceptance scope. Filed as a follow-up issue; see the handle in the PR body.
+   - **Redundant `flags.baseline/waivers === undefined` guards (correctness sev1)**: kept; removing them is a behaviour-neutral cleanup outside this mission's scope.
+   - **CHANGELOG rebase conflict with merged #229**: resolved on the rebase onto dev by keeping both entries in chronological order; no content change beyond ordering.
+
 ## Hand-back points
 
 - Full offline suite (`pnpm test`) + `pnpm typecheck` + `pnpm typecheck:tests` = mission gate, run at WP04 (last code WP), NFR-001/SC-005.
