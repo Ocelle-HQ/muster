@@ -12,14 +12,18 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
-- **Memory-recall grading now credits a concise correct answer in the
-  memory-utilization example (#229; mission; #226).** QA-005's short correct
-  answers (a region, a timestamp, a job name on their own) scored as failures
-  because the grader looked for the full fact sentence inside the response.
-  The example now stores bare per-value facts and probes can opt into a
-  conjunctive `requiredFactIds` expectation that requires every value; the
-  full answer still credits, and wrong, empty, partial multi-part and control
-  responses fail as before. The single-fact grading path is unchanged.
+- **Concise correct answers now credit in the memory-utilization example's
+  grading (#229; mission; #226).** QA-005's short correct answers (a region,
+  a timestamp, a job name on their own) scored as failures because the probe
+  grader looked for the full fact sentence inside the response. The change is
+  the example manifest's restructure to bare per-value facts plus an opt-in
+  conjunctive `requiredFactIds` expectation in the memory-utilization
+  adapter's probe grading that requires every listed value. The memory
+  adapter's `RecallGrader` is untouched and stays contract-pinned to
+  full-fact verbatim substring. The full answer still credits; wrong, empty
+  and time-only partial answers fail as intended by the new grading-
+  regression table, and control probes fail as designed. The single-fact
+  grading path is unchanged.
 
 ## 2.0.0
 
