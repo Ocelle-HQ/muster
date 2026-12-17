@@ -1,0 +1,34 @@
+{
+  "accept_commit": "b95f8d2d872a127f47f3d5a9e11ccd2fcd3c4e3f",
+  "acceptance_history": [
+    {
+      "accept_commit": "b95f8d2d872a127f47f3d5a9e11ccd2fcd3c4e3f",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-17T00:44:51.654774+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "fcad874c4818d2aab2ad047a0a8d3ec9a43b030c"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-17T00:44:51.654774+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "fcad874c4818d2aab2ad047a0a8d3ec9a43b030c",
+  "baseline_merge_commit": "dee9a90324ca103b8dce978120555d069a5e9634",
+  "created_at": "2026-12-16T14:36:32.141216+00:00",
+  "flattened": true,
+  "friendly_name": "memory recall grading",
+  "merged_at": "2026-12-17T00:46:27.500575+00:00",
+  "merged_commit": "758a1cfb9e3f851283a35da67b6fc454924aa13b",
+  "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+  "mission_number": 20,
+  "mission_slug": "memory-recall-grading-01M9ZMH4",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances memory recall grading on feat/memory-recall-grading so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "memory recall grading",
+  "slug": "memory-recall-grading-01M9ZMH4",
+  "status_phase": "1",
+  "target_branch": "feat/memory-recall-grading",
+  "topology": "lanes",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-16T20:34:18.274044+00:00"
+}

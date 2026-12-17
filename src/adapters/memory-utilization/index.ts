@@ -162,8 +162,10 @@ interface ProbeRunContext {
  * here with `expected.kind === "judge"`, this throws — an internal routing
  * invariant, not a user-facing manifest error (`validateCase` already
  * guarantees `criterion` is non-empty for judge probes).
+ *
+ * Exported for unit tests (the malformed-id-form guard below).
  */
-function gradeProbeResponse(
+export function gradeProbeResponse(
   probe: LearningLiftProbe,
   response: string,
   realFactsById: ReadonlyMap<string, string>
@@ -179,8 +181,26 @@ function gradeProbeResponse(
         "(internal routing bug)."
     );
   }
-  const requiredText = realFactsById.get(probe.expected.requiredFactId) ?? "";
-  return requiredText.length > 0 && response.toLowerCase().includes(requiredText.toLowerCase());
+  if ("requiredFactId" in probe.expected) {
+    const requiredText = realFactsById.get(probe.expected.requiredFactId) ?? "";
+    return requiredText.length > 0 && response.toLowerCase().includes(requiredText.toLowerCase());
+  }
+  // BD-004 conjunctive form: EVERY listed fact must be non-empty and a
+  // literal substring; a missing/unknown id resolves to "" and fails.
+  // Untrusted-JSON defense-in-depth (validateCase rejects this shape with a
+  // descriptive Error first): a non-array requiredFactIds scores false here
+  // instead of crashing the iteration below with a TypeError.
+  if (!Array.isArray(probe.expected.requiredFactIds)) {
+    return false;
+  }
+  const loweredResponse = response.toLowerCase();
+  for (const factId of probe.expected.requiredFactIds) {
+    const text = realFactsById.get(factId) ?? "";
+    if (text.length === 0 || !loweredResponse.includes(text.toLowerCase())) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**

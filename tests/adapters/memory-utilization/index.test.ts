@@ -25,6 +25,7 @@ import {
   CONDITION_ARMS,
   MemoryUtilizationAdapter,
   createMemoryUtilizationAdapter,
+  gradeProbeResponse,
   type LearningLiftCase,
   type LearningLiftManifest,
   type LearningLiftProbe,
@@ -728,5 +729,107 @@ describe("MemoryUtilizationAdapter.run — manifest guards", () => {
     await expect(adapter.run({ cases: [makeCase({ probes })] }, {})).rejects.toThrow(
       /requires either options\.client or options\.endpoint/
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Opt-in conjunctive expectation (BD-004, FR-002/FR-003) — a second
+// fact-substring union member `requiredFactIds`: the probe passes only
+// when EVERY listed fact text is non-empty and a literal substring of
+// the response; missing/unknown ids always fail (empty-fact guard
+// survives). The single-fact form above is untouched.
+// ---------------------------------------------------------------------------
+
+function conjunctiveLiftProbe(
+  id: string,
+  requiredFactIds: readonly string[],
+  requiresMemory: boolean
+): LearningLiftProbe {
+  return {
+    id,
+    turns: [{ role: "user", content: `[[${id}|${requiredFactIds[0]}]] Please answer the question.` }],
+    expected: { kind: "fact-substring", requiredFactIds },
+    requiresMemory,
+    kind: "lift",
+  };
+}
+
+describe("MemoryUtilizationAdapter.run — conjunctive expectation (BD-004)", () => {
+  it("conjunctive: the probe passes when every required fact text is a substring of the response", async () => {
+    const probe = conjunctiveLiftProbe("conj-1", ["memory-facts-0", "memory-facts-4"], true);
+    const bothTexts = `${FACT_TEXT["memory-facts-0"]!} ${FACT_TEXT["memory-facts-4"]!}`;
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? bothTexts : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(1);
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["no-memory"]).toBe(0);
+  });
+
+  it("conjunctive: a partial response crediting only one listed fact fails", async () => {
+    const probe = conjunctiveLiftProbe("conj-partial", ["memory-facts-0", "memory-facts-4"], true);
+    // The responder credits only the first listed fact — a first-id-only
+    // implementation would pass this, the conjunctive grade must not.
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? FACT_TEXT["memory-facts-0"]! : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-partial-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(0);
+  });
+
+  it("conjunctive: an unknown fact id always fails even when every known id is credited", async () => {
+    const probe = conjunctiveLiftProbe("conj-phantom", ["memory-facts-0", "memory-facts-does-not-exist"], true);
+    const client = makeMockClient((_marker, systemPrompt) =>
+      systemPrompt.includes("[MEMORY]") ? FACT_TEXT["memory-facts-0"]! : IDLE_RESPONSE
+    );
+
+    const result = await runManifest(
+      { cases: [makeCase({ id: "conj-phantom-case", probes: [probe] })] },
+      client
+    );
+
+    const caseResult = result.cases[0]!;
+    expect(caseResult.pairedOutcomes[0]!.perArmScore["with-memory"]).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Untrusted-JSON fail-closed guards (land-squad F-1): validateCase rejects a
+// fact-substring probe carrying neither id form with a descriptive Error
+// (manifest.test.ts); gradeProbeResponse's Array.isArray guard is the second
+// line of defense for programmatic callers that bypass validation — it must
+// score false, never crash the conjunctive iteration with a TypeError.
+// ---------------------------------------------------------------------------
+
+describe("gradeProbeResponse — malformed id-form guard", () => {
+  it("scores malformed id forms false instead of throwing", () => {
+    const facts = new Map([["memory-facts-0", FACT_TEXT["memory-facts-0"]!]]);
+    const response = FACT_TEXT["memory-facts-0"]!;
+    const neither = {
+      id: "neither-form",
+      turns: [{ role: "user", content: "[[neither-form]] Please answer." }],
+      expected: { kind: "fact-substring" },
+      requiresMemory: true,
+      kind: "lift",
+    } as unknown as LearningLiftProbe;
+    const numeric = {
+      ...neither,
+      id: "numeric-form",
+      expected: { kind: "fact-substring", requiredFactIds: 5 },
+    } as unknown as LearningLiftProbe;
+    expect(gradeProbeResponse(neither, response, facts)).toBe(false);
+    expect(gradeProbeResponse(numeric, response, facts)).toBe(false);
   });
 });
