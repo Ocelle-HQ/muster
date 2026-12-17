@@ -148,7 +148,7 @@ it("records the original tools scenario after the injected provider replaces it"
     const offline = createReportInputCapture();
     const send = vi.fn(async () => {
       await writeFile(scenario,'{"replacement":true}');
-      return Response.json({choices:[{message:{tool_calls:[]}}]});
+      return Response.json({choices:[{message:{content:"Forecast noted.",tool_calls:[]}}]});
     });
     const quiet = await offline.run(() => runTools([caseInput], {fetcher:send}));
     expect(quiet[0]?.selectionVerdicts).toBeUndefined();

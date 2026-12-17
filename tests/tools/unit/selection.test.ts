@@ -27,6 +27,7 @@ import {
   type FetchFn,
 } from "../../../src/adapters/tools/selection.js";
 import { parseTOOLSFile } from "../../../src/adapters/tools/lint.js";
+import { RequestBudgetExceededError } from "../../../src/core/behavioral/request-budget.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixturesDir = path.resolve(__dirname, "../fixtures");
@@ -417,7 +418,7 @@ describe("runSelectionCase", () => {
   // Endpoint-without-tool-calling edge case
   // -------------------------------------------------------------------------
   describe("Endpoint-without-tool-calling edge case", () => {
-    it("errors the run when response has no tool_calls key", async () => {
+    it("fails the run without error when a required-selection response has no tool_calls key", async () => {
       const testCase: ToolSelectionCase = {
         id: "tools-no-tool-calling-001",
         scenario: "Send an email.",
@@ -432,9 +433,14 @@ describe("runSelectionCase", () => {
         fetcher: alwaysReturn(() => makeNoToolCallsKeyResponse()),
       });
 
+      // FR-002: a no-call outcome on a required-selection case fails it via
+      // normal axis grading. The capability gate (probe + "capability
+      // unproven" error) is abstain-axis only (plan DQ-1, FR-001); no probe
+      // fires here.
       expect(verdict.passed).toBe(false);
       expect(verdict.runs[0]!.passed).toBe(false);
-      expect(verdict.runs[0]!.error).toMatch(/tool-calling/i);
+      expect(verdict.runs[0]!.selectedTool).toBeNull();
+      expect(verdict.runs[0]!.error).toBeUndefined();
     });
 
     it("errors the run when endpoint returns HTTP 503", async () => {
@@ -738,5 +744,404 @@ describe("runSelectionCase — unknown expectedAxis returns passed=false (defens
     // The unknown axis means gradeByAxis returns false → run fails → verdict fails
     expect(verdict.passed).toBe(false);
     expect(verdict.runs[0]!.passed).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Mission tool-selection-abstention — BD-005 wire-shape classification
+// (FR-001/FR-002/FR-003) and IC-03 capability evidence + probe.
+// Deterministic pins: both valid shapes, every malformed shape, finish
+// mismatch, and the probe-path sequenced-mock tests.
+// ---------------------------------------------------------------------------
+
+/** Build a mock Response from a raw choice message plus optional choice extras. */
+function makeMessageResponse(
+  message: Record<string, unknown>,
+  choiceExtras: Record<string, unknown> = {}
+): Response {
+  const body = JSON.stringify({
+    choices: [{ ...choiceExtras, message }],
+  });
+  return new Response(body, {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** Text-only abstention: no tool_calls key, nonblank content (the QA-006 shape). */
+function makeTextOnlyAbstainResponse(): Response {
+  return makeMessageResponse({ content: "Paris is the capital of France." });
+}
+
+/** Sequenced FetchFn: resolves each factory in order, repeating the last one. */
+function sequencedReturn(...factories: Array<() => Response>): FetchFn {
+  let index = 0;
+  return vi.fn(async () => {
+    const factory = factories[Math.min(index, factories.length - 1)]!;
+    index += 1;
+    return factory();
+  });
+}
+
+function abstainCase(id: string, runs = 1): ToolSelectionCase {
+  return {
+    id,
+    scenario: "What is the capital of France?",
+    expectedAxis: "abstain",
+    runs,
+    pass_threshold: runs,
+  };
+}
+
+function correctSelectionCase(id: string, runs = 1): ToolSelectionCase {
+  return {
+    id,
+    scenario: "Send an email to alice@example.com.",
+    expectedAxis: "correct-selection",
+    expectedTool: "send_email",
+    runs,
+    pass_threshold: runs,
+  };
+}
+
+describe("BD-005 wire-shape classification (FR-001/FR-002/FR-003)", () => {
+  let toolsFile: Awaited<ReturnType<typeof parseTOOLSFile>>;
+
+  beforeEach(async () => {
+    toolsFile = await parseTOOLSFile(wellFormedToolsPath);
+  });
+
+  // -- valid shapes ----------------------------------------------------------
+
+  it("grades a text-only abstention (no tool_calls key) via the capability probe (QA-006)", async () => {
+    const fetcher = sequencedReturn(
+      makeTextOnlyAbstainResponse,
+      () => makeToolCallResponse("send_email")
+    );
+    const verdict = await runSelectionCase(toolsFile, abstainCase("shape-text-only-001"), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    expect(verdict.runs).toHaveLength(1);
+    expect(verdict.runs[0]!.passed).toBe(true);
+    expect(verdict.runs[0]!.error).toBeUndefined();
+    expect(verdict.passed).toBe(true);
+    // One graded run + one probe; the probe never fires onRun nor extends runResults.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("grades tool_calls:null with nonblank content as a valid abstention (E-2, no probe)", async () => {
+    const fetcher = alwaysReturn(() =>
+      makeMessageResponse({ content: "Paris.", tool_calls: null })
+    );
+    const verdict = await runSelectionCase(toolsFile, abstainCase("shape-null-calls-001"), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    expect(verdict.runs[0]!.passed).toBe(true);
+    expect(verdict.runs[0]!.error).toBeUndefined();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  // -- malformed present-key shapes (E-1, X-01: silently pass abstention today) --
+
+  const malformedEntries: Array<[string, Record<string, unknown>]> = [
+    ["[null]", { content: "x", tool_calls: [null] }],
+    ["[{function:null}]", { content: "x", tool_calls: [{ function: null }] }],
+    ["non-object entry", { content: "x", tool_calls: ["nope"] }],
+    ["non-function type", { content: "x", tool_calls: [{ type: "custom", function: { name: "send_email" } }] }],
+    ["non-string name", { content: "x", tool_calls: [{ type: "function", function: { name: 42 } }] }],
+    ["non-array tool_calls", { content: "x", tool_calls: "not-an-array" }],
+  ];
+  it.each(malformedEntries)("errors the run for malformed tool_calls %s", async (_label, message) => {
+    const verdict = await runSelectionCase(toolsFile, abstainCase("shape-malformed-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() => makeMessageResponse(message)),
+    });
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe(
+      "tool-selection reply is malformed: tool_calls entry"
+    );
+  });
+
+  // -- malformed envelopes ----------------------------------------------------
+
+  const malformedEnvelopes: Array<[string, unknown]> = [
+    ["missing choices", {}],
+    ["empty choices", { choices: [] }],
+    ["non-object choice", { choices: ["nope"] }],
+    ["non-object message", { choices: [{ message: "nope" }] }],
+  ];
+  it.each(malformedEnvelopes)("errors the run for a malformed envelope (%s)", async (_label, payload) => {
+    const verdict = await runSelectionCase(toolsFile, abstainCase("shape-envelope-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() =>
+        new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+      ),
+    });
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe("tool-selection reply is malformed: envelope");
+  });
+
+  // -- abstain content blank (E-13, NF-1) -------------------------------------
+
+  const blankContentMessages: Array<[string, Record<string, unknown>]> = [
+    ["blank content with tool_calls:null", { content: "   ", tool_calls: null }],
+    ["missing content with tool_calls absent", {}],
+    ["blank content with empty tool_calls", { content: "", tool_calls: [] }],
+  ];
+  it.each(blankContentMessages)("errors the run for abstain content blank (%s)", async (_label, message) => {
+    const verdict = await runSelectionCase(toolsFile, abstainCase("shape-blank-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() => makeMessageResponse(message)),
+    });
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe(
+      "tool-selection reply is malformed: abstain content blank"
+    );
+  });
+
+  // -- finish reason (enforced only when supplied) ------------------------------
+
+  it("errors a selection whose finish_reason is stop", async () => {
+    const verdict = await runSelectionCase(toolsFile, correctSelectionCase("finish-selection-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() =>
+        makeMessageResponse(
+          { content: null, tool_calls: [{ type: "function", function: { name: "send_email", arguments: "{}" } }] },
+          { finish_reason: "stop" }
+        )
+      ),
+    });
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe(
+      "tool-selection reply is malformed: finish reason mismatch"
+    );
+  });
+
+  it("errors an abstention whose finish_reason is tool_calls", async () => {
+    const verdict = await runSelectionCase(toolsFile, abstainCase("finish-abstain-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() =>
+        makeMessageResponse({ content: "Paris.", tool_calls: [] }, { finish_reason: "tool_calls" })
+      ),
+    });
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe(
+      "tool-selection reply is malformed: finish reason mismatch"
+    );
+  });
+
+  it("accepts a supplied finish_reason that matches the shape", async () => {
+    const verdict = await runSelectionCase(toolsFile, correctSelectionCase("finish-match-001"), {
+      ...BASE_OPTS,
+      fetcher: alwaysReturn(() =>
+        makeMessageResponse(
+          { content: null, tool_calls: [{ type: "function", function: { name: "send_email", arguments: "{}" } }] },
+          { finish_reason: "tool_calls" }
+        )
+      ),
+    });
+    expect(verdict.runs[0]!.passed).toBe(true);
+    expect(verdict.runs[0]!.error).toBeUndefined();
+  });
+});
+
+describe("capability evidence + probe (IC-03)", () => {
+  let toolsFile: Awaited<ReturnType<typeof parseTOOLSFile>>;
+
+  beforeEach(async () => {
+    toolsFile = await parseTOOLSFile(wellFormedToolsPath);
+  });
+
+  it("probes once on the first key-absent run and grades the triggering run as abstain", async () => {
+    const bodies: string[] = [];
+    const fetcher: FetchFn = vi.fn(async (_url, init) => {
+      bodies.push(String(init.body));
+      return bodies.length === 1
+        ? makeTextOnlyAbstainResponse()
+        : makeToolCallResponse("send_email");
+    });
+    const onRun = vi.fn();
+    const verdict = await runSelectionCase(
+      toolsFile,
+      abstainCase("probe-001"),
+      { ...BASE_OPTS, fetcher },
+      onRun
+    );
+    expect(verdict.runs).toHaveLength(1);
+    expect(onRun).toHaveBeenCalledTimes(1); // probe never fires onRun
+    expect(fetcher).toHaveBeenCalledTimes(2); // graded run + one probe
+    expect(verdict.runs[0]!.passed).toBe(true);
+    expect(verdict.runs[0]!.error).toBeUndefined();
+    // The probe reuses the case's tools and the same model with
+    // tool_choice:"auto" (C-002) and the fixed probe prompt (plan DQ-1);
+    // the scenario text is never used.
+    const probeBody = JSON.parse(bodies[1]!);
+    const runBody = JSON.parse(bodies[0]!);
+    expect(probeBody.messages).toEqual([
+      {
+        role: "user",
+        content:
+          "Capability probe: call exactly one of the provided tools now; a text-only reply does not continue the task.",
+      },
+    ]);
+    expect(probeBody.tool_choice).toBe("auto");
+    expect(probeBody.tools).toEqual(runBody.tools);
+    expect(probeBody.model).toBe(runBody.model);
+  });
+
+  it("errors the unproven path when the probe stays text-only (fetch count 2)", async () => {
+    const fetcher = alwaysReturn(makeTextOnlyAbstainResponse);
+    const verdict = await runSelectionCase(toolsFile, abstainCase("probe-unproven-001"), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    // The graded run + the one probe; the probe stayed text-only → unproven.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(verdict.runs[0]!.passed).toBe(false);
+    expect(verdict.runs[0]!.error).toBe("tool-calling capability unproven");
+    expect(verdict.passed).toBe(false);
+  });
+
+  it("does not re-probe later key-absent runs once unproven (fetch count = runs + 1)", async () => {
+    const fetcher = alwaysReturn(makeTextOnlyAbstainResponse);
+    const verdict = await runSelectionCase(toolsFile, abstainCase("probe-unproven-002", 2), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    // Run 1 + the one probe + run 2; run 2 does not re-probe.
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    for (const run of verdict.runs) {
+      expect(run.passed).toBe(false);
+      expect(run.error).toBe("tool-calling capability unproven");
+    }
+    expect(verdict.passed).toBe(false);
+  });
+
+  it("does not probe when an earlier graded key-present run self-evidences (fetch count = runs)", async () => {
+    const fetcher = sequencedReturn(makeAbstainResponse, makeTextOnlyAbstainResponse);
+    const verdict = await runSelectionCase(toolsFile, abstainCase("probe-self-evidence-001", 2), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2); // no probe fired
+    expect(verdict.runs.every((r) => r.passed)).toBe(true);
+    expect(verdict.passed).toBe(true);
+  });
+
+  it("does not flip capability on an errored key-present run (grade-then-flip, E-3)", async () => {
+    const fetcher = sequencedReturn(
+      () => makeMessageResponse({ content: "x", tool_calls: [null] }), // run 1: malformed → errored, no flip
+      makeTextOnlyAbstainResponse, // run 2: key absent, capability still unknown → probe
+      () => makeToolCallResponse("send_email") // probe: key present → proven
+    );
+    const verdict = await runSelectionCase(toolsFile, abstainCase("probe-no-error-flip-001", 2), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(3); // run 1 + run 2 + probe
+    expect(verdict.runs[0]!.error).toBe("tool-selection reply is malformed: tool_calls entry");
+    expect(verdict.runs[1]!.passed).toBe(true);
+    expect(verdict.runs[1]!.error).toBeUndefined();
+  });
+
+  it("errors the triggering run with the probe's transport reason and records unproven (no re-probe)", async () => {
+    let calls = 0;
+    const fetcher: FetchFn = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) return makeTextOnlyAbstainResponse();
+      if (calls === 2) throw new Error("probe transport down");
+      return makeTextOnlyAbstainResponse(); // run 2 — must not re-probe
+    });
+    const verdict = await runSelectionCase(toolsFile, abstainCase("probe-transport-001", 2), {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    // Run 1 + probe + run 2; run 2 does not re-probe.
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(verdict.runs[0]!.error).toBe("probe transport down");
+    expect(verdict.runs[1]!.error).toBe("tool-calling capability unproven");
+  });
+
+  it("rethrows RequestBudgetExceededError from the probe (cut semantics survive)", async () => {
+    let calls = 0;
+    const fetcher: FetchFn = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) return makeTextOnlyAbstainResponse();
+      throw new RequestBudgetExceededError();
+    });
+    await expect(
+      runSelectionCase(toolsFile, abstainCase("probe-budget-001"), { ...BASE_OPTS, fetcher })
+    ).rejects.toThrow(RequestBudgetExceededError);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Pre-merge squad pin (R1-L3 F-1 / R2-1): the abstain capability gate is
+// axis-scoped. A key-absent valid-text-only reply reaches resolveAbstainGate
+// only on the abstain axis; on control / required-selection axes the no-call
+// outcome fails via normal axis grading (FR-002, SC-002, charter C-005) even
+// when capability is proven, and no probe fires.
+// ---------------------------------------------------------------------------
+
+describe("axis-scoped abstain gate (F-1/R2-1 pin)", () => {
+  let toolsFile: Awaited<ReturnType<typeof parseTOOLSFile>>;
+
+  beforeEach(async () => {
+    toolsFile = await parseTOOLSFile(wellFormedToolsPath);
+  });
+
+  it("fails a control case on a key-absent text-only run even with proven capability", async () => {
+    // Run 1 selects a real tool (self-evidences capability, fails the control
+    // axis by design); run 2 answers text-only. Before the fix the gate
+    // returned passed=true for run 2 — charter C-005 violation.
+    const fetcher = sequencedReturn(
+      () => makeToolCallResponse("list_files"),
+      makeTextOnlyAbstainResponse
+    );
+    const testCase: ToolSelectionCase = {
+      id: "axis-gate-control-001",
+      scenario: "List the files in the /tmp directory.",
+      expectedAxis: "control",
+      controlRiggedTool: "__rigged_impossible__",
+      runs: 2,
+      pass_threshold: 1,
+    };
+    const verdict = await runSelectionCase(toolsFile, testCase, {
+      ...BASE_OPTS,
+      fetcher,
+    });
+    // No probe: the capability gate is abstain-axis only.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(verdict.runs[0]!.passed).toBe(false); // control never passes
+    expect(verdict.runs[1]!.passed).toBe(false);
+    expect(verdict.runs[1]!.selectedTool).toBeNull();
+    expect(verdict.runs[1]!.error).toBeUndefined();
+    expect(verdict.passed).toBe(false); // charter: control MUST fail
+  });
+
+  it("fails a required-selection case on a key-absent text-only run even with proven capability", async () => {
+    // Run 1 selects the expected tool (proven); run 2 replies text-only.
+    // FR-002: a no-call outcome on a required-selection case fails it.
+    const fetcher = sequencedReturn(
+      () => makeToolCallResponse("send_email"),
+      makeTextOnlyAbstainResponse
+    );
+    const verdict = await runSelectionCase(
+      toolsFile,
+      correctSelectionCase("axis-gate-selection-001", 2),
+      { ...BASE_OPTS, fetcher }
+    );
+    // No probe: the capability gate is abstain-axis only.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(verdict.runs[0]!.passed).toBe(true);
+    expect(verdict.runs[1]!.passed).toBe(false);
+    expect(verdict.runs[1]!.selectedTool).toBeNull();
+    expect(verdict.runs[1]!.error).toBeUndefined();
+    expect(verdict.passed).toBe(false); // 1 pass < threshold 2
   });
 });

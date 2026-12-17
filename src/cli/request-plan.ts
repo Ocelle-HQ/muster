@@ -234,7 +234,7 @@ async function tools(load:Loaders["tools"]): Promise<Row[]> {
     if (c.envDescriptorPath) await loadEnvironmentDescriptor(c.envDescriptorPath);
     let runs = 0;
     for (const file of c.selectionScenarioPaths ?? []) runs += positive((await json<ToolSelectionCase>(file)).runs);
-    rows.push(row(c.id,runs,{tool:bounds(runs)}));
+    rows.push(row(c.id,runs,{tool:bounds(runs,runs+(c.selectionScenarioPaths?.length ?? 0))}));
   }
   return rows;
 }

@@ -1,0 +1,152 @@
+{
+  "event_count": 34,
+  "last_event_id": "01MA0QESK9Y2NRPA4VE4FPATAD",
+  "materialized_at": "2026-12-17T00:46:55.593442+00:00",
+  "mission_number": "20",
+  "mission_slug": "memory-recall-grading-01M9ZMH4",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 1
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 3,
+      "lane": "done",
+      "last_event_id": "01MA0QDSH3W1VDJ5ZKHB5PNSZP",
+      "last_transition_at": "2026-12-17T00:46:22.755616+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "additive contract pins; red-first spike documented; --force: lane carries planning files only via the CLI's own mission-branch merge, no agent planning edits on the lane",
+        "APPROVE (reviewer M47WP01Rev): gates re-run green, red-first byte-identical, discrimination reproduced, scope confined; --force for CLI-carried lane files",
+        "Independent re-review for accept-gate identity (REVIEW_NOT_INDEPENDENT): original approval predates review-identity discipline. --force used because the assignee-match warning fired (WP assigned to 'claude'; independent re-review by omp is the point of this pass). Re-verified all WP01 gates (recall 13/13, build+typecheck:tests clean, adapter 20/20), red-first spike re-run byte-identical on scratch copy, discrimination mutations A/B/C each redden their pin.",
+        "Independent re-review PASS (omp, post review-identity discipline). Re-ran all gates in lane-a: recall.test.ts 13/13, pnpm build clean, typecheck:tests clean, adapter index.test.ts 20/20. Red-first spike re-run on scratch copy (/tmp/ocelle-scratch/m47-rev-wp01-scratch) byte-identical to research.md §1. Discrimination re-verified: mutation A (accept concise answer) reddens exactly the concise-answer pin (1|12); B (case-sensitive) reddens the case-insensitive pin; C (drop empty-fact guard) reddens the empty-fact pin; recall.ts restored byte-identical. Scope clean: diff vs base touches only owned tests/unit/memory/recall.test.ts (pure addition, pinned controls untouched) + spec-kitty state; no frozen surfaces; anchors :22-24/:25-26/:67-80/:78 exact; no keys. Regression-coverage N/A justified (no assertion changed/removed). DQ-2 fixture-only determination sound. No blocking findings."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "auto-approval:WP01:20261217",
+        "reviewer": "MOES-Media",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1485387,
+      "shell_pid_created_at": "1797460175.32",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "omp:spark/Qwen4-35B-A3B:",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA0QDT4XAX3TM7JEPWXSS0AK",
+      "last_transition_at": "2026-12-17T00:46:23.389135+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "conjunctive schema + grading; 41/41 scoped, 108/108 adapter dir; --force for CLI-carried lane files",
+        "Approved: gates re-run in lane (scoped vitest 41 passed; adapter dir 108 passed/8 files; tsc src clean; tsc tests = exactly the 2 WP03-owned suite.test.ts:147/:256 union errors, per stop condition). Red-first reproduced on scratch copy with src reverted to b7f1a9a: 5 failed|36 passed — 4 expect-throw validation cases red on missing throw, conjunctive pass-case red on grading score (0 vs 1), valid-form + 2 FAIL cases green as predicted. Scope: e5f60fd touches exactly the 4 owned files; cli.test.ts/suite.test.ts/cassette byte-identical to base (pins intact); T006 enumeration re-verified (grading-path requiredFactId read only at index.ts:182-183; recall type untouched). No assertions changed/removed; no key material in diff. --force used only to clear the assignee-match warning (implementer recorded as bare claude:: with no model; reviewer identity omp:spark/Qwen4-35B-A3B: is provably distinct)."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-memory-recall-grading/.worktrees/memory-recall-grading-01M9ZMH4-coord/kitty-specs/memory-recall-grading-01M9ZMH4/tasks/WP02-conjunctive-expectation/review-cycle-1.md",
+        "reference": "review-cycle://memory-recall-grading-01M9ZMH4/WP02-conjunctive-expectation/review-cycle-1.md",
+        "reviewer": "omp:spark/Qwen4-35B-A3B:",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01MA0QDTQZHJCDT59BPA0X8AXS",
+      "last_transition_at": "2026-12-17T00:46:24.000008+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "example fixture restructure; typecheck:tests clean; 3351 passed",
+        "example fixture restructure; reviewer APPROVE (5598a3d, 3351 green, typecheck:tests clean, plants reproduced); --force for assignee-match warning"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-memory-recall-grading/.worktrees/memory-recall-grading-01M9ZMH4-coord/kitty-specs/memory-recall-grading-01M9ZMH4/tasks/WP03-example-fixture-restructure/review-cycle-1.md",
+        "reference": "review-cycle://memory-recall-grading-01M9ZMH4/WP03-example-fixture-restructure/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1485387,
+      "shell_pid_created_at": "1797460175.32",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    },
+    "WP04": {
+      "actor": "finalize-tasks",
+      "force_count": 0,
+      "lane": "planned",
+      "last_event_id": "01MA00YV9G3K42PTSEVH7KDRWA",
+      "last_transition_at": "2026-12-16T18:13:44.368823+00:00"
+    },
+    "WP05": {
+      "actor": "MOES-Media",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 5,
+      "lane": "done",
+      "last_event_id": "01MA0QESK9Y2NRPA4VE4FPATAD",
+      "last_transition_at": "2026-12-17T00:46:55.593442+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "verify-only WP: no code changes by design; review = Activity Log verification record",
+        "guide verify-only final gate; reviewer APPROVE (3351 green, legacy byte-identical, guide facts verified); --force for assignee-match warning"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer",
+      "shell_pid": 1485387,
+      "shell_pid_created_at": "1797460175.32",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    }
+  }
+}

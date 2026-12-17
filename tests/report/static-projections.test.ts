@@ -132,7 +132,7 @@ describe("report projection from completed static and aggregate decisions", () =
         id: "control", passed: false, passCount: 0, axis: "control",
         runs: [{
           run: 1, passed: false, selectedTool: null, durationMs: 17,
-          error: `Could not request ${endpoint} with ${credential}`,
+          error: "tool-selection request failed: HTTP 503",
         }],
       }],
     }], () => ({ uri: "fixtures/TOOLS.md" })));
@@ -141,7 +141,7 @@ describe("report projection from completed static and aggregate decisions", () =
     expect(evidence.findings?.[0]).toMatchObject({ level: "error", location: { uri: "fixtures/TOOLS.md" } });
     expect(evidence.findings?.[0]).not.toHaveProperty("nativeSeverity");
     expect(evidence).toMatchObject({
-      trials: [{ status: "errored", error: "Tool selection trial failed to execute." }],
+      trials: [{ status: "errored", error: "tool-selection request failed: HTTP 503" }],
     });
     const serialized = JSON.stringify(report);
     expect(serialized).not.toContain(endpoint);
@@ -289,7 +289,7 @@ describe("CLI static report side file", () => {
       await rm(dir, { force: true, recursive: true });
     }
   });
-  it("keeps provider error text in legacy Tools JSON and out of the side report", async () => {
+  it("strips provider error text from legacy Tools JSON and out of the side report", async () => {
     const dir = await mkdtemp(join(tmpdir(), "muster-tools-report-"));
     const manifest = join(dir, "tools.json");
     const destination = join(dir, "reports");
@@ -319,8 +319,8 @@ describe("CLI static report side file", () => {
       }
       const legacy = await invoke([]);
       expect(legacy.status).toBe(1);
-      expect(legacy.stdout).toContain(host);
-      expect(legacy.stdout).toContain(credential);
+      expect(legacy.stdout).not.toContain(host);
+      expect(legacy.stdout).not.toContain(credential);
       expect(await invoke(["--report", destination])).toEqual(legacy);
       const [filename] = await readdir(destination);
       const report = await readFile(join(destination, filename), "utf8");
@@ -329,7 +329,7 @@ describe("CLI static report side file", () => {
       expect(JSON.parse(report).suites[0].cases[0].evidence.trials)
         .toHaveLength(3);
       expect(JSON.parse(report).suites[0].cases[0].evidence.trials[0])
-        .toMatchObject({ status: "errored", error: "Tool selection trial failed to execute." });
+        .toMatchObject({ status: "errored", error: "tool-selection request failed: HTTP 503" });
     } finally {
       clock.mockRestore();
       vi.unstubAllGlobals();

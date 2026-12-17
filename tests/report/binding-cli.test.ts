@@ -357,7 +357,7 @@ it("marks only Tools cases with actual selection requests as live", async () => 
   ]}));
   vi.stubEnv("MUSTER_ENDPOINT","http://synthetic.invalid/v1");
   vi.stubEnv("MUSTER_MODEL","offline-tool-model");
-  const fetcher = vi.fn(async () => Response.json({choices:[{message:{tool_calls:[]}}]}));
+  const fetcher = vi.fn(async () => Response.json({choices:[{message:{content:"Forecast noted.",tool_calls:[]}}]}));
   vi.stubGlobal("fetch",fetcher);
 
   const full = join(root,"tools-full");
