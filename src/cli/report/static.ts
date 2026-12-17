@@ -485,7 +485,7 @@ function toolsTrials(result: ToolsManifestResult): Trial[] | undefined {
     }
     return {
       status: nativeOutcome(run.passed, false, run.error !== undefined), measurements,
-      ...(run.error !== undefined && { error: "Tool selection trial failed to execute." }),
+      ...(run.error !== undefined && { error: run.error }),
     };
   }));
 }
@@ -537,7 +537,7 @@ export function projectTools(
       const trials = result.observedRuns?.map(({scenario, axis, run}): Trial => ({
         status:nativeOutcome(run.passed, false, run.error !== undefined),
         measurements:[{name:"run",value:run.run,subject:scenario},{name:"axis",value:axis,subject:scenario}],
-        ...(run.error !== undefined && {error:"Tool selection trial failed to execute."}),
+        ...(run.error !== undefined && {error:run.error}),
       }));
       return reportCase(result.id, "errored", {layer:"tools", error:result.reason, ...(trials && {trials})});
     }
