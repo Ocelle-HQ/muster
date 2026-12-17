@@ -91,11 +91,11 @@ No AI Act surface: this mission changes CLI diagnostic wording, a stderr diagnos
 
 ## Done when (issue #228 acceptance, verbatim)
 
-- [ ] Missing config diagnostics identify the input under the agreed privacy policy. Tests cover absolute and relative paths and confirm reports stay redacted.
-- [ ] Policy read and parse failures name the relevant option and safe input identifier. Machine-readable stdout remains parseable.
-- [ ] An explicit record request with no eligible cases produces an actionable diagnostic and cannot create, truncate or replace a cassette, even with `--force`.
-- [ ] Mixed and live suites retain #212 overwrite protection and #211 integrity checks. CLI help or operator guidance explains the chosen behaviour.
-- [ ] The full offline suite passes.
+- [x] Missing config diagnostics identify the input under the agreed privacy policy. Tests cover absolute and relative paths and confirm reports stay redacted.
+- [x] Policy read and parse failures name the relevant option and safe input identifier. Machine-readable stdout remains parseable.
+- [x] An explicit record request with no eligible cases produces an actionable diagnostic and cannot create, truncate or replace a cassette, even with `--force`.
+- [x] Mixed and live suites retain #212 overwrite protection and #211 integrity checks. CLI help or operator guidance explains the chosen behaviour.
+- [x] The full offline suite passes.
 
 > OQ-11 is bound by BD-003: explicit stderr warning preserving the static verdict; the usage-error alternative applies only if the squad finds a command contract requiring it (DQ-3). The memory family's index-only zero-case publish is bound by BD-004 option (a) (E-1).
 
