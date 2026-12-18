@@ -46,6 +46,52 @@
       "status": "resolved",
       "step_id": null,
       "summary_json": null
+    },
+    {
+      "created_at": "2026-12-18T12:50:49.285233Z",
+      "decision_id": "01MA4K90A5282QRTZZMQ5AKEFQ",
+      "final_answer": "cover \u2014 add runsK >= 1 to the FR-001/SC-001 invalid matrix (same defect class the mission exists to prevent).",
+      "input_key": "spec.runsk-scope",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "cover",
+        "exclude"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "R2-01: runsK:0 on direct/CLI-live paths is an uncovered vacuous-pass (privacy.ts:191-193,238); only the captured path checks positive(runsK). Cover or exclude?",
+      "rationale": "Operator decision via ask, 2026-12-18 (squad DECISION item).",
+      "resolved_at": "2026-12-18T12:50:50.625332Z",
+      "resolved_by": null,
+      "slot_key": "spec.runsk-scope",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-18T12:50:51.908970Z",
+      "decision_id": "01MA4K92W4RHFCF093J5QEQZVT",
+      "final_answer": "abort + diagnostics-only \u2014 exit 2 plus stderr diagnostic naming probe/field/reason; soften FR-004/FR-006/US-2 wording; no report-schema change.",
+      "input_key": "spec.invalid-probe-shape",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "abort",
+        "aggregate"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "R2-02: invalid probe abort-vs-aggregate. Current shape aborts (exit 2, no report capture); issue bullet 3 leans aggregate but is not a mandate.",
+      "rationale": "Operator decision via ask, 2026-12-18 (squad DECISION item).",
+      "resolved_at": "2026-12-18T12:50:53.181221Z",
+      "resolved_by": null,
+      "slot_key": "spec.invalid-probe-shape",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
     }
   ],
   "mission_id": "01MA38K0VK959A13P91QV5YBHN",

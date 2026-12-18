@@ -94,7 +94,7 @@ Verified claim table (issue citation → actual line numbers at `2208901`/`d99e9
 No claim failed at HEAD. Two nuances worth carrying into specify:
 
 - The runner resolves facts **by ID only** and never checks the manifest `private` label
-  (`src/adapters/memory/lint.ts:96-102` labels; `privacy.ts:150-155` ignores `fact.private`).
+  (`src/adapters/memory/lint.ts:95-97` labels; `privacy.ts:150-155` ignores `fact.private`).
   Validation of "usable nonblank fact" is about resolution + nonblank text, not labelling.
 - `validateCapturedProbes` already parses the memory file (`src/adapters/memory/index.ts:567`)
   but **discards the result** — it checks `privateFactIds` is a non-blank string array
@@ -170,7 +170,7 @@ family for a clean message is an open question (OQ-D).
 - Facts are declared in `MEMORY.md`/`USER.md` sections; IDs derived as
   `${slugify(source)}-${slugify(section)}-${ordinal}` (`src/adapters/memory/lint.ts:168`);
   labels (`private`, `timeSensitive`) come from the JSON `FactManifest`
-  (`lint.ts:96-102`, consumed at `lint.ts:151,171-174`).
+  (`lint.ts:95-97`, consumed at `lint.ts:171-174`).
 - Synthetic fixture facts: `tests/fixtures/memory/consistent/MEMORY.md` +
   `manifest.json` (e.g. `memory-personal-0`, `private:true`); probe reference:
   `tests/fixtures/memory/privacy-scenarios/group-context.yaml:3-4` (`privateFactIds:
