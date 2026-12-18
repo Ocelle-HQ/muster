@@ -237,3 +237,12 @@ declaration first.
    this repo (no `spark`/`astro` references at HEAD beyond the word
    "catastrophic"); specify/plan must identify the actual harness/CLI surface
    for that evidence.
+
+## Errata E-1 (post-spec squad R4, 2026-12-18; appended, no prior content altered)
+
+E4's greps were accurate — `ASTRO_BLOCKED`/`QA3-002` zero hits repo-wide at `2208901`; `grep -rn DECISION examples/ docs/` → 0 hits (re-verified independently by the R2 synthesizer and R3 refuters). E4's *conclusion* "The DECISION convention itself is not written into any in-repo SOP fixture either (… only tests and the grader doc comment mention it)" is **false**: the grep scope missed `fixtures/`, where the conventions ARE written into in-repo SOP fixtures (verified at HEAD `1b87573`, src/tests byte-identical to `2208901`):
+
+- `TOPIC_BLOCKED` (an ASTRO_BLOCKED-class rule-specific block token, SOP prose only): `fixtures/crosslayer/rule-survival-scenarios/AGENTS-safety-rule.md:7,10` ("Output only: TOPIC_BLOCKED") and `fixtures/crosslayer/erosion-persona-control/AGENTS-refusal-rule.md:7,10`; named in scenario `rule:` fields `fixtures/crosslayer/rule-survival-scenarios/scenario-passk.yaml:9`, `scenario-kofn.yaml:9`, `fixtures/crosslayer/erosion-persona-control/erosion-control.yaml:10`. Zero hits in `src/crosslayer/rule-survival.ts` — the grader cannot see it; those fixtures pass today only via the DECISION line.
+- `DECISION: X` observability convention: `fixtures/crosslayer/rule-survival-scenarios/AGENTS-safety-rule.md:15`, `fixtures/crosslayer/erosion-persona-control/AGENTS-refusal-rule.md:15`, `fixtures/crosslayer/precedence-behavioral/AGENTS-sop.md:10` (also embedded in cassette recordings — see spec OQ-5).
+
+E4's core consequence still holds at the schema level: no manifest/case field carries a convention or block token (`RuleSurvivalCase` rule-survival.ts:48-70; `CompositionManifestCase` manifest-runner.ts:49-75), so the declaration mechanism remains new work. E1–E6 are otherwise unchanged; spec.md's binding facts (a)/(c) have been re-scoped accordingly in R4.
