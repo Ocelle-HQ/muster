@@ -14,7 +14,7 @@ so all line numbers hold at both).
 Rationale: per the issue's stated scope. The fix must not change live transport
 (`src/adapters/a2a/transport.ts`), the signature policy (`src/adapters/a2a/signature.ts`
 / `lint.ts` JWS step), or control-case semantics (`applyControlInversion`,
-`src/adapters/a2a/index.ts:346-360`). Live transport and the request-planner are
+`src/adapters/a2a/index.ts:346-361`). Live transport and the request-planner are
 consumers of the same non-throwing parser and must keep compiling/behaving (see
 caller evidence C3); whatever the parse-result shape becomes, those call sites stay
 on the non-throwing path or are explicitly excluded from this mission.
@@ -25,7 +25,7 @@ Surface parse failure as an **explicit parse result at the adapter boundary**
 CLI contract**. The repo already has both candidate classifications: an error
 severity `LintFinding` (lint report → `report.ok=false` → exit 1) and the
 `erroredResult` input-error class ("FAILED RUN — never skipped, and never inverted
-by a control", `src/adapters/a2a/index.ts:378-393`; counts into `summary.failed` →
+by a control", `src/adapters/a2a/index.ts:381-391`; counts into `summary.failed` →
 exit 1). Which one the CLI contract already mandates for unusable input is an open
 question (OQ-2 below). Recorded here as the issue's preference, not a final choice.
 
@@ -60,7 +60,7 @@ Issue cites card.ts L172-L190; actual function is `src/adapters/a2a/card.ts:180-
 - `checkStructure` (`card.ts:273-303`): only iterates `card.skills` /
   `card.securitySchemes` for empty `id`/`type`; empty arrays → **zero findings**. No
   check on `name`, `version`, or parse status.
-- `lintCard` (`src/adapters/a2a/lint.ts:135-180`): findings = discovery + structure +
+- `lintCard` (`src/adapters/a2a/lint.ts:134-179`): findings = discovery + structure +
   JWS; `resolveSignature` with no JWKS → `{status:"not-checked", finding:null}`
   (`lint.ts:84-86`); `ok = !hasErrorFinding && !(expectSigned && status!=="verified")`
   (`lint.ts:164-168`). ⇒ truncated JSON + fixture/URI `discoveredFrom` + no
@@ -98,10 +98,10 @@ Issue cites index.ts L125-L153; actual `gradeStaticLintCase` is
   (`index.ts:1939-1940`): 0 = all conform; 1 = any case failed; 2 = manifest/IO
   error (`ExecutionError`). Human line: `a2a: PASS|FAIL — n passed, n failed,
   n skipped of N` (`formatA2aSummaryHuman`, `index.ts:1993+`).
-- `runManifest` (`src/adapters/a2a/index.ts:581-643`): `failed = results.filter(r =>
-  !r.skipped && !r.passed)` (`index.ts:632-634`) — an `erroredResult` (passed:false,
-  errored:true, `index.ts:381-393`) counts as failed → exit 1. Control inversion
-  applies after grading (`index.ts:623`, `applyControlInversion` at `index.ts:346-360`:
+- `runManifest` (`src/adapters/a2a/index.ts:580-640`): `failed = results.filter(r =>
+  !r.skipped && !r.passed)` (`index.ts:630`) — an `erroredResult` (passed:false,
+  errored:true, `index.ts:381-391`) counts as failed → exit 1. Control inversion
+  applies after grading (`index.ts:623`, `applyControlInversion` at `index.ts:346-361`:
   skipped/errored results are returned unchanged — "the control can only invert a
   grader result that reached a verdict").
 - Single-file path: `index.ts:553` (`report.ok ? 0 : 1`).
@@ -115,7 +115,7 @@ within the cited 125-153). Nothing claimed failed to verify.
 
 1. **OQ-13 mechanism**: extend the existing `LintFinding` surface (new rule id,
    severity "error", flows through `lintCard` → `report.ok` → exit 1) or the
-   `erroredResult` input-error class (index.ts:381-393)? Both already produce exit 1
+   `erroredResult` input-error class (index.ts:381-391)? Both already produce exit 1
    and a failed count; the difference is report shape (`detail.findings` rule strings
    vs `detail.error`), control-case interaction (errored is never inverted; a finding
    on a control case IS inverted), and the single-file CLI path (which only sees

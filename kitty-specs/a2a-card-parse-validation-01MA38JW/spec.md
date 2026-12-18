@@ -3,7 +3,7 @@
 **Mission Branch**: `kitty/mission-a2a-card-parse-validation-01MA38JW`  
 **Created**: 2026-12-18  
 **Status**: Draft  
-**Input**: Issue #233 mission brief (quoted verbatim under Mission Source)
+**Input**: Issue #233 mission brief (condensed quotation under Mission Source)
 
 ## Mission Source
 
@@ -24,10 +24,10 @@ Ocelle-HQ/muster issue #233 — [M51] a2a-card-parse-validation (programme #204 
 All line numbers below were verified at `2208901`; where the issue's cited line numbers drifted (card.ts L172–190, index.ts L125–153), research.md wins.
 
 - **E1 — silent empty-card fallback**: `parseAgentCard` never throws; on `JSON.parse` failure it returns `emptyCard(discoveredFrom, null)` (`src/adapters/a2a/card.ts:180-211`, fallback at `card.ts:182-188`); any non-object top level (`null`, array, scalar) also returns an `emptyCard` with no distinct diagnosis (`card.ts:190-192`; shape at `card.ts:124-134`).
-- **E2 — empty card passes lint**: `checkDiscoveryUri` returns `null` for any non-`.well-known` path (`card.ts:235-253`); `checkStructure` only iterates `skills`/`securitySchemes` (`card.ts:273-303`) — empty arrays yield zero findings; `lintCard` (`src/adapters/a2a/lint.ts:135-180`) then reports `ok=true`, `findings=[]` (QA3-003).
+- **E2 — empty card passes lint**: `checkDiscoveryUri` returns `null` for any non-`.well-known` path (`card.ts:235-253`); `checkStructure` only iterates `skills`/`securitySchemes` (`card.ts:273-303`) — empty arrays yield zero findings; `lintCard` (`src/adapters/a2a/lint.ts:134-179`) then reports `ok=true`, `findings=[]` (QA3-003).
 - **E3 — static grader uses the result unconditionally**: `gradeStaticLintCase` (`src/adapters/a2a/index.ts:112-169`); the only input guard is file-read failure → `erroredResult` (`index.ts:117-122`); `const card = parseAgentCard(...)` at `index.ts:126` with no parse-status check; `passed: report.ok` at `index.ts:158`.
 - **E4 — callers depending on the non-throwing parser**: live transport `discoverCard` (`src/adapters/a2a/transport.ts:109`), single-file CLI check (`src/cli/index.ts:549`, `report.ok ? 0 : 1` at `index.ts:546-554` — exits 0 today on unparseable input), request planner (`src/cli/request-plan.ts:255`, result discarded — a readability probe only).
-- **E5 — suite verdict/exit path**: `doA2aRun` (`src/cli/index.ts:1944-1986`), documented exit contract 0 = all conform, 1 = any case failed, 2 = manifest/IO error (`index.ts:1939-1940`), `return summary.failed > 0 ? 1 : 0` (`index.ts:1985`); `erroredResult` (`index.ts:378-393`) counts into `summary.failed`; `applyControlInversion` (`index.ts:346-360`) returns skipped/errored results unchanged ("the control can only invert a grader result that reached a verdict").
+- **E5 — suite verdict/exit path**: `doA2aRun` (`src/cli/index.ts:1944-1986`), documented exit contract 0 = all conform, 1 = any case failed, 2 = manifest/IO error (`index.ts:1939-1940`), `return summary.failed > 0 ? 1 : 0` (`index.ts:1985`); `erroredResult` (`index.ts:381-391`) counts into `summary.failed`; `applyControlInversion` (`index.ts:346-361`) returns skipped/errored results unchanged ("the control can only invert a grader result that reached a verdict").
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,7 +94,7 @@ As a CI consumer of the packaged CLI, when a manifest mixes one invalid-input ca
 
 ### User Story 5 — The regression is offline and the suite stays green (Priority: P5)
 
-As a developer on a disconnected machine, when I run the new regression and the full offline test suite, I want everything to pass without any call to an agent endpoint, so that the harness's offline guarantee (E5 charter) is preserved.
+As a developer on a disconnected machine, when I run the new regression and the full offline test suite, I want everything to pass without any call to an agent endpoint, so that the harness's offline guarantee (charter Performance Targets) is preserved.
 
 **Why this priority**: Acceptance criteria (4) and (5) — the regression's own execution constraints; they gate merge but depend on US-1..US-4 existing.
 
@@ -110,11 +110,14 @@ As a developer on a disconnected machine, when I run the new regression and the 
 ### Edge Cases
 
 - Empty file vs truncated JSON vs non-object top level currently collapse into one silent `emptyCard` (E1); whether the "safe diagnostic" must distinguish these subclasses, and where the distinction surfaces, is carried to plan (Open Question OQ-4).
-- Control cases: a failed parse case must never be inverted by control inversion — errored results are returned unchanged today (`index.ts:346-360`, E5); acceptance (1) forbids passed/skipped outcomes for such cases under any control configuration.
+- Control cases: a failed parse case must never be inverted by control inversion — errored results are returned unchanged today (`index.ts:346-361`, E5); acceptance (1) forbids passed/skipped outcomes for such cases under any control configuration.
 - Signed cases with an unparseable card: `signed.expectVerified` already fails unsigned cards accidentally (`lint.ts:164-168`); whether the parse-failure path pre-empts or composes with the JWS step is carried to plan (OQ-5).
 - File-read failure already yields `erroredResult` (`index.ts:117-122`); that existing behavior must be preserved — invalid *content* is a new sibling failure class, not a replacement for it.
 - The request planner calls the parser and discards the result (`request-plan.ts:255`, E4); planning behavior is explicitly out of scope (OQ-6 confirms the exclusion).
 - The single-file CLI path only sees `report.ok` (`index.ts:553`, E4) and must reach the same nonzero verdict as the suite path for the same card.
+- The human summary formatter (`formatA2aSummaryHuman`, `cli/index.ts:1993-2017`) renders only `PASS/FAIL/SKIP <id>: <description>` per case; satisfying NFR-001 extends this surface (or an equivalent human-rendering path). `--json` already carries `detail`.
+- The parser unit tests (`tests/a2a/card.test.ts:80-84,86-94,126-145`) pin the `emptyCard` fallback shape (empty skills/securitySchemes, `name ""`, `raw null`, non-object top-level shapes) and missing-field defaulting; the plan must update or deliberately preserve these pins when the OQ-2 mechanism changes that surface.
+- Readable-but-minimal object cards (e.g., `{}` with missing fields) parse cleanly and lint with zero findings today; deep card-schema validation is delegated to a2a-tck (`card.ts:273-303`). This mission excludes that class — SC-001's pin list is empty/malformed/non-object top level only.
 
 ## Requirements *(mandatory)*
 
@@ -125,7 +128,7 @@ As a developer on a disconnected machine, when I run the new regression and the 
 | FR-001 | Unreadable cards fail static grading | As a QA operator, I want empty, malformed, or truncated Agent Card content to fail its static case with a safe diagnostic so that an unreadable card is never reported as conformant (QA3-003). Parse failure surfaces as an explicit parse result at the adapter boundary (bound OQ-13), classified consistently with the existing CLI contract. | High | Open | [build] | no — the row's check fails against today's behavior (E2/E3: such cases pass) |
 | FR-002 | Non-object top-level shapes rejected | As a harness maintainer, I want JSON `null`, arrays, and scalars as card content to be rejected as invalid input so that they cannot bypass validation. | High | Open | [build] | no — such shapes are accepted today (E1) |
 | FR-003 | Well-formed cards keep full checks | As a card author, I want well-formed cards to keep receiving structural, discovery, and applicable signature checks so that the fix does not regress legitimate submissions. | High | Open | [ratchet] | yes — the existing well-formed fixtures on the same manifest are the same-fixture positive control |
-| FR-004 | Verdicts agree across all surfaces | As a CI consumer, I want a failed case in a manifest to surface identically in human output, structured results, and suite exit status so that a valid sibling cannot conceal it (standalone and mixed manifests through the packaged CLI). | High | Open | [build] | no — today a silent empty card yields a fully passing suite (E2/E3/E5) |
+| FR-004 | Verdicts agree across all surfaces | As a CI consumer, I want a failed case in a manifest to surface identically in human output, structured results, suite exit status, and the report-projection/evidence pipeline (`projectA2aStaticCase`/`projectA2aCheck`, `cli/report/static.ts:260,608-629`; `cli/report/behavioral.ts:193-202`) so that a valid sibling cannot conceal it (standalone and mixed manifests through the packaged CLI). | High | Open | [build] | no — today a silent empty card yields a fully passing suite (E2/E3/E5) |
 | FR-005 | Rubric documents diagnostic and exit code | As a maintainer, I want the published rubric to document the parse-failure diagnostic and its exit code so that every check cites a normative source (issue WP-3). | Medium | Open | [build] | no — no such documentation exists for a failure class that does not yet surface |
 
 ### Non-Functional Requirements
@@ -140,15 +143,15 @@ As a developer on a disconnected machine, when I run the new regression and the 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | Offline regression | The regression runs without calling an agent endpoint, and the full offline suite must pass (acceptance criteria 4 and 5). | Technical | High | Open |
-| C-002 | Scope boundary | Static Agent Card input handling only: live transport (`transport.ts`), signature policy (`signature.ts` / the JWS step of `lint.ts`), and control-case semantics (`applyControlInversion`, `index.ts:346-360`) are preserved unchanged (issue Scope; research D1). | Technical | High | Open |
+| C-002 | Scope boundary | Static Agent Card input handling only: live transport (`transport.ts`), signature policy (`signature.ts` / the JWS step of `lint.ts`), and control-case semantics (`applyControlInversion`, `index.ts:346-361`) are preserved unchanged (issue Scope; research D1). | Technical | High | Open |
 | C-003 | Non-throwing parser contract preserved | The parser's non-throwing contract is preserved for existing callers — live transport (`transport.ts:109`) and request planner (`request-plan.ts:255`) must keep compiling and behaving (research C4/D1). | Technical | High | Open |
 
 ### Key Entities *(include if the mission involves data)*
 
 - **Agent Card input**: the raw card content read from a static fixture file — the input graded by the static path (E1–E3).
 - **Parse verdict**: the explicit outcome at the adapter boundary — parsed versus invalid-input with a reason — replacing the silent empty-card fallback for grading purposes (bound OQ-13; mechanism shape carried to plan, OQ-2).
-- **Static lint report**: findings plus an overall verdict consumed by the CLI exit decision (`lint.ts:135-180`; E2).
-- **Case result**: the per-case outcome (passed / failed / errored / skipped) inside a manifest run (`index.ts:581-643`; `erroredResult` at `index.ts:378-393`).
+- **Static lint report**: findings plus an overall verdict consumed by the CLI exit decision (`lint.ts:134-179`; E2).
+- **Case result**: the per-case outcome (passed / failed / errored / skipped) inside a manifest run (`index.ts:580-640`; `erroredResult` at `index.ts:381-391`).
 - **Suite verdict**: the run-level outcome as presented by human summary, structured results, and exit code (0/1/2) (`cli/index.ts:1939-1940`, `1944-1986`; E5).
 
 ## Success Criteria *(mandatory)*
@@ -165,7 +168,7 @@ As a developer on a disconnected machine, when I run the new regression and the 
 
 - **BD-1 `execution.structure`** (DM ULID `01MA38N0H2VG1P7WKCHH9P5X7J`): three parallel missions (M51/M52/M55), one clone each off origin/dev (`2208901`), PRs target `dev`; operator caps concurrent subagents at 4.
 - **BD-2 `execution.authoring`** (DM ULID `01MA38N1V1YPP667YCF4WM6EY4`): subagents author research/spec/plan/tasks artifacts; the orchestrator makes only small edits.
-- **OQ-13 — bound per the issue's stated preference**: parse failure surfaces as an **explicit parse result at the adapter boundary**, with classification **consistent with the existing CLI contract**. The repo already holds both candidate classifications — an error-severity `LintFinding` flowing through `lintCard` → `report.ok` → exit 1, and the `erroredResult` input-error class ("FAILED RUN — never skipped, and never inverted by a control", `index.ts:378-393`) counting into `summary.failed` → exit 1. This spec states the contract (FR-001, FR-004, SC-003); the plan selects the concrete mechanism within the bound contract.
+- **OQ-13 — bound per the issue's stated preference**: parse failure surfaces as an **explicit parse result at the adapter boundary**, with classification **consistent with the existing CLI contract**. The repo already holds both candidate classifications — an error-severity `LintFinding` flowing through `lintCard` → `report.ok` → exit 1, and the `erroredResult` input-error class ("FAILED RUN — never skipped, and never inverted by a control", `index.ts:381-391`) counting into `summary.failed` → exit 1. This spec states the contract (FR-001, FR-004, SC-003); the plan selects the concrete mechanism within the bound contract.
 - **Scope constraint** (issue): static Agent Card input handling only; live transport, signature policy, and control semantics preserved (C-002, C-003).
 
 ## Open Questions (carried to plan)
@@ -173,11 +176,11 @@ As a developer on a disconnected machine, when I run the new regression and the 
 From research.md's list, minus OQ-13 (now bound above):
 
 1. **Exact invalid-input result shape** (research OQ-2): where parse status lives — a field on the card, a discriminated parse result from the boundary function, or a synthesized finding — keeping `raw` semantics for JWS verification (`signature.ts:121`) and the non-throwing contract for transport/request-plan callers (C-003).
-2. **Classification bucket the CLI contract already mandates** (research OQ-3): finding-based for lint vs input-error-based for unreadable files — which bucket "card exists but is unparseable" belongs to, so human output, structured results, and exit status agree (resolved at contract level by the OQ-13 binding; the bucket selection is the plan mechanism decision).
+2. **Classification bucket the CLI contract already mandates** (research OQ-3): finding-based for lint vs input-error-based for unreadable files — which bucket "card exists but is unparseable" belongs to, so human output, structured results, and exit status agree (resolved at contract level by the OQ-13 binding; the bucket selection is the plan mechanism decision). The two buckets are not symmetric on control cases: `applyControlInversion` (`index.ts:346-361`) inverts any non-skipped, non-errored result, so a finding-based failure on a `control:true` case flips to `passed:true` without an explicit inversion guard; only the `erroredResult` bucket is intrinsically never-inverted (research.md:116-122 records this). A finding-based mechanism must carry a guard. The two buckets project differently into the report pipeline (errored → `nativeOutcome(passed,skipped,errored)` + `error` field and no `staticPolicyEvidence` attribution — the read-guard path never reaches `index.ts:167`; finding → findings rule strings with attribution eligibility); the mechanism choice must keep 'all surfaces agree' true where consumed.
 3. **Distinct diagnostics** (research OQ-4): whether the "safe diagnostic" must distinguish empty file vs truncated JSON vs wrong top-level shape, and where the distinction surfaces.
 4. **Signed-case interaction** (research OQ-5): whether the parse-failure path pre-empts or composes with the JWS step for `signed.expectVerified` cases.
 5. **Planner parity** (research OQ-6): `request-plan.ts:255` discards the parse result — confirm planning is explicitly excluded per C-002.
-6. **Regression fixtures** (research OQ-7): where static fixtures live (offline, no agent endpoint) and which manifest(s) the WP-1 pinning cases extend; the packaged-CLI aggregation target for WP-3.
+6. **Regression fixtures** (research OQ-7): where static fixtures live (offline, no agent endpoint), which manifest(s) the WP-1 pinning cases extend, and the packaged-CLI aggregation target for WP-3 — noting the existing aggregation pins those manifests carry (`tests/a2a/manifest.test.ts:78,111-121,133,354+`: totalCases identity, `failed:0` → exit 0, skipped-never-failed, exit-code contract; `tests/a2a/control-errored.test.ts:113+` errored-control behavior). Adding a failing case to `tests/fixtures/a2a/manifest.json` breaks the `failed:0` pin — a different manifest or same-change test updates are required.
 
 ## Assumptions
 
