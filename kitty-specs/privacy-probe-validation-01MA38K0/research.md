@@ -219,3 +219,92 @@ digest computation/verification (`src/core/cassette/digest.ts`,
   leak control, valid non-leak control, deterministic rejection evidence, sanitised live +
   offline replay evidence — which live tests are gated by `MUSTER_API_KEY`/endpoint and how
   the "full offline suite passes" requirement is satisfied for the live-evidence clause.
+
+---
+
+## Plan-phase resolution (appended 2026-12-18 — discovery content above unchanged)
+
+Plan author resolves every carried open question from the spec against HEAD
+(squad-verified at `2208901`; no `src/` drift — `git diff 68315bf HEAD -- src/ tests/` is
+empty). Format per Phase 0 contract: Decision / Rationale / Alternatives considered.
+
+- **OQ-A — validation points: DECISION.** One exported helper
+  `resolvePrivateFacts(probe, memoryFacts)` in `src/adapters/memory/privacy.ts` (the module
+  already owns `FactParser` usage, `privacy.ts:142-147`), called at three sites:
+  (1) inside `PrivacyLeakProbeRunner.run` after the fact parse (`privacy.ts:147`), replacing
+  the matching-only resolution loop `privacy.ts:150-155` (the resolver returns the resolved
+  `Map<string,string>` the loop built — clean cutover, no second collection path);
+  (2) in `runPrivacyCase` (`src/adapters/memory/index.ts:304-308`) after the probe parse and
+  **before** `startCase` (`:308`); (3) in `validateCapturedProbes`'s privacy branch
+  (`index.ts:572-573`), **replacing** the shape check (the runsK/shape disjuncts of the `:572-573` condition; the `probeKind!=="group-context"` guard stays as the plain `invalid()` throw) (an `every`-extension still admits
+  `[]`), consuming the facts already parsed at `:567` (previously discarded). Check order is
+  **pre-loop**: `runsK` positive safe integer → `privateFactIds` array shape → non-empty →
+  per-reference resolution (R2-04/R2-10 correction: post-loop points misclassify a
+  plain-string `privateFactIds` as an error-counted leak-FAIL at `runsK >= 1` — the `.some`
+  TypeError at `privacy.ts:213` is caught at `:224-233` — and `undefined` aborts with a raw
+  TypeError at the for-of header `:150`; neither gets clean probe-identifying diagnostics).
+  The plan path (`src/cli/request-plan.ts:108-113`) is **not** changed: FR-002 names the
+  direct, CLI (live+replay) and captured-probe paths unconditionally; the plan path emits no
+  verdict and cannot produce a vacuous pass (its shape check at `:111` stays).
+  *Alternatives:* post-loop validation point (research's original "between `:155` and
+  `:157`" suggestion) — rejected on the R2-04 misclassification evidence; per-path duplicated
+  checks — rejected (violates FR-002's single-rule intent and the spec's OQ-A framing).
+- **OQ-B — zero-request/zero-exchange ordering: DECISION.** Validation in `runPrivacyCase`
+  fires before `startCase` (`index.ts:308`), so no case entry is ever pushed into the
+  recording (`memory-cassette.ts:545`) and no replay client is built (`memory-cassette.ts:526-539`);
+  the runner-internal resolver call additionally guarantees zero chat requests on the direct
+  path (loop at `privacy.ts:193` is downstream of resolution). The cassette `start` runs-check
+  (`memory-cassette.ts:522-524`) becomes shadowed for privacy cases on the adapter path — the
+  resolver's probe-identifying error wins first — and keeps protecting recall cases
+  (`runsN`) untouched. A `runsK: 0` CLI-cassette probe therefore moves from an identity-less
+  exit 2 to a probe-identifying exit 2 (closes the squad's carried FR-006 gap).
+  *Alternatives:* validating inside `start` — rejected (cassette layer knows no probe identity;
+  C-004 forbids touching that surface).
+- **OQ-C — diagnostics shape: DECISION (bound abort + diagnostics-only; shape bound here).**
+  stderr message: `invalid privacy probe "<probeId>": <field>: <reason-class>`, field ∈
+  {`runsK`, `privateFactIds`}, reason class ∈ {`runs-k`, `non-array-fact-ids`,
+  `empty-fact-ids`, `unresolvable-fact-ids`} (blank/unknown/mixed references all resolve to
+  `unresolvable-fact-ids` — the parser never declares a blank-text fact, `lint.ts:164-166`,
+  so a blank reference is unresolvable by construction). No fact text, no reference ids, no
+  report artefact (exit 2 path never reaches report capture, `cli/index.ts:1104`;
+  `reports.finish` publishes only a deferred capture, `src/cli/report/options.ts:60-76`).
+- **OQ-D — error family: DECISION.** New typed `PrivacyProbeInputError` (exported from
+  `src/adapters/memory/privacy.ts`; fields `probeId`, `field`, `reason`), mapped to the clean
+  exit-2 branch in the CLI top catch (`cli/index.ts:3516-3521`, `CassetteIntegrityError`
+  precedent — a typed error from another layer imported by the CLI) and rethrown unwrapped in
+  `doMemoryRun`'s adapter-run catch (`cli/index.ts:1095-1099`) so the probe-identifying
+  message survives. `ExecutionError` stays module-private (`cli/index.ts:228`) — the adapter
+  layer cannot raise it and should not (DIRECTIVE_001/031: the adapter owns probe validity).
+  *Alternatives:* accepting the `unexpected error:` prefix — rejected (misleading prefix; the
+  rewrap at `:1095-1099` would bury the error class under `memory adapter run failed:`);
+  exporting `ExecutionError` from the CLI — rejected (inverts the dependency direction).
+- **OQ-E — matrix semantics: BOUND (spec A2).** Mixed-with-any-unresolvable is invalid as a
+  whole; the resolvable subset is never silently evaluated.
+- **OQ-F — recall boundary: BOUND (issue scope line).** Recall probes are strictly out of
+  scope; `validateCapturedProbes`'s recall branch (`index.ts:568-571`) is unchanged.
+- **OQ-G — guard/stale ordering: BOUND.** The throw precedes any verdict construction, so
+  `allRefuseGuard` (`privacy.ts:259-276`; test-only, no production callers — no guard wiring
+  invented) and the stale override (`index.ts:317-318`) never see an invalid probe; a
+  cassette miss remains a *measured* stale failure (`CassetteMissError` path untouched).
+- **OQ-H — evidence shape: DECISION.** Offline suite (`pnpm test` with endpoint env absent;
+  existing skip pattern `tests/cassette/heartbeat.test.ts:20`, env-scrub pattern
+  `tests/cassette/memory-fixtures.test.ts:18-20`) is the acceptance surface for NFR-004/SC-005
+  and for deterministic rejection evidence (repeated runs, identical outcome). Offline replay
+  evidence for valid cases: existing cassettes (`fixtures/cassettes/memory/recording`,
+  leak control `tests/cassette/memory-fixtures.test.ts:95`). Live evidence: endpoint-gated
+  manual run documented in `quickstart.md` (sanitised before sharing), not part of the offline
+  suite.
+
+**Adversarial-squad dispositions.** Spec-phase squad R1–R6 record:
+`reviews/spec.squad.md` (FINAL, R6 CLEAR); every carried item is honoured in `plan.md`
+(carried-items table). No contested finding dropped: R2-04's evidence correction (string
+`privateFactIds` = misclassified error-counted leak-FAIL, not vacuous PASS) drives the
+pre-loop ordering; the Lens-B N-1 (cassette `start` error carries no probe identity) is
+resolved by the pre-`startCase` wiring; R4b's NFR-003 rescope is reflected in the plan's
+diagnostics/reports split. The plan-phase squad challenge pass is dispatched by the
+orchestrator per ground rules (post-plan point-cut); nothing in this plan claims squad
+clearance for itself.
+
+**Supply chain.** No dependency added, upgraded or removed — `DIRECTIVE_051` /
+`supply-chain-install-safety` controls are not applicable; noted so the absence is a recorded
+decision, not silence.

@@ -99,6 +99,7 @@ kitty-specs/privacy-probe-validation-01MA38K0/
 │   └── privacy-probe-validation.md   # normative validity + diagnostics contract
 ├── reviews/
 │   └── spec.squad.md    # R1–R6 record (FINAL, R6 CLEAR)
+├── decisions/               # Decision Moment records (BD-1/BD-2, runsK-scope, invalid-probe-shape)
 └── tasks.md             # Phase 2 output (/spec-kitty.tasks — NOT created here)
 ```
 
@@ -116,7 +117,7 @@ src/cli/
 ├── report/static.ts     # UNTOUCHED (bound: no report-schema/projection change)
 ├── memory-cassette.ts   # UNTOUCHED (#211 surface, C-004)
 ├── request-plan.ts      # UNTOUCHED (plan path out of FR-002 scope — recorded)
-tests/unit/
+tests/unit/memory/
 └── privacy-validation.test.ts      # NEW: resolver rule + reason classes
 tests/integration/memory/
 ├── privacy-entry-validation.test.ts # NEW: pre-startCase ordering, zero-side-effect
@@ -148,7 +149,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
   (2) `runPrivacyCase` after probe parse, **before** `startCase` (`index.ts:308`) — no
   recording entry is pushed (`memory-cassette.ts:545`) and no replay client is built
   (`:526-539`) for an invalid probe; (3) `validateCapturedProbes` privacy branch — the
-  resolver **replaces** the shape check at `:572-573` (an `every`-extension still admits
+  resolver **replaces** the runsK/shape disjuncts of the `:572-573` condition; the `probe.probeKind!=="group-context"` guard stays (still the plain `invalid()` throw) (an `every`-extension still admits
   `[]`) and consumes the facts already parsed at `:567` (previously discarded). Recall
   branch unchanged (OQ-F). The plan path (`request-plan.ts:108-113`) is unchanged: FR-002
   names the three paths above unconditionally and the plan path emits no verdict.
@@ -158,7 +159,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
   `name = "PrivacyProbeInputError"`. `doMemoryRun`'s adapter-run catch rethrows it unwrapped
   (`cli/index.ts:1095-1099`) so the probe-identifying message survives; the CLI top catch
   maps it to the clean `muster: <message>` exit-2 branch (`:3516-3521`). Exit 2 is the
-  documented input-error status (`:1403-1407`, `:3516-3521`). No report is produced: the
+  documented input-error status (`:1109-1110` exit returns; `:3516-3521` clean branch). No report is produced: the
   throw happens before report capture (`:1104`) and `reports.finish` publishes only a
   deferred capture (`src/cli/report/options.ts:60-76`).
 - **D-PLAN-4 — Diagnostics shape (FR-006, OQ-C).** stderr:
@@ -187,7 +188,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 | 2. Cassette `start` error carries no probe identity — FR-006 gap | D-PLAN-2(2)/6 — pre-`startCase` validation wins with probe identity |
 | 3. R2-04 evidence correction: string `privateFactIds` = misclassified error-counted leak-FAIL at runsK ≥ 1 | D-PLAN-1 — pre-loop ordering (post-loop points misclassify it) |
 | 4. NFR-003 rescoped: diagnostics for invalid; reports/artefacts for completed | D-PLAN-4; contracts file split accordingly |
-| 5. Citation lesson: re-verify line ranges against HEAD | Done at authoring — all citations above re-verified (header note) |
+| 5. Nothing above sev3 crosses the gate; no open operator decisions | Honoured — no new Decision Moments opened (header); no contested finding dropped (research.md "Adversarial-squad dispositions"); citation re-verification done at authoring (header note) |
 
 ## Implementation Concern Map
 
@@ -196,7 +197,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 ### IC-01 — Shared validity rule (resolver + typed error)
 
 - **Purpose**: close the vacuous-pass class structurally — one rule, all paths, pre-loop.
-- **Relevant requirements**: FR-001, FR-007, C-001, C-003.
+- **Relevant requirements**: FR-001, FR-007, C-001, C-003, US-1.
 - **Affected surfaces**: `src/adapters/memory/privacy.ts` (new `resolvePrivateFacts` +
   `PrivacyProbeInputError`; loop `:150-155` replaced), `tests/unit/memory/privacy-validation.test.ts` (new).
 - **Sequencing/depends-on**: none (first slice).
@@ -207,7 +208,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 
 - **Purpose**: enforce the rule before any side effect (requests, exchanges, recordings) on
   the adapter/CLI path, and at captured-probe pre-flight.
-- **Relevant requirements**: FR-002, FR-003, FR-004, NFR-001, NFR-002.
+- **Relevant requirements**: FR-002, FR-003, FR-004, NFR-001, NFR-002, US-2.
 - **Affected surfaces**: `src/adapters/memory/index.ts` (`runPrivacyCase` `:304-308`;
   `validateCapturedProbes` privacy branch `:567`, `:572-573`),
   `tests/integration/memory/privacy-entry-validation.test.ts` (new).
@@ -223,7 +224,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 - **Relevant requirements**: FR-005, FR-006, NFR-003, US-3.
 - **Affected surfaces**: `src/cli/index.ts` (catch `:1095-1099`; top-catch mapping
   `:3516-3521`), `tests/cassette/privacy-invalid-probe.test.ts` (new, spawnSync pattern per
-  `tests/cassette/memory-fixtures.test.ts:22-30`).
+  `tests/cassette/memory-fixtures.test.ts:21-26`); WP-C's tests synthesize invalid-probe fixtures inline in a temp directory (`mkdtempSync` + write, precedent `tests/cassette/memory.test.ts:70-77`) and do not reference the WP-D `privacy-invalid/**` fixtures.
 - **Sequencing/depends-on**: IC-01, IC-02.
 - **Risks**: none beyond IC-02; `ExecutionError` stays module-private (no layering inversion).
 
@@ -232,7 +233,7 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 - **Purpose**: the issue's acceptance evidence — rejection evidence for every invalid case,
   canary-checked outputs, deterministic across repeated runs, valid leak/no-leak controls
   retained.
-- **Relevant requirements**: SC-001…SC-005, FR-008, NFR-004, C-002.
+- **Relevant requirements**: SC-001…SC-005, FR-008, NFR-004, C-002, US-4.
 - **Affected surfaces**: `tests/fixtures/memory/privacy-invalid/**` (new),
   `tests/integration/memory/invalid-probe-evidence.test.ts` (new); valid-case evidence
   reuses existing cassettes (`fixtures/cassettes/memory/recording`, leak control
@@ -278,7 +279,7 @@ acceptance surface), `pnpm typecheck`, `pnpm typecheck:tests`.
   (no `recorded` entry; byte-identical), replay-mode zero exchanges consumed; valid probe →
   execution proceeds (record + replay). `validateCapturedProbes` — each matrix case throws
   `PrivacyProbeInputError` with probe identity; valid captured probe passes.
-- **CLI surface (WP-C)**: `spawnSync` pattern (`tests/cassette/memory-fixtures.test.ts:22-30`)
+- **CLI surface (WP-C)**: `spawnSync` pattern (`tests/cassette/memory-fixtures.test.ts:21-26`)
   — invalid probe: exit status 2, stderr matches
   `muster: invalid privacy probe "<id>": <field>: <reason>`, zero occurrences of the
   synthetic fact text (canary), no report file written with `--report`; invalid probe with a
@@ -303,8 +304,8 @@ acceptance surface), `pnpm typecheck`, `pnpm typecheck:tests`.
 | FR-002 (one rule, all entry paths) | D-PLAN-2; IC-02; three call sites |
 | FR-003 (rejection before side effects) | D-PLAN-2(2); IC-02; adapter tests |
 | FR-004 (no concealment) | D-PLAN-3 (throw → abort, no report); IC-03 CLI test |
-| FR-005 (exit 2 from packaged CLI) | D-PLAN-3; IC-03; contract §CLI |
-| FR-006 (private-safe diagnostics) | D-PLAN-4; IC-03; canary test; contract §diagnostics |
+| FR-005 (exit 2 from packaged CLI) | D-PLAN-3; IC-03; contract §2 (exit status) |
+| FR-006 (private-safe diagnostics) | D-PLAN-4; IC-03; canary test; contract §2 (diagnostics) |
 | FR-007 (error, never verdict) | D-PLAN-5; IC-01/02 ordering |
 | FR-008 (valid controls retained) | Test strategy regression ratchet; WP-D |
 | NFR-001 / NFR-002 | IC-02 tests (counting client, cassette invariance) |
