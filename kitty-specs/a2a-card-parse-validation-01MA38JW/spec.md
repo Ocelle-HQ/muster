@@ -111,7 +111,7 @@ As a developer on a disconnected machine, when I run the new regression and the 
 
 - Empty file vs truncated JSON vs non-object top level currently collapse into one silent `emptyCard` (E1); whether the "safe diagnostic" must distinguish these subclasses, and where the distinction surfaces, is carried to plan (Open Question OQ-4).
 - Control cases: a failed parse case must never be inverted by control inversion — errored results are returned unchanged today (`index.ts:346-361`, E5); acceptance (1) forbids passed/skipped outcomes for such cases under any control configuration.
-- Signed cases with an unparseable card: `signed.expectVerified` already fails unsigned cards accidentally (`lint.ts:164-168`); whether the parse-failure path pre-empts or composes with the JWS step is carried to plan (OQ-5).
+- Signed cases with an unparseable card: `signed.expectVerified` already fails unsigned cards accidentally (`lint.ts:164-169`); whether the parse-failure path pre-empts or composes with the JWS step is carried to plan (OQ-5).
 - File-read failure already yields `erroredResult` (`index.ts:117-122`); that existing behavior must be preserved — invalid *content* is a new sibling failure class, not a replacement for it.
 - The request planner calls the parser and discards the result (`request-plan.ts:255`, E4); planning behavior is explicitly out of scope (OQ-6 confirms the exclusion).
 - The single-file CLI path only sees `report.ok` (`index.ts:553`, E4) and must reach the same nonzero verdict as the suite path for the same card.

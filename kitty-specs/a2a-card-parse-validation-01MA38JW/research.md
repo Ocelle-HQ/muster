@@ -63,7 +63,7 @@ Issue cites card.ts L172-L190; actual function is `src/adapters/a2a/card.ts:180-
 - `lintCard` (`src/adapters/a2a/lint.ts:134-179`): findings = discovery + structure +
   JWS; `resolveSignature` with no JWKS → `{status:"not-checked", finding:null}`
   (`lint.ts:84-86`); `ok = !hasErrorFinding && !(expectSigned && status!=="verified")`
-  (`lint.ts:164-168`). ⇒ truncated JSON + fixture/URI `discoveredFrom` + no
+  (`lint.ts:164-169`). ⇒ truncated JSON + fixture/URI `discoveredFrom` + no
   `expectVerified` ⇒ `ok=true`, `findings=[]`. The only accidental guard is
   `signed.expectVerified` on a signed case (status "unsigned" ≠ "verified" → ok=false).
 
@@ -142,3 +142,31 @@ within the cited 125-153). Nothing claimed failed to verify.
 7. **Regression fixtures**: where static fixtures live (offline, no agent endpoint)
    and which manifest(s) the WP-1 pinning cases extend; confirm the packaged-CLI
    aggregation test (standalone + mixed manifests, WP-3) target.
+
+## Plan-phase decisions (plan action, 2026-12-18)
+
+All line citations below re-verified at mission-branch HEAD `a81faf3` (src/tests byte-identical to `2208901`), per the squad's N-1 citation-drift lesson. Squad handoff carried: M-07 option (a) (DM `01MA4K8XSAYR6RP7K87H2S7AWG`), OQ-13 bound per issue preference.
+
+### D4 — Parse mechanism (resolves OQ-2)
+New exported boundary function `parseAgentCardResult(rawJson, discoveredFrom)` in `src/adapters/a2a/card.ts` returning a discriminated union `{status:"parsed", card}` | `{status:"invalid-input", reason, discoveredFrom}`. `parseAgentCard` delegates to it and keeps its exact current behavior (non-throwing, `emptyCard` fallback) — C-003 holds for transport/request-plan callers without touching them. Rejected: a parse-status field on `AgentCard` (pollutes the card type and the JWS `card.raw` path, `signature.ts:121`); a synthesized finding alone (cannot pre-empt lint, cannot distinguish input-error from lint class at the boundary).
+
+### D5 — Classification bucket (resolves OQ-3)
+Suite path: invalid input → `erroredResult(kase, diagnostic)` (`src/adapters/a2a/index.ts:381-391`) — the input-error class. Rationale: intrinsically never inverted by control (`applyControlInversion`, `index.ts:346-361`, returns errored unchanged); counts into `failed` (`index.ts:630`) → exit 1; `detail.error` is already projected (`src/cli/report/static.ts:608-629`); precedent pinned by `tests/a2a/control-errored.test.ts:113-118`. Single-file path (`src/cli/index.ts:546-554`) sees only `report.ok`, so it gets an explicit invalid-input guard before `lintCard`. Rejected: finding-based error severity — inverts on `control:true` cases without an extra guard (spec edge case / OQ-3 asymmetry) and churns the `lintCard` contract for well-formed cards.
+
+### D6 — Diagnostic subclasses (resolves OQ-4)
+Three reason classes, all non-empty and legible (NFR-001): `empty-file` (content empty or whitespace-only), `malformed-json` (`JSON.parse` throws), `non-object-top-level` (parsed value is `null`, an array, or a scalar). The diagnostic names the class and cites the rubric path (PD-8). The distinction is free once the parse result is explicit.
+
+### D7 — Signed-case interaction (resolves OQ-5)
+Pre-empt: an invalid-input case fails at the parse boundary and never reaches `lintCard`/JWS. No card exists to verify, so `signed.expectVerified` on an unparseable card yields the input-error result, not a signature finding. The accidental guard at `lint.ts:164-169` is untouched.
+
+### D8 — Planner parity (resolves OQ-6)
+`src/cli/request-plan.ts:255` keeps calling `parseAgentCard` and discarding the result — confirmed explicitly out of scope per C-002 (planning behavior preserved byte-for-byte).
+
+### D9 — Regression fixtures (resolves OQ-7)
+New offline fixtures under `tests/fixtures/a2a/` (card fixtures + a new manifest carrying the invalid-input cases and, for the mixed case, a valid sibling). Existing `tests/fixtures/a2a/manifest.json` and `manifest.controls.json` are NOT modified: their pins (`tests/a2a/manifest.test.ts:78-86,111-121,133-146` totalCases identity / `failed:0` → exit 0 / skipped-never-failed; `tests/a2a/control-errored.test.ts:113+`) must stay green untouched.
+
+### Supply chain
+No dependency added, upgraded, or removed (TypeScript/pnpm/Vitest stack unchanged) — the `DIRECTIVE_051` / `supply-chain-install-safety` checklist is vacuous for this mission; recorded so the silence is a documented pass, not a gap.
+
+### Adversarial evidence
+Spec-phase squad record: `kitty-specs/a2a-card-parse-validation-01MA38JW/reviews/spec.squad.md` (R6 PASS, 13/13 verified). No contested finding dropped: all 11 surviving FIX rows applied at spec time; M-02 REJ stands; M-07 resolved by operator decision. No new security-impacting dependency decision arises at plan, so no additional squad pass is owed here (the plan-phase squad runs before tasks per the release programme).
