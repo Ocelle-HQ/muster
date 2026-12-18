@@ -1,0 +1,2 @@
+{"mission": "software-dev", "payload": {"action": "research", "agent": "omp", "decision_kind": "step", "mission_state": "discovery", "result_input": "success", "wp_id": null}, "timestamp": "2026-12-18T00:27:49.770177+00:00", "type": "MissionNextInvoked"}
+{"mission": "software-dev", "payload": {"action": "specify", "agent": "omp", "decision_kind": "step", "mission_state": "specify", "result_input": "success", "wp_id": null}, "timestamp": "2026-12-18T00:36:21.714132+00:00", "type": "MissionNextInvoked"}
