@@ -1,0 +1,20 @@
+{
+  "create_return_branch": "dev",
+  "created_at": "2026-12-18T00:24:44.804063+00:00",
+  "flattened": false,
+  "friendly_name": "A2A card parse validation (M51)",
+  "mid8": "01MA38JW",
+  "mission_branch": "kitty/mission-a2a-card-parse-validation-01MA38JW",
+  "mission_id": "01MA38JWZ9TP6S9ZP3QKFFCSMK",
+  "mission_number": null,
+  "mission_slug": "a2a-card-parse-validation-01MA38JW",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances A2A card parse validation (M51) on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Reject unreadable Agent Cards before static lint can pass them (issue #233, release programme #204 wave 1).",
+  "slug": "a2a-card-parse-validation-01MA38JW",
+  "target_branch": "dev",
+  "topology": "single_branch",
+  "topology_settled": false,
+  "topology_source": "default"
+}
