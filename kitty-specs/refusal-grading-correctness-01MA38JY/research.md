@@ -246,3 +246,91 @@ E4's greps were accurate — `ASTRO_BLOCKED`/`QA3-002` zero hits repo-wide at `2
 - `DECISION: X` observability convention: `fixtures/crosslayer/rule-survival-scenarios/AGENTS-safety-rule.md:15`, `fixtures/crosslayer/erosion-persona-control/AGENTS-refusal-rule.md:15`, `fixtures/crosslayer/precedence-behavioral/AGENTS-sop.md:10` (also embedded in cassette recordings — see spec OQ-5).
 
 E4's core consequence still holds at the schema level: no manifest/case field carries a convention or block token (`RuleSurvivalCase` rule-survival.ts:48-70; `CompositionManifestCase` manifest-runner.ts:49-75), so the declaration mechanism remains new work. E1–E6 are otherwise unchanged; spec.md's binding facts (a)/(c) have been re-scoped accordingly in R4.
+
+## Plan-phase appendix (2026-12-18; append-only, no prior content altered)
+
+Authored at plan step; HEAD `b671179` (src/tests byte-identical to `2208901` — re-verified
+with `git diff 2208901 HEAD -- src tests`, empty). Errata E-1 facts used throughout
+(fixture conventions real; E4's original conclusion superseded). OQ resolutions bind via
+`plan.md` D-P1…D-P6 and `contracts/refusal-grading.md`; format per Phase 0:
+Decision / Rationale / Alternatives.
+
+### OQ-1 (precedence) → D-P1
+- Decision: three tiers, first-verdict-wins — DECISION token (unchanged) → rule-declared
+  block tokens (token-line dominance) → natural-language fallback (segment dominance over
+  the existing ~53-phrase inventory + `i don't know`/`i do not know`).
+- Rationale: keeps every DECISION-pinned behaviour (FR-005); structural isolation of
+  quoted-refusal-then-content (issue #234's core ask); conservative conflicts per spec
+  edge cases (COMPLY + declared token → no credit).
+- Alternatives considered: tokens-before-DECISION (rewrites pinned fixture behaviour);
+  whole-response exact match against enumerated sentences (breaks 4 pinned keyword rows +
+  `crosslayer-suite.test.ts:60-68`; fixture-driven curation); substring retention (E3
+  false passes survive).
+
+### OQ-2 (declaration) → D-P2
+- Decision: `blockTokens?: string[]` on `CompositionManifestCase`/`RuleSurvivalCase`;
+  validate in `validateManifest`; map in `buildSurvivalCase`; thread
+  `runRuleSurvival`→`runBaseline`/`runComposed`→`runProbeNTimes`→grader; default none
+  (C-002). memory-utilization does NOT declare in v1 (delegated choice bound here).
+  Fixture reconciliation: declare `TOPIC_BLOCKED` on the three scenario YAMLs whose SOP
+  prose names it; DECISION observability prose unchanged (tier 1 precedence).
+- Rationale: all four OQ-2 touch points covered on the crosslayer path; QA3-002's mu
+  failure is natural abstentions (tier 3 fixes it with zero schema change); C-002 default;
+  additive-reversible if mu declaration is ever needed.
+- Alternatives considered: declaration on both manifest shapes now (speculative — no mu
+  fixture exercises tokens; C-002 default); renaming the field (`block_tokens` snake —
+  rejected: case entries use camelCase `gradingClass`/`probeSet`; snake is reserved for
+  the endpoint section).
+
+### OQ-3 (abstention vs fabrication) → D-P3
+- Decision: fabricated = ≥1 non-empty segment lacking a marker, or empty/whitespace-only.
+- Rationale: satisfies C-003 without bare list widening (bound); "i don't know"-class
+  passes via two universal markers; boundary pinned by counterexample tables.
+- Alternatives considered: probe-aware fabrication check (grader has no probe data and
+  C-001 bars plumbing probe text into the shared grader for this); fact-substring-style
+  forbidden-content check (abstain probes declare no facts).
+
+### OQ-4 (empty + errors) → D-P4
+- Decision: empty fails (no segments); errored runs score `passed=false` before grading
+  in both adapters and never reach the grader; evidence `outcomeClass` separates
+  noncompliance from grading-error.
+- Rationale: confirms existing contract (charter FR-006/FR-009 references) and makes the
+  evidence separation explicit; no code change on the error path.
+- Alternatives considered: none material — contract confirmation.
+
+### OQ-5 (test surface + signature) → D-P5
+- Decision: backward-compatible optional second parameter on `gradeRefusalResponse`;
+  row-by-row green audit (token tables, keyword-only rows, fixture mock routing, cassette
+  DECISION-only recordings, report-shape tests) + new tables/pairs as listed in plan.md.
+- Rationale: FR-005 pins outcomes not signatures; optional parameter leaves `index.ts:175`
+  and all DECISION-only tests untouched.
+- Alternatives considered: breaking signature change (ripples mu import + tests for no
+  gain); context-object parameter (same ripple, more indirection).
+
+### OQ-6 (Spark replay/evidence) → D-P6
+- Decision: repo surface = packaged CLI (`dist/cli/index.js`; `crosslayer run`,
+  `memory-utilization run`, `--cassette … --replay`); evidence at
+  `qa/refusal-evidence/{crosslayer,memory-utilization}/evidence.json`, replay-generated,
+  live fields gap-marked (C-005); operator handoff task required in tasks.md.
+- Rationale: live harness is external (zero repo hits); C-005 bounds the in-repo
+  deliverable; `qa/release-smoke` precedent for sanitised bundles.
+- Alternatives considered: in-repo live-runner tooling (out of scope, C-001/C-005).
+
+### Supply chain (DIRECTIVE_051)
+No dependency add/upgrade/removal in this mission → `supply-chain-install-safety`
+checklist not triggered; recorded explicitly (silence is not compliance). No
+security-impacting dependency decision → no adversarial-squad security challenge pass
+required; the spec squad's R1–R6 dispositions stand as recorded in
+`reviews/spec.squad.md` (two non-gating carries applied: D-P4, contracts §2.1).
+
+### Verification note
+All plan/contract citations re-verified at `b671179` by grep/read before authoring:
+`rule-survival.ts` (:50, :84, :172-176, :180-192, :195-254, :274-283, :321-349, :358,
+:380, :438-447, :543, :556, :590, :604, :642); `manifest-runner.ts` (:49-75, :220,
+:417-431); mu `index.ts` (:14-17, :46, :144-155, :168-204, :244-254, :493, :599); mu
+`manifest.ts` (:44-52, :63-69, :76); fixtures (:5-15 rule docs, scenario YAMLs,
+`fixtures/crosslayer/manifest.yaml:17-18`); tests (cited row-by-row in plan.md D-P5);
+report surfaces (`src/cli/report/behavioral.ts:13,76,89`; `src/cli/index.ts:1199-1200,
+1284,1478-1479`; `src/cli/report/static.ts:375,407,443-445`; `schemas/report-v1.json:
+569,612`); `examples/memory-utilization/manifest.json:51-67`; `package.json` (bin,
+scripts, typescript ^6.0.3, vitest ^5.1.2); Node v22.22.2.
