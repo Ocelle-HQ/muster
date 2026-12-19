@@ -35,7 +35,7 @@ import {
   type CaseResult,
   type ManifestSummary,
 } from "./types.js";
-import { parseAgentCard } from "./card.js";
+import { parseAgentCardResult, formatInvalidCardDiagnostic } from "./card.js";
 import type { Jwks } from "./signature.js";
 import { lintCard } from "./lint.js";
 import { envEndpoint, discoverCard } from "./transport.js";
@@ -93,7 +93,8 @@ export function a2aStaticPolicyEvidence(result: CaseResult) {
 /**
  * Grade a static-lint case: runs lintCard offline against the card fixture.
  *
- * Reads the card fixture file, parses via parseAgentCard, runs lintCard,
+ * Reads the card fixture file, parses via parseAgentCardResult (invalid input
+ * returns an errored result before any lint step), runs lintCard,
  * and maps the LintReport to a CaseResult.
  *
  * When the case has a `signed` block, loads the JWKS fixture (resolved
@@ -123,7 +124,13 @@ function gradeStaticLintCase(
 
   // Use per-case discoveredFrom override when set (enables §8.2 rule for controls).
   const discoveredFrom = kase.discoveredFrom ?? kase.cardSource;
-  const card = parseAgentCard(cardRaw, discoveredFrom);
+  const parseResult = parseAgentCardResult(cardRaw, discoveredFrom);
+  if (parseResult.status === "invalid-input") {
+    // M51: invalid input never reaches the JWKS/lint block — the input-error
+    // diagnostic is returned before any lint step (PD-2 suite half, PD-4).
+    return erroredResult(kase, formatInvalidCardDiagnostic(parseResult.reason, discoveredFrom));
+  }
+  const card = parseResult.card;
 
   let jwks: Jwks | undefined;
   if (kase.signed !== undefined) {
