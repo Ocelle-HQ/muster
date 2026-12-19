@@ -1,0 +1,173 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-19T11:13:31.240281Z",
+      "decision_id": "01MA703J38EP923B8WEP240N4A",
+      "final_answer": "Fold absolute",
+      "input_key": "redaction-of-absolute-manifest-paths",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "Fold absolute",
+        "Verbatim always",
+        "Fold home/cwd prefix only",
+        "Basename only"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How are absolute paths written in the manifest shown in diagnostics?",
+      "rationale": "Keeps FR-005 literal and reuses the #210 portableDiagnosticText helper; relative values are echoed as written.",
+      "resolved_at": "2026-12-19T11:13:34.568297Z",
+      "resolved_by": "operator",
+      "slot_key": "spec.redaction",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T11:13:38.049949Z",
+      "decision_id": "01MA703RR1BGH6NYN46XHQMQ4Z",
+      "final_answer": "Same seam, rest deferred",
+      "input_key": "scope-beyond-path-field-shape",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "Same seam, rest deferred",
+        "Literal BD-1",
+        "Same seam plus manifest-read path",
+        "Whole manifest"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How far does #236 reach beyond the shape of doctrineRoot/profilesDir/schemaPath?",
+      "rationale": "In: non-mapping manifest root, unavailable-directory and path leaks for profilesDir/schemaPath/digest-mismatch. Deferred with one follow-up: cases/schemaSha and manifest-read path leak.",
+      "resolved_at": "2026-12-19T11:13:41.378997Z",
+      "resolved_by": "operator",
+      "slot_key": "spec.scope",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T12:33:08.890749Z",
+      "decision_id": "01MA74NBRTSJAR206K6XRZJA1Z",
+      "final_answer": "skprofile tests only",
+      "input_key": "adapter_cli_import_guard_location",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "skprofile tests only",
+        "Repo-wide invariant"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Where does the no-adapter-imports-src/cli test live?",
+      "rationale": "Keeps the diff scoped to #236.",
+      "resolved_at": "2026-12-19T12:33:12.285683Z",
+      "resolved_by": "operator",
+      "slot_key": "plan.guards.import-guard-location",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T12:33:18.096914Z",
+      "decision_id": "01MA74NMRGR1B3CH98V19TB2GJ",
+      "final_answer": "Accept and record it",
+      "input_key": "unc_forward_slash_fold",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "Accept and record it",
+        "Extend the helper"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "//host/x is not folded by portableDiagnosticText: accept or extend the helper?",
+      "rationale": "Leaves #210 code and its other callers untouched.",
+      "resolved_at": "2026-12-19T12:33:21.481906Z",
+      "resolved_by": "operator",
+      "slot_key": "plan.redaction.unc-forward-slash",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T13:06:03.892163Z",
+      "decision_id": "01MA76HMFMMX6GTEPDGYS8SCW5",
+      "final_answer": "Prefix check first",
+      "input_key": "quote_bypass_of_absolute_fold",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "Prefix check first",
+        "Neutralise quotes",
+        "Accept the residual"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "How does the plan close the quote-character bypass of the absolute-path fold?",
+      "rationale": "Own absoluteness predicate in displayManifestPath returns the literal [absolute path]; the #210 helper stays untouched and relative values are echoed as written.",
+      "resolved_at": "2026-12-19T13:06:07.252973Z",
+      "resolved_by": "operator",
+      "slot_key": "plan.redaction.quote-bypass",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T23:37:03.974820Z",
+      "decision_id": "01MA8AN176YJHRRG4H6ETKSK9G",
+      "final_answer": "Document and defer: name it in C-001, the follow-up issue and the PR body; no code change (BD-1: optional fields unchanged).",
+      "input_key": "optional_field_leak",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "Document and defer",
+        "Redact the fallback now",
+        "Typed errors for optional fields"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Pre-merge squad: optional projectionManifestPath/activationConfigPath missing-file messages still print the resolved absolute path (pre-existing). Fix in this PR?",
+      "rationale": null,
+      "resolved_at": "2026-12-19T23:37:07.224023Z",
+      "resolved_by": null,
+      "slot_key": "plan.premerge.optional-field-leak",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T23:37:10.648773Z",
+      "decision_id": "01MA8AN7QQ6A0XQW7S3TJQM2XH",
+      "final_answer": "No change: only the C-004 test failed on Linux; the sibling has about 2x headroom.",
+      "input_key": "sibling_test_timeout",
+      "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+      "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+      "opened_by": "cli",
+      "options": [
+        "No change",
+        "Add 30 s"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Pre-merge squad: give the real-corpus sibling test in check-rubric-citations.test.ts the same 30 s timeout?",
+      "rationale": null,
+      "resolved_at": "2026-12-19T23:37:13.903783Z",
+      "resolved_by": null,
+      "slot_key": "plan.premerge.sibling-test-timeout",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+  "version": 1
+}
