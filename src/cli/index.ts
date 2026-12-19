@@ -75,7 +75,7 @@ import type { Violation } from "../core/report.js";
 import type { FieldTrace } from "../adapters/rfc1/field-trace.js";
 import { parseExplain, renderExplanation } from "./explain.js";
 import { createFieldTraceAdapter, rfc1Adapter } from "../adapters/rfc1/index.js";
-// Memory adapter registration (FR-001, C-001: only the factory is imported here).
+// Memory adapter registration (FR-001, C-001) + privacy input-error class (deep import per contract §3).
 import { createMemoryAdapter, validateCapturedProbes, type AdapterManifest, type AdapterOptions } from "../adapters/memory/index.js"; import { PrivacyProbeInputError } from "../adapters/memory/privacy.js";
 import {
   HeartbeatAdapter,

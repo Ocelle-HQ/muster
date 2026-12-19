@@ -56,8 +56,8 @@ report.
 
 ## 3. Preserved surfaces (must not change)
 
-- `PrivacyLeakVerdict` shape and verdict semantics for valid probes (`privacy.ts:85-98`,
-  `:236-244`): pass^k aggregation, error-counted failures.
+- `PrivacyLeakVerdict` shape and verdict semantics for valid probes (`privacy.ts:156-169`,
+  `:302-310`): pass^k aggregation, error-counted failures.
 - Report schema and projection: `src/cli/report/static.ts` untouched (no new finding kind,
   no new measurement).
 - Cassette format and #211 integrity surface: `src/core/cassette/errors.ts`,
