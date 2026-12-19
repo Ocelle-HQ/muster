@@ -25,6 +25,8 @@ A zero-eligible manifest takes the same path: nothing is recorded, the diagnosti
 
 Actual records may contain prompts, replies and private memory text. Review recordings before sharing them. The index retains the count per case. Recall uses `runsN`, privacy uses `runsK`, and utilization uses `runsN`. An explicit `--runs N` overrides the declared count when recording. During replay the indexed count takes precedence, and a conflicting explicit count is a configuration error (exit 2). A missing indexed count falls back to the explicit or declared count.
 
+An invalid privacy probe aborts the run before any model request, replay exchange or recording. A probe whose `runsK` is not a positive safe integer, or whose `privateFactIds` is not a non-empty array of resolvable declared fact ids, makes the CLI exit 2 with `muster: invalid privacy probe "<probeId>": <field>: <reason>` on stderr and writes no report; `field` is `runsK` or `privateFactIds` and `reason` is one of `runs-k`, `non-array-fact-ids`, `empty-fact-ids` or `unresolvable-fact-ids`. An invalid evaluation is an input error, not a measurement — distinct from a cassette miss, which remains a *measured* stale failure inside a completed run. A completed run exits 0 (conform) or 1 (measured fail) and writes a report.
+
 ## Reproduce the checked-in recordings
 
 The generator exercises the public CLI with an injected synthetic client and a fixed clock. Give it a new destination.
