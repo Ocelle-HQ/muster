@@ -10,7 +10,7 @@
  * C-003: no new Date() / Date.now() anywhere in this module.
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { canonicalJson } from "../../core/canonical-json.js";
 
 // ---------------------------------------------------------------------------
@@ -148,8 +148,8 @@ export class FactParser {
    * NFR-001: id generation uses only string comparison (no localeCompare).
    * C-003: no clock reads.
    */
-  parse(filePath: string, manifest: FactManifest): MemoryFact[] {
-    const raw = readFileSync(filePath, "utf8");
+  parse(filePath: string, manifest: FactManifest, role: "checked-file" | "fixture" = "checked-file"): MemoryFact[] {
+    const raw = readReportInputSync(filePath, role).toString("utf8");
     const sourceBase = filePath.endsWith("USER.md") ? "USER.md" : "MEMORY.md";
     const source: "MEMORY.md" | "USER.md" = sourceBase;
 

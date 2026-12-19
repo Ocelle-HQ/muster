@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 concurrency:
@@ -18,13 +18,13 @@ jobs:
       matrix:
         node: ['22']
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node ${{ matrix.node }}
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
@@ -48,6 +48,29 @@ jobs:
           node dist/cli/index.js check souls/voice-frontdesk/Soul.md
           node dist/cli/index.js cts run cts/manifest.yaml
 
+      # Fail-closed prod-advisory guard: exact command, no extra flags, default
+      # audit-level low -- a prod-advisory regression must fail this job. Lives in
+      # build-test (no `if:`) so it also runs on fork PRs, unlike the sonar job.
+      # Known risk, documented not mitigated: stock pnpm 10.27.0 queries the
+      # legacy registry audit endpoint (pnpm.cjs:127528). npm retired it once
+      # (2026-04-15, HTTP 410, intermittent; pnpm/pnpm#11265, reverted "for now"),
+      # and trackers record a second retirement on 2026-07-15 described as
+      # permanent (pnpm/pnpm#13033; JFrog advisory; discussion #192768), yet
+      # 2026-12-12 probes show it still answering. A registry failure
+      # surfaces as ERR_PNPM_AUDIT_BAD_RESPONSE -- distinguishable from advisory
+      # findings, which print the advisory table.
+      # Fail-closed companion to the audit guard: pnpm 10.27.0 silently
+      # REPLACES (never merges) pnpm-workspace.yaml `overrides:` with a
+      # package.json `pnpm.overrides:` field, so a re-added pnpm field would
+      # drop the esbuild/undici pins with no warning on the stock pnpm CI
+      # installs. Block-scalar run keeps the message verbatim (contains ": ").
+      - name: Assert overrides stay in pnpm-workspace.yaml
+        run: |
+          node -e "if (JSON.parse(require('fs').readFileSync('package.json','utf8')).pnpm) { console.error('package.json carries a pnpm field: on pnpm 10.27.0 it silently replaces the overrides in pnpm-workspace.yaml; move the pins to pnpm-workspace.yaml'); process.exit(1) }"
+
+      - name: Audit prod dependencies
+        run: pnpm audit --prod
+
   sonar:
     name: sonarcloud scan
     runs-on: ubuntu-latest
@@ -59,17 +82,18 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3 — full history for blame/new-code
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 — full history for blame/new-code
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - run: pnpm test:coverage
-      - uses: SonarSource/sonarqube-scan-action@713881670b6b3676cda39549040e2d88c70d582e # v8.2.0
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:

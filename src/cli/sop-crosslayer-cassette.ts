@@ -54,6 +54,8 @@ export class SopCassette {
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+
+  hasTape(): boolean { return this.tape !== undefined; }
 }
 
 export function crossLayerPopulations(cases: Parameters<CrossLayerSource["enroll"]>[0]) {
@@ -70,7 +72,8 @@ export class CrossLayerCassette implements CrossLayerSource {
   private tape?: MemoryCassette;
 
   constructor(private readonly opts: MemoryCassetteOptions, private readonly manifest: string,
-    private readonly clientFactory: (config: EndpointConfig) => ChatClient) {
+    private readonly clientFactory: (config: EndpointConfig) => ChatClient,
+    private readonly warn: (message: string) => void) {
     this.replay = opts.replay === true;
   }
 
@@ -86,8 +89,12 @@ export class CrossLayerCassette implements CrossLayerSource {
     }
     const ids = plans.flatMap(p => [p.baselineId, p.treatmentId]);
     const tape = new MemoryCassette(this.opts, ids, {layer:"crosslayer",manifest:this.manifest}, () => {
-      if (!config || !process.env[config.api_key_env]) throw new Error("Crosslayer recording requires a configured endpoint and API key");
+      if (!config) throw new Error("Crosslayer recording requires a configured endpoint");
       const endpoint = {baseUrl:config.base_url, model:config.model, apiKeyEnv:config.api_key_env};
+      if (this.opts.record && !process.env[endpoint.apiKeyEnv]) {
+        this.warn(`API key environment variable "${endpoint.apiKeyEnv}" is not set; recording proceeds without credentials.`);
+      }
+      this.identities.push({model:endpoint.model,baseUrl:endpoint.baseUrl,credential:process.env[endpoint.apiKeyEnv]});
       return {endpoint, client:this.clientFactory(endpoint)};
     });
     this.tape = tape;
@@ -109,4 +116,6 @@ export class CrossLayerCassette implements CrossLayerSource {
   };
 
   finish(warn: (message: string) => void): void { this.tape?.finish(warn); }
+
+  hasTape(): boolean { return this.tape !== undefined; }
 }

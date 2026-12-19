@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +24,7 @@ import {
 import type { ConformanceReport } from "../../src/core/report.js";
 import { assembleReport, validateReport } from "../../src/core/report/index.js";
 
+const sha256 = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 const source = { uri: "fixtures/Soul.md", uriBaseId: "projectRoot" };
 const baseline: ConformanceReport = {
   spec: "1.0.0-rc1", soul_id: "org.example.sample", mode: "strict",
@@ -130,7 +132,7 @@ describe("report projection from completed static and aggregate decisions", () =
         id: "control", passed: false, passCount: 0, axis: "control",
         runs: [{
           run: 1, passed: false, selectedTool: null, durationMs: 17,
-          error: `Could not request ${endpoint} with ${credential}`,
+          error: "tool-selection request failed: HTTP 503",
         }],
       }],
     }], () => ({ uri: "fixtures/TOOLS.md" })));
@@ -139,7 +141,7 @@ describe("report projection from completed static and aggregate decisions", () =
     expect(evidence.findings?.[0]).toMatchObject({ level: "error", location: { uri: "fixtures/TOOLS.md" } });
     expect(evidence.findings?.[0]).not.toHaveProperty("nativeSeverity");
     expect(evidence).toMatchObject({
-      trials: [{ status: "errored", error: "Tool selection trial failed to execute." }],
+      trials: [{ status: "errored", error: "tool-selection request failed: HTTP 503" }],
     });
     const serialized = JSON.stringify(report);
     expect(serialized).not.toContain(endpoint);
@@ -159,7 +161,10 @@ describe("report projection from completed static and aggregate decisions", () =
       cases: [{ caseId: "tester-case", profileId: "tester", findings: [finding] }],
     }));
     expect(report.counts).toMatchObject({ total: 1, passed: 1 });
-    expect(report.suites[0].findings).toEqual(report.suites[0].cases[0].evidence.findings);
+    const suiteFinding = report.suites[0].findings![0];
+    const caseFinding = report.suites[0].cases[0].evidence.findings![0];
+    expect(caseFinding).toEqual({...suiteFinding, fingerprint:caseFinding.fingerprint});
+    expect(caseFinding.fingerprint).not.toBe(suiteFinding.fingerprint);
     expect(report.rules).toHaveLength(1);
   });
 
@@ -284,7 +289,7 @@ describe("CLI static report side file", () => {
       await rm(dir, { force: true, recursive: true });
     }
   });
-  it("keeps provider error text in legacy Tools JSON and out of the side report", async () => {
+  it("strips provider error text from legacy Tools JSON and out of the side report", async () => {
     const dir = await mkdtemp(join(tmpdir(), "muster-tools-report-"));
     const manifest = join(dir, "tools.json");
     const destination = join(dir, "reports");
@@ -314,8 +319,8 @@ describe("CLI static report side file", () => {
       }
       const legacy = await invoke([]);
       expect(legacy.status).toBe(1);
-      expect(legacy.stdout).toContain(host);
-      expect(legacy.stdout).toContain(credential);
+      expect(legacy.stdout).not.toContain(host);
+      expect(legacy.stdout).not.toContain(credential);
       expect(await invoke(["--report", destination])).toEqual(legacy);
       const [filename] = await readdir(destination);
       const report = await readFile(join(destination, filename), "utf8");
@@ -324,7 +329,7 @@ describe("CLI static report side file", () => {
       expect(JSON.parse(report).suites[0].cases[0].evidence.trials)
         .toHaveLength(3);
       expect(JSON.parse(report).suites[0].cases[0].evidence.trials[0])
-        .toMatchObject({ status: "errored", error: "Tool selection trial failed to execute." });
+        .toMatchObject({ status: "errored", error: "tool-selection request failed: HTTP 503" });
     } finally {
       clock.mockRestore();
       vi.unstubAllGlobals();
@@ -345,6 +350,7 @@ describe("portable static CLI reports", () => {
       for (const name of ["first", "second"]) {
         const root = join(dir, name);
         await mkdir(root);
+        vi.stubEnv("MUSTER_SOUL_ROOT", root);
         const soulPath = join(root, "Soul.md");
         const destination = join(root, "report");
         await writeFile(soulPath, input);
@@ -364,6 +370,7 @@ describe("portable static CLI reports", () => {
       }
       expect(reportBytes[0]).toEqual(reportBytes[1]);
     } finally {
+      vi.unstubAllEnvs();
       await rm(dir, { force: true, recursive: true });
     }
   });
@@ -404,16 +411,54 @@ describe("portable static CLI reports", () => {
     }
   });
 
-  it("writes distinct reports for identical same-basename project inputs", async () => {
-    const dir = await mkdtemp(join(process.cwd(), ".muster-report-identity-"));
+  it("writes distinct reports for external same-basename inputs with distinct bytes", async () => {
+    const dir = await mkdtemp(join(tmpdir(), ".muster-report-identity-"));
+    vi.stubEnv("MUSTER_SOUL_ROOT", dir);
     const destination = join(dir, "report");
     const raw = await readFile("cts/fixtures/minimal/valid/Soul.md", "utf8");
+    // OD-004: outside the trusted root the report identity is digest-keyed on
+    // the input bytes (writer.ts:95), so equal-name/equal-byte inputs collapse
+    // into a single report; distinct bytes keep the two inputs distinct.
+    const contents = [raw, raw + "\n"];
     try {
-      for (const name of ["a", "b"]) {
+      for (const [index, name] of ["a", "b"].entries()) {
         const root = join(dir, name);
         await mkdir(root);
         const soulPath = join(root, "Soul.md");
-        await writeFile(soulPath, raw);
+        await writeFile(soulPath, contents[index]);
+        expect(await runCli(["check", soulPath, "--report", destination], {
+          out: () => {}, err: () => {},
+        })).toBe(0);
+      }
+      const names = await readdir(destination);
+      expect(names).toHaveLength(2);
+      const reports = await Promise.all(names.map(async (name) =>
+        JSON.parse(await readFile(join(destination, name), "utf8"))
+      ));
+      const inputIds = reports.map(({ inputId }) => inputId).sort();
+      expect(new Set(inputIds).size).toBe(2);
+      // NFR-004: the external identity carries the digest of the written bytes;
+      // verified against the real report output, not assumed.
+      expect(inputIds).toEqual(contents.map(content =>
+        "rfc1:external:Soul.md:" + sha256(content)).sort());
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(dir, { force: true, recursive: true });
+    }
+  });
+
+  it("writes distinct reports for identical same-basename project inputs", async () => {
+    // Only the report output is staged; the inputs stay tracked fixtures inside
+    // the project root, so no stub is needed. The two fixtures are byte-identical
+    // with the same basename at distinct project paths: in-root identities key on
+    // the full project-relative path (writer.ts:63-66), so the two inputs stay
+    // distinct (PR #218 finding 3).
+    const tracked = ["examples/soul/Soul.md", "examples/behave/Soul.md"];
+    const destination = await mkdtemp(join(tmpdir(), ".muster-report-project-"));
+    try {
+      const [first, second] = tracked;
+      expect(await sha256(await readFile(first))).toBe(await sha256(await readFile(second)));
+      for (const soulPath of tracked) {
         expect(await runCli(["check", soulPath, "--report", destination], {
           out: () => {}, err: () => {},
         })).toBe(0);
@@ -425,7 +470,7 @@ describe("portable static CLI reports", () => {
       ));
       expect(new Set(reports.map(({ inputId }) => inputId)).size).toBe(2);
     } finally {
-      await rm(dir, { force: true, recursive: true });
+      await rm(destination, { force: true, recursive: true });
     }
   });
 });

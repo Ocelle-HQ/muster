@@ -1,0 +1,99 @@
+{
+  "mission_slug": "tool-selection-abstention-01M9ZMJB",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "On a proven tool-capable endpoint, a valid text-only assistant reply and an empty tool-call list both grade as a valid abstention on the abstain axis — equivalent outcomes, distinct from an errored run; validity per BD-005 (content nonblank; finish_reason consistent when supplied).",
+      "proof_type": "manual_qa",
+      "evidence": "research/qa006-live-repro-evidence.md (run1/run2 abstain-live 3/3 + correct-selection-live 3/3 vs Spark Qwen4-35B-A3B); automated shape pins in tests/tools/unit/selection.test.ts (BD-005 section)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:12:18.080957+00:00",
+      "notes": "Cited primary evidence is a live manual repro; automated pins listed alongside."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Axis grading keeps a valid no-call outcome distinct from a failed request: a tool call on an abstain case fails it; a no-call outcome on a required-selection case fails it; correct-selection and control-discrimination behaviour is preserved (FR-008 charter invariant: control cases MUST yield passed === false).",
+      "proof_type": "automated_test",
+      "evidence": "tests/tools/unit/selection.test.ts control-discrimination pins (Scenario 9 charter invariant) + axis-scoped abstain gate pin (F-1/R2-1); research/phase0-red-first-probes.md (red-first P1); research/qa006-live-repro-evidence.md (control-live FAIL 0/1)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:12:19.979219+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Abstention cannot be satisfied by malformed envelopes or tool_calls entries, blank/missing content, transport errors, explicit unsupported-tool responses, or malformed present-key shapes — each errors the run with a safe reason (never silently passes).",
+      "proof_type": "automated_test",
+      "evidence": "tests/tools/unit/selection.test.ts malformed-entry / malformed-envelope / blank-content pins + transport pins; research/phase0-red-first-probes.md (red-first probes)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:12:21.838536+00:00",
+      "notes": "Pre-merge correction: the prior citation (WP01 review mutation checks) pointed at a record that does not exist; replaced with the shipped pins + phase0 probes."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "The safe failure reason survives adapter → CLI → report at the trial-level projection sites; the case-level cut error stays; the raw body excerpt is stripped at error construction (no provider payload in report, stderr or --json stdout).",
+      "proof_type": "automated_test",
+      "evidence": "tests/report/static-projections.test.ts re-pins (safe reason carried, privacy negatives) + research/qa006-run3 stdout/report (503 safe reason carried; retired string absent)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:12:24.820455+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "The existing tools rubric is checked and any contract change from FR-001–FR-004 is documented (rubric page + index registration).",
+      "proof_type": "automated_test",
+      "evidence": "tests/scripts/check-rubric-citations.test.ts (citation gate wired into vitest, real-corpus run) + docs/rubric/tools-selection.md + docs/rubric/index.md row",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:12:26.711765+00:00",
+      "notes": ""
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Charter id (archived tools-adapter FR-006: behavioral tool-selection probes — documented tools registered as invocables to a BYOM endpoint, scenario graded on correct-tool selection vs abstention over N runs). Prose-only citation per Ruling R-1; not a mission acceptance criterion.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 review: citation anchor resolves at archived tools-adapter spec :122",
+      "pass_fail": "not-applicable",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:16:22.891647+00:00",
+      "notes": "Per Ruling R-1 (tasks.md): FR-006/007/008/010 are ids from the archived tools-adapter-01KTYMCB spec, not in this project's FR registry; cited in the WP prose only — not mission acceptance criteria."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Charter id (archived tools-adapter FR-007: k-of-n aggregation over N runs with a correct-selection axis and an abstention axis; errored run counts as a failed run). Prose-only citation per Ruling R-1; not a mission acceptance criterion.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 review: citation anchor resolves at archived spec :123",
+      "pass_fail": "not-applicable",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:16:26.127773+00:00",
+      "notes": "Per Ruling R-1 (tasks.md): FR-006/007/008/010 are ids from the archived tools-adapter-01KTYMCB spec, not in this project's FR registry; cited in the WP prose only — not mission acceptance criteria."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Charter id (archived tools-adapter FR-008: every grader ships a rigged-impossible discrimination control proving it can fail). Prose-only citation per Ruling R-1; not a mission acceptance criterion.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 review: citation anchor resolves at archived spec :124",
+      "pass_fail": "not-applicable",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:16:28.045522+00:00",
+      "notes": "Per Ruling R-1 (tasks.md): FR-006/007/008/010 are ids from the archived tools-adapter-01KTYMCB spec, not in this project's FR registry; cited in the WP prose only — not mission acceptance criteria."
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Charter id (archived tools-adapter FR-010: run from a test manifest — case id, TOOLS.md, environment descriptor, scenario set, expectations — producing a pass/fail summary). Prose-only citation per Ruling R-1; not a mission acceptance criterion.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 review: citation anchor resolves at archived spec :126",
+      "pass_fail": "not-applicable",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:16:30.030284+00:00",
+      "notes": "Per Ruling R-1 (tasks.md): FR-006/007/008/010 are ids from the archived tools-adapter-01KTYMCB spec, not in this project's FR registry; cited in the WP prose only — not mission acceptance criteria."
+    }
+  ],
+  "negative_invariants": []
+}

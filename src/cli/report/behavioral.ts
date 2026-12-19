@@ -1,6 +1,6 @@
 import type { BudgetAwareSopReport as SOPSuiteReport } from "../../adapters/openclaw-sop/runner.js";
 import { sopStaleRun } from "../../adapters/openclaw-sop/manifest.js";
-import type { DetailedManifestRun } from "../../crosslayer/manifest-runner.js";
+import { crossLayerStaticPolicyEvidence, type DetailedManifestRun } from "../../crosslayer/manifest-runner.js";
 import type { ReportV1, ReportLocation, ReportCase } from "../../core/report/types.js";
 import type { ReportOptions } from "./options.js";
 import {
@@ -118,7 +118,7 @@ export function projectCrossLayer(detail: DetailedManifestRun, options: Projecti
         ]}),
       });
     }
-    return projectCrossLayerStaticCase(result, native?.findings ?? [], projection);
+    return projectCrossLayerStaticCase(result, native?.findings ?? [], projection, crossLayerStaticPolicyEvidence(native));
   });
   return projection.complete(cases, detail.summary.errored ? 2 : detail.summary.failed > 0 ? 1 : 0, "Crosslayer conformance");
 }
@@ -176,8 +176,11 @@ function retainedMeasurements(detail: Record<string, unknown>, keys: string[]): 
     return typeof value === "number" || typeof value === "string" || typeof value === "boolean" ? [{name, value}] : [];
   });
 }
-export function projectHeartbeatCase(result: Parameters<typeof projectHeartbeatStaticCase>[0], projection: Projection): ReportCase {
-  const item = projectHeartbeatStaticCase(result, projection);
+export function projectHeartbeatCase(
+  result: Parameters<typeof projectHeartbeatStaticCase>[0], projection: Projection,
+  locate?: Parameters<typeof projectHeartbeatStaticCase>[2],
+): ReportCase {
+  const item = projectHeartbeatStaticCase(result, projection, locate);
   if (item.evidence.layer !== "heartbeat" || !Array.isArray(result.detail?.runResults)) return item;
   item.evidence.measurements = retainedMeasurements(result.detail, ["runs", "k", "passCount"]);
   item.evidence.trials = result.detail.runResults.filter(isRecord).map(run => ({
@@ -187,8 +190,11 @@ export function projectHeartbeatCase(result: Parameters<typeof projectHeartbeatS
   }));
   return item;
 }
-export function projectA2aCase(result: Parameters<typeof projectA2aStaticCase>[0], projection: Projection): ReportCase {
-  const item = projectA2aStaticCase(result, projection);
+export function projectA2aCase(
+  result: Parameters<typeof projectA2aStaticCase>[0], projection: Projection,
+  locate?: Parameters<typeof projectA2aStaticCase>[2],
+): ReportCase {
+  const item = projectA2aStaticCase(result, projection, locate);
   item.evidence.measurements = [...(item.evidence.measurements ?? []),
     ...retainedMeasurements(result.detail ?? {}, ["runs", "k", "passCount", "skillId", "rejectedUnauthorized", "acceptedAuthorized", "controlInverted", "graderRawPassed"])];
   if (result.skipReason) item.evidence.measurements.push({name:"skipReason", value:result.skipReason});

@@ -1,5 +1,5 @@
 {
-  "event_count": 26,
+  "event_count": 29,
   "last_event_id": "01M8PS1XRB3CSGWJNJJASSFG86",
   "materialized_at": "2026-11-30T17:46:44.875636+00:00",
   "mission_number": "8",
@@ -19,24 +19,63 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8PS1S576GWRQE4M8CJ3163W",
-      "last_transition_at": "2026-11-30T17:46:40.167998+00:00"
+      "last_transition_at": "2026-11-30T17:46:40.167998+00:00",
+      "review_result": null,
+      "shell_pid": 137641,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      },
+      "tracker_refs": [
+        "#102"
+      ]
     },
     "WP02": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8PS1VD0QAXXGZQ5M179P9H4",
-      "last_transition_at": "2026-11-30T17:46:42.464380+00:00"
+      "last_transition_at": "2026-11-30T17:46:42.464380+00:00",
+      "review_result": null,
+      "shell_pid": 161078,
+      "subtasks": {
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done"
+      },
+      "tracker_refs": [
+        "#102"
+      ]
     },
     "WP03": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01M8PS1XRB3CSGWJNJJASSFG86",
-      "last_transition_at": "2026-11-30T17:46:44.875636+00:00"
+      "last_transition_at": "2026-11-30T17:46:44.875636+00:00",
+      "review_result": null,
+      "shell_pid": 181219,
+      "subtasks": {
+        "T011": "planned",
+        "T012": "planned",
+        "T013": "planned",
+        "T014": "planned",
+        "T015": "planned"
+      },
+      "tracker_refs": [
+        "#102"
+      ]
     }
   }
 }

@@ -17,7 +17,7 @@
  * NI-003: no new fetch site — network I/O only via src/adapters/a2a/transport.ts.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -883,7 +883,7 @@ async function resolveSoulThresholds(
 ): Promise<ResolvedThresholds | Violation[]> {
   let rawText: string;
   try {
-    rawText = await readFile(soulPath, "utf8");
+    rawText = (await readReportInput(soulPath, "checked-file")).toString("utf8");
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     return [
@@ -1008,7 +1008,7 @@ async function readManifestYaml(
 ): Promise<Record<string, unknown> | Violation[]> {
   let rawText: string;
   try {
-    rawText = await readFile(manifestPath, "utf8");
+    rawText = (await readReportInput(manifestPath, "manifest")).toString("utf8");
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     return [

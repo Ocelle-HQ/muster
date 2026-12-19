@@ -1,0 +1,79 @@
+{
+  "mission_slug": "crosslayer-path-containment-01M8Z59Q",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Resolve each relative case include and selected relative layer fixture against the top-level manifest directory. Require both the existing lexical boundary and filesystem-resolved containment before consuming the selected content. Preserve normal nested paths and aliases whose final target remains contained.",
+      "proof_type": "automated_test",
+      "evidence": "Safe native static suite with relative case include and manifest-root-relative fixtures. Independent Linux control used contained aliases for the include and persona and compared observed logical identities and exact input digests.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Apply the same decision to case includes before parsing, to fixture selection before case execution, and to plan paths that actually assemble a composition. The bytes consumed and reported must come from the approved read; never reopen the unchecked logical fixture after approval.",
+      "proof_type": "automated_test",
+      "evidence": "Focused test suite checks regular-file identity before reading, denies fake mismatches with no byte read or callback, and observes only the bytes read from the approved handle. The selected request-planning path shares the scoped reader.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Preserve explicitly absolute paths, class filtering, parse-only dry runs, manifest-relative resolution, normal public locations, report binding digests, native exit codes and ordinary valid output. A containment rejection is a manifest-level input error before grading or endpoint selection. Preserve existing native treatment of ordinary missing fixtures wherever physically possible.",
+      "proof_type": "automated_test",
+      "evidence": "Focused plain dry-run, selected-case filtering, ordinary ENOENT and ENOTDIR, and native planning controls passed. Runtime continued after a bad fixture and the baseline-compatible planner emitted no plan. The independent physical alias check used an explicitly absolute SOP path and the binding control passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Use host-native Node path semantics and a component-aware relation, including Windows roots and different volumes. No case folding or slash-prefix assumptions in application code.",
+      "evidence": "Node path.relative, path.isAbsolute and native separators implement component-aware boundaries. Linux exercised both path.posix and path.win32 in focused lexical tests.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "SC-001",
+      "proof_type": "automated_test",
+      "description": "Valid relative include, selected nested fixture, explicitly absolute fixture and benign contained alias yield expected existing results/identities on a harmless self-contained corpus.",
+      "evidence": "Independent Linux fixture used nested relative includes, two normal in-root aliases and an explicitly absolute SOP. The case passed and observed digests matched.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "SC-002",
+      "proof_type": "automated_test",
+      "description": "Injected policy metadata yields a closed decision before content reader invocation, grader, session or callback. Cover both input fields, selected plan execution, and POSIX/Windows reference decisions without creating an escaping filesystem object.",
+      "evidence": "Injected non-file, changed handle and prior missing outcomes stopped before a content read. The selected planner stopped before its callback on an unverified fixture, and emitted no plan.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "SC-003",
+      "proof_type": "automated_test",
+      "description": "Existing healthy native static CLI and report-binding controls remain green; plain dry-run reads no fixture bytes, excluded cases are not eagerly opened and canonical citations still pass.",
+      "evidence": "Plain dry-run observed only the manifest and case include. Filtering withheld unselected fixture reads. Static and report binding regressions, production and test typechecks, and both canonical rubric validators passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-04T00:06:28.346588+00:00",
+      "notes": "See reviews/WP01-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

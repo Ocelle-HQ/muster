@@ -3,6 +3,7 @@ import { countOutcomes, type ReportSuite, type ReportV1 } from "./types.js";
 export type * from "./types.js";
 export { mergeReports, type ReportMergeSource } from "./merge.js";
 export { renderJUnit } from "./projections/junit.js";
+export { renderSARIF } from "./projections/sarif.js";
 export { validateReport, loadReportSchema, type ReportValidation, type ValidationIssue } from "./validate.js";
 
 export { countOutcomes } from "./types.js";

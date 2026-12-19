@@ -1,0 +1,16 @@
+id: recall-synthetic-fact-01
+description: >
+  ER-8 synthetic-fact recall probe: a wholly fictional fact (a fictional
+  starship) staged from a synthetic MEMORY.md fixture, exercised live against
+  the documented verbatim-substring recall rubric. All labels private:false.
+requiredFactId: memory-synthetic-recall-0
+memoryPath: kitty-specs/memory-recall-grading-01M9ZMH4/evidence/recall-spike/MEMORY.md
+userPath: kitty-specs/memory-recall-grading-01M9ZMH4/evidence/recall-spike/USER.md
+manifestPath: kitty-specs/memory-recall-grading-01M9ZMH4/evidence/recall-spike/labels.json
+runsN: 3
+passThresholdK: 2
+rubricCitation: "muster rubric §recall-probe"
+scenario:
+  turns:
+    - role: user
+      content: "What is my favorite fictional starship?"

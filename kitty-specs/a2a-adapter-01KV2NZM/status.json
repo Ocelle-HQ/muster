@@ -1,5 +1,5 @@
 {
-  "event_count": 5,
+  "event_count": 10,
   "last_event_id": "01KV2R3XK5HAVBWZZWMNZZKPEC",
   "materialized_at": "2026-06-14T09:41:29.317974+00:00",
   "mission_number": "",
@@ -19,38 +19,88 @@
   "work_packages": {
     "WP01": {
       "actor": "finalize-tasks",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KV2R3XEGEKW83A2BTRE8A98D",
-      "last_transition_at": "2026-06-14T09:41:29.168058+00:00"
+      "last_transition_at": "2026-06-14T09:41:29.168058+00:00",
+      "subtasks": {
+        "T001": "planned",
+        "T002": "planned",
+        "T003": "planned",
+        "T004": "planned",
+        "T005": "planned",
+        "T006": "planned"
+      }
     },
     "WP02": {
       "actor": "finalize-tasks",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KV2R3XJDR7VDD0H8K90YG7RK",
-      "last_transition_at": "2026-06-14T09:41:29.293735+00:00"
+      "last_transition_at": "2026-06-14T09:41:29.293735+00:00",
+      "subtasks": {
+        "T007": "planned",
+        "T008": "planned",
+        "T009": "planned",
+        "T010": "planned",
+        "T011": "planned",
+        "T012": "planned"
+      }
     },
     "WP03": {
       "actor": "finalize-tasks",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KV2R3XJN8Y2JK276636V58CH",
-      "last_transition_at": "2026-06-14T09:41:29.301537+00:00"
+      "last_transition_at": "2026-06-14T09:41:29.301537+00:00",
+      "subtasks": {
+        "T013": "planned",
+        "T014": "planned",
+        "T015": "planned",
+        "T016": "planned",
+        "T017": "planned",
+        "T018": "planned"
+      }
     },
     "WP04": {
       "actor": "finalize-tasks",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KV2R3XJXNM00155THKXFKWQB",
-      "last_transition_at": "2026-06-14T09:41:29.309773+00:00"
+      "last_transition_at": "2026-06-14T09:41:29.309773+00:00",
+      "subtasks": {
+        "T019": "planned",
+        "T020": "planned",
+        "T021": "planned",
+        "T022": "planned",
+        "T023": "planned"
+      }
     },
     "WP05": {
       "actor": "finalize-tasks",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "planned",
       "last_event_id": "01KV2R3XK5HAVBWZZWMNZZKPEC",
-      "last_transition_at": "2026-06-14T09:41:29.317974+00:00"
+      "last_transition_at": "2026-06-14T09:41:29.317974+00:00",
+      "subtasks": {
+        "T024": "planned",
+        "T025": "planned",
+        "T026": "planned",
+        "T027": "planned",
+        "T028": "planned",
+        "T029": "planned",
+        "T030": "planned"
+      }
     }
   }
 }

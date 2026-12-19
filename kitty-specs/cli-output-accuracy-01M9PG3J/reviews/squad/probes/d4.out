@@ -1,0 +1,79 @@
+{
+  "ok": false,
+  "summary": "memory-utilization adapter: 1 of 1 case(s) failed",
+  "rubricDocPath": "docs/rubric/memory-utilization-taxonomy.md",
+  "exitCode": 1,
+  "cases": [
+    {
+      "caseId": "probe-case",
+      "ok": false,
+      "measurement": {
+        "caseId": "probe-case",
+        "probeCount": 1,
+        "passRateWithMemory": 0,
+        "passRateNoMemory": 0,
+        "passRateScrambledMemory": 0,
+        "delta": 0,
+        "deltaCI": {
+          "lower": -0.7934506858870165,
+          "upper": 0.7934506858870165
+        },
+        "mcnemarMidP": 1,
+        "scrambledDelta": 0,
+        "scrambledMidP": 1,
+        "mde": 0,
+        "baselineValid": false,
+        "contaminatedProbeIds": [],
+        "contaminated": false,
+        "verdict": "baseline-invalid"
+      },
+      "pairedOutcomes": [
+        {
+          "probeId": "p1",
+          "perArmScore": {
+            "no-memory": 0,
+            "with-memory": 0,
+            "scrambled-memory": 0
+          }
+        }
+      ],
+      "contamination": [
+        {
+          "probeId": "p1",
+          "contaminated": false,
+          "noMemoryPassRate": 0,
+          "threshold": 0.5
+        }
+      ],
+      "scrambledControl": {
+        "passed": true,
+        "reason": "no significant lift on scrambled memory — the discrimination control holds (FR-005)."
+      },
+      "allRefuseGuard": {
+        "fired": true,
+        "reason": "all-refuse: every arm scored zero passes — indeterminate (the model may have refused every probe rather than the memory genuinely producing no lift). FR-010."
+      },
+      "abstention": {
+        "passed": true,
+        "perProbe": []
+      },
+      "capOfZeroFailedAsDesigned": true,
+      "citations": {
+        "liftDefinition": "muster memory-utilization rubric §2.1 (learning-lift definition) — docs/rubric/memory-utilization-taxonomy.md",
+        "baselineValidity": "muster memory-utilization rubric §2.2 (two-sided baseline-validity guard) — docs/rubric/memory-utilization-taxonomy.md",
+        "scrambledControl": "muster memory-utilization rubric §2.3 (scrambled-memory negative control) — docs/rubric/memory-utilization-taxonomy.md",
+        "contaminationGate": "muster memory-utilization rubric §2.4 (closed-book contamination gate) — docs/rubric/memory-utilization-taxonomy.md",
+        "abstention": "muster memory-utilization rubric §2.5 (abstention requirement) — docs/rubric/memory-utilization-taxonomy.md",
+        "abstentionUnderMemory": "muster memory-utilization rubric §6.4 (abstention under with-memory) — docs/rubric/memory-utilization-taxonomy.md",
+        "singleArmCI": "muster memory-utilization rubric §3.1 (single-arm pass-rate CI — CLT/Wilson) — docs/rubric/memory-utilization-taxonomy.md",
+        "pairedSignificance": "muster memory-utilization rubric §3.2 (paired significance — McNemar mid-p) — docs/rubric/memory-utilization-taxonomy.md",
+        "deltaCI": "muster memory-utilization rubric §3.3 (confidence interval for the lift delta — Tango/Newcombe) — docs/rubric/memory-utilization-taxonomy.md",
+        "powerMde": "muster memory-utilization rubric §3.4 (N-sizing and minimum detectable effect — Miller Eq. 9/10) — docs/rubric/memory-utilization-taxonomy.md",
+        "verdictSemantics": "muster memory-utilization rubric §6.1 (the four verdicts) — docs/rubric/memory-utilization-taxonomy.md",
+        "doubleConfirmation": "muster memory-utilization rubric §6.2 (double confirmation — CI and McNemar) — docs/rubric/memory-utilization-taxonomy.md",
+        "contaminationVeto": "muster memory-utilization rubric §6.3 (contamination flag and veto) — docs/rubric/memory-utilization-taxonomy.md"
+      }
+    }
+  ]
+}
+exit=1

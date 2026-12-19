@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "mission_slug": "declarative-rule-packs-01M8S0AT",
+  "mission_id": "01M8S0ATCVP19BQ0TK3Q3VCN5W",
+  "mission_branch": "kitty/mission-declarative-rule-packs-01M8S0AT",
+  "target_branch": "feat/wave-3-152",
+  "lanes": [
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/core/rule-pack/match.ts",
+        "tests/rule-pack/match.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP03"
+      ],
+      "write_scope": [
+        "schemas/report-v1.json",
+        "schemas/rule-pack-v1.json",
+        "src/cli/index.ts",
+        "src/cli/report/diff.ts",
+        "src/cli/report/policy-options.ts",
+        "src/cli/report/privacy.ts",
+        "src/cli/report/static.ts",
+        "src/cli/report/writer.ts",
+        "src/cli/rule-pack.ts",
+        "src/core/report/finding-policy.ts",
+        "src/core/report/markdown.ts",
+        "src/core/report/types.ts",
+        "src/core/report/validate.ts",
+        "src/core/rule-pack/format.ts",
+        "src/core/rule-pack/load.ts",
+        "tests/report/binding-contract.test.ts",
+        "tests/report/contract.test.ts",
+        "tests/report/rule-pack-cli.test.ts",
+        "tests/rule-pack/format.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/declarative-rule-packs.md",
+        "docs/rubric/recorded-gaps.md",
+        "docs/rubric/report-evidence-model.md",
+        "examples/rule-pack/AGENTS.md",
+        "examples/rule-pack/policy.md",
+        "examples/rule-pack/rules.yaml",
+        "package.json",
+        "site/src/content/docs/reference/cli.md",
+        "tests/report/release-contract.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 3
+    }
+  ],
+  "computed_at": "2026-12-01T14:36:32.766391+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP03",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/core/report/finding-policy.ts' vs 'src/core/report/finding-policy.ts'; WP03 depends on WP01"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

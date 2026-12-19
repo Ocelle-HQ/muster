@@ -10,7 +10,7 @@
  * the whole `src/core/cts/` surface).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../report/binding.js";
 import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Mode } from "../adapter.js";
@@ -58,6 +58,26 @@ const KNOWN_FIELDS = new Set([
 ]);
 
 const EXPECTED_ERROR_FIELDS = new Set(["path", "message"]);
+
+/**
+ * Read failure for `loadManifest`: the manifest file could not be read.
+ * Thrown (IC-01) so the CLI can print the `<adapter> manifest read/parse
+ * error:` convention line instead of an Appendix F.1 validation violation.
+ */
+export class ManifestReadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ManifestReadError";
+  }
+}
+
+/** Parse failure for `loadManifest`: the manifest is not valid YAML. */
+export class ManifestParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ManifestParseError";
+  }
+}
 
 /** Type guard for `loadManifest`'s union result: true means manifest errors. */
 export function isManifestError(
@@ -249,7 +269,10 @@ function validateEntry(
  *
  * Returns the validated cases — with `root` and expectation paths resolved to
  * absolute paths against the manifest's directory — or the full list of
- * manifest errors as Violations. Use `isManifestError` to discriminate.
+ * validation violations as `Violation[]` (use `isManifestError` to
+ * discriminate). A read failure throws `ManifestReadError` and a parse
+ * failure throws `ManifestParseError`; the returned union covers validation
+ * violations only.
  */
 export async function loadManifest(path: string): Promise<CtsCase[] | Violation[]> {
   const manifestPath = isAbsolute(path) ? path : resolvePath(path);
@@ -257,10 +280,10 @@ export async function loadManifest(path: string): Promise<CtsCase[] | Violation[
 
   let raw: string;
   try {
-    raw = await readFile(manifestPath, "utf8");
+    raw = (await readReportInput(manifestPath, "manifest")).toString("utf8");
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return [violation("manifest", `cannot read manifest "${manifestPath}": ${reason}`)];
+    throw new ManifestReadError(`cannot read cts manifest "${manifestPath}": ${reason}`);
   }
 
   let parsed: unknown;
@@ -268,7 +291,7 @@ export async function loadManifest(path: string): Promise<CtsCase[] | Violation[
     parsed = parseYaml(raw);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return [violation("manifest", `manifest is not valid YAML: ${reason}`)];
+    throw new ManifestParseError(`manifest is not valid YAML: ${reason}`);
   }
 
   if (!Array.isArray(parsed)) {

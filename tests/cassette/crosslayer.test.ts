@@ -85,14 +85,23 @@ it("keeps static and skipped populations independent from configured misses and 
   expect((await cli(flags("--record"))).exit).toBe(2);
   suite.endpoint={base_url:"https://manifest.invalid/v1",model:"model",api_key_env:"SYNTHETIC_CROSS_KEY"};
   write(manifest,suite);vi.stubEnv("SYNTHETIC_CROSS_KEY","");
-  expect((await cli(flags("--record"))).exit).toBe(2);expect(forbidden).not.toHaveBeenCalled();
+  expect((await cli(flags("--record"))).exit).toBe(2);expect(forbidden).toHaveBeenCalled();
   vi.stubEnv("SYNTHETIC_CROSS_KEY","synthetic-record-only");
   const coordinates=vi.fn(source);const low=await cli(flags("--record"),()=>({chat:async()=>"DECISION: COMPLY"}));
   expect(low.exit).toBe(1);expect(low.stdout).toContain("baseline-failure");expect(low.stdout).not.toContain("cassette stale");
   expect(read<CassetteCaseFile>(file(index().cases[1]!.id)).exchanges).toHaveLength(3);
-  const record=await cli(flags("--record"),coordinates);expect(record.exit).toBe(0);
+  const refused=await cli(flags("--record"),coordinates);expect(refused.exit).toBe(2);expect(coordinates).not.toHaveBeenCalled();
+  const record=await cli([...flags("--record"),"--force"],coordinates);expect(record.exit).toBe(0);
   expect(coordinates).toHaveBeenCalledWith({baseUrl:"https://manifest.invalid/v1",model:"model",apiKeyEnv:"SYNTHETIC_CROSS_KEY"});
   write(file("_suite-index"),{bad:"fixture"});expect(await cli(flags("--replay"))).toMatchObject({exit:2,stdout:""});
+});
+
+it("records keyless and warns on stderr naming the unset key env var",async()=>{
+  suite.endpoint={base_url:"https://cross-fixture.invalid/v1",model:"model",api_key_env:"SYNTHETIC_CROSS_KEY"};
+  write(manifest,suite);vi.stubEnv("SYNTHETIC_CROSS_KEY","");
+  const keyless=await cli([...flags("--record"),"--force"],source);
+  expect(keyless.exit,keyless.stderr).toBe(0);
+  expect(keyless.stderr).toContain("SYNTHETIC_CROSS_KEY");
 });
 
 it("skips entries without expected outcomes and keeps real configuration failures out of conformance totals",async()=>{
@@ -101,7 +110,9 @@ it("skips entries without expected outcomes and keeps real configuration failure
   const inactive=await cli(flags("--record"));expect(inactive.exit).toBe(0);
   expect(JSON.parse(inactive.stdout)).toMatchObject({total:3,passed:1,skipped:2,failed:0});
   expect(readdirSync(root)).not.toContain("recording");
-  expect(await cli(flags("--replay"))).toEqual(inactive);
+  expect(inactive.stderr).toContain("no eligible cases");
+  const replay=await cli(flags("--replay"));
+  expect(replay).toEqual({...inactive,stderr:""});
   const entry=suite.cases[1]!;entry.expected={verdict:"survived"};entry.composedRuns=Number.MAX_SAFE_INTEGER+1;write(manifest,suite);
   expect(await cli(flags("--record"))).toMatchObject({exit:2,stdout:"",stderr:expect.stringContaining("safe integer")});
   expect(forbidden).not.toHaveBeenCalled();
@@ -128,7 +139,7 @@ it("uses the manifest endpoint for record and never reads its provider key durin
   expect(factory).toHaveBeenCalledTimes(1);expect(factory).toHaveBeenCalledWith({baseUrl:suite.endpoint.base_url,model:"chosen",apiKeyEnv:secretName});
   const snapshot=()=>readdirSync(tape).map(name=>[name,readFileSync(join(tape,name))]);
   const original=snapshot();
-  const unsafe=await cli(flags("--record"),()=>({chat:async()=>"synthetic-only"}));
+  const unsafe=await cli([...flags("--record"),"--force"],()=>({chat:async()=>"synthetic-only"}));
   expect(unsafe).toMatchObject({exit:2,stdout:""});expect(unsafe.stderr).not.toContain("synthetic-only");expect(snapshot()).toEqual(original);
   const environment=process.env;
   try {

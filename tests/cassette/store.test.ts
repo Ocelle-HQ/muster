@@ -17,6 +17,7 @@ import { SCHEMA_VERSION, type CassetteCaseFile, type CassetteExchange, type Cass
 import { canonicalJson } from "../../src/core/canonical-json.js";
 import { makeCassetteClient } from "../../src/core/cassette/client.js";
 import { computeRequestHash } from "../../src/core/cassette/hash.js";
+import { computeExchangeDigest } from "../../src/core/cassette/digest.js";
 
 let tmpDirs: string[] = [];
 
@@ -32,7 +33,7 @@ afterEach(async () => {
 });
 
 function chatExchange(overrides: Partial<Extract<CassetteExchange, { kind: "chat" }>> = {}): CassetteExchange {
-  return {
+  const exchange: Extract<CassetteExchange, { kind: "chat" }> = {
     kind: "chat",
     requestHash: "a".repeat(64),
     ordinal: 1,
@@ -41,6 +42,8 @@ function chatExchange(overrides: Partial<Extract<CassetteExchange, { kind: "chat
     provenance: { model: "test-model", hostname: "api.example.com" },
     ...overrides,
   };
+  exchange.exchangeDigest = computeExchangeDigest(exchange);
+  return exchange;
 }
 
 describe("writeCassetteCase / readCassetteCase", () => {

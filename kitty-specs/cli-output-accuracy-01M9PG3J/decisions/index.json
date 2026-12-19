@@ -1,0 +1,124 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-13T01:33:24.003759Z",
+      "decision_id": "01M9PGH0N37FKF36AQ67PVCRC5",
+      "final_answer": "(a) start now - known bugs must not ship",
+      "input_key": "bd-001",
+      "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+      "mission_slug": "cli-output-accuracy-01M9PG3J",
+      "opened_by": "cli",
+      "options": [
+        "(a) start now - known bugs must not ship (operator instruction 2026-12-12)",
+        "(b) wait until after 2.0.0 publishes"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "M42 is wave 2 of programme #204 - the issue brief says post-release and not gating PR #203. Start the mission now so the fixed CLI output can ship in 2.0.0?",
+      "rationale": "Operator instruction 2026-12-12: start #210 and #212; wave 2 runs before the release gate. Whether M42 gates the 2.0.0 merge (PR #203) or fast-follows is a landing-time decision, not decided here.",
+      "resolved_at": "2026-12-13T01:33:42.359690Z",
+      "resolved_by": "operator (Jeroen) via chat instruction",
+      "slot_key": "bd-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T01:33:24.732680Z",
+      "decision_id": "01M9PGH1BWDGHXY7W4TZ35GAS8",
+      "final_answer": "(b) keep running, fix the attribution",
+      "input_key": "bd-002",
+      "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+      "mission_slug": "cli-output-accuracy-01M9PG3J",
+      "opened_by": "cli",
+      "options": [
+        "(a) sop-style preflight - fail up front with a configuration error; changes FR-009-documented behavior",
+        "(b) keep running, fix the attribution - mark errored with an explicit no-reachable-endpoint reason",
+        "(c) docs-only - leaves the CLI output misleading"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-5 (issue #210): how should memory-utilization attribute a run when no endpoint is configured?",
+      "rationale": "Operator decision via orchestrator ask 2026-12-12; planner recommendation (b) per Robbie's evidence: surgical, resolves the misattribution without a design change; FR-009 behavior unchanged.",
+      "resolved_at": "2026-12-13T01:33:43.099861Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-002",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES57K9R7ESY53Y6BBHV",
+      "final_answer": "(a) regenerate the affected rows under BD-002's new attribution + bump the matrix revision",
+      "input_key": "bd-003",
+      "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+      "mission_slug": "cli-output-accuracy-01M9PG3J",
+      "opened_by": "cli",
+      "options": [
+        "(a) regenerate the affected rows under BD-002's new attribution + bump the matrix revision",
+        "(b) version the corpus (old rows under the old revision, new-revision rows added)",
+        "(c) re-scope: drop or mark the changed rows in the byte-parity matrix"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "R2-08 (sev4): the legacy corpus pins the exact wording FR-004/FR-005 change (legacy-expected.json:135-142 all-refuse rows, :347/:357 held-control rows) and the byte-parity harness makes SC-006/NFR-004 unsatisfiable unless the corpus moves. How is the collision handled?",
+      "rationale": "R3 refuted the fourth ledger option (scope wording to keep rows byte-stable) as impossible: the pinned rows ARE the BD-002 scenario (env-scrubbed harness, localhost:11434 unreachable, all arms error) and FR-005's held-control rows are rewritten by the same fix. Regeneration must apply on top of M40 draft PR #217's corpus wording (C-005); the productRevision/matrix-revision bump keeps the parity harness self-consistent.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-003",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES5CXAJBR74P325ZX53",
+      "final_answer": "(a) connection-class only (unreachable/fetch-throw); HTTP-status failures keep current wording",
+      "input_key": "bd-004",
+      "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+      "mission_slug": "cli-output-accuracy-01M9PG3J",
+      "opened_by": "cli",
+      "options": [
+        "(a) connection-class only (unreachable/fetch-throw); HTTP-status failures keep current wording",
+        "(b) include HTTP-status failures in the endpoint-class attribution",
+        "(c) defer to plan phase"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "DQ-3 (owner element): BD-002 fixed attribution for connection/endpoint-class failures but never said whether a REACHABLE endpoint returning HTTP 401/500 counts. Which failure classes get the new attribution?",
+      "rationale": "\"No reachable endpoint\" would be false for a reachable server; HTTP-status failures are an auth/server-error class, not a missing-endpoint class. Plan adds a typed client error to separate the classes; the quantifier and verdict-string resolution (measurement.verdict stays baseline-invalid, string-only per C-002) ride to plan on the ledger recommendation.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-004",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES5TJP6N8MQKZC9RRAG",
+      "final_answer": "(a) drop it - the per-adapter controls-count vocabulary (\"(1 control held)\") + guide docs are enough",
+      "input_key": "bd-005",
+      "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+      "mission_slug": "cli-output-accuracy-01M9PG3J",
+      "opened_by": "cli",
+      "options": [
+        "(a) drop it - the per-adapter controls-count vocabulary + guide docs are enough",
+        "(b) keep it and mechanize it (new flag/env - design in plan)"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "DQ-4: the issue's option 1 made a distinct [CONTROL-HELD] summary word available \"on owner override\" - no mechanism exists. Drop it, or keep it and mechanize it?",
+      "rationale": "The owner override is exercised by this answer: the controls-count vocabulary plus documentation satisfies SC-005 without a new mechanism or flag surface. FR-005's doc surface (help texts + one docs page) remains a plan task.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-005",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+  "version": 1
+}

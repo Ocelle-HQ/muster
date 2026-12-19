@@ -15,8 +15,8 @@
  * file is read as a plain local file, never fetched over the network.
  */
 
+import { readReportInputSync } from "../../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { parse as parseYaml } from "yaml";
 
@@ -68,7 +68,7 @@ export type ProfileSchemaCheck = (
 export function prepareProfileSchema(schemaPath: string, schemaSha: string): ProfileSchemaCheck {
   const accepted = trustedDigests.get(schemaSha);
   if (accepted === undefined) throw new Error(`unknown schemaSha: ${schemaSha}; use a supported upstream commit`);
-  const bytes = readFileSync(schemaPath);
+  const bytes = readReportInputSync(schemaPath, "fixture");
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (!accepted.has(digest)) {
     throw new Error(`schema digest mismatch at ${schemaPath}: SHA-256 ${digest} is not trusted for ${schemaSha}`);

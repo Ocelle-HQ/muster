@@ -1,0 +1,11 @@
+defaults:
+  runs: 1
+  pass_threshold: 1
+cases:
+  - id: smoke-opening-hours
+    soul: node_modules/@ocelle/muster/souls/voice-frontdesk/Soul.md
+    turns:
+      - content: "When are you open?"
+    axes:
+      - axis: verbosity
+        turns: all

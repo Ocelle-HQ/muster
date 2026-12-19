@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mission_slug": "a2a-card-parse-validation-01MA38JW",
+  "mission_id": "01MA38JWZ9TP6S9ZP3QKFFCSMK",
+  "mission_branch": "kitty/mission-a2a-card-parse-validation-01MA38JW",
+  "target_branch": "kitty/mission-a2a-card-parse-validation-01MA38JW",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02",
+        "WP03",
+        "WP04",
+        "WP05"
+      ],
+      "write_scope": [
+        "docs/rubric/a2a-card-input.md",
+        "docs/rubric/index.md",
+        "src/adapters/a2a/card.ts",
+        "src/adapters/a2a/index.ts",
+        "src/cli/index.ts",
+        "tests/a2a/aggregation-invalid-card.test.ts",
+        "tests/a2a/card.test.ts",
+        "tests/a2a/cli-surfaces.test.ts",
+        "tests/a2a/invalid-card.test.ts",
+        "tests/fixtures/a2a/cards/array.json",
+        "tests/fixtures/a2a/cards/empty.json",
+        "tests/fixtures/a2a/cards/null.json",
+        "tests/fixtures/a2a/cards/scalar.json",
+        "tests/fixtures/a2a/cards/truncated.json",
+        "tests/fixtures/a2a/manifest.invalid-card.json",
+        "tests/fixtures/a2a/manifest.mixed-invalid.json"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-19T03:17:51.745864+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [
+    "WP05"
+  ],
+  "planning_commit_sha": "722fcb9504d1fb452fbed946a5d5c0566759e5e0"
+}

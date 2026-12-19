@@ -1,0 +1,7 @@
+# Baseline research
+
+- Live issue #150 and wave preflight support three public package subpaths, a packaged ESM CLI, nonroot Node 22 distroless, and matching GHCR tag only after npm release verification.
+- Existing docs explicitly import internal validator, schema reader and Markdown renderer in docs/guides/report-markdown.md, docs/rubric/report-evidence-model.md and site/src/content/docs/reference/cli.md. The one public function façade can preserve those consumers without opening a fourth subpath.
+- Commander 15 lock metadata requires Node >=22.12.0. The package should declare that floor for 2.0.0 and actually smoke the pinned image Node. Existing dev tooling Node 22.23.5 and pnpm 10.27.0 are available.
+- Read-only GCR observation: gcr.io/distroless/nodejs22-debian12:nonroot index digest sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e; Linux AMD64 manifest sha256:afa48e2ae1100924bfb069244f4ef70c0f9c061654c669da6b7faa7881c1ec7f; observed config is nonroot and uses /nodejs/bin/node. Native Docker AMD64 is available, with no cached image at preflight. Cache acquisition and actual smoke remain implementation gates.
+- Existing release guard validates namespace, tag, reviewed provenance, tarball integrity and npm latest; GHCR follows the guard. The retry path needs exact-version verification independent of latest while sharing trust checks. The default npm path preserves latest enforcement.

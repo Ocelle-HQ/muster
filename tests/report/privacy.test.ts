@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
 import { Projection, reportCase } from "../../src/cli/report/static.js";
-import { reportTextRedactor, scrubProjection } from "../../src/cli/report/privacy.js";
+import { modelNameLooksLikePath, reportTextRedactor, scrubProjection } from "../../src/cli/report/privacy.js";
 import { assembleReport, validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -60,6 +60,15 @@ it("scrubs endpoint identities from a real graded report across both independent
 });
 
 it.each(["local", "external"])("obscures a private %s input basename across repeat writes and opt-ins", async mode => {
+  // KEEP under cwd (spec site table, site 5): the local/external parameterization proves
+  // privacy in both identity namespaces — in-root project vs out-of-root external
+  // (identifyReportInput, src/cli/report/writer.ts). Migrating the local case would collapse
+  // both modes into the external namespace and the test would silently stop proving what its
+  // name claims. `behave` is not root-confined (makeSoulInput only from check
+  // src/cli/index.ts:2866 / resolve :2895), so FR-002 does not gate this site. Residual:
+  // `privacy-path-` is not in BASE_EXCLUDES, so this kept site stays a race surface protected
+  // by FR-001's tolerance and FR-005's read tolerance — not by migration. Do not "migrate"
+  // the local branch; the mode-conditional staging is deliberate.
   const root = await mkdtemp(join(mode === "local" ? process.cwd() : tmpdir(), "privacy-path-"));
   const host = "input-host.invalid";
   const credential = "path % # token";
@@ -100,7 +109,8 @@ it.each(["local", "external"])("obscures a private %s input basename across repe
 });
 
 it("obscures a local input identified only by a mixed-case endpoint hostname", async () => {
-  const root = await mkdtemp(join(process.cwd(), "privacy-mixed-host-"));
+  const root = await mkdtemp(join(tmpdir(), "privacy-mixed-host-"));
+  vi.stubEnv("MUSTER_SOUL_ROOT", root);
   vi.stubEnv("MUSTER_ENDPOINT", "https://example.private.invalid/endpoint");
   try {
     const manifest = join(root, "Example.Private.INVALID.md");
@@ -131,4 +141,16 @@ it("keeps distinct private rule IDs and all their finding references valid", () 
     .toEqual(findings.map(f => clean.rules[native.rules.findIndex(r => r.id === f.ruleId)].id));
   expect(JSON.stringify(clean)).not.toMatch(/§[12]/);
   expect(scrubProjection(native, scrub)).toEqual(clean);
+});
+
+it("recognizes private model path spellings without excluding ordinary model names", () => {
+  for (const name of ["https://model.example/name", "alias: model+v2://catalog/name",
+    "ſ://catalog/name", "K://catalog/name", "/models/name", "\\models\\name",
+    "c:/models/name", "D:\\models\\name", "..", "catalog/..", "catalog\\..\\name"]) {
+    expect(modelNameLooksLikePath(name), name).toBe(true);
+  }
+  for (const name of ["vendor/model-v2:latest", "models/...notes", "vendor/..beta",
+    "catalog/model..", ".hidden/model", "registry.example/model", "1://model", "c:model", "://model"]) {
+    expect(modelNameLooksLikePath(name), name).toBe(false);
+  }
 });

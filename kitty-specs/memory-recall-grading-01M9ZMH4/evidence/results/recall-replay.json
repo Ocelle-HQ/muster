@@ -1,0 +1,16 @@
+{
+  "ok": false,
+  "summary": "memory adapter: 0 of 0 static case(s) failed; behavioral probe(s) may have failed",
+  "findings": [
+    {
+      "probeId": "recall-synthetic-fact-01",
+      "pass": false,
+      "passCount": 0,
+      "totalRuns": 3,
+      "rubricCitation": "muster rubric §recall-probe",
+      "kind": "recall"
+    }
+  ],
+  "lintReports": [],
+  "replayed": true
+}

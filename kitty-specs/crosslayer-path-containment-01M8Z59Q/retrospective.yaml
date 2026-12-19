@@ -1,0 +1,115 @@
+schema_version: 1
+mission_id: 01M8Z59QDZV4ZT39660C0R2E7C
+mission_slug: crosslayer-path-containment-01M8Z59Q
+mission_number: 18
+friendly_name: Crosslayer input path containment
+mission_type: software-dev
+target_branch: feat/crosslayer-path-containment
+created_at: '2026-12-04T00:07:21.580558+00:00'
+created_by:
+  kind: runtime
+  id: spec-kitty-generator
+  display: Spec Kitty Generator
+provenance:
+  kind: runtime_post_completion
+  invoked_at: '2026-12-04T00:07:21.580558+00:00'
+  policy_resolved_from:
+    enabled: <default>
+    timing: <default>
+    failure_policy: <default>
+    write_record: <default>
+    generate_proposals: <default>
+    apply_proposals: <default>
+    permissions.write_record: <default>
+    permissions.inspect_mission_artifacts: <default>
+    permissions.propose_glossary_changes: <default>
+    permissions.propose_drg_changes: <default>
+    permissions.propose_doctrine_changes: <default>
+    permissions.apply_low_risk_changes: <default>
+    permissions.apply_structural_changes: <default>
+    precedence: <default>
+    generator: <default>
+policy_source:
+  enabled: <default>
+  timing: <default>
+  failure_policy: <default>
+  write_record: <default>
+  generate_proposals: <default>
+  apply_proposals: <default>
+  permissions.write_record: <default>
+  permissions.inspect_mission_artifacts: <default>
+  permissions.propose_glossary_changes: <default>
+  permissions.propose_drg_changes: <default>
+  permissions.propose_doctrine_changes: <default>
+  permissions.apply_low_risk_changes: <default>
+  permissions.apply_structural_changes: <default>
+  precedence: <default>
+  generator: <default>
+findings_status: has_findings
+helped: []
+not_helpful:
+- id: n-004
+  category: doc
+  summary: analysis-report.md present with findings
+  evidence_refs:
+  - e-010
+  details: An analysis-report.md artifact is present for this mission. Review its findings to understand documented
+    issues and decisions.
+- id: n-003
+  category: implementation
+  summary: WP01 needed 2 implementation cycles
+  evidence_refs:
+  - e-009
+  details: WP WP01 entered in_progress 2 times. Multiple implementation cycles suggest rework not captured as a
+    documented review rejection; the WP scope or contract may need refinement.
+- id: n-002
+  category: process
+  summary: WP01 required 1 --force override(s) during workflow
+  evidence_refs:
+  - e-008
+  details: WP WP01 required 1 operator-driven --force lane transition(s). Force overrides typically indicate the runtime
+    guard failed or the operator routed around it; investigate the underlying cause.
+- id: n-001
+  category: review_loop
+  summary: WP01 required 1 rejection cycle(s) before approval
+  evidence_refs:
+  - e-007
+  details: WP WP01 was sent back from review to planning 1 time(s).
+gaps: []
+proposals: []
+evidence_refs:
+- id: e-001
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/meta.json
+- id: e-002
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/spec.md
+- id: e-003
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/plan.md
+- id: e-004
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/tasks.md
+- id: e-005
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/tasks/WP01-manifest-inputs.md
+- id: e-006
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/status.events.jsonl
+- id: e-007
+  kind: event_range
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/status.events.jsonl
+  range: 01M8Z5TZ2PHTGECKNDPPRNQ3VP
+- id: e-008
+  kind: event_range
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/status.events.jsonl
+  range: 01M8Z5TZ2PHTGECKNDPPRNQ3VP
+- id: e-009
+  kind: event_range
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/status.events.jsonl
+  range: implementation_cycles
+- id: e-010
+  kind: file
+  path: kitty-specs/crosslayer-path-containment-01M8Z59Q/analysis-report.md
+generator_version: '1.0'
+provenance_history: []

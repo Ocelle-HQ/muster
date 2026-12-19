@@ -25,6 +25,7 @@
  */
 
 import { RequestBudgetExceededError } from "./request-budget.js";
+import { observeReportDispatch } from "../report/executions.js";
 import type {
   EffectiveConfig,
   Mode,
@@ -383,7 +384,9 @@ async function executeRun(runOpts: ExecuteRunOptions): Promise<TurnRecord[]> {
     messages.push({ role: "user", content: turn.content });
     entries.push({ role: "user", content: turn.content, activeState: state.activeState });
 
-    const reply = await client.chat(messages, chatOpts);
+    const reply = await observeReportDispatch({ role: "subject",
+      ...(chatOpts.temperature === undefined ? {} : { sampling: { temperature: chatOpts.temperature } }),
+    }, () => client.chat(messages, chatOpts));
     messages.push({ role: "assistant", content: reply });
     const replyEntry: TranscriptEntry = {
       role: "assistant",

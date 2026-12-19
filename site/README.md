@@ -4,7 +4,7 @@ The [Astro](https://astro.build) + [Starlight](https://starlight.astro.build)
 documentation site for muster, published to GitHub Pages at
 <https://ocelle-hq.github.io/muster/>.
 
-This is a standalone package (it is **not** part of the root `@garrison-hq/muster`
+This is a standalone package (it is **not** part of the root `@ocelle/muster`
 install, so it never affects the published npm package). Content lives in
 `src/content/docs/` as Markdown/MDX.
 

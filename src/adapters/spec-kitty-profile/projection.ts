@@ -29,9 +29,9 @@
  * read is a plain local read, never a network call.
  */
 
+import { readReportInput, readReportInputSync } from "../../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 
 import { err, warn, type SkProfileFinding } from "./findings.js";
@@ -107,7 +107,7 @@ export async function loadProjectionManifest(
 ): Promise<{ entries: readonly ProjectionEntry[] }> {
   let raw: string;
   try {
-    raw = await readFile(path, "utf-8");
+    raw = (await readReportInput(path, "manifest")).toString("utf8");
   } catch (error) {
     throw new Error(
       `spec-kitty-profile projection manifest: could not read "${path}": ${errorMessage(error)}`
@@ -130,7 +130,7 @@ export async function loadProjectionManifest(
 }
 
 function sha256HexOfFile(path: string): string {
-  return createHash("sha256").update(readFileSync(path)).digest("hex");
+  return createHash("sha256").update(readReportInputSync(path, "checked-file")).digest("hex");
 }
 
 /** Which recorded hash(es) differ from their independently recomputed value — empty when clean. */

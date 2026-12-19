@@ -16,7 +16,7 @@ import type { ChatMessage } from "../behavioral/types.js";
  * this when the on-disk shape of `CassetteCaseFile` or `CassetteSuiteIndex`
  * changes incompatibly.
  */
-export const SCHEMA_VERSION = "1";
+export const SCHEMA_VERSION = "2";
 
 /** The three modes `makeCassetteClient` supports (FR-007..010). */
 export type CassetteMode = "record" | "replay" | "live";
@@ -85,6 +85,11 @@ export type CassetteExchange =
       response: string;
       provenance: CassetteProvenance;
       durationMs?: number;
+      /** 64-char lowercase-hex digest per contracts/cassette-v2.md
+       *  §exchangeDigest — stamped at the writer choke points, required on
+       *  disk since the v2 bump (missing → `shape`); absent only on
+       *  in-memory record-sink exchanges before a choke point stamps them. */
+      exchangeDigest?: string;
     }
   | {
       kind: "chatWithTools";
@@ -94,6 +99,11 @@ export type CassetteExchange =
       response: unknown;
       provenance: CassetteProvenance;
       durationMs?: number;
+      /** 64-char lowercase-hex digest per contracts/cassette-v2.md
+       *  §exchangeDigest — stamped at the writer choke points, required on
+       *  disk since the v2 bump (missing → `shape`); absent only on
+       *  in-memory record-sink exchanges before a choke point stamps them. */
+      exchangeDigest?: string;
     };
 
 /** One case's cassette file — one per case, one directory per suite run

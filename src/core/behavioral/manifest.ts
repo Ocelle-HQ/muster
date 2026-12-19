@@ -13,7 +13,7 @@
  * cases (FR-022, C-009).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../report/binding.js";
 import { dirname, isAbsolute, resolve as resolvePath } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { Violation } from "../report.js";
@@ -495,7 +495,7 @@ export async function loadBehavioralManifest(
 
   let raw: string;
   try {
-    raw = await readFile(manifestPath, "utf8");
+    raw = (await readReportInput(manifestPath, "manifest")).toString("utf8");
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return [violation("manifest", `cannot read behavioral manifest "${manifestPath}": ${reason}`)];

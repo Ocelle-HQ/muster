@@ -10,10 +10,16 @@ status: "normative"
 
 ## Validation
 
-[NORMATIVE] The published `schemas/report-v1.json` uses JSON Schema Draft 7. Closed objects and alternatives constrain structure, including the structural separation between cases and trial evidence. Relational validation checks exclusive outcome counts at every case aggregation boundary, unique rule IDs, references from all findings, and run group labels. Both stages must pass. Consumers can use a stock Draft 7 validator for structure; the package's public function runs both stages in order. An invalid structure prevents semantic traversal. Diagnostics include the stage and an RFC 6901 instance path.
+[NORMATIVE] The published `schemas/report-v1.json` uses JSON Schema Draft 7 and has the absolute ID `https://ocelle-hq.github.io/muster/schemas/report-v1.json`. The shipped validator loads its installed copy without resolving the ID over the network. Closed objects and alternatives constrain structure, including the structural separation between cases and trial evidence. Relational validation checks exclusive outcome counts at every case aggregation boundary, unique rule IDs, references from all findings, and run group labels. Both stages must pass. Consumers can use a stock Draft 7 validator for structure; the package's public function runs both stages in order. An invalid structure prevents semantic traversal. Diagnostics include the stage and an RFC 6901 instance path.
+
+With version 2.0.0, use the public report entry points shown below.
+Earlier `@garrison-hq/muster` installations use
+`@garrison-hq/muster/dist/core/report/index.js` for validation.
 
 ```js
-import { validateReport, loadReportSchema } from "@garrison-hq/muster/dist/core/report/index.js";
+// TypeScript: import type { ReportV1 } from "@ocelle/muster/report/types";
+// Standalone schema: import.meta.resolve("@ocelle/muster/schemas/report-v1.json")
+import { validateReport, loadReportSchema } from "@ocelle/muster/report/validate";
 import { readFileSync } from "node:fs";
 
 const schema = loadReportSchema(); // The installed schemas/report-v1.json
@@ -28,7 +34,7 @@ if (!valid) throw new Error(JSON.stringify(issues));
 
 Use native decisions: a case-level execution error is errored, an explicit skip is skipped, an ordinary negative decision is failed, and a completed positive decision is passed, in that priority order. A nested error alone does not turn a completed native k-of-n decision into a case-level execution error. Each observed trial carries its own status. Preserve useful failure messages after privacy projection. Severity does not replace the native case decision.
 
-An observed group carries its ordered trials. Group pass rates are fractions in [0,1] of passed trials among attempted trials, including errored attempts in the denominator. Explicit skips are excluded. Preserve a measured native zero-denominator convention when supplied; otherwise omit the rate when the denominator is zero. Never replace a missing observation with a score of zero. Thresholds preserve native units: count (required passing runs), fraction, or another explicitly named native unit. Each threshold measurement supplies its name, value and unit. A threshold is absent when the producer lacks it. Durations, timestamps and host metadata belong solely in the opt-in root `nondeterministic.observations`, keyed by stable subjects. Endpoint identity, credentials and model identifiers remain excluded. Opted-in trial transcripts carry sanitized role/content turns only.
+An observed group carries its ordered trials. Group pass rates are fractions in [0,1] of passed trials among attempted trials, including errored attempts in the denominator. Explicit skips are excluded. Preserve a measured native zero-denominator convention when supplied; otherwise omit the rate when the denominator is zero. Never replace a missing observation with a score of zero. Thresholds preserve native units: count (required passing runs), fraction, or another explicitly named native unit. Each threshold measurement supplies its name, value and unit. A threshold is absent when the producer lacks it. Durations, timestamps and host metadata belong solely in the opt-in root `nondeterministic.observations`, keyed by stable subjects. Endpoint identity and credentials remain excluded. Requested model and sampling metadata are available only with explicit report opt-in. Opted-in trial transcripts carry sanitized role/content turns only.
 
 ## Evidence composition
 
@@ -48,10 +54,55 @@ An observed group carries its ordered trials. Group pass rates are fractions in 
 | sop | Probe trials with grade measurements, preserving swap position/grade identity in subject; retain sanitized diagnostics, including native judge reasons. |
 | tools | Findings and selection/control trials with their measured outcomes. |
 | skprofile | Whole-graph suite findings and case-local findings retain native profile identity. |
+| claude-subagent, cursor-rules | Reserved common static evidence shapes. |
 
 [MUSTER-OWN] Optional structured locations can identify the report input, suite, case, evidence, rule, finding, group, trial or individual measurement. Locations degrade by available information. `logicalPath` identifies a configuration property such as `metadata.count`. `uri` identifies an observed portable source file and `uriBaseId` its documented root. A region includes only observed 1-based lines or columns. Omit unavailable components. A rule table entry contains stable ID, name, short description, layer, default level and an optional normative help URI. All references resolve to exactly one entry. An emitted finding has a normalized level and message plus its stable fingerprint. Preserve any native severity string; omit it when the source has none. For RFC-1, A2A, crosslayer, skills, SOP and skprofile, map native error to error and warning to warning. Across all layers, advisory maps to warning and info to note, including heartbeat. For sources with no native severity, map a conformance failure or execution error to error, and an informational or successful observation to note. Preserve the native case decision independently.
 
 [CONVENTION] The rule catalog and logical/physical location distinction follow SARIF 2.1.0's rule and result model. Fingerprint a canonical tuple of the layer, stable rule identity, portable source/logical location and stable native discriminator. Exclude translated messages, credentials, host paths and time. Order unordered collections by their stable identifiers in UTF-16 code-unit order; break otherwise equal keys using canonical projected bytes. Keep meaningful native order for cases in a manifest, observations, turns and findings. Use RFC 8785 canonical JSON, UTF-8 without a BOM or trailing newline. Relative source paths use forward slashes. Identical logical input must produce the same artifact identity across machines.
+
+## Optional origin and execution binding
+
+[MUSTER-OWN] The v1 schema accepts older reports without binding metadata.
+Consumers must tolerate missing optional values. A report's optional
+`toolName` and existing `toolVersion` describe the package that produced that
+envelope. A suite's optional `binding` preserves its originating
+`inputId`, `toolName`, `toolVersion` and ordered `artifacts` list, including
+when a merger changes the envelope's tool identity.
+
+| Suite binding field | Meaning |
+| --- | --- |
+| `artifacts` | Exact bytes consumed by the producer, identified by `role`, portable `id` and lowercase SHA-256 `sha256`. Roles are `manifest`, `fixture`, `checked-file`, `cassette` and `rule-pack`. Order triples by role, ID and digest in UTF-16 code-unit order. Collapse identical triples and retain distinct observed byte snapshots. |
+| `method`, `executions` | `static`, `live` or `replay`. Give the suite a method when its observed execution is homogeneous. Mixed suites identify observed executions by unique pairs of zero-based `caseIndex` into that suite's ordered case array and `method`, ordered numerically by index and then by method. Case IDs may repeat and are independent of these references. A case skipped before dispatch has no entry. |
+| `cassetteSha256` | Optional on replay executions. SHA-256 of canonical UTF-8 JSON over sorted pairs of logical filename and raw file SHA-256 for the tape files actually read, including the index when read. |
+| `models` | With `--report-include-model`, an execution can identify a requested model or known requested sampling for `subject` and `judge`. Sampling can contain finite numeric `temperature` and `topP` and a safe-integer `seed`. Order by role and then by canonical JSON and collapse identical observations. Replay can carry recorded requested model provenance. Apply the same privacy policy to all emitted fields. |
+| `ruleRevisions` | One entry per known originating rule, sorted by `ruleId` and resolving to the unchanged catalog. A revision carries at least one of `specVersion`, `rubricSha256`, `schemaSha256` and `rulePackSha256`. |
+
+A case may carry a reason when skipped or errored. Findings may carry a
+`baselineState` of `new`, `unchanged`, `updated` or `absent`, and an optional
+suppression with `owner`, `reason` and a calendar-date `expires`.
+`waivedFindings` is separate from case outcomes. With counts known for all
+suites, the report-level value sums those counts. Old reports can omit these
+fields, and merging does not manufacture origin, baseline or waiver facts.
+
+An explicit static finding policy writes `new` or `unchanged` on actionable
+findings when a baseline is supplied. An applicable waiver adds suppression
+metadata and counts once per visible finding, including a finding also marked
+`unchanged`. The report retains the native verdict. The CLI reports and returns
+the separate gate result. Merging retains the annotations and the native
+verdicts. Sum `waivedFindings` only when all merged suites supply it.
+
+A SARIF consumer can preserve `fingerprint` in a named
+`result.partialFingerprints` entry, copy `baselineState`, and represent waiver
+metadata as an `external` suppression with reason in `justification` and owner
+and expiry in the suppression property bag. Omit suppression `status` unless
+there is separate evidence of a workflow decision. [SARIF 2.1.0 §3.27.17, §3.27.23, §3.27.24 and §3.35](https://docs.oasis-open.org/sarif/sarif/v2.1.0/os/sarif-v2.1.0-os.html)
+
+A declarative rule-pack case references its own `rule-pack` catalog entries by
+their organization rule IDs. Its catalog description cites the named policy.
+The originating suite gives every emitted custom rule a `rulePackSha256`
+revision matching the digest of its consumed declaring `rule-pack` artifact.
+A built-in catalog entry keeps its existing authority. Reports retain the
+unwaived verdict when an explicit rule pack or waiver changes the gate.
 
 ## Existing report mappings
 

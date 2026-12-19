@@ -1,0 +1,3 @@
+muster: CTS manifest failed Appendix F.1 validation:
+  manifest: cannot read manifest "/tmp/no-such-manifest.yaml": ENOENT: no such file or directory, open '/tmp/no-such-manifest.yaml'
+exit=2

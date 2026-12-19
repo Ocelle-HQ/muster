@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
@@ -233,6 +233,23 @@ it("fails absent and empty replay, preserves native skips and leaves static-only
   for (const json of [true, false]) expect(await cli(flag("--replay"), json)).toEqual(await cli([], json));
 });
 
+it("explains an empty recording on a static-only manifest without creating a cassette", async () => {
+  write(manifest, {cases: cases.slice(0,1)});
+  const absent = await cli(flag("--record"));
+  expect(absent).toMatchObject({exit:0});
+  expect(absent.stderr).toContain("no eligible cases");
+  expect(existsSync(directory)).toBe(false);
+  mkdirSync(directory);
+  writeFileSync(tape("keep"), "foreign data");
+  for (const extra of [[], ["--force"]]) {
+    const populated = await cli([...flag("--record"), ...extra]);
+    expect(populated).toMatchObject({exit:0});
+    expect(populated.stderr).toContain("no eligible cases");
+    expect(readdirSync(directory)).toEqual(["keep.json"]);
+    expect(readFileSync(tape("keep"), "utf8")).toBe("foreign data");
+  }
+});
+
 it("rejects malformed preflight input, unsafe counts and record without endpoint", async () => {
   expect(await cli(flag("--record"))).toMatchObject({exit:2, stdout:""});
   for (const args of [["--replay"], ["--cassette", directory], [...flag("--replay"), "--record"],
@@ -272,6 +289,16 @@ it("never replaces existing recordings and rolls back its own additions on preco
   expect(await cli(flag("--record"))).toMatchObject({exit:2, stdout:"", stderr:expect.stringContaining("already exists")});
   expect(provider).not.toHaveBeenCalled();
   expect(files.map(name => readFileSync(join(directory, name), "utf8"))).toEqual(before);
+});
+
+it("re-records an existing cassette with --force", async () => {
+  const provider = scriptedProvider();
+  expect((await cli(flag("--record"))).exit).toBe(0);
+  provider.mockClear();
+  expect((await cli(flag("--record"))).exit).toBe(2);
+  expect(provider).not.toHaveBeenCalled();
+  expect((await cli([...flag("--record"), "--force"])).exit).toBe(0);
+  expect(provider).toHaveBeenCalled();
 });
 
 it("keeps the native verdict and reports only a safe warning when postcommit cleanup fails", async () => {

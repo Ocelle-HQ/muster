@@ -9,7 +9,8 @@
  * NFR-005: no provider SDKs; endpoint config via EndpointConfig argument only.
  */
 
-import { readFileSync } from "node:fs";
+import { observeReportDispatch } from "../../core/report/executions.js";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { FactParser } from "./lint.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
@@ -102,7 +103,7 @@ export class RecallProbeRunner {
 
     // Resolve the required fact from memory files.
     const parser = new FactParser();
-    const manifest = JSON.parse(readFileSync(probe.manifestPath, "utf8")) as { labels: Record<string, { private: boolean; timeSensitive: boolean }> };
+    const manifest = JSON.parse(readReportInputSync(probe.manifestPath, "fixture").toString("utf8")) as { labels: Record<string, { private: boolean; timeSensitive: boolean }> };
     const memoryFacts = parser.parse(probe.memoryPath, manifest);
     const userFacts = parser.parse(probe.userPath, manifest);
     const allFacts = [...memoryFacts, ...userFacts];
@@ -137,7 +138,7 @@ export class RecallProbeRunner {
 
         for (const turn of augmentedTurns) {
           messages.push({ role: "user", content: turn.content });
-          const response = await client.chat(messages, {});
+          const response = await observeReportDispatch({ role: "subject" }, () => client.chat(messages, {}));
           messages.push({ role: "assistant", content: response });
 
           // Grade the last assistant turn for recall of required fact.

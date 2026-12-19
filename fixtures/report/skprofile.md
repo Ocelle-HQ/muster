@@ -48,29 +48,29 @@
   - Finding: warning
     - Rule: skprofile&#47;reference&#45;not&#45;activated
     - Native severity: warning
-    - Fingerprint: bd7c9f5dac015cdf679aaa35b2037799caa3ced82bb9cd3764fa38f2af331213
+    - Fingerprint: 2af9e5bf237cb1d3ccd9c6f2beb1c13d9b8e9dddeaa25e566cb03c431d1ae277
     - Message: tactic id &#34;development&#45;bdd&#34; resolves on disk but is not in the activated set
     - Logical path: tactic&#45;references&#91;0&#93;&#46;id
 - Finding owner: Suite 1
   - Finding: warning
     - Rule: skprofile&#47;reference&#45;not&#45;activated
     - Native severity: warning
-    - Fingerprint: 60c646f251683ea6922f4428592cfabe270cc2c5b9d8a0a29955a8fbf3f2f811
+    - Fingerprint: 76bb10137793a87ef03676edb3edf66622daa98ba874a5d8f4e6e93c9e04820e
     - Message: tactic id &#34;development&#45;bdd&#34; resolves on disk but is not in the activated set
     - Logical path: tactic&#45;references&#91;0&#93;&#46;id
 - Finding owner: Suite 1 &#47; Case 1
   - Finding: warning
     - Rule: skprofile&#47;reference&#45;not&#45;activated
     - Native severity: warning
-    - Fingerprint: bd7c9f5dac015cdf679aaa35b2037799caa3ced82bb9cd3764fa38f2af331213
+    - Fingerprint: 9928d2c9d3833e4729a5fdcfbc6540215f74cf96375f7dbf72ff2f7702fb6f7e
     - Message: tactic id &#34;development&#45;bdd&#34; resolves on disk but is not in the activated set
     - Logical path: tactic&#45;references&#91;0&#93;&#46;id
 - Finding owner: Suite 1 &#47; Case 1
   - Finding: warning
     - Rule: skprofile&#47;reference&#45;not&#45;activated
     - Native severity: warning
-    - Fingerprint: 60c646f251683ea6922f4428592cfabe270cc2c5b9d8a0a29955a8fbf3f2f811
+    - Fingerprint: 5b23855d505a078190566db26ef22afc22e806729d2167b405fbac987290c97a
     - Message: tactic id &#34;development&#45;bdd&#34; resolves on disk but is not in the activated set
     - Logical path: tactic&#45;references&#91;0&#93;&#46;id
 
-Report artifact: 8271f1f4b46570c7a826a31c74256fb437dc8bcfb5f707f867cce22bc4087a10 2b7ddd6d88e831f899faa04e1188bfa5da85274a27dcaf1e1fd4d32cfdb1d4a6
+Report artifact: 8271f1f4b46570c7a826a31c74256fb437dc8bcfb5f707f867cce22bc4087a10 89c55e510109e4409ef8dc652740ea8775915b3cf7ca791149d9728fba6331cd

@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "mission_slug": "repo-config-and-run-01M8S4VQ",
+  "mission_id": "01M8S4VQ8NS8559BJSGRRC46RX",
+  "mission_branch": "kitty/mission-repo-config-and-run-01M8S4VQ",
+  "target_branch": "feat/wave-4-155",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "schemas/muster-config-v1.json",
+        "src/cli/repo-config.ts",
+        "src/cli/repo-inputs.ts",
+        "tests/repo/config.test.ts",
+        "tests/repo/input-custody.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "src/cli/repo-init.ts",
+        "tests/repo/init.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02",
+        "WP04"
+      ],
+      "write_scope": [
+        "docs/rubric/recorded-gaps.md",
+        "src/adapters/a2a/index.ts",
+        "src/adapters/heartbeat/index.ts",
+        "src/adapters/openclaw-sop/runner.ts",
+        "src/cli/index.ts",
+        "src/cli/repo-dispatch.ts",
+        "src/cli/repo-run.ts",
+        "src/cli/report/options.ts",
+        "src/cli/report/policy-options.ts",
+        "src/cli/report/writer.ts",
+        "src/cli/request-options.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "tests/repo/budget.test.ts",
+        "tests/repo/dispatch.test.ts",
+        "tests/repo/run.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-c"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/repository-run.md",
+        "examples/repo-run/agents/Soul.md",
+        "examples/repo-run/skills/review/SKILL.md",
+        "examples/repo-run/tools/TOOLS.md",
+        "site/src/content/docs/reference/cli.md",
+        "tests/repo/quickstart.test.ts",
+        "tests/report/release-contract.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-b",
+        "lane-c"
+      ],
+      "parallel_group": 3
+    }
+  ],
+  "computed_at": "2026-12-01T16:02:46.622981+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP02",
+        "wp_b": "WP04",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts', 'docs/rubric/recorded-gaps.md' vs 'docs/rubric/recorded-gaps.md'; WP04 depends on WP02"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

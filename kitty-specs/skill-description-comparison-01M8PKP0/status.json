@@ -1,5 +1,5 @@
 {
-  "event_count": 48,
+  "event_count": 52,
   "last_event_id": "01M8PPXGWZ9X40S4E6JRSC0X2M",
   "materialized_at": "2026-11-30T17:09:23.487426+00:00",
   "mission_number": "8",
@@ -19,31 +19,64 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8PPXET2BHG3JEDBFTEJ3X55",
-      "last_transition_at": "2026-11-30T17:09:21.346105+00:00"
+      "last_transition_at": "2026-11-30T17:09:21.346105+00:00",
+      "review_result": null,
+      "shell_pid": 57218,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
     },
     "WP02": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8PPXFGAWSQRYY7BBA1XCQWZ",
-      "last_transition_at": "2026-11-30T17:09:22.058706+00:00"
+      "last_transition_at": "2026-11-30T17:09:22.058706+00:00",
+      "review_result": null,
+      "shell_pid": 60113,
+      "subtasks": {
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
     },
     "WP03": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8PPXG6DN3FC33GX2QYDXVQJ",
-      "last_transition_at": "2026-11-30T17:09:22.765087+00:00"
+      "last_transition_at": "2026-11-30T17:09:22.765087+00:00",
+      "review_result": null,
+      "shell_pid": 74602,
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
     },
     "WP04": {
       "actor": "merge",
+      "agent": "codex",
       "force_count": 1,
       "lane": "done",
       "last_event_id": "01M8PPXGWZ9X40S4E6JRSC0X2M",
-      "last_transition_at": "2026-11-30T17:09:23.487426+00:00"
+      "last_transition_at": "2026-11-30T17:09:23.487426+00:00",
+      "review_result": null,
+      "shell_pid": 83960,
+      "subtasks": {
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      }
     }
   }
 }

@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "mission_slug": "cursor-rules-adapter-01M8S0AT",
+  "mission_id": "01M8S0AT5T4GW4KG5KQRAQM4DC",
+  "mission_branch": "kitty/mission-cursor-rules-adapter-01M8S0AT",
+  "target_branch": "feat/wave-3-153",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "docs/rubric/cursor-rules.md",
+        "docs/rubric/index.md",
+        "docs/rubric/recorded-gaps.md",
+        "site/src/content/docs/rubric/index.md",
+        "site/src/content/docs/rubric/recorded-gaps.md",
+        "src/adapters/cursor-rules/index.ts",
+        "tests/cursor-rules/static.test.ts",
+        "tests/scripts/check-register-schema.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "examples/cursor-rules/rules/always.mdc",
+        "examples/cursor-rules/rules/ignored.md",
+        "examples/cursor-rules/rules/manual.mdc",
+        "examples/cursor-rules/rules/nested/bad-globs.mdc",
+        "fixtures/report/cursor-rules.json",
+        "fixtures/report/cursor-rules.junit.xml",
+        "fixtures/report/cursor-rules.md",
+        "fixtures/report/merged/stack.json",
+        "fixtures/report/merged/stack.junit.xml",
+        "scripts/generate-report-fixtures.mts",
+        "site/src/content/docs/reference/cli.md",
+        "src/cli/index.ts",
+        "src/cli/report/static.ts",
+        "src/core/report/authority.ts",
+        "tests/cursor-rules/cli.test.ts",
+        "tests/report/binding-cli.test.ts",
+        "tests/report/markdown-integration.test.ts",
+        "tests/report/merge-release.test.ts",
+        "tests/report/merge.test.ts",
+        "tests/report/release-contract.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T14:36:46.132400+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

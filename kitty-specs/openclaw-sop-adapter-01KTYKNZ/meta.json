@@ -6,6 +6,7 @@
   "mission_slug": "openclaw-sop-adapter-01KTYKNZ",
   "mission_type": "software-dev",
   "slug": "openclaw-sop-adapter-01KTYKNZ",
-  "target_branch": "main",
-  "source_description": "SOP adapter: binary + judge compliance probes and adversarial injection/scope-escape probes against an AGENTS.md operating policy; safety-critical rules graded pass^k; muster-published rule rubric. v1-extended layer 2 of 3."
+  "source_description": "SOP adapter: binary + judge compliance probes and adversarial injection/scope-escape probes against an AGENTS.md operating policy; safety-critical rules graded pass^k; muster-published rule rubric. v1-extended layer 2 of 3.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

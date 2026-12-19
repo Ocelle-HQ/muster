@@ -1,0 +1,153 @@
+{
+  "event_count": 32,
+  "last_event_id": "01M9W305B10EKZFYJHCT1K451F",
+  "materialized_at": "2026-12-15T05:32:26.849601+00:00",
+  "mission_number": "19",
+  "mission_slug": "recording-policy-consistency-01M9PG3K",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "M44RevWP01",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W304X4466MT77D8BYYWH54",
+      "last_transition_at": "2026-12-15T05:32:26.404188+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: additive module, gates identical to baseline",
+        "Independent review PASS: single owned file (+25, e454e24), API + pinned texts byte-verified vs IC-02/P1; gates re-run green (183 files, 3267|4 skipped == baseline); red-first + 7-mutant smoke re-run on scratch; interpretations sound; regression-coverage N/A (additive, unwired); shared files untouched."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://recording-policy-consistency-01M9PG3K/WP01-cassette-publication-helper/review-cycle-1.md",
+        "reviewer": "M44RevWP01",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done"
+      },
+      "tracker_refs": [
+        "#212"
+      ]
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "M44RevWP02",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W3052C30MJNXNED8AY172E",
+      "last_transition_at": "2026-12-15T05:32:26.572820+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: keyless record + warning, deliberate test updates, gates +1",
+        "Approved (reviewer M44RevWP02, independent). Re-ran proofs on scratch: red-first reproduces all 3 recorded failures; planted guards (sop key condition, runBaseline guard) caught by the inverted/updated assertions; restore green 41/41. Gate re-run: typecheck green, 183 files, 3268|4 (baseline +1 = keyless test). Scope: owned_files only; index.ts single line at :1601 ctor call (region-confined); crosslayer.test.ts hunks only at :88 flip + keyless it block, :93 untouched; memory-cassette/src-core untouched. Three guards dropped in lockstep, resolveApiKey thread fully deleted (zero residue, zero old-message test matches), warning names env var never value, record-mode gated with env read short-circuited. Activity Log interpretations sound."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://recording-policy-consistency-01M9PG3K/WP02-crosslayer-credential-policy/review-cycle-1.md",
+        "reviewer": "M44RevWP02",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done",
+        "T007": "done"
+      },
+      "tracker_refs": [
+        "#212"
+      ]
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "M44RevWP03b",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 1,
+      "lane": "done",
+      "last_event_id": "01M9W3056RDZ71QXM9WCWEJN0W",
+      "last_transition_at": "2026-12-15T05:32:26.712128+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: unified refusal behind --force, 10 files, +4 tests, anchors re-mapped",
+        "Review fixes committed as 440a6b7: behave prefix + restored assertion; gates green",
+        "Re-review of fix commit 440a6b7: both blocking findings resolved. Diff confined to the two sites (index.ts:754 prefix; memory.test.ts:401 assertion). CLI probe shows 'behave run: --force is meaningful only with --record' exit 2; plant drills: message-only regression reddens the restored assertion at :401 on the intended message; bare-throw plant shows probe discriminates. Gates green: typecheck clean, 183 files 3272 passed | 4 skipped."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review": null,
+      "review_result": {
+        "reference": "review-cycle://recording-policy-consistency-01M9PG3K/WP03-refuse-or-force-wiring/review-cycle-2.md",
+        "reviewer": "M44RevWP03b",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": null,
+      "shell_pid_created_at": null,
+      "subtasks": {
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      },
+      "tracker_refs": [
+        "#212"
+      ]
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "M44RevWP04",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W305B10EKZFYJHCT1K451F",
+      "last_transition_at": "2026-12-15T05:32:26.849601+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: docs-only refusal + --force rewrite, 4 owned surfaces, gates identical to baseline",
+        "Independent review PASS (df2230a, lane-c). Docs-only diff (4 owned files, 0 src/tests lines). All four IC-06 surfaces rewritten; no stale fresh-destination/exclusive-publication/API-key-required wording left in docs/. Every claim verified against lane code: refusal message 'Cassette target already exists: <name>' (cassette-publication.ts), exit 2 via runCli catch, refusal set incl. _suite-index.json on all paths (recordTargets, uncapped behave preflight index.ts:893-899, capped prepareCappedBehaveRecording, skills/heartbeat ctor), --force help + discipline-line wording, endpoint-only crosslayer guard + record-gated stderr warning naming the unset var. Gates re-run: typecheck exit 0; 183 files / 3272 passed + 4 skipped — identical to baseline. Regression coverage N/A (no test changes). Interpretations recorded by implementer judged sound."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://recording-policy-consistency-01M9PG3K/WP04-recording-policy-docs/review-cycle-1.md",
+        "reviewer": "M44RevWP04",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T013": "done",
+        "T014": "done"
+      },
+      "tracker_refs": [
+        "#212"
+      ]
+    }
+  }
+}
