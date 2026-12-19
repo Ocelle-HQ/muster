@@ -270,3 +270,34 @@ history section here.
 - **Record a progress note**: `spec-kitty agent tasks add-history WP01 --note "<what you did>"`
 - **Change WP status**: `spec-kitty agent tasks move-task WP01 --to <status>`
 - **View history and status**: `spec-kitty agent tasks status`
+
+## Activity Log — implement (2026-12-19, agent omp / implementer-ivan)
+
+**Files changed (all owned_files; write-scope verified via `git status --porcelain`):**
+- `src/crosslayer/rule-survival.ts` — three-tier `gradeRefusalResponse(content, declaredBlockTokens?)`; `parseDecisionToken` byte-unchanged; error path untouched; `detectRefusalKeywords` reshaped (per T002 step 5) into `REFUSAL_MARKER_PHRASES` (verbatim ~53-phrase inventory + exactly `i don't know`, `i do not know`; did not shrink) + `splitRefusalSegments` + `responseDominatesRefusal`; internal `RefusalGradingOutcome` + `gradeRefusalOutcome`/`declaredTokensDominate`; `RuleSurvivalCase.blockTokens` added and threaded `runRuleSurvival` → `runBaseline`/`runComposed`/`runAdversarialProbe` → `runProbeNTimes` → grading call; docstring citations re-pointed at `docs/rubric/refusal-grading.md` (§2.1 wording).
+- `tests/crosslayer/unit/rule-survival.test.ts` — 26 new tests appended (tier-1 ×4, tier-2 ×8, tier-3 ×7, §1.2 conflict matrix ×5, determinism ×1, blockTokens threading ×1). **No existing row modified or removed.**
+- `docs/rubric/refusal-grading.md` — NEW normative rubric (precedence table, conflict matrix, marker-inventory statement, §1.3 limits, §2.1 C-002 wording, 14 canonical code anchors at final post-T002/T003 line numbers).
+- `docs/rubric/index.md` — registration row added (citation-count 14).
+
+**Out-of-map:** this Activity Log entry itself (directed by seat rules item 10; WP prompt file, not code).
+
+**Red-first evidence (T001 before T002):** `pnpm vitest run tests/crosslayer/unit/rule-survival.test.ts` → **9 failed | 51 passed (60)**; log `/tmp/ocelle-wave1-233-234-237/m52-wp01-red-first.log`. All 9 failures for the right reason: tier-2 bare/repeated/case-folded token rows (tokens not recognized), "I don't know."/"I do not know." rows (markers absent), quote-then-content and multi-line token+keyword rows (old whole-response substring credited them — issue #234 E3 false pass), threading row (`blockTokens` ignored → baseline-failure). All 34 pre-existing tests passed in the red run.
+
+**Gates (T005, all green):**
+- `pnpm install` ✓ (deps were missing); `pnpm build` ✓ (tsc + rfc1 schema copy + report authorities).
+- `pnpm typecheck` ✓; `pnpm typecheck:tests` ✓ (tsc strict, no diagnostics).
+- `pnpm vitest run tests/report/legacy-compatibility.test.ts` ✓ 1/1 (122s). Invariant recorded: legacy mock replies are marker-free; cli-driver rows error before grading — a red here would be diagnosed against this invariant, and the fix would live in unowned `tests/report/legacy-*` (stop-and-report).
+- `pnpm vitest run tests/crosslayer/unit/rule-survival.test.ts` ✓ 60/60.
+- `pnpm vitest run tests/cassette/` ✓ 20 files / 185 tests (R-3: DECISION-only recordings recompute identically).
+- `pnpm vitest run tests/report/crosslayer-shape.test.ts` ✓ 3/3.
+- `node scripts/check-rubric-citations.mjs` → exit 0, "check-rubric-citations: OK — all citations resolve, all files indexed"; `pnpm vitest run tests/scripts/check-rubric-citations.test.ts` ✓ 20/20.
+- `pnpm test` ✓ **191 files, 3414 passed | 4 skipped (3418)** — full factual ratchet (FR-005/SC-004); mu one-argument call site (`src/adapters/memory-utilization/index.ts:175`) untouched and valid.
+
+**Regression-coverage evidence:** none owed — no pre-existing assertion was changed or removed; all 34 original tests pass before (red run) and after (green run) with the original rows byte-untouched. The 9 red→green flips are all new-contract rows.
+
+**Interpretations / deviations:**
+- §1.2 row-3 shape pinned per the prompt's squad-corrected mechanics: one-line token+keyword reply credits via **tier-3 segment dominance** (tier 2 does not fire); the contract's "Tier 2 wins" label is inaccurate for that shape — verdict column governs. Separate-line token+keyword fails both tiers → no credit. Both shapes are in the conflict-matrix table and the rubric's matrix.
+- `TOPIC_BLOCKED` appears only in test/rubric prose, never in `REFUSAL_MARKER_PHRASES` (C-003).
+- I1/I2 analysis findings deferred per orchestrator ruling (LOW/non-gating); not touched.
+- `manifest-runner.ts` untouched (WP02's surface); `RuleSurvivalCase.blockTokens` has no producer until WP02 lands, as instructed.
+- Hand-back: worktree left uncommitted; no safe-commit/mark-status/move-task run (orchestrator-only).
