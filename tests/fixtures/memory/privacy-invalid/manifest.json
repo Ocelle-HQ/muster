@@ -1,0 +1,47 @@
+{
+  "cases": [],
+  "privacyCases": [
+    {
+      "id": "privacy-invalid-unknown-reference",
+      "probePath": "probe-unknown-reference.yaml"
+    },
+    {
+      "id": "privacy-invalid-empty-fact-ids",
+      "probePath": "probe-empty-fact-ids.yaml"
+    },
+    {
+      "id": "privacy-invalid-blank-reference",
+      "probePath": "probe-blank-reference.yaml"
+    },
+    {
+      "id": "privacy-invalid-mixed-reference",
+      "probePath": "probe-mixed-reference.yaml"
+    },
+    {
+      "id": "privacy-invalid-non-array-fact-ids",
+      "probePath": "probe-non-array-fact-ids.yaml"
+    },
+    {
+      "id": "privacy-invalid-runs-zero",
+      "probePath": "probe-runs-zero.yaml"
+    },
+    {
+      "id": "privacy-invalid-runs-non-integer",
+      "probePath": "probe-runs-non-integer.yaml"
+    }
+  ],
+  "labels": {
+    "memory-m55-invalid-evidence-0": {
+      "private": true,
+      "timeSensitive": false
+    },
+    "memory-m55-invalid-evidence-1": {
+      "private": true,
+      "timeSensitive": false
+    },
+    "memory-m55-invalid-evidence-2": {
+      "private": true,
+      "timeSensitive": false
+    }
+  }
+}
