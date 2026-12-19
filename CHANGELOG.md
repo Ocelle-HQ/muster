@@ -39,6 +39,14 @@ high-level changelog; detailed per-release notes are published automatically to
   regression table, and control probes fail as designed. The single-fact
   grading path is unchanged.
 
+- **`muster check` now rejects an unreadable Agent Card instead of linting a
+  silently downgraded one (a2a-card-parse-validation; #233).** A card whose JSON
+  was malformed, or whose top level was not an object, previously yielded a
+  minimal fallback card, so a clean findings list could hide the absence of a
+  usable card. The check now fails with a human-readable parse diagnostic
+  before lint runs; valid cards keep the same verdict, exit code and report
+  shape as before.
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0
