@@ -72,5 +72,5 @@ export function createReportFinalizer(errLine: (line: string) => void, publish =
     }
     return exitCode;
   }
-  return { defer, finish };
+  return { defer, finish, cancel() { pending = undefined; } };
 }

@@ -47,6 +47,13 @@ high-level changelog; detailed per-release notes are published automatically to
   before lint runs; valid cards keep the same verdict, exit code and report
   shape as before.
 
+- **Invalid privacy probes are rejected before any case runs
+  (privacy-probe-validation; #237).** A malformed probe (missing or wrongly
+  typed private facts) could reach case execution before validation, so a run
+  that should never have started could touch private facts. Probe validation
+  now runs first: an invalid probe fails the run with a diagnostic and no case
+  starts; valid probes behave exactly as before.
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0

@@ -75,8 +75,8 @@ import type { Violation } from "../core/report.js";
 import type { FieldTrace } from "../adapters/rfc1/field-trace.js";
 import { parseExplain, renderExplanation } from "./explain.js";
 import { createFieldTraceAdapter, rfc1Adapter } from "../adapters/rfc1/index.js";
-// Memory adapter registration (FR-001, C-001: only the factory is imported here).
-import { createMemoryAdapter, validateCapturedProbes, type AdapterManifest, type AdapterOptions } from "../adapters/memory/index.js";
+// Memory adapter registration (FR-001, C-001) + privacy input-error class (deep import per contract §3).
+import { createMemoryAdapter, validateCapturedProbes, type AdapterManifest, type AdapterOptions } from "../adapters/memory/index.js"; import { PrivacyProbeInputError } from "../adapters/memory/privacy.js";
 import {
   HeartbeatAdapter,
   checkHeartbeatFile,
@@ -1099,7 +1099,7 @@ async function doMemoryRun(
     result = await withReportExecutionSource(selectedSource, () => adapter.run(manifest, adapterOptions));
     if (!result.interruption) cassette?.finish(io.errLine);
   } catch (error) {
-    throw new ExecutionError(
+    throw error instanceof PrivacyProbeInputError ? error : new ExecutionError(
       `memory adapter run failed: ${errorMessage(error)}`
     );
   }
@@ -3526,8 +3526,8 @@ export async function runCli(
         ? 0
         : 2;
     }
-    if (error instanceof ExecutionError || error instanceof CassetteIntegrityError) {
-      io.errLine(`muster: ${error.message}`);
+    if (error instanceof ExecutionError || error instanceof CassetteIntegrityError || error instanceof PrivacyProbeInputError) {
+      io.errLine(`muster: ${error.message}`); if (error instanceof PrivacyProbeInputError) reports.cancel();
     } else {
       io.errLine(`muster: unexpected error: ${errorMessage(error)}`);
     }

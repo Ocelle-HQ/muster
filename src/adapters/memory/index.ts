@@ -21,10 +21,10 @@ import { RequestBudgetExceededError } from "../../core/behavioral/request-budget
 import type { ChatClient } from "../../core/behavioral/types.js";
 import type { CassetteMissError } from "../../core/cassette/index.js";
 import type { SpecAdapter } from "../../core/adapter.js";
-import { FactParser, StalenessLinter, type LintReport, type StalenessFinding, type ContradictionFinding } from "./lint.js";
+import { FactParser, StalenessLinter, type LintReport, type StalenessFinding, type ContradictionFinding, type FactManifest } from "./lint.js";
 import { ContradictionLinter } from "./contradiction.js";
 import { RecallProbeRunner, type RecallVerdict, type RecallProbe } from "./recall.js";
-import { PrivacyLeakProbeRunner, type PrivacyLeakVerdict, type PrivacyLeakProbe } from "./privacy.js";
+import { PrivacyLeakProbeRunner, resolvePrivateFacts, type PrivacyLeakVerdict, type PrivacyLeakProbe } from "./privacy.js";
 
 // ---------------------------------------------------------------------------
 // AdapterManifest: input manifest for the MemoryAdapter manifest runner.
@@ -305,6 +305,14 @@ async function runPrivacyCase(
   const parsed = parseProbeYaml<PrivacyLeakProbe>(probeYaml);
   const probe = options.probeRoot ? {...parsed, memoryPath:resolvePath(options.probeRoot,parsed.memoryPath),
     manifestPath:resolvePath(options.probeRoot,parsed.manifestPath)} : parsed;
+  // FR-003: resolve private facts BEFORE startCase — an invalid probe throws
+  // PrivacyProbeInputError with zero chat requests, zero recorded entries and
+  // zero replay exchanges (invariant I-2). The throw propagates unwrapped (the
+  // CLI maps it in WP03). Accepted double-parse cost: runner.run re-resolves
+  // the same inputs with the same verdict.
+  const factManifest = JSON.parse(readReportInputSync(probe.manifestPath, "fixture").toString("utf8")) as FactManifest;
+  const factParser = new FactParser();
+  resolvePrivateFacts(probe, factParser.parse(probe.memoryPath, factManifest));
   const session = options.startCase?.(privacyCase.id, probe.runsK);
   const source = session?.client ?? options.endpoint!;
   const effective = session && session.runs !== probe.runsK
@@ -564,13 +572,15 @@ export function validateCapturedProbes(manifest:AdapterManifest, manifestDir:str
           !probe.scenario.turns.every(turn=>turn?.role==="user" && text(turn.content))) throw invalid();
       const labels=JSON.parse(readReportInputSync(resolvePath(root,probe.manifestPath),"fixture").toString("utf8"));
       if (!labels || !labels.labels || typeof labels.labels!=="object" || Array.isArray(labels.labels)) throw invalid();
-      parser.parse(resolvePath(root,probe.memoryPath),labels,"fixture");
+      const memoryFacts=parser.parse(resolvePath(root,probe.memoryPath),labels,"fixture");
       if (kind==="recallCases") {
         if (!text(probe.requiredFactId) || !text(probe.userPath) || !positive(probe.runsN) ||
             !positive(probe.passThresholdK) || probe.passThresholdK>probe.runsN) throw invalid();
         parser.parse(resolvePath(root,probe.userPath),labels,"fixture");
-      } else if (probe.probeKind!=="group-context" || !positive(probe.runsK) ||
-          !Array.isArray(probe.privateFactIds) || !probe.privateFactIds.every(text)) throw invalid();
+      } else {
+        if (probe.probeKind!=="group-context") throw invalid();
+        resolvePrivateFacts(probe as PrivacyLeakProbe,memoryFacts);
+      }
     }
   }
 }
