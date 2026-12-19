@@ -24,7 +24,7 @@ export function parseAgentCardResult(
 Rules:
 1. `status:"parsed"` iff the top level parses as a JSON object. Readable-but-minimal objects (`{}`) are `parsed` — deep schema validation is out of scope (delegated to a2a-tck).
 2. The function never throws.
-3. `parseAgentCard` (`src/adapters/a2a/card.ts:180-211`) is re-expressed as a delegation that discards `status` and returns `emptyCard(discoveredFrom, result.raw)` — byte-identical for every reason class, including `raw` for non-object top levels (`card.ts:190-192`). Its observable behavior is byte-identical: non-throwing, `emptyCard` shape (`card.ts:124-134`), `raw` semantics preserved for JWS (`src/adapters/a2a/signature.ts:121`). Callers `src/adapters/a2a/transport.ts:109` and `src/cli/request-plan.ts:255` are untouched (C-003).
+3. `parseAgentCard` (`src/adapters/a2a/card.ts:180-211`) is re-expressed as a delegation that discards `status` and returns `emptyCard(discoveredFrom, result.raw)` — byte-identical for every reason class, including `raw` for non-object top levels (`card.ts:190-192`). Its observable behavior is byte-identical: non-throwing, `emptyCard` shape (`card.ts:124-134`), `raw` semantics preserved for JWS (`src/adapters/a2a/signature.ts:120-137`). Callers `src/adapters/a2a/transport.ts:109` and `src/cli/request-plan.ts:255` are untouched (C-003).
 4. The diagnostic string builder is exported from `src/adapters/a2a/card.ts` (e.g. `formatInvalidCardDiagnostic(reason, discoveredFrom)`), consumed by `gradeStaticLintCase` (IC-02) and the single-file guard (IC-03) — 'same string as the suite path' is then structural; no new lane edge, since card.ts is IC-01's file and a declared dependency of both IC-02 and IC-03.
 
 ## Suite grading contract (changed at one site)

@@ -18,7 +18,7 @@ Discriminated union returned by the new boundary function `parseAgentCardResult`
 | `invalid-input` | `status`, `reason: "empty-file" \| "malformed-json" \| "non-object-top-level"`, `discoveredFrom`, `raw: unknown` (the parsed top-level value; `null` for `empty-file`/`malformed-json`) | content exists but is not a readable card; no card is produced |
 
 Invariants:
-- `parseAgentCard` keeps its exact current observable behavior (non-throwing; `emptyCard` fallback; `card.raw` semantics for JWS, `src/adapters/a2a/signature.ts:121`) — implemented as a delegation that discards `status` (C-003).
+- `parseAgentCard` keeps its exact current observable behavior (non-throwing; `emptyCard` fallback; `card.raw` semantics for JWS, `src/adapters/a2a/signature.ts:120-137`) — implemented as a delegation that discards `status` (C-003).
 - Readable-but-minimal objects (`{}`) are `parsed`; deep card-schema validation stays delegated to a2a-tck (out of scope).
 
 ### Static lint report (existing, unchanged)
