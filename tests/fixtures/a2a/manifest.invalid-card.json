@@ -1,0 +1,35 @@
+{
+  "adapter": "a2a",
+  "cases": [
+    {
+      "id": "static-empty-card",
+      "description": "zero-byte card fixture is classified empty-file at the parse boundary",
+      "cardSource": "cards/empty.json",
+      "gradingClass": "static-lint"
+    },
+    {
+      "id": "static-truncated-card",
+      "description": "truncated card fixture (QA3-003 reproduction shape) is classified malformed-json",
+      "cardSource": "cards/truncated.json",
+      "gradingClass": "static-lint"
+    },
+    {
+      "id": "static-null-card",
+      "description": "null top-level card fixture is classified non-object-top-level",
+      "cardSource": "cards/null.json",
+      "gradingClass": "static-lint"
+    },
+    {
+      "id": "static-array-card",
+      "description": "array top-level card fixture is classified non-object-top-level",
+      "cardSource": "cards/array.json",
+      "gradingClass": "static-lint"
+    },
+    {
+      "id": "static-scalar-card",
+      "description": "scalar top-level card fixture is classified non-object-top-level",
+      "cardSource": "cards/scalar.json",
+      "gradingClass": "static-lint"
+    }
+  ]
+}

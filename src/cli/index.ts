@@ -93,7 +93,7 @@ import {
   peekManifestKind,
   type ManifestSummary as A2aManifestSummary,
 } from "../adapters/a2a/index.js";
-import { parseAgentCard } from "../adapters/a2a/card.js";
+import { formatInvalidCardDiagnostic, parseAgentCardResult } from "../adapters/a2a/card.js";
 import {
   formatBehaveHuman,
   formatCtsHuman,
@@ -546,8 +546,14 @@ async function doCheck(
   if (opts.adapter === "a2a") {
     const abs = toAbsolute(soul);
     const raw = (await readCheckedSoul(source, abs, "agent card")).toString("utf8");
-    const card = parseAgentCard(raw, abs);
-    const report = a2aLintCard(card);
+    const parse = parseAgentCardResult(raw, abs);
+    if (parse.status === "invalid-input") {
+      // M51 PD-2 (single-file half): an unparseable card exits 1 with the
+      // suite-path diagnostic — no lint report, no projection (closes E4).
+      io.outLine(formatInvalidCardDiagnostic(parse.reason, abs));
+      return 1;
+    }
+    const report = a2aLintCard(parse.card);
     io.outLine(a2aSerializeLintReport(report));
     capture?.("a2a", (locate) => projectA2aCheck(report, locate(abs)));
     return report.ok ? 0 : 1;
@@ -2010,7 +2016,14 @@ function formatA2aSummaryHuman(summary: A2aManifestSummary): string {
     } else if (result.passed) {
       lines.push(`  PASS ${result.id}: ${result.description}`);
     } else {
-      lines.push(`  FAIL ${result.id}: ${result.description}`);
+      // M51 PD-7: a failed case carrying detail.error (invalid card input,
+      // unreadable fixture) surfaces the error inline; other lines unchanged.
+      const error = result.detail?.["error"];
+      lines.push(
+        typeof error === "string"
+          ? `  FAIL ${result.id}: ${result.description} — ${error}`
+          : `  FAIL ${result.id}: ${result.description}`
+      );
     }
   }
   return lines.join("\n");

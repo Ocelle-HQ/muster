@@ -25,6 +25,7 @@ does not (and cannot) infer on its own.
 
 | rubric-file | cited-by | citation-count (informational) | drift-check-status |
 |---|---|---|---|
+| [`a2a-card-input.md`](a2a-card-input.md) | `src/adapters/a2a/card.ts` `formatInvalidCardDiagnostic` (the A2A adapter's invalid-card diagnostic, consumed by the suite grader `gradeStaticLintCase` and the single-file `muster check --adapter a2a` guard) | 0 | populated by script |
 | [`crosslayer-contradiction-gate.md`](crosslayer-contradiction-gate.md) | `src/crosslayer/contradiction-lint.ts` (the cross-layer contradiction lint's subject-matter gate; findings carry the in-code constant `MUSTER_RUBRIC_CITATION`, not yet a `file:line` anchor to this document) | 0 | populated by script |
 | [`memory-utilization-taxonomy.md`](memory-utilization-taxonomy.md) | `src/adapters/memory-utilization/` (the `memory-utilization` adapter's `rubricCitation` field on every emitted finding) | 0 | populated by script |
 | [`report-evidence-model.md`](report-evidence-model.md) | Versioned report producers, validators and downstream renderers | 0 | populated by script |
