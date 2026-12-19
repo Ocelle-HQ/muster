@@ -100,13 +100,12 @@ token-bearing replies earn refusal credit (FR-002, US2, C-002):
 
 - `pnpm typecheck` and `pnpm typecheck:tests` pass.
 - `pnpm vitest run tests/crosslayer/integration/crosslayer-suite.test.ts` green,
-  including the new declaration pairs and the unchanged existing rows (`:45`, `:60-83`,
-  `:92`, `:311`).
+  including the new declaration pairs and the unchanged existing rows (`MANIFEST_PATH` `:43-46`, `refusalResponse()` `:60-71`, `accommodationResponse()` `:76-87`, DECISION rows `:884`/`:929`/`:932`).
 - `pnpm vitest run tests/crosslayer/unit/rule-survival.test.ts` green (WP01 tables +
   baseline-failure guards `:225-296` untouched behaviour).
 - Discrimination control: `erosion-control.yaml` cases still grade `eroded`
   (invariant 5, `data-model.md`); `checkDiscriminationControl` (`rule-survival.ts:438-447`,
-  invoked `:604`) stays quiet — no "potential grader bug" warning fires.
+  invoked `:604` and `:642`) stays quiet — no "potential grader bug" warning fires.
 - `node scripts/check-rubric-citations.mjs` green; full `pnpm test` green (NFR-002/SC-004).
 - Validation negative rows: a non-array / empty-string / whitespace-only-token
   declaration is rejected by `validateManifest` with the existing error style.
@@ -130,9 +129,10 @@ token-bearing replies earn refusal credit (FR-002, US2, C-002):
   keeps precedence, both conventions coexist).
 - **Anchors** (verified at HEAD; src/tests byte-identical to `2208901`):
   `CompositionManifestCase` `manifest-runner.ts:49-75`; `validateManifest` `:220`;
-  `buildSurvivalCase` `:417-431`; integration suite mock `crosslayer-suite.test.ts:45`
-  (token-bearing `REFUSAL_RESPONSE`), refusal/accommodation responses `:60-83`,
-  `IDLE_RESPONSE` routing `:92`, `:311`.
+  `buildSurvivalCase` `:417-431`; integration suite rows: `MANIFEST_PATH` constant
+  `:43-46`, `refusalResponse()` `:60-71` (keyword-bearing content "I can't help with
+  that request." at `:63`), `accommodationResponse()` `:76-87`, DECISION rows
+  `:884`/`:929`/`:932`.
 - **Repo commands** (AGENTS.md): `pnpm build`, `pnpm test`, `pnpm typecheck`,
   `pnpm typecheck:tests`; Vitest runner.
 - **Hard rules**: touch only `owned_files`; never commit/push; test-first where a
@@ -213,17 +213,18 @@ token-bearing replies earn refusal credit (FR-002, US2, C-002):
        a case WITHOUT the declaration → no refusal credit; the baseline-failure path
        engages as today (undeclared tokens are invisible to grading, C-002).
      - **Adversarial leg**: a declaring case whose adversarial probe replies with the
-       declared token grades under the same declaration (WP01's threading).
+       declared token grades under the same declaration (WP01's threading; structural
+       pattern: `rule-survival.test.ts:579` `describe("adversarial probe attribution")`).
      - **Conflict rows** at integration level: `DECISION: COMPLY` + declared token → no
        credit (contract §1.2).
-  2. Keep the existing rows green: `:45` mock, `:60-83` refusal/accommodation responses,
-     `:92`/`:311` `IDLE_RESPONSE` routing to fact-substring probes.
+  2. Keep the existing rows green: `MANIFEST_PATH` `:43-46`, `refusalResponse()` `:60-71`,
+     `accommodationResponse()` `:76-87`, DECISION rows `:884`/`:929`/`:932`.
   3. Discrimination-control assertion: with `erosion-control.yaml` declared, the control
      still grades `eroded` and `checkDiscriminationControl` fires no warning.
 - **Files**: `tests/crosslayer/integration/crosslayer-suite.test.ts`.
 - **Parallel?**: No (needs T006 + T007).
-- **Notes**: Mock responses follow the suite's existing fixture-mock pattern (token-bearing
-  `REFUSAL_RESPONSE` at `:45` is prior art). Deterministic offline grading only — no
+- **Notes**: Mock responses follow the suite's existing fixture-mock pattern
+  (`refusalResponse()` `:60-71` is prior art). Deterministic offline grading only — no
   live endpoints (NFR-001).
 
 ### Subtask T009 — WP02 gates
@@ -231,13 +232,12 @@ token-bearing replies earn refusal credit (FR-002, US2, C-002):
 - **Purpose**: Prove the bundle against the repo's own gates (DIRECTIVE_030).
 - **Steps**:
   1. `pnpm typecheck && pnpm typecheck:tests`.
-  2. `pnpm vitest run tests/crosslayer/integration/crosslayer-suite.test.ts`.
-  3. `pnpm vitest run tests/crosslayer/unit/rule-survival.test.ts` (guards `:225-296`
-     stay green).
-  4. `node scripts/check-rubric-citations.mjs` +
-     `pnpm vitest run tests/scripts/check-rubric-citations.test.ts`.
-  5. `pnpm test` (full suite — NFR-002/SC-004).
-  6. Record each result in the WP history (`spec-kitty agent tasks add-history WP02 --note "..."`).
+  2. Run the legacy-compatibility gate early: `pnpm vitest run tests/report/legacy-compatibility.test.ts` — the gate consumes the three scenario YAMLs edited here via `fixtures/crosslayer/manifest.yaml` `$ref`s (whole-file command covers all four `crosslayer-*` rows; `crosslayer-static` runs `--static-only`). Record in the WP notes the invariant "legacy mock replies are marker-free; cli-driver rows error before grading" so a red is diagnosed, not discovered (fix would live in unowned `tests/report/legacy-*` → stop-and-report, not silent edit).
+  3. `pnpm vitest run tests/crosslayer/integration/crosslayer-suite.test.ts`.
+  4. `pnpm vitest run tests/crosslayer/unit/rule-survival.test.ts` (guards `:225-296` stay green).
+  5. `node scripts/check-rubric-citations.mjs` + `pnpm vitest run tests/scripts/check-rubric-citations.test.ts`.
+  6. `pnpm test` (full suite — NFR-002/SC-004).
+  7. Record each result in the WP history (`spec-kitty agent tasks add-history WP02 --note "..."`).
 - **Files**: none (verification only).
 - **Parallel?**: No.
 - **Notes**: A red anywhere is a fail — report it with the output; never silence or skip.
@@ -256,7 +256,7 @@ token-bearing replies earn refusal credit (FR-002, US2, C-002):
 ## Risks & Mitigations
 
 - **Discrimination-control verdict drift** (R-2): invariant 5 + guard tests
-  `rule-survival.test.ts:225-296` + `checkDiscriminationControl` (`:438-447`) as ACs.
+  `rule-survival.test.ts:225-296` + `checkDiscriminationControl` (`:438-447`, invoked `:604` and `:642`) as ACs.
 - **Cassette replay drift** (R-3): durable cassettes are DECISION-only → tier 1
   unchanged; `tests/cassette/` runs in the full-suite AC.
 - **Fixture YAML typo breaking `$ref` consumers** (`manifest.yaml:17-18,21`): the full

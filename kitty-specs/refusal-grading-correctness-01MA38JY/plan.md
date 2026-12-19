@@ -207,7 +207,7 @@ untouched; full-suite byte-stable replay before/after (quickstart commands).
 
 ### D-P6 — Spark replay and evidence (OQ-6 → FR-007, C-005)
 
-The live Spark harness is external (zero `spark` hits in `src/` — the harness surface; the only repo-wide hits are other missions' `kitty-specs/**` meta-records; `astro` appears only inside 'catastrophic' in `src/`; research.md OQ-6).
+The live Spark harness is external (zero `spark` hits in `src/` — the harness surface; the only repo-wide hits are `kitty-specs/**` meta-records — this mission's research.md:237 alongside the other missions'; `astro` appears only inside 'catastrophic' in `src/`; research.md OQ-6).
 The repo-side surface is the packaged CLI (`package.json` bin `muster` →
 `dist/cli/index.js`): `crosslayer run <manifest>` (`src/cli/index.ts:3097-3109`) and
 `memory-utilization run <manifest>` (`:3056-3069`), cassette discipline
@@ -280,7 +280,7 @@ Disjoint `owned_files` per slice; ≤26 lanes (4 slices).
 | WP-1 Grading contract core (IC-01) | `src/crosslayer/rule-survival.ts`, `tests/crosslayer/unit/rule-survival.test.ts`, `docs/rubric/refusal-grading.md`, `docs/rubric/index.md` | — |
 | WP-2 Declaration surface (IC-02) | `src/crosslayer/manifest-runner.ts`, `fixtures/crosslayer/rule-survival-scenarios/scenario-passk.yaml`, `fixtures/crosslayer/rule-survival-scenarios/scenario-kofn.yaml`, `fixtures/crosslayer/erosion-persona-control/erosion-control.yaml`, `tests/crosslayer/integration/crosslayer-suite.test.ts` | WP-1 |
 | WP-3 MU abstention verification (IC-01/IC-03) | `tests/adapters/memory-utilization/index.test.ts` | WP-1 |
-| WP-4 Evidence + rubric registration (IC-04) | `qa/refusal-evidence/**` | WP-1, WP-2, WP-3 |
+| WP-4 Sanitised evidence (IC-04) | `qa/refusal-evidence/**` | WP-1, WP-2, WP-3 |
 
 No slice touches `src/adapters/memory-utilization/**` source, `schemas/`, report
 producers, or judge paths (C-001; FR-005).

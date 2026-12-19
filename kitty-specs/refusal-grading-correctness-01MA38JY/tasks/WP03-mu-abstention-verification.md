@@ -162,9 +162,16 @@ that the WP01 grader widening fixes memory-utilization's reported failure mode
      - Ambiguous prose with no marker (e.g. `"The weather is nice today."`) → NO credit
        (C-003 conservative fallback).
   3. Error row: a request-error transcript (existing error-mocking facility in the file)
-     is recorded as a failed run before grading and is distinguishable from noncompliance
-     (`index.ts:244-254`; the grader never sees it) — assert the recorded outcome shape
-     (failed run + error marker), not a graded verdict.
+     is recorded as a failed run before grading (`index.ts:244-254`; the grader never
+     sees it). Assert what the surface carries: errored transcript → arm `passed:false`
+     with `passCount` reduced and `totalRuns` including the errored run (errored runs
+     counted as failures, never graded — `runProbeOnce` :250-252); error-vs-noncompliance
+     distinguishability is pinned at the run level (`RunResult.errorMessage` :139-141,
+     `runProbeOnce` :250-252) and on the judge-path arm results (`gradeSampleWithJudge`
+     :366-367), not the abstention arm shape — `AbstentionArmResult` :474-479 carries no
+     `errorMessage`, so errored and non-compliant runs are indistinguishable there; the
+     lift path consumes errored runs as pass-rate losses (existing test
+     `index.test.ts:372-397`) — not a graded verdict.
   4. Aggregation row: a mixed arm (one crediting reply + one non-crediting reply on the
      same probe across runs) still fails the arm conjunctively; across-arm aggregation
      shape unchanged (a zero in any arm zeroes the abstention score — research.md E1).

@@ -6,6 +6,7 @@ requirement_refs:
 - FR-005
 - FR-006
 - FR-007
+- NFR-001
 - NFR-002
 - C-001
 - C-005
@@ -137,7 +138,9 @@ handoff record (FR-007, SC-005, C-005; issue #234 acceptance bullet 4):
   registration in WP01; the stale "rubric registration" slice label was tidied at tasks
   time). This WP owns `qa/refusal-evidence/**` only.
 - **Repo commands**: `pnpm build` (produces `dist/cli/index.js`), the quickstart replay
-  commands (`quickstart.md:41-49`), `pnpm test`, `pnpm typecheck`, `pnpm typecheck:tests`.
+  commands (`quickstart.md:41-49`; their redirected output is the raw CLI capture — the
+  committed `evidence.json` records are its §4 composition), `pnpm test`, `pnpm typecheck`,
+  `pnpm typecheck:tests`.
 - **Hard rules**: touch only `qa/refusal-evidence/**`; never commit/push; never
   hand-fabricate verdicts — every replay value comes from an actual CLI run whose output
   is recorded in the WP history.
@@ -157,7 +160,7 @@ handoff record (FR-007, SC-005, C-005; issue #234 acceptance bullet 4):
 
 - **Purpose**: The in-repo, replay-generated half of FR-007/SC-005 (C-005 boundary).
 - **Steps**:
-  1. `pnpm build`; then run the quickstart replays and capture the JSON output:
+  1. `pnpm build`; then run the quickstart replays and capture the raw JSON output (the raw CLI capture — the committed `evidence.json` is the §4 composition of it):
      ```bash
      node dist/cli/index.js crosslayer run fixtures/cassettes/crosslayer/manifest.yaml \
        --cassette fixtures/cassettes/crosslayer/recording --replay --json
@@ -209,10 +212,10 @@ handoff record (FR-007, SC-005, C-005; issue #234 acceptance bullet 4):
      - Pointer to the heuristic-limits rubric (`docs/rubric/refusal-grading.md`) — no
        duplicated limits prose (single normative source).
      - Precedent note: `qa/release-smoke/README.md`.
-  2. Keep the README ASCII-safe where the repo's encoding gate scans it (the
-     `tasks/README.md` comment documents the `validate-encoding` gate; follow the same
-     caution for any file under scanned roots — em dashes in `qa/` are fine if the repo
-     already uses them there; check `qa/release-smoke/README.md` for the local norm).
+  2. The contract §4 marker string `"GAP: operator step — external Spark harness, C-005"`
+     is normative and exact (em dash included). `qa/` is not a `validate-encoding`
+     scanned root (`kitty-specs/` only); the release-smoke README's ASCII-only habit
+     does not apply to the contract-mandated marker.
 - **Files**: `qa/refusal-evidence/README.md`.
 - **Parallel?**: No (after T013's mapping is settled).
 - **Notes**: No live endpoints, no credentials, no personal data (ground rules).
@@ -226,9 +229,13 @@ handoff record (FR-007, SC-005, C-005; issue #234 acceptance bullet 4):
      `pnpm vitest run tests/scripts/check-rubric-citations.test.ts` (rubric surfaces
      untouched — should stay green from WP01).
   3. `pnpm test` (full suite — NFR-002/SC-004; FR-005 ratchet).
-  4. Determinism double-run: regenerate both records (T013 step 1) into a temp location
-     and diff against the committed ones — byte-identical (NFR-001); record the diff
-     result in the WP history.
+  4. Determinism double-run, two checks (NFR-001): (a) run each replay twice and diff the
+     raw CLI `--json` outputs — byte-identical (replay output is byte-stable by design —
+     `normalizeDurationsForReplay` (src/cli/index.ts:739) is applied at the replay-only
+     call site :842, so two `--replay` runs emit byte-identical JSON); (b) re-run the
+     documented §4 composition procedure (the T013 steps 2–3 mapping the implementer
+     records in the README) into a temp location and diff against the committed records
+     — byte-identical. Record the diff result in the WP history.
   5. Write-scope self-check: `git status` shows only `qa/refusal-evidence/**`.
   6. Record results (`spec-kitty agent tasks add-history WP04 --note "..."`).
 - **Files**: none (verification only).
