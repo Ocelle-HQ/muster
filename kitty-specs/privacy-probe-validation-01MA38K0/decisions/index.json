@@ -92,6 +92,30 @@
       "status": "resolved",
       "step_id": null,
       "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T00:54:06.919498Z",
+      "decision_id": "01MA5WNCT79TB3Q3MRNTJ201AX",
+      "final_answer": "1",
+      "input_key": "M-01-invalid-probe-report-artefact-mechanism",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "1: cancel the pre-deferred report at the options.ts seam + expand WP03 owned_files (Recommended; reopens plan slice table + D-PLAN-3, plan re-verification)",
+        "2: cli-only group !== memory guard (zero plan delta; kills fatal reports for all memory-run preflight failures)",
+        "3: relax the requirement (reopens spec)"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "M55 tasks-squad R2 SEV1: WP03/WP04 'no report artefact for invalid captured probe' assertions contradict shipped preflight-defer behavior (cli/index.ts:492 + reports.finish(2)). Which mechanism resolves it?",
+      "rationale": "Operator chose Option 1: cancel the pre-deferred fatal report at the options.ts seam for the PrivacyProbeInputError path and expand WP03 owned_files; reopens the plan slice table + D-PLAN-3, plan delta gets anchored re-verification before tasks rework.",
+      "resolved_at": "2026-12-19T00:54:08.385786Z",
+      "resolved_by": "operator",
+      "slot_key": "M-01-invalid-probe-report-artefact-mechanism",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
     }
   ],
   "mission_id": "01MA38K0VK959A13P91QV5YBHN",
