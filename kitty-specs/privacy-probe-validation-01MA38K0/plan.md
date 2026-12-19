@@ -159,9 +159,12 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
   `name = "PrivacyProbeInputError"`. `doMemoryRun`'s adapter-run catch rethrows it unwrapped
   (`cli/index.ts:1095-1099`) so the probe-identifying message survives; the CLI top catch
   maps it to the clean `muster: <message>` exit-2 branch (`:3516-3521`). Exit 2 is the
-  documented input-error status (`:1109-1110` exit returns; `:3516-3521` clean branch). No report is produced: the
-  throw happens before report capture (`:1104`) and `reports.finish` publishes only a
-  deferred capture (`src/cli/report/options.ts:60-76`).
+  documented input-error status (`:1109-1110` exit returns; `:3516-3521` clean branch). No report
+  is produced: the CLI top catch cancels the pre-deferred fatal capture (`:492`, staged
+  unconditionally before `execute()`) at the `createReportFinalizer` seam
+  (`src/cli/report/options.ts:57-76`, which gains a `cancel()` clearing the pending prepare) when
+  the error is a `PrivacyProbeInputError`, before `reports.finish(exitCode)` (`:3523`) — exit 2 +
+  clean diagnostics preserved; fatal reports for other preflight failures still publish (PD-1).
 - **D-PLAN-4 — Diagnostics shape (FR-006, OQ-C).** stderr:
   `invalid privacy probe "<probeId>": <field>: <reason-class>` — probe id, input field and
   reason class only; no fact text, no reference ids (minimal surface per the bound shape);
@@ -178,6 +181,36 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
   "no entry path can produce a vacuous pass" holds as written. The cassette `start`
   runs-check (`memory-cassette.ts:522-524`) is shadowed for privacy cases by the
   probe-identifying resolver error and keeps protecting recall cases (`runsN`).
+- **PD-1 — Invalid-probe no-report mechanism (plan delta; operator DM `01MA5WNCT79TB3Q3MRNTJ201AX`,
+  resolved, final answer 1 = Option 1; tasks-squad R2 M-01 SEV1).** D-PLAN-3's no-report premise was
+  stale: `src/cli/index.ts:492` pre-defers a fatal report unconditionally before `execute()`, and
+  `reports.finish(exitCode)` (`src/cli/report/options.ts:57-76`) publishes the pending prepare for
+  any exit code in {0,1,2} — every throwing `--report` run wrote a fatal report (precedent
+  `tests/unit/cli.test.ts:1443-1476`; `memory run` wires `--report` at `cli/index.ts:3037`), so
+  "no report artefact" was red-by-construction for `--report` runs. Operator decision (Option 1):
+  cancel the pre-deferred fatal report at the `options.ts` seam for the `PrivacyProbeInputError`
+  path (`createReportFinalizer` gains a `cancel()` clearing the pending prepare; the CLI top catch
+  calls it before `reports.finish`), and `src/cli/report/options.ts` joins WP-C's owned surface.
+  Rationale: the outcome (exit 2 + clean diagnostics + no report for this error class) is spec-bound
+  (spec.md:101/:110/:125/:297/:342) and untouched — only mechanism prose was stale. Option 2 (cli-only
+  `group !== "memory"` guard) would silently drop fatal `--report` artefacts for **all** memory-run
+  preflight failures (unsanctioned collateral outside mission scope); Option 3 would reopen the spec.
+  **Model-routing deviation**: plan-author seat ran spark/Qwen4-35B-A3B:high vs ground-rules Opus
+  (same class as the header deviation). **Delta re-verification checklist** — re-check exactly:
+  - `plan.md` (this file): D-PLAN-3 mechanism prose (final :162-167); WP-C slice row (final :293);
+    owned-surface footnote (final :300); this PD-1 entry (final :184-213).
+  - `contracts/privacy-probe-validation.md` :43-47 ("No artefacts" bullet): the no-artefact claim is
+    now true via the seam; exit-2/diagnostics/zero-side-effect requirement text untouched.
+  - `data-model.md` :52-56: mechanism clause re-pointed at the cancel seam; I-2 (:87-88) and the
+    lifecycle diagram (:74-82) are outcome-level, untouched.
+  - Downstream assertions depending on the mechanism (outcome-level, still true under the seam; the
+    tasks artifacts carry the matching prompt delta in the rework batch — not edited here): WP03 T009
+    step 3 cases (a)/(c), WP03 T011 step 3, WP04 T014 step 4, WP04 T015 step 1, tasks.md:93, plan IC-03
+    purpose (final :255-256) + traceability FR-004/FR-005 rows (final :341-342).
+  - `quickstart.md` §2 (:18, :32): outcome-level, untouched, still true under the seam.
+  - Seam behaviour for non-`PrivacyProbeInputError` throws must stay **unchanged**: fatal reports
+    for other preflight failures still publish (crosslayer voice precedent `cli.test.ts:1443-1476`).
+  - `spec.md` requirements (:101/:110/:125/:297/:342): verified — no change needed (outcome-level).
 
 ### Carried squad items → plan disposition
 
@@ -257,12 +290,14 @@ layer, mapped in the CLI top catch, `cli/index.ts:3516-3521`).
 |---|---|---|
 | WP-A rule | `src/adapters/memory/privacy.ts`, `tests/unit/memory/privacy-validation.test.ts` | — |
 | WP-B wiring | `src/adapters/memory/index.ts`, `tests/integration/memory/privacy-entry-validation.test.ts` | WP-A |
-| WP-C CLI | `src/cli/index.ts`, `tests/cassette/privacy-invalid-probe.test.ts` | WP-A, WP-B |
+| WP-C CLI | `src/cli/index.ts`, `src/cli/report/options.ts`, `tests/cassette/privacy-invalid-probe.test.ts` | WP-A, WP-B |
 | WP-D evidence | `tests/fixtures/memory/privacy-invalid/**`, `tests/integration/memory/invalid-probe-evidence.test.ts` | WP-A, WP-B, WP-C |
 | WP-E docs | `docs/memory-cassettes.md` | WP-C |
 
 Owned files are pairwise disjoint; each slice is independently reviewable (implementation +
 its own tests). Lane count 5 ≪ 26.
+
+WP-C delta (PD-1; DM `01MA5WNCT79TB3Q3MRNTJ201AX` Option 1): `src/cli/report/options.ts` joins WP-C's owned surface with a cancel-seam step — `createReportFinalizer` gains a `cancel()` clearing the pre-deferred fatal capture, called by the CLI top catch on `PrivacyProbeInputError` before `reports.finish`. WP frontmatter carries the same expansion in the tasks rework batch (tasks artifacts not edited here).
 
 ## Test strategy (repo commands per AGENTS.md)
 

@@ -40,8 +40,10 @@ the run**. Consequences, all required:
   `non-array-fact-ids`, `empty-fact-ids`, `unresolvable-fact-ids`}. Names the affected probe,
   the offending input field and the reason class; prints **no** private fact text and no
   reference ids (NFR-003).
-- **No artefacts**: no report is written (the exit-2 path never reaches report capture;
-  `reports.finish` publishes only a deferred capture, `src/cli/report/options.ts:60-76`); no
+- **No artefacts**: no report is written (the exit-2 path cancels the pre-deferred fatal capture
+  at the report-finalizer seam — `createReportFinalizer`'s `cancel()`,
+  `src/cli/report/options.ts:57-76` — for `PrivacyProbeInputError`, so `reports.finish` publishes
+  nothing for this error class; fatal reports for other preflight failures still publish); no
   recording entry is pushed; no cassette exchange is consumed; zero model requests are made.
 - **No concealment**: the abort surfaces the error even when earlier sibling probes in the
   same suite run passed (the throw propagates; the suite does not aggregate past it).

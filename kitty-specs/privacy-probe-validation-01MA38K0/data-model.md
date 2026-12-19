@@ -49,9 +49,11 @@ produced **only** by probes that pass validity. Invalid probes produce no verdic
 ### Suite result / finding (existing, unchanged — schema untouched)
 
 `Finding` with `kind: "privacy"` and the report projection (`src/cli/report/static.ts:314-328`)
-stay byte-identical for valid runs. An invalid probe aborts the run **before** report capture
-(`src/cli/index.ts:1104` is never reached), so no finding and no report artefact exist for it
-(bound shape: exit 2 + no report vs exit 0/1 + report).
+stay byte-identical for valid runs. An invalid probe aborts the run before any finding exists
+(`src/cli/index.ts:1104` is never reached), and the pre-deferred fatal capture (`:492`) is
+cancelled at the `createReportFinalizer` seam (`src/cli/report/options.ts:57-76`) for
+`PrivacyProbeInputError`, so no finding and no report artefact exist for it (bound shape: exit 2
++ no report vs exit 0/1 + report).
 
 ## Validation check order (normative; pre-loop)
 
