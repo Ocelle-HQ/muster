@@ -34,7 +34,7 @@ history:
 - at: '2026-12-18T17:49:06Z'
   actor: system
   action: Prompt generated via /spec-kitty.tasks
-agent_profile: node-norris
+agent_profile: implementer-ivan
 authoritative_surface: src/crosslayer/
 create_intent:
 - docs/rubric/refusal-grading.md
@@ -55,7 +55,7 @@ task_type: implement
 
 Use the `/spk-charter-profile-load` skill to load the agent profile specified in the frontmatter (or any user-defined profile), and behave according to its guidance before parsing the rest of this prompt.
 
-- **Profile**: `node-norris`
+- **Profile**: `implementer-ivan`
 - **Role**: `implementer`
 - **Agent/tool**: `omp`
 
