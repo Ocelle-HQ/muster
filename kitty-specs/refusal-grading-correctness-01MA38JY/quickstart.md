@@ -2,7 +2,7 @@
 
 Plan-phase artifact. Commands are the repo's actual gates (AGENTS.md) plus the offline
 replay surfaces this mission's evidence depends on. Run from the repository root
-(`/home/jeroennouws/ocelle-hq/muster-refusal-grading`).
+(the mission clone).
 
 ## Build & gates
 
