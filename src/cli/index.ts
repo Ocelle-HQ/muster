@@ -3385,8 +3385,8 @@ function buildProgram(
         "\nExit-code contract:\n" +
         "  0  no error-severity finding anywhere in the graph\n" +
         "  1  at least one error-severity finding\n" +
-        "  2  manifest (or projectionManifestPath) could not be read/parsed, or a required manifest path " +
-        "is declared but structurally missing"
+        "  2  manifest (or projectionManifestPath) could not be read/parsed, or a required path field " +
+        "(profilesDir, schemaPath, doctrineRoot) is missing, invalid or unavailable"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skprofile run", manifest, deferReport, io, capture =>

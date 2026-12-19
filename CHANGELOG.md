@@ -26,6 +26,18 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- **A `skprofile` manifest with a missing, invalid or unavailable path field
+  now fails with a clear input error (#236).** A missing or blank
+  `doctrineRoot`, `profilesDir` or `schemaPath`, a value of the wrong type, a
+  path that does not exist or has the wrong kind, and a manifest that is not a
+  mapping now print one field-named line on stderr and exit 2, instead of a raw
+  `TypeError` ("unexpected error: The \"path\" argument must be of type
+  string"). An absolute `doctrineRoot`, `profilesDir` or `schemaPath` value is
+  shown as `[absolute path]` in that line instead of being printed. Two exit
+  codes change on purpose: a blank `doctrineRoot` moves from exit 1 to exit 2, and a
+  blank `profilesDir` moves from exit 0 (a false PASS) to exit 2. The `--help`
+  exit-code text and the Spec Kitty conformance guides describe the new
+  behavior. A valid manifest behaves as before.
 - **Concise correct answers now credit in the memory-utilization example's
   grading (#229; mission; #226).** QA-005's short correct answers (a region,
   a timestamp, a job name on their own) scored as failures because the probe
