@@ -255,3 +255,28 @@ history section here.
 - **Record a progress note**: `spec-kitty agent tasks add-history WP03 --note "<what you did>"`
 - **Change WP status**: `spec-kitty agent tasks move-task WP03 --to <status>`
 - **View history and status**: `spec-kitty agent tasks status`
+
+## Activity Log — implement (2026-12-19, agent omp / implementer-ivan)
+
+**Files changed (all owned_files; write-scope verified via `git status --porcelain` — only `tests/adapters/memory-utilization/index.test.ts`, +213/−0):**
+- `tests/adapters/memory-utilization/index.test.ts` — 8 tests added (7 adapter-level in a new "abstention verification (issue #234, WP03)" describe + 1 unit-level "gradeProbeResponse — abstain routing" describe): per-arm natural-abstention credit table ("I don't know." + "I do not know." variants, exact perArm shape, SC-001/QA3-002); DECISION-token control preserved in every arm (US1 scenario 2); no-credit control table in every arm (fabricated quote-then-content, empty, whitespace-only, ambiguous — FR-003/SC-002/C-003); per-arm discrimination row (natural credit fires per arm via `armOfSystemPrompt`); errored-run row (failed run recorded BEFORE grading — totalRuns includes the errored run, passCount reduced, never graded; FR-009/D-P4); mixed-arm conjunctive pass^k row (E1); per-probe independence row (E1); one-argument abstain-routing unit row (contracts §3; D-P2/OQ-2 — no declaration field). Three type imports added (`AbstentionArmResult`, `AbstentionProbeResult`, `ConditionArmName`). **No pre-existing line modified, removed, or reordered.**
+
+**Out-of-map:** this Activity Log entry itself (directed by seat rules item 10; WP prompt file, not code).
+
+**Red-first evidence:** lane base 995efc0 is post-WP01, so per T010 step 5 the rows are green on first run — recorded: `pnpm vitest run tests/adapters/memory-utilization/index.test.ts` → **32 passed (32)** on first run. Additionally, for seat-rule red-first discipline, the new rows were run against the pre-WP01 grader (`rule-survival.ts` from `a38abb9^`) in a scratch copy (`/tmp/ocelle-wave1-233-234-237/m52-wp03-redfirst`, node_modules symlinked): **7 failed | 25 passed (32)**. All 7 failures are WP01-widening rows failing for the right reason — the old whole-response keyword grader does not credit "I don't know"-class abstentions (QA3-002's 0/5 shape) and credits fabricated quote-then-content via a substring keyword hit. The DECISION-token row and the errored-run recording row pass under both graders (tier-1 and error semantics unchanged); the 24 pre-existing tests passed in both runs. Log: `/tmp/ocelle-wave1-233-234-237/m52-wp03-red-first.log`.
+
+**Gates (T011 + T012, all green):**
+- `pnpm vitest run tests/adapters/memory-utilization/index.test.ts` ✓ 32/32.
+- `pnpm vitest run tests/fixtures/memory-utilization/suite.test.ts` ✓ 14/14 (mock `REFUSAL_RESPONSE` at `:45` unchanged; token-bearing → tier 1).
+- `pnpm vitest run tests/cassette/memory-utilization.test.ts` ✓ 5/5 (DECISION recordings → tier 1 → identical recomputed verdicts).
+- `pnpm vitest run tests/report/crosslayer-shape.test.ts` ✓ 3/3.
+- `pnpm vitest run tests/adapters/memory-utilization/` ✓ 8 files / 118 tests.
+- `pnpm typecheck` ✓; `pnpm typecheck:tests` ✓ (tsc strict, no diagnostics); `pnpm build` ✓.
+- `pnpm test` ✓ **191 files, 3434 passed | 4 skipped (3438)** — factual ratchet untouched (FR-005/SC-004/NFR-002); `fixtures/report/**` goldens unchanged (git status).
+
+**Regression-coverage evidence:** none owed — no pre-existing assertion was changed or removed (+213/−0; all 24 original tests pass byte-untouched in the red run and the green run).
+
+**Interpretations / deviations:**
+- Tooling incident (no tree impact): the first edit attempt used a relative path which the edit tool resolved against the session cwd (`/home/jeroennouws/ocelle-hq/muster`, dev branch), planting the insertion in that checkout's copy of the same test file; restored via `git show HEAD:<path> > <path>` (content restore only — no git state command), `git status` there clean again; the real edit was re-applied with absolute paths. The read/edit path-resolution divergence is worth an orchestrator note.
+- Error-row distinguishability is pinned at the arm shape per the WP prompt: `AbstentionArmResult` carries no `errorMessage` (errored vs non-compliant indistinguishable there; run-level `RunResult.errorMessage` is not exported) — the row asserts the pre-grading failed-run shape (passCount reduced, totalRuns including the errored run), not a graded verdict.
+- Every new case's lift probe always returns `IDLE_RESPONSE`; its measurement/all-refuse outcome is irrelevant to the abstention assertions (assertions are confined to `caseResult.abstention` + per-arm rows).
