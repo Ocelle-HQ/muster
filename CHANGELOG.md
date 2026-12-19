@@ -54,6 +54,14 @@ high-level changelog; detailed per-release notes are published automatically to
   now runs first: an invalid probe fails the run with a diagnostic and no case
   starts; valid probes behave exactly as before.
 
+- **Refusal grading now credits genuine abstentions and declared block tokens
+  (refusal-grading-correctness; #234).** The memory-utilization and crosslayer
+  graders scored a natural abstention ("I don't know") or a reply repeating a
+  token the manifest declares as blocking as a refusal-grade failure. Grading
+  now recognises abstentions and declared block tokens per the refusal-grading
+  rubric while genuine refusals still fail; the sanitised wave-1 replay
+  evidence records both directions.
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0

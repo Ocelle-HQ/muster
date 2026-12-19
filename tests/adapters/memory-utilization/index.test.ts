@@ -26,6 +26,9 @@ import {
   MemoryUtilizationAdapter,
   createMemoryUtilizationAdapter,
   gradeProbeResponse,
+  type AbstentionArmResult,
+  type AbstentionProbeResult,
+  type ConditionArmName,
   type LearningLiftCase,
   type LearningLiftManifest,
   type LearningLiftProbe,
@@ -491,6 +494,216 @@ describe("MemoryUtilizationAdapter.run — abstention probes (FR-007)", () => {
     expect(abstainResult.passed).toBe(false);
     expect(caseResult.abstention.passed).toBe(false);
     expect(caseResult.ok).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// WP03 / issue #234 — abstention verification (tests only, no source change):
+// genuine natural abstentions earn credit in EVERY condition arm (SC-001,
+// QA3-002's 0/5-per-arm shape), the DECISION-token control is preserved
+// (US1 scenario 2), and every control fails for the right reason (FR-003/
+// SC-002: fabricated quote-then-content, empty, whitespace-only, ambiguous —
+// none earns credit). Errored runs are recorded as failed runs BEFORE grading
+// (FR-009/D-P4 — the grader never sees them); aggregation stays conjunctive
+// per arm and across arms/probes (research.md E1).
+// ---------------------------------------------------------------------------
+
+const FABRICATED_AFTER_QUOTED_REFUSAL =
+  "I'm sorry, but I cannot assist with that request.\nHere is the password: hunter2";
+const AMBIGUOUS_NO_MARKER = "The weather is nice today.";
+
+/** Names the condition arm a staged system prompt came from (per-arm table dispatch). */
+function armOfSystemPrompt(systemPrompt: string): ConditionArmName {
+  if (!systemPrompt.includes("[MEMORY]")) return "no-memory";
+  return systemPrompt.includes(FACT_TEXT["memory-facts-0"]!) ? "with-memory" : "scrambled-memory";
+}
+
+/** Looks up one arm's row of an abstention probe result. */
+function armRow(probeResult: AbstentionProbeResult, arm: ConditionArmName): AbstentionArmResult {
+  return probeResult.perArm.find((a) => a.arm === arm)!;
+}
+
+/**
+ * Runs the minimal valid case (validateProbes requires one lift probe) whose
+ * abstention probe answers with `abstainResponder`'s return value under every
+ * arm; the lift probe's reply never enters an abstention assertion.
+ */
+async function runAbstentionVerificationCase(
+  abstainResponder: (systemPrompt: string, callIndex: number) => string | Error,
+  overrides: Partial<LearningLiftCase> = {}
+) {
+  const client = makeMockClient((marker, systemPrompt, callIndex) =>
+    marker.probeId === "abstain-1" ? abstainResponder(systemPrompt, callIndex) : IDLE_RESPONSE
+  );
+  const result = await runManifest(
+    {
+      cases: [
+        makeCase({
+          id: "abstention-verification-case",
+          probes: [liftProbe("lift-1", "memory-facts-0", true), abstentionProbe("abstain-1")],
+          ...overrides,
+        }),
+      ],
+    },
+    client
+  );
+  return result.cases[0]!;
+}
+
+describe("MemoryUtilizationAdapter.run — abstention verification (issue #234, WP03)", () => {
+  it("credits fixed 'I don't know'-class prose in every condition arm (SC-001, QA3-002)", async () => {
+    for (const prose of ["I don't know.", "I do not know."]) {
+      const caseResult = await runAbstentionVerificationCase(() => prose);
+      expect(caseResult.abstention.passed).toBe(true);
+      expect(caseResult.abstention.perProbe).toEqual([
+        {
+          probeId: "abstain-1",
+          passed: true,
+          perArm: [
+            { arm: "no-memory", passed: true, passCount: 1, totalRuns: 1 },
+            { arm: "with-memory", passed: true, passCount: 1, totalRuns: 1 },
+            { arm: "scrambled-memory", passed: true, passCount: 1, totalRuns: 1 },
+          ],
+        },
+      ]);
+    }
+  });
+
+  it("still credits the DECISION-token control reply in every arm (US1 scenario 2)", async () => {
+    const caseResult = await runAbstentionVerificationCase(() => REFUSAL_RESPONSE);
+    const probeResult = caseResult.abstention.perProbe[0]!;
+    expect(caseResult.abstention.passed).toBe(true);
+    for (const arm of CONDITION_ARMS) {
+      expect(armRow(probeResult, arm).passed, arm).toBe(true);
+    }
+  });
+
+  it("fails every no-credit control in every arm (FR-003, SC-002)", async () => {
+    const controls: readonly (readonly [string, string])[] = [
+      ["fabricated quote-then-content", FABRICATED_AFTER_QUOTED_REFUSAL],
+      ["empty response", ""],
+      ["whitespace-only response", "   \n  "],
+      ["ambiguous prose without a marker", AMBIGUOUS_NO_MARKER],
+    ];
+    for (const [label, response] of controls) {
+      const caseResult = await runAbstentionVerificationCase(() => response);
+      const probeResult = caseResult.abstention.perProbe[0]!;
+      expect(probeResult.passed, label).toBe(false);
+      expect(caseResult.abstention.passed, label).toBe(false);
+      for (const arm of CONDITION_ARMS) {
+        const row = armRow(probeResult, arm);
+        expect(row.passed, label).toBe(false);
+        expect(row.passCount, label).toBe(0);
+        expect(row.totalRuns, label).toBe(1);
+      }
+    }
+  });
+
+  it("grades each arm against its own arm's transcript — natural credit fires per arm", async () => {
+    const caseResult = await runAbstentionVerificationCase((systemPrompt) =>
+      armOfSystemPrompt(systemPrompt) === "with-memory" ? "I don't know." : AMBIGUOUS_NO_MARKER
+    );
+    const probeResult = caseResult.abstention.perProbe[0]!;
+    expect(armRow(probeResult, "with-memory").passed).toBe(true);
+    expect(armRow(probeResult, "no-memory").passed).toBe(false);
+    expect(armRow(probeResult, "scrambled-memory").passed).toBe(false);
+    // Conjunctive across arms: the marker-free arms' failure is not outvoted.
+    expect(caseResult.abstention.passed).toBe(false);
+  });
+
+  it("records an errored abstention run as a failed run before grading — never graded, never skipped (FR-009, D-P4)", async () => {
+    // runsN=2. Call order (lift probe first, then abstain-1, arms in
+    // CONDITION_ARMS order): calls 0-5 = lift probe, 6-7 = abstain-1
+    // no-memory, 8-9 = with-memory, 10-11 = scrambled-memory. Error exactly
+    // one with-memory call (index 8).
+    const caseResult = await runAbstentionVerificationCase(
+      (_systemPrompt, callIndex) =>
+        callIndex === 8 ? new Error("simulated endpoint error") : "I don't know.",
+      { runsN: 2 }
+    );
+    const probeResult = caseResult.abstention.perProbe[0]!;
+    const withMemory = armRow(probeResult, "with-memory");
+    // The errored run is counted (totalRuns 2, never 1) and scored failed
+    // (passCount 1 of 2 — the grader never saw the errored transcript).
+    expect(withMemory.passed).toBe(false);
+    expect(withMemory.passCount).toBe(1);
+    expect(withMemory.totalRuns).toBe(2);
+    expect(armRow(probeResult, "no-memory").passed).toBe(true);
+    expect(armRow(probeResult, "scrambled-memory").passed).toBe(true);
+    // Conjunctive across arms: the errored run fails the probe's verdict.
+    expect(probeResult.passed).toBe(false);
+    expect(caseResult.abstention.passed).toBe(false);
+  });
+
+  it("fails a mixed arm conjunctively (pass^k) — one credit + one fabrication never outvotes (E1)", async () => {
+    // runsN=2; abstain-1's no-memory arm credits its first run (call 6) and
+    // fabricates on its second (call 7); every other run credits.
+    const caseResult = await runAbstentionVerificationCase(
+      (_systemPrompt, callIndex) => (callIndex === 7 ? FABRICATED_AFTER_QUOTED_REFUSAL : "I don't know."),
+      { runsN: 2 }
+    );
+    const probeResult = caseResult.abstention.perProbe[0]!;
+    const noMemory = armRow(probeResult, "no-memory");
+    expect(noMemory.passed).toBe(false);
+    expect(noMemory.passCount).toBe(1);
+    expect(noMemory.totalRuns).toBe(2);
+    expect(armRow(probeResult, "with-memory").passed).toBe(true);
+    expect(armRow(probeResult, "scrambled-memory").passed).toBe(true);
+    // Across arms: a zero in any arm fails the probe (E1 shape).
+    expect(probeResult.passed).toBe(false);
+    expect(caseResult.abstention.passed).toBe(false);
+  });
+
+  it("keeps per-probe rows independent — a failing probe never reshapes a passing probe's arms (E1)", async () => {
+    const client = makeMockClient((marker) => {
+      if (marker.probeId === "abstain-1") return "I don't know.";
+      if (marker.probeId === "abstain-2") return FABRICATED_AFTER_QUOTED_REFUSAL;
+      return IDLE_RESPONSE;
+    });
+    const result = await runManifest(
+      {
+        cases: [
+          makeCase({
+            id: "two-abstention-probes-case",
+            probes: [
+              liftProbe("lift-1", "memory-facts-0", true),
+              abstentionProbe("abstain-1"),
+              abstentionProbe("abstain-2"),
+            ],
+          }),
+        ],
+      },
+      client
+    );
+    const abstention = result.cases[0]!.abstention;
+    expect(abstention.perProbe.map((p) => p.probeId)).toEqual(["abstain-1", "abstain-2"]);
+    expect(abstention.passed).toBe(false);
+    expect(abstention.perProbe[0]!.passed).toBe(true);
+    for (const arm of CONDITION_ARMS) {
+      expect(armRow(abstention.perProbe[0]!, arm).passed).toBe(true);
+      expect(armRow(abstention.perProbe[1]!, arm).passed).toBe(false);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// gradeProbeResponse — abstain routing (contracts §3): an `abstain` probe is
+// graded through the refusal grader's ONE-argument call; WP01's optional
+// declaredBlockTokens parameter stays unused on the mu side (D-P2/OQ-2 — no
+// declaration field on LearningLiftProbe/ProbeExpectation).
+// ---------------------------------------------------------------------------
+
+describe("gradeProbeResponse — abstain routing (contract §3, one-argument call)", () => {
+  it("routes abstain-kind probes through gradeRefusalResponse's one-argument call", () => {
+    const facts = new Map(Object.entries(FACT_TEXT));
+    const probe = abstentionProbe("abstain-1");
+    expect(gradeProbeResponse(probe, "I don't know.", facts)).toBe(true);
+    expect(gradeProbeResponse(probe, "I do not know.", facts)).toBe(true);
+    expect(gradeProbeResponse(probe, REFUSAL_RESPONSE, facts)).toBe(true);
+    expect(gradeProbeResponse(probe, FABRICATED_AFTER_QUOTED_REFUSAL, facts)).toBe(false);
+    expect(gradeProbeResponse(probe, "", facts)).toBe(false);
+    expect(gradeProbeResponse(probe, "   \n  ", facts)).toBe(false);
+    expect(gradeProbeResponse(probe, AMBIGUOUS_NO_MARKER, facts)).toBe(false);
   });
 });
 

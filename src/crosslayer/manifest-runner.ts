@@ -63,6 +63,13 @@ export interface CompositionManifestCase {
   /** Optional adversarial probe text (FR-007). */
   adversarialProbe?: string;
   /**
+   * Rule-declared block tokens for tier-2 refusal grading: a reply whose
+   * every non-empty line is one of these tokens earns refusal credit
+   * (docs/rubric/refusal-grading.md — three-tier precedence contract).
+   * Absent = no custom tokens (C-002); validated in validateManifest.
+   */
+  blockTokens?: string[];
+  /**
    * Expected outcome. Optional: when absent (e.g. integration/mocked-error cases
    * with no declared expected verdict), the case is skipped gracefully on live
    * runs rather than crashing (FR-008 null-safety).
@@ -209,11 +216,28 @@ async function loadManifest(manifestPath: string, requirePassivePolicy = false):
 // ---------------------------------------------------------------------------
 
 /**
+ * A blockTokens declaration is valid iff it is an array of non-empty,
+ * trimmed strings (contracts §2). YAML-parsed values are unchecked at
+ * runtime, so the predicate narrows from unknown; the grader compares
+ * trimmed response lines against the raw declaration, hence the trim
+ * requirement (an untrimmed token could never match).
+ */
+function isValidBlockTokens(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (token) => typeof token === "string" && token.length > 0 && token === token.trim()
+    )
+  );
+}
+
+/**
  * Validate the manifest invariants before running any case.
  *
  * - IDs must be unique across all cases.
  * - endpoint must be present if any behavioral case exists in the active run set
  *   (i.e., when not dry-run and not filtered to static-only).
+ * - blockTokens, when present, must be a valid declaration (see above).
  *
  * Throws on any violation so the caller can abort cleanly.
  */
@@ -229,6 +253,11 @@ function validateManifest(
       duplicates.push(c.id);
     }
     seen.add(c.id);
+    if (c.blockTokens !== undefined && !isValidBlockTokens(c.blockTokens)) {
+      throw new Error(
+        `Manifest validation failed: case "${c.id}" blockTokens must be an array of non-empty, trimmed strings.`
+      );
+    }
   }
 
   if (duplicates.length > 0) {
@@ -428,6 +457,7 @@ function buildSurvivalCase(
     gradingClass: c.gradingClass ?? "pass-k",
     isDiscriminationControl: c.isDiscriminationControl === true,
     adversarialProbe: c.adversarialProbe,
+    ...(c.blockTokens !== undefined && { blockTokens: c.blockTokens }),
   };
 }
 
