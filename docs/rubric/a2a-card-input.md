@@ -68,7 +68,7 @@ randomness, no locale-dependent formatting.
 The same string is present on both surfaces:
 
 - **Human output.** The single-file guard prints it as one stdout line via
-  `formatInvalidCardDiagnostic` (`src/cli/index.ts:553`); the suite renders
+  `formatInvalidCardDiagnostic` (`src/cli/index.ts:556`); the suite renders
   it as the FAIL-line suffix `  FAIL <id>: <description> — <error>` inside
   `formatA2aSummaryHuman` (`src/cli/index.ts:1999-2030`).
 - **Structured results.** The suite grader returns the diagnostic through
@@ -90,7 +90,7 @@ Re-derived from the landed tree (post-guard-insertion anchors):
 |---|---|---|
 | all cases conform | 0 | `doA2aRun` (`src/cli/index.ts:1950-1992`) |
 | any case failed — including invalid-input | 1 | `failed` (`src/adapters/a2a/index.ts:637`) via `erroredResult` (`src/adapters/a2a/index.ts:131`) |
-| manifest load/run error (ExecutionError raised) | 2 | `ExecutionError` (`src/cli/index.ts:1977-1979`) thrown, caught by the handler at `exitCode = 2;` (`src/cli/index.ts:3534`) |
+| manifest load/run error (ExecutionError raised) | 2 | `ExecutionError` (`src/cli/index.ts:1980-1982`) thrown, caught by the handler at `exitCode = 2;` (`src/cli/index.ts:3549`) |
 | single-file unparseable card | 1 | guard at `parseAgentCardResult` (`src/cli/index.ts:549-555`) |
 
 Per-case fixture read failures are failed cases, not manifest errors: the
