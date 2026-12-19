@@ -147,17 +147,19 @@ describe("checkReferences — doctrineRoot itself must exist", () => {
 describe("checkReferences — LOW-C: an unreadable doctrine subtree must error, not degrade to zero findings", () => {
   // Portable cover for the same "only ENOENT means empty" branch: listing a
   // regular file fails with a different error on every platform.
-  it("rethrows when a doctrine subtree cannot be listed for a reason other than being absent", async () => {
+  it("raises doctrineRoot unreadable when a subtree is a file (ENOTDIR)", async () => {
     const root = await makeTmpDir();
     await buildDoctrineTree(root);
     const directivesSubtree = join(root, "directives");
     await rm(directivesSubtree, { recursive: true });
     await writeFile(directivesSubtree, "not a directory\n");
     const p = profile({ profileId: "architect-alphonso", directiveRefs: ["001"] });
-    await expect(checkReferences([p], root)).rejects.toThrow(/ENOTDIR/);
+    const error = await checkReferences([p], root).then(() => undefined, (caught: unknown) => caught);
+    expect(error).toMatchObject({ field: "doctrineRoot", reason: "unreadable" });
+    expect((error as { cause?: { code?: unknown } }).cause?.code).toBe("ENOTDIR");
   });
 
-  it("rethrows when a doctrine subtree exists but is unreadable (EACCES), rather than silently walking as empty", async ({
+  it("raises doctrineRoot unreadable when a subtree is chmod 000 (EACCES), not a silent empty walk", async ({
     skip,
   }) => {
     if (process.platform === "win32" || process.getuid?.() === 0) {
@@ -171,7 +173,7 @@ describe("checkReferences — LOW-C: an unreadable doctrine subtree must error, 
     await chmod(directivesSubtree, 0o000);
     try {
       const p = profile({ profileId: "architect-alphonso", directiveRefs: ["001"] });
-      await expect(checkReferences([p], root)).rejects.toThrow();
+      await expect(checkReferences([p], root)).rejects.toMatchObject({ field: "doctrineRoot", reason: "unreadable" });
     } finally {
       // Restore permissions so afterEach's recursive rm can clean up.
       await chmod(directivesSubtree, 0o755);
