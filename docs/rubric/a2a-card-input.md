@@ -38,8 +38,8 @@ card.
 
 ## Failure classes
 
-The three failure classes are the `AgentCardParseReason` union
-(`src/adapters/a2a/card.ts:174-177`), each with one fixed condition:
+The three failure classes are the `AgentCardParseReason` union (`src/adapters/a2a/card.ts:174-177`),
+each with one fixed condition:
 
 | reason | condition | emission site |
 |---|---|---|
@@ -89,7 +89,7 @@ Re-derived from the landed tree (post-guard-insertion anchors):
 | condition | exit | source |
 |---|---|---|
 | all cases conform | 0 | `doA2aRun` (`src/cli/index.ts:1950-1992`) |
-| any case failed — including invalid-input | 1 | `failed` count (`src/adapters/a2a/index.ts:637`) via the `erroredResult` path (`src/adapters/a2a/index.ts:131`) |
+| any case failed — including invalid-input | 1 | `failed` (`src/adapters/a2a/index.ts:637`) via `erroredResult` (`src/adapters/a2a/index.ts:131`) |
 | manifest load/run error (ExecutionError raised) | 2 | `ExecutionError` (`src/cli/index.ts:1977-1979`) thrown, caught by the handler at `exitCode = 2;` (`src/cli/index.ts:3534`) |
 | single-file unparseable card | 1 | guard at `parseAgentCardResult` (`src/cli/index.ts:549-555`) |
 
@@ -100,8 +100,9 @@ sibling `erroredResult` (`src/adapters/a2a/index.ts:122`) keeps them in the
 ## Gap status
 
 This document is a NEW gap closure: the A2A adapter's parse-failure check now
-cites a published rubric instead of an in-code string alone. RG-006
+cites a published rubric instead of an in-code string alone. `RG-006`
 (`docs/rubric/recorded-gaps.md:74-82`) is NOT closed by it — RG-006 lists the
 tools, memory, heartbeat, and crosslayer adapters with status
 `accepted-tradeoff`; a2a is not one of its four adapters, and
-`docs/rubric/recorded-gaps.md` is unchanged by this closure.
+`docs/rubric/recorded-gaps.md` is otherwise unchanged by this closure: the
+branch's only edit to it is the five-anchor re-pin recorded as tasks.md R-9.
