@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "mission_slug": "privacy-probe-validation-01MA38K0",
+  "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+  "mission_branch": "kitty/mission-privacy-probe-validation-01MA38K0",
+  "target_branch": "kitty/mission-privacy-probe-validation-01MA38K0",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02",
+        "WP03",
+        "WP04",
+        "WP05"
+      ],
+      "write_scope": [
+        "docs/memory-cassettes.md",
+        "src/adapters/memory/index.ts",
+        "src/adapters/memory/privacy.ts",
+        "src/cli/index.ts",
+        "src/cli/report/options.ts",
+        "tests/cassette/privacy-invalid-probe.test.ts",
+        "tests/fixtures/memory/privacy-invalid/**",
+        "tests/integration/memory/invalid-probe-evidence.test.ts",
+        "tests/integration/memory/privacy-entry-validation.test.ts",
+        "tests/unit/memory/privacy-validation.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-19T04:33:26.301230+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [
+    "WP05"
+  ],
+  "planning_commit_sha": "8fb60410890fe3b13aeaa178a24c8a03a2fec9b4"
+}
