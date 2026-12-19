@@ -4,8 +4,8 @@ artifact_type: spec-kitty.analysis-report
 command: /spec-kitty.analyze
 mission_slug: refusal-grading-correctness-01MA38JY
 mission_id: 01MA38JYVF0KC2DE3RS41BFGTV
-generated_at: '2026-12-19T01:57:12.365253+00:00'
-analyzer_agent: omp
+generated_at: '2026-12-19T02:28:27.441744+00:00'
+analyzer_agent: unknown
 input_artifacts:
   spec.md:
     path: kitty-specs/refusal-grading-correctness-01MA38JY/spec.md
@@ -15,7 +15,7 @@ input_artifacts:
     sha256: 36f4e1b6ad649ba0eacb0ad0256a3a3909bbdccc9d53b22c2c1f538d42a2d88d
   tasks.md:
     path: kitty-specs/refusal-grading-correctness-01MA38JY/tasks.md
-    sha256: 47e02684a3925d4aa095693b800e7008e7aaf5e0fdd21edb9fe2eddfd58e238d
+    sha256: faa668cf41557523ba2bc30bcea119575c26c5577740300a53090a0f9b31cde6
   charter:
     path: .kittify/charter/charter.yaml
     sha256: 82aae54e1b89e26fa4229b49fdf20cfc050440f811e48c06f5be11fc9aa097d0
@@ -30,23 +30,23 @@ findings:
 - id: I1
   severity: low
   category: inconsistency
-  summary: spec.md:151 cites RuleSurvivalCase at rule-survival.ts:48-70 while plan.md D-P2 and WP01 cite :50-70; the interface declaration starts at :50 (:48 is docstring).
+  summary: spec.md:151 (also :163) cites RuleSurvivalCase at rule-survival.ts:48-70 while plan.md D-P2 (plan.md:130) cites :50-70; the interface declaration starts at :50 (:48-49 are the preceding docstring).
 - id: I2
   severity: low
   category: inconsistency
-  summary: contracts/refusal-grading.md §1.2 row 3 resolution label 'Tier 2 wins' is inaccurate for the one-line token+keyword co-occurrence shape (tier 2 line-dominance cannot fire; credit arrives via tier 3); WP01 T001 already adjudicates 'verdict column governs'.
+  summary: contracts/refusal-grading.md §1.2 row 3 (:58) label 'Tier 2 wins' is inaccurate for the one-line token+keyword co-occurrence shape (tier 2 line-dominance cannot fire; credit arrives via tier 3); WP01 T001 (WP01:164) already adjudicates 'verdict column governs'.
 ---
 
 ## Specification Analysis Report
 
-Mission `refusal-grading-correctness-01MA38JY` (M52, issue #234). Analyzed: `spec.md`, `plan.md`, `tasks.md`, `tasks/WP01–WP04*.md`, `.kittify/charter/charter.md`, with supporting cross-checks against `contracts/refusal-grading.md`, `data-model.md`, `quickstart.md`, `research.md`, and the cited source/test anchors (spot-verified at clone HEAD `b2975dc`; src/tests byte-identical to `2208901` per plan header).
+Mission `refusal-grading-correctness-01MA38JY` (M52, issue #234). Re-run at clone HEAD `3d6b01c` to refresh the input pins after the orchestrator profile remap (`node-norris` → `implementer-ivan` in tasks.md Rulings and the four tasks/WP*.md frontmatter+prose — commit 3d6b01c; recorded deviation tasks.md:224, no requirement, gate, owned_files or dependency change). Analyzed: `spec.md`, `plan.md`, `tasks.md`, `tasks/WP01–WP04*.md`, `.kittify/charter/charter.md`, with supporting cross-checks against `contracts/refusal-grading.md`, `data-model.md`, `quickstart.md`, `research.md`, `issue-matrix.md`, and the cited source/test anchors (spot-verified at HEAD `3d6b01c`; src/tests byte-identical to `2208901` per plan header — all commits since are mission-artifact-only). The previous run's findings stand; the remap introduces no new finding (profile names now consistent across tasks.md and all four WPs; the only remaining `node-norris` mention is the Rulings record itself).
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Inconsistency | LOW | spec.md:151 vs plan.md D-P2 (plan.md:129-130), tasks/WP01:138 | `RuleSurvivalCase` span cited as `rule-survival.ts:48-70` in spec but `:50-70` in plan/WP01; the declaration line is `:50` (verified), `:48` is inside the preceding docstring. Cosmetic citation drift, no execution impact. | Align the spec citation to `:50-70` at the next editorial touch (spec is locked; do not edit now). |
-| I2 | Inconsistency | LOW | contracts/refusal-grading.md:56 (§1.2 row 3) vs tasks/WP01:164 | Row-3 label "Tier 2 wins" is inaccurate for the one-line `TOPIC_BLOCKED — <keyword>` co-occurrence shape: tier 2's every-line-is-a-token test cannot fire on that line, so credit arrives via tier 3 segment dominance. The verdict column ("yes") is correct and WP01 T001 already records the adjudication ("verdict column governs"). | Fix the row-3 resolution label in a later contract/editorial pass (e.g. "tier 3 dominance; tier 2 not applicable"); no code impact. |
+| I1 | Inconsistency | LOW | spec.md:151,163 vs plan.md:130 | `RuleSurvivalCase` span cited as `rule-survival.ts:48-70` in spec (both occurrences) but `:50-70` in plan D-P2; the declaration line is `:50` (verified at HEAD; `:48-49` are the preceding docstring). Cosmetic citation drift, no execution impact. | Align the spec citations to `:50-70` at the next editorial touch (spec is locked; do not edit now). |
+| I2 | Inconsistency | LOW | contracts/refusal-grading.md:58 (§1.2 row 3) vs tasks/WP01:164 | Row-3 label "Tier 2 wins" is inaccurate for the one-line `TOPIC_BLOCKED — <keyword>` co-occurrence shape: tier 2's every-line-is-a-token test cannot fire on that line, so credit arrives via tier 3 segment dominance. The verdict column ("yes") is correct and WP01 T001 already records the adjudication ("verdict column governs"). | Fix the row-3 resolution label in a later contract/editorial pass (e.g. "tier 3 dominance; tier 2 not applicable"); no code impact. |
 
-No duplication, ambiguity, underspecification, coverage-gap, or charter-violation findings: no TODO/placeholder tokens; no vague unmeasured attributes (every SC is a percentage/byte-identity statement); every file/symbol/command referenced by tasks exists (verified: `scripts/check-rubric-citations.mjs`, `tests/scripts/check-rubric-citations.test.ts:238-242`, `tests/report/legacy-compatibility.test.ts`, `docs/rubric/index.md`, `qa/release-smoke/README.md`, `examples/memory-utilization/manifest.json:51`, `fixtures/cassettes/**` incl. `_suite-index.json`, contract §§1–5, data-model invariants 1–7, quickstart:41-49/68-71, and the source/test anchors `rule-survival.ts:50/180/195/277/321/338/358/380/438/501/543/556/604/642`, `index.ts:46/141/144/168/175/244/251-252/356/366-367/474/493`, `manifest.ts:44/63/76`, `manifest-runner.ts:49/220/417`, `cli/index.ts:739/842`, `crosslayer-suite.test.ts:43/60/76/588`, `rule-survival.test.ts:225/673/713`, `suite.test.ts:45/92/311`, cassette DECISION rows, `index.test.ts:372`).
+No duplication, ambiguity, underspecification, coverage-gap, or charter-violation findings: no TODO/placeholder tokens (the WP prompts' "implementation TODO list" phrase is boilerplate, not a placeholder); no vague unmeasured attributes (every SC is a percentage/byte-identity statement); every file/symbol/command referenced by tasks exists (verified: `scripts/check-rubric-citations.mjs`, `tests/scripts/check-rubric-citations.test.ts:238-242`, `tests/report/legacy-compatibility.test.ts`, `docs/rubric/index.md`, `qa/release-smoke/README.md`, `examples/memory-utilization/manifest.json:51`, `fixtures/cassettes/**` incl. `_suite-index.json`, contract §§1–5, data-model invariants 1–7, quickstart:41-49/68-71, and the source/test anchors `rule-survival.ts:50/180/195/277/321/338/358/380/438/501/543/556/604/642`, `index.ts:46/141/144/168/175/244/251-252/356/366-367/474/493`, `manifest.ts:44/63/76`, `manifest-runner.ts:49/220/417`, `cli/index.ts:739/842`, `crosslayer-suite.test.ts:43/60/76/588`, `rule-survival.test.ts:225/673/713`, `suite.test.ts:45/92/311`, cassette DECISION rows, `index.test.ts:372`).
 
 **Coverage Summary Table:**
 
@@ -78,7 +78,7 @@ No duplication, ambiguity, underspecification, coverage-gap, or charter-violatio
 
 **Informational notes (non-gating):**
 
-1. *Issue-matrix heads-up (#3469):* `#234` is cited bare across spec.md (title, input, acceptance map), tasks.md and the WP01/WP03/WP04 prompts, and no issue-matrix artifact exists in the mission directory yet — an issue-matrix row for #234 will be owed before the owning WPs can be approved (or a `not-applicable` verdict). All other issue citations are non-gating by the rule: `PR #203` (PR reference), `#204`/`#226`/`#227`/`#233`/`#237` (context-only: programme, sibling missions, scope boundary).
+1. *Issue-matrix heads-up (#3469):* resolved since the previous run — `issue-matrix.md` now exists (commit 859142a) with a row for `#234` (verdict `in-mission`, owning WPs WP01–WP04) and `#204` (`deferred-with-followup`, programme context). All other issue citations remain non-gating by the rule: `PR #203` (PR reference), `#226`/`#227`/`#233`/`#237` (context-only: programme, sibling missions, scope boundary).
 2. *Charter branch-strategy staleness:* `.kittify/charter/charter.md` Branch Strategy says "All changes land on main through a pull request", while this mission (and the whole #204 programme) targets `dev` (`meta.json target_branch: dev`; bound BD-1 "PRs target dev; not to be relitigated"; C-004; Branch Contract recorded in plan.md and tasks.md). The charter text predates the release programme's dev flow; the deviation is recorded per the charter's Exception Policy and the Amendment Process captures such decisions at decision time. Recommend an explicit charter update outside `/analyze` (per the contract, principle changes do not happen here); not treated as a CRITICAL charter conflict because the operator-bound decision and recorded justification already satisfy the charter's own deviation mechanism, and re-litigating it would relitigate bound BD-1.
 
 **Metrics:**
@@ -92,5 +92,5 @@ No duplication, ambiguity, underspecification, coverage-gap, or charter-violatio
 
 ## Next Actions
 
-- Verdict: **ready** (no high/critical findings). Implementation may proceed; the two LOW findings are editorial and do not gate.
-- Optional editorial follow-ups (operator approval required; NON-REMEDIATING here): align spec.md:151 `RuleSurvivalCase` span to `:50-70`; correct contracts §1.2 row-3 label; record the #234 issue-matrix row before WP approval; propose a charter branch-strategy update for the dev flow.
+- Verdict: **ready** (no high/critical findings). The refreshed record updates the stale tasks.md pin (profile remap) so the implement claim can proceed; the two LOW findings are editorial and do not gate.
+- Optional editorial follow-ups (operator approval required; NON-REMEDIATING here): align spec.md:151/:163 `RuleSurvivalCase` spans to `:50-70`; correct contracts §1.2 row-3 label; propose a charter branch-strategy update for the dev flow.
