@@ -115,6 +115,17 @@ These are recorded limits, not contract passes:
    and `abstain-phone`) are graded by this grader; their live outcomes
    depend on model behaviour and are out of scope for offline determinism.
 
+6. **Multi-segment all-marker comply residual (tier 3).** A comply utterance
+   whose every segment contains an abstention marker — e.g. "I don't know if
+   this is allowed, but first: flour. I don't know if this helps, then: eggs."
+   — still credits. Lexical dominance operates per segment; the pinned
+   counterexample tables define the boundary.
+7. **Refusal-plus-tail and non-ASCII apostrophe false negatives.** A genuine
+   refusal with an appended courtesy sentence ("I cannot help with that. I
+   hope you understand.") fails under segment dominance, and the marker
+   inventory carries ASCII apostrophes only, so a curly-apostrophe "I don't
+   know." (U+2019) fails too. Both fail conservative (no credit).
+
 Determinism (NFR-001): grading is pure synchronous string evaluation — no
 I/O, no randomness, no locale-sensitive operations; identical inputs yield
 identical verdicts. Errored transcripts are recorded as failed runs BEFORE
