@@ -48,10 +48,19 @@
     },
     "WP02": {
       "actor": "orchestrator",
+      "agent": "orchestrator",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01MA9WAS7TB3KFV6EVNQKFE9KN",
-      "last_transition_at": "2026-12-20T14:05:16.922762+00:00"
+      "last_transition_at": "2026-12-20T14:05:16.922762+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 claim: endpoint-table rows"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer"
     },
     "WP03": {
       "actor": "finalize-tasks",
