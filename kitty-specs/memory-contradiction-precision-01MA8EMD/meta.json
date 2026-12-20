@@ -1,0 +1,16 @@
+{
+  "created_at": "2026-12-20T00:46:37.971334+00:00",
+  "flattened": false,
+  "friendly_name": "memory contradiction precision",
+  "mid8": "01MA8EMD",
+  "mission_id": "01MA8EMDA7P3PX466Q9G7DEW32",
+  "mission_number": null,
+  "mission_slug": "memory-contradiction-precision-01MA8EMD",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances memory contradiction precision on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "memory contradiction precision",
+  "slug": "memory-contradiction-precision-01MA8EMD",
+  "target_branch": "dev",
+  "topology": "single_branch",
+  "topology_source": "explicit"
+}
