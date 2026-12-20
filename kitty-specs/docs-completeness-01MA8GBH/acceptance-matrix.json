@@ -8,51 +8,46 @@
       "criterion_id": "FR-001",
       "description": "Verify FR-001 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "evidence": "README ## v2 highlights (f9dff7e + f7338d9) verified against site cli.md and src/cli help strings; P209Correct-2 clean",
       "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": "2026-12-20T15:05:14.599682+00:00",
-      "notes": "TODO: replace with a real acceptance criterion"
+      "verified_at": "2026-12-20T15:05:14.599682+00:00"
     },
     {
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "evidence": "Four endpoint rows (ed582ad) match guide L145-150 and src/cli defaults",
       "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": "2026-12-20T15:05:15.867046+00:00",
-      "notes": "TODO: replace with a real acceptance criterion"
+      "verified_at": "2026-12-20T15:05:15.867046+00:00"
     },
     {
       "criterion_id": "FR-003",
       "description": "Verify FR-003 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "evidence": "FILE_ERROR remedy strings (d87ab54) key on capturedRoot === undefined; exit 2 via runCli catch",
       "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": "2026-12-20T15:05:17.167396+00:00",
-      "notes": "TODO: replace with a real acceptance criterion"
+      "verified_at": "2026-12-20T15:05:17.167396+00:00"
     },
     {
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "evidence": "tests/unit/soul-input-error.test.ts 4/4 green (eb44a71 red-first); full suite 3731 passed 4 skipped",
       "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": "2026-12-20T15:05:18.462891+00:00",
-      "notes": "TODO: replace with a real acceptance criterion"
+      "verified_at": "2026-12-20T15:05:18.462891+00:00"
     },
     {
       "criterion_id": "FR-005",
       "description": "Verify FR-005 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "evidence": "README ## Troubleshooting note (README:291-293) names MUSTER_SOUL_ROOT, working-directory default, repo-root-wins",
       "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": "2026-12-20T15:05:19.737043+00:00",
-      "notes": "TODO: replace with a real acceptance criterion"
+      "verified_at": "2026-12-20T15:05:19.737043+00:00"
     }
   ],
   "negative_invariants": []
