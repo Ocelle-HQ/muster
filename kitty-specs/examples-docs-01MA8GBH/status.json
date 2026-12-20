@@ -20,7 +20,7 @@
   "work_packages": {
     "WP01": {
       "actor": "reviewer",
-      "agent": "W213Impl",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 4,
@@ -32,7 +32,8 @@
         "WP01 red-first pin b940d99; R213Rev clean",
         "R213Rev verdict correct 0.9: five assertions as folded, red signature exact",
         "re-record implementer identity (b940d99 committed pre-claim)",
-        "WP01 red pin b940d99"
+        "WP01 red pin b940d99",
+        "R213Rev independent verdict approved, review-cycle-1.md"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
