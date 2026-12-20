@@ -1,5 +1,4 @@
 {
-  "accept_commit": "7055bebc98539c87dcf75d34003d2fb074be8147",
   "acceptance_history": [
     {
       "accept_commit": "7055bebc98539c87dcf75d34003d2fb074be8147",
@@ -7,12 +6,18 @@
       "accepted_at": "2026-12-20T11:53:34.299019+00:00",
       "accepted_by": "jeroennouws",
       "accepted_from_commit": "59c8499bafab1603e845ec9a51120db449214b64"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T11:54:13.975733+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "3c39581cb99e3a97c3ea4cbd561d18f5758bd549"
     }
   ],
   "acceptance_mode": "pr",
-  "accepted_at": "2026-12-20T11:53:34.299019+00:00",
+  "accepted_at": "2026-12-20T11:54:13.975733+00:00",
   "accepted_by": "jeroennouws",
-  "accepted_from_commit": "59c8499bafab1603e845ec9a51120db449214b64",
+  "accepted_from_commit": "3c39581cb99e3a97c3ea4cbd561d18f5758bd549",
   "created_at": "2026-12-20T00:47:17.315760+00:00",
   "flattened": false,
   "friendly_name": "crosslayer record diagnostic gap",
