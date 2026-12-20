@@ -25,7 +25,8 @@
       "last_event_id": "01MA9N8ZXKWQ7TYQ89X3BCQZY9",
       "last_transition_at": "2026-12-20T12:01:58.195568+00:00",
       "subtasks": {
-        "T001": "done"
+        "T001": "done",
+        "T002": "done"
       }
     },
     "WP02": {
