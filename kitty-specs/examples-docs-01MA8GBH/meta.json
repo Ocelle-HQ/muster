@@ -1,4 +1,5 @@
 {
+  "accept_commit": "e25eddd13077744b2b968805c74780121e641d94",
   "acceptance_history": [
     {
       "accept_commit": "5b4d634ec72cd330cf5b5a9487966f4092ddfc60",
@@ -15,6 +16,7 @@
       "accepted_from_commit": "e4821232af66c70961225362a49d2cb3a161c7aa"
     },
     {
+      "accept_commit": "e25eddd13077744b2b968805c74780121e641d94",
       "acceptance_mode": "pr",
       "accepted_at": "2026-12-20T14:45:52.514540+00:00",
       "accepted_by": "jeroennouws",
