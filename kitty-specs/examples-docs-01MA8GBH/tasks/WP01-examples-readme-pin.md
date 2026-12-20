@@ -6,22 +6,21 @@ requirement_refs:
 - FR-004
 planning_base_branch: dev
 merge_target_branch: dev
-branch_strategy: Planning artifacts for this mission were generated on dev (single_branch topology; meta.json target_branch dev). During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch; the mission PR squash-merges into dev with folded linear history (PD-1), so dev never carries a red test between WP merges.
+branch_strategy: Planning artifacts for this mission were generated on dev. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch.
 subtasks:
 - T001
 - T002
 - T003
 history: []
 agent_profile: implementer-ivan
-role: implementer
-agent: omp
-model: sonnet
-execution_mode: code_change
-owned_files:
-- tests/scripts/examples-readme.test.ts
 authoritative_surface: tests/scripts/
 create_intent:
 - tests/scripts/examples-readme.test.ts
+execution_mode: code_change
+model: sonnet
+owned_files:
+- tests/scripts/examples-readme.test.ts
+role: implementer
 tags: []
 tracker_refs: []
 ---
