@@ -1,7 +1,7 @@
 {
-  "event_count": 4,
-  "last_event_id": "01MA9TP4W4AF4M26G9A3MWP4C5",
-  "materialized_at": "2026-12-20T13:36:32.132428+00:00",
+  "event_count": 5,
+  "last_event_id": "01MA9W8RXVTW21JWTEA6SWY7XK",
+  "materialized_at": "2026-12-20T14:04:11.067153+00:00",
   "mission_number": "",
   "mission_slug": "docs-completeness-01MA8GBH",
   "mission_type": "software-dev",
@@ -12,8 +12,8 @@
     "canceled": 0,
     "claimed": 0,
     "done": 0,
-    "for_review": 0,
-    "in_progress": 1,
+    "for_review": 1,
+    "in_progress": 0,
     "in_review": 0,
     "planned": 2
   },
@@ -23,10 +23,10 @@
       "agent": "orchestrator",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
-      "force_count": 1,
-      "lane": "in_progress",
-      "last_event_id": "01MA9TP4W4AF4M26G9A3MWP4C5",
-      "last_transition_at": "2026-12-20T13:36:32.132428+00:00",
+      "force_count": 2,
+      "lane": "for_review",
+      "last_event_id": "01MA9W8RXVTW21JWTEA6SWY7XK",
+      "last_transition_at": "2026-12-20T14:04:11.067153+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "WP01 claim: README v2 highlights; implementer dispatch next"
