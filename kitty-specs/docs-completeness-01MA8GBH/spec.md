@@ -37,7 +37,7 @@ A user who installs the package and reads the README finds every v2 command grou
 
 **Why this priority**: The README is the package's front door and ships in the tarball; today it predates the whole programme (issue premise).
 
-**Independent Test**: Grep the README for each command group and flag family; every hit resolves to in-package text or an explicit pointer to the site CLI reference; `npm pack --dry-run` still lists `README.md`.
+**Independent Test**: Grep the README for each command group; every hit resolves to in-package text or an explicit pointer to the site CLI reference. For the flag families, under the resolved OQ-3 (b) the clause is decidable only as — the v2-highlights section names each flag family once with a single explicit pointer to the site CLI reference for detail; per-flag in-package hits are explicitly not required, and a pointer sentence satisfies the clause. `npm pack --dry-run` still lists `README.md`.
 
 **Acceptance Scenarios**:
 
@@ -89,13 +89,13 @@ The README keeps shipping in the tarball at the chosen curation level, the site 
 
 | ID | Title | User Story | Priority | Status | Delivery | No-op passable? |
 |----|-------|------------|----------|--------|----------|-----------------|
-| FR-001 | README v2 surface discoverability | As a package user, I want every v2 command group and flag family discoverable from the README so that I do not have to guess what the tool does. | High | Open | [build] | no — the README must actually gain the coverage; a no-op diff fails the grep assertions |
+| FR-001 | README v2 surface discoverability | As a package user, I want every v2 command group and flag family discoverable from the README so that I do not have to guess what the tool does. | High | Open | [build] | no — the README must actually gain the coverage; a no-op diff fails the grep assertions; under the resolved OQ-3 (b) a pointer sentence satisfies the flag-family clause and per-flag in-package hits are explicitly not required |
 | FR-002 | Complete the README endpoint table | As a user configuring endpoints, I want rows for `memory-utilization`, `skills`, `sop` and `tools` so that the table matches the documented per-command split. | High | Open | [build] | no — missing rows are the defect |
 | FR-003 | FILE_ERROR names the remedy | As an operator who trips the trusted-root guard, I want the error to name `MUSTER_SOUL_ROOT` so that I know how to choose another trusted directory. | High | Open | [build] | no — the message text must change |
 | FR-004 | Test covers the new error wording | As a maintainer, I want the `check`/`resolve` FILE_ERROR wording covered by a test so that the remedy stays named. | High | Open | [build] | no — the test must fail without FR-003 |
 | FR-005 | README troubleshooting note + scope guard | As a maintainer, I want a README troubleshooting/security note naming `MUSTER_SOUL_ROOT`, and the mission to leave `package.json` `files` and the README Install-section install lines untouched. | Medium | Open | [build] | no — the note is additive content |
 
-FR-001 detail (issue WP1, verbatim scope): "quickstart or commands-table coverage of `init`/`run`/`attest`/`claude-subagent`/`cursor-rules`/`memory-utilization`/`report merge`/`report diff` and the `--report*`, cassette, `--rule-pack`, `--baseline`/`--waivers`, `--as-of`, `--prune-waivers`, `--record`, `--replay` families", at the resolved (b) curation depth (BD-1); flag families "covered in-package or pointed at the site CLI reference" — under (b) they are pointed at the site CLI reference.
+FR-001 detail (issue WP1, verbatim scope): "quickstart or commands-table coverage of `init`/`run`/`attest`/`claude-subagent`/`cursor-rules`/`memory-utilization`/`report merge`/`report diff` and the `--report*`, cassette, `--rule-pack`, `--baseline`/`--waivers`, `--as-of`, `--prune-waivers`, `--record`, `--replay` families", at the resolved (b) curation depth (BD-1); flag families "covered in-package or pointed at the site CLI reference" — under the resolved OQ-3 (b) the flag-family clause is decidable only as: the v2-highlights section names each flag family once with a single explicit pointer to the site CLI reference for detail; per-flag in-package hits are explicitly not required, and a pointer sentence satisfies the clause.
 
 FR-003 detail (issue WP3, verbatim): extend FILE_ERROR to name `MUSTER_SOUL_ROOT` "(e.g. '…the working directory by default; set MUSTER_SOUL_ROOT to choose another')". Wording is a plan decision; the constant location is `src/cli/soul-input.ts:7`; both `check` and `resolve` must show it (they share `makeSoulInput`).
 
