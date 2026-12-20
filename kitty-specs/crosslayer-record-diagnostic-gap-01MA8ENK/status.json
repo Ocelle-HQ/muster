@@ -28,6 +28,9 @@
       "last_event_id": "01MA9MJGESSDJ72FV4CPKBPNFW",
       "last_transition_at": "2026-12-20T11:49:41.465404+00:00",
       "model": "__resolved_model_absent__",
+      "notes": [
+        "work committed as bfe3985 by W232Impl dispatch; claim base unrecorded by the dispatch contract"
+      ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
       "subtasks": {
