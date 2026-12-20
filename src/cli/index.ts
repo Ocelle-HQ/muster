@@ -1560,7 +1560,7 @@ function emitCrossLayerSummary(summary: ManifestRunSummary, opts: GlobalOpts, io
  */
 async function doCrossLayerStaticOnly(
   absManifestPath: string,
-  opts: GlobalOpts,
+  opts: GlobalOpts & Pick<MemoryCassetteOptions, "record">,
   io: Io,
   capture?: ReportCapture,
   withPolicy = false
@@ -1571,7 +1571,7 @@ async function doCrossLayerStaticOnly(
   } catch (error) {
     throw new ExecutionError(`crosslayer manifest run failed: ${errorMessage(error)}`);
   }
-  return emitCrossLayerSummary(summary, opts, io);
+  if (opts.record === true) noteNoRecordedExchanges(io); return emitCrossLayerSummary(summary, opts, io);
 }
 
 /**

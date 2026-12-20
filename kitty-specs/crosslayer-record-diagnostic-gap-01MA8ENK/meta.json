@@ -1,0 +1,45 @@
+{
+  "accept_commit": "0e7e0fc1db9f273f5e87a440f573fd83eb53c6e3",
+  "acceptance_history": [
+    {
+      "accept_commit": "7055bebc98539c87dcf75d34003d2fb074be8147",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T11:53:34.299019+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "59c8499bafab1603e845ec9a51120db449214b64"
+    },
+    {
+      "accept_commit": "c4604930b445caf87721e2b9f3394b545731c912",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T11:54:13.975733+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "3c39581cb99e3a97c3ea4cbd561d18f5758bd549"
+    },
+    {
+      "accept_commit": "0e7e0fc1db9f273f5e87a440f573fd83eb53c6e3",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T11:54:34.830673+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "66ee5e330f2f3a24e609182744e40bfae8f41c88"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-20T11:54:34.830673+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "66ee5e330f2f3a24e609182744e40bfae8f41c88",
+  "created_at": "2026-12-20T00:47:17.315760+00:00",
+  "flattened": false,
+  "friendly_name": "crosslayer record diagnostic gap",
+  "mid8": "01MA8ENK",
+  "mission_id": "01MA8ENKSGXZHBKHMKV0E1T5RB",
+  "mission_number": null,
+  "mission_slug": "crosslayer-record-diagnostic-gap-01MA8ENK",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances crosslayer record diagnostic gap on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "crosslayer record diagnostic gap",
+  "slug": "crosslayer-record-diagnostic-gap-01MA8ENK",
+  "status_phase": "1",
+  "target_branch": "dev",
+  "topology": "single_branch",
+  "topology_source": "explicit"
+}

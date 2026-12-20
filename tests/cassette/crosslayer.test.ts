@@ -149,3 +149,34 @@ it("uses the manifest endpoint for record and never reads its provider key durin
   } finally {process.env=environment;}
   expect(forbidden).not.toHaveBeenCalled();
 });
+
+it("prints the no-eligible diagnostic on the static-only record path and records nothing",async()=>{
+  const plain=await cli(["--static-only","--json"]);
+  expect(plain.exit,plain.stderr).toBe(0);
+  expect(plain.stderr).toBe("");
+  for(const extra of [[],["--force"]]){
+    const run=await cli(["--static-only","--cassette",tape,"--record",...extra,"--json"]);
+    expect(run.exit,run.stderr).toBe(0);
+    expect(run.stdout).toEqual(plain.stdout);
+    expect(run.stderr).toContain("muster: --record found no eligible cases; no exchanges were recorded");
+    expect(readdirSync(root)).not.toContain("recording");
+  }
+  expect(forbidden).not.toHaveBeenCalled();
+});
+
+it("ties the --record help promise to the diagnostic emitted on both record paths",async()=>{
+  let stdout="",stderr="";
+  const help=await runCli(["crosslayer","run","--help"],{out:s=>{stdout+=s;},err:s=>{stderr+=s;}});
+  expect(help,stderr).toBe(0);
+  const promise="record behavioral exchanges into the cassette; with no eligible cases the command records nothing — memory, crosslayer and sop runs print one stderr diagnostic and preserve the verdict and exit code; memory-utilization run rejects an empty manifest as a usage error";
+  expect(stdout.replace(/\s+/g," ")).toContain(promise);
+  const stat=await cli(["--static-only","--cassette",tape,"--record","--json"]);
+  expect(stat.stderr).toContain("muster: --record found no eligible cases; no exchanges were recorded");
+  expect(readdirSync(root)).not.toContain("recording");
+  for(const entry of suite.cases) if(entry.testClass==="behavioral") delete entry.expected;
+  write(manifest,suite);
+  const beh=await cli(flags("--record"));
+  expect(beh.exit,beh.stderr).toBe(0);
+  expect(beh.stderr).toContain("muster: --record found no eligible cases; no exchanges were recorded");
+  expect(forbidden).not.toHaveBeenCalled();
+});
