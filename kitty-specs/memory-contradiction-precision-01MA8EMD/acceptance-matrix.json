@@ -18,10 +18,10 @@
       "criterion_id": "FR-002",
       "description": "Verify FR-002 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
+      "evidence": "precision 25/25 + ratchet 9/9 at ae6fb66; regen byte-identical; full suite 3752 passed; R235Rev* 0.95",
+      "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": null,
+      "verified_at": "2026-12-20T17:32:28.532609+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
