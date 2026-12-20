@@ -38,10 +38,10 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
+      "evidence": "README+fix at d87ab54; soul-input-error.test.ts 4/4; full suite 3731 passed; R209Rev3 0.9",
+      "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": null,
+      "verified_at": "2026-12-20T15:05:18.462891+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
