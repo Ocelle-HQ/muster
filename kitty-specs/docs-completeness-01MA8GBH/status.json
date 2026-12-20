@@ -20,7 +20,7 @@
   "work_packages": {
     "WP01": {
       "actor": "reviewer",
-      "agent": "orchestrator",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 2,
@@ -30,7 +30,8 @@
       "model": "__resolved_model_absent__",
       "notes": [
         "WP01 claim: README v2 highlights; implementer dispatch next",
-        "WP01 implemented f9dff7e + review fix f7338d9 (cassette scope); checks green"
+        "WP01 implemented f9dff7e + review fix f7338d9 (cassette scope); checks green",
+        "R209Rev sev2 fixed at f7338d9; anchored re-verify green"
       ],
       "provider": "__resolved_provider_absent__",
       "review_result": {
