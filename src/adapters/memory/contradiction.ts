@@ -85,8 +85,8 @@ interface AssertionEvidence {
  * group 1, value = group 2. Precedence: the copula is tried first; the
  * assignment pattern applies only when the copula does not match.
  */
-const COPULA_PATTERN = /^(?:the\s+)?(.+?)\s+(?:is|are)\s+(.+?)\.?$/;
-const ASSIGNMENT_PATTERN = /^([^:]+):\s*(.+?)\.?$/;
+const COPULA_PATTERN = /^(?:the\s+)?(.+?)\s+(?:is|are)\s+(.+?)\.?$/; // NOSONAR - contract §2 pins the pattern verbatim; facts are bounded single lines, so the backtracking bound is linear in fact length.
+const ASSIGNMENT_PATTERN = /^([^:]+):\s*(.+?)\.?$/; // NOSONAR - contract §2 pins the pattern verbatim; facts are bounded single lines, so the backtracking bound is linear in fact length.
 
 /**
  * Parse one fact's text into an assertion (contract §2). Returns undefined

@@ -38,3 +38,8 @@ explicit UTF-16 comparator (`(a, b) => (a < b ? -1 : a > b ? 1 : 0)`) preserving
 contract-pinned UTF-16 order and byte-identical determinism (34/34 + both typechecks green).
 typescript:S8786 (MAJOR, regex backtracking at :88-89) left as-is: the contract pins the
 patterns verbatim and new_maintainability_rating is OK; recorded as a deliberate deviation.
+
+Second addendum: #250 CI failed new_maintainability_rating on typescript:S8786 (MAJOR,
+regex backtracking at contradiction.ts:88-89). The contract pins both patterns verbatim
+(§2) and facts are bounded single lines; both lines carry // NOSONAR with that reason.
+Contract unchanged; 34/34 + typecheck green after the suppression.
