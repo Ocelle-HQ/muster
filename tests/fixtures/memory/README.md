@@ -23,6 +23,11 @@ tests/fixtures/memory/
 │   ├── USER.md           # Cross-file contradiction with MEMORY.md
 │   └── manifest.json     # Fact labels
 │
+├── contradiction-corpus/ # Labelled precision corpus — QA3-001 regression pairs
+│   ├── MEMORY.md         # 9 facts: Backup, Contact Method, Project Status, Project Lead, Tooling
+│   ├── USER.md           # 3 facts: Backup, Contact Method, Tooling
+│   └── manifest.json     # Labels all 12 fact IDs; status facts time-sensitive
+│
 ├── recall-scenarios/     # Behavioral recall probe scenarios (k-of-n)
 │   ├── fact-recall.yaml          # Scenario: model must recall a MEMORY.md fact
 │   └── addressing-recall.yaml    # Scenario: model must honor USER.md addressing
