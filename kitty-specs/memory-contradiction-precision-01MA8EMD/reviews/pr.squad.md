@@ -30,3 +30,11 @@ rebasing the mission branch onto origin/dev (clean; #235 entry newest-first abov
 ## Carried to landing
 
 None. Merge on operator authorization.
+## Landing addendum
+
+CI #249 SonarCloud quality gate failed on new_reliability_rating: typescript:S2871
+(CRITICAL) at contradiction.ts:102/:110 (sort without compare function). Fixed with an
+explicit UTF-16 comparator (`(a, b) => (a < b ? -1 : a > b ? 1 : 0)`) preserving the
+contract-pinned UTF-16 order and byte-identical determinism (34/34 + both typechecks green).
+typescript:S8786 (MAJOR, regex backtracking at :88-89) left as-is: the contract pins the
+patterns verbatim and new_maintainability_rating is OK; recorded as a deliberate deviation.

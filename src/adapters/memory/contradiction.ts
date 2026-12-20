@@ -99,7 +99,7 @@ function parseAssertion(text: string): AssertionEvidence | undefined {
   if (copula) {
     return {
       pattern: "copula",
-      subjectKey: [...contentWords(copula[1])].sort().join(" "),
+      subjectKey: [...contentWords(copula[1])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" "),
       value: copula[2],
     };
   }
@@ -107,7 +107,7 @@ function parseAssertion(text: string): AssertionEvidence | undefined {
   if (assignment) {
     return {
       pattern: "assignment",
-      subjectKey: [...contentWords(assignment[1])].sort().join(" "),
+      subjectKey: [...contentWords(assignment[1])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" "),
       value: assignment[2],
     };
   }
