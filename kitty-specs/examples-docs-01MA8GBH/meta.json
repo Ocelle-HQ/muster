@@ -1,5 +1,4 @@
 {
-  "accept_commit": "ffd839aeca082157a80be017a6afb3267b47093e",
   "acceptance_history": [
     {
       "accept_commit": "5b4d634ec72cd330cf5b5a9487966f4092ddfc60",
@@ -14,12 +13,18 @@
       "accepted_at": "2026-12-20T14:45:50.552801+00:00",
       "accepted_by": "jeroennouws",
       "accepted_from_commit": "e4821232af66c70961225362a49d2cb3a161c7aa"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T14:45:52.514540+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "51e9c50e6bbab7d9b4b67bae00e42fe71d89a41f"
     }
   ],
   "acceptance_mode": "pr",
-  "accepted_at": "2026-12-20T14:45:50.552801+00:00",
+  "accepted_at": "2026-12-20T14:45:52.514540+00:00",
   "accepted_by": "jeroennouws",
-  "accepted_from_commit": "e4821232af66c70961225362a49d2cb3a161c7aa",
+  "accepted_from_commit": "51e9c50e6bbab7d9b4b67bae00e42fe71d89a41f",
   "created_at": "2026-12-20T01:16:43.998011+00:00",
   "flattened": false,
   "friendly_name": "examples docs",
