@@ -38,7 +38,7 @@
       "criterion_id": "FR-004",
       "description": "Verify FR-004 is satisfied",
       "proof_type": "automated_test",
-      "evidence": "BRIEF.md §3.2 mirrors contract",
+      "evidence": "BRIEF.md \u00a73.2 mirrors contract",
       "pass_fail": "pass",
       "verified_by": null,
       "verified_at": "2026-12-20T17:32:31.090163+00:00",
