@@ -58,7 +58,10 @@
         "WP02 claim: evidence gate"
       ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer"
+      "role": "implementer",
+      "subtasks": {
+        "T006": "done"
+      }
     },
     "WP03": {
       "actor": "finalize-tasks",
