@@ -57,7 +57,8 @@
       "last_transition_at": "2026-12-20T14:15:40.772174+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP02 claim: endpoint-table rows"
+        "WP02 claim: endpoint-table rows",
+        "WP02 ed582ad; R209Rev2 clean 0.95"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer"
