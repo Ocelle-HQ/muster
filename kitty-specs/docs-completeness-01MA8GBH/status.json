@@ -80,7 +80,10 @@
         "WP03 eb44a71+d87ab54; R209Rev3 correct 0.9; red evidence recorded"
       ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer"
+      "role": "implementer",
+      "subtasks": {
+        "T007": "done"
+      }
     }
   }
 }
