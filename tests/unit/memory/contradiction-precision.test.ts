@@ -35,7 +35,7 @@ const QA3_001_PAIR = "memory-backup-0 ↔ user-backup-0";
 /**
  * UTF-16 code-unit ordered pair id ("factAId ↔ factBId"), the same
  * collation the linter's finding sort uses (NFR-001). Default string sort
- * compares UTF-16 code units, matching contradiction.ts:226-231.
+ * compares UTF-16 code units, matching contradiction.ts:310-314.
  */
 function pairId(a: string, b: string): string {
   return [a, b].sort().join(" ↔ ");
@@ -92,9 +92,9 @@ const PAIRS: LabeledCorpusPair[] = [
   { pairId: "memory-contact-method-0 ↔ memory-contact-method-1", label: "genuine-conflict", sources: "intra", expected: "finding" },
   { pairId: "memory-contact-method-0 ↔ user-contact-method-0", label: "genuine-conflict", sources: "cross", expected: "finding" },
   { pairId: "memory-project-lead-0 ↔ memory-project-lead-1", label: "genuine-conflict", sources: "intra", expected: "finding" },
-  // Dated update: supersession branch, not a contradiction (FR-010).
+  // Dated update: supersession branch, not a contradiction (FR-002; contract §1 step 2).
   { pairId: "memory-project-status-0 ↔ memory-project-status-1", label: "dated-update", sources: "intra", expected: "supersession-note" },
-  // Duplicate: identical text, excluded before classification (:170).
+  // Duplicate: identical text, excluded before classification (:249).
   { pairId: "memory-contact-method-1 ↔ user-contact-method-0", label: "duplicate", sources: "cross", expected: "no-finding" },
 ];
 
