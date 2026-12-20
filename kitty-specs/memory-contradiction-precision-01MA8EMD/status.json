@@ -1,7 +1,7 @@
 {
-  "event_count": 5,
-  "last_event_id": "01MAA5GYNQ20GWT0BDVF9DF1GS",
-  "materialized_at": "2026-12-20T16:45:56.279051+00:00",
+  "event_count": 6,
+  "last_event_id": "01MAA5H1APE43455ZHB4VDQHTY",
+  "materialized_at": "2026-12-20T16:45:58.998064+00:00",
   "mission_number": "",
   "mission_slug": "memory-contradiction-precision-01MA8EMD",
   "mission_type": "software-dev",
@@ -13,9 +13,9 @@
     "claimed": 0,
     "done": 0,
     "for_review": 1,
-    "in_progress": 0,
+    "in_progress": 1,
     "in_review": 0,
-    "planned": 2
+    "planned": 1
   },
   "work_packages": {
     "WP01": {
@@ -44,11 +44,11 @@
       }
     },
     "WP02": {
-      "actor": "finalize-tasks",
-      "force_count": 0,
-      "lane": "planned",
-      "last_event_id": "01MA9SCP0656368320JS7D3ZCF",
-      "last_transition_at": "2026-12-20T13:13:53.414171+00:00"
+      "actor": "orchestrator",
+      "force_count": 1,
+      "lane": "in_progress",
+      "last_event_id": "01MAA5H1APE43455ZHB4VDQHTY",
+      "last_transition_at": "2026-12-20T16:45:58.998064+00:00"
     },
     "WP03": {
       "actor": "finalize-tasks",
