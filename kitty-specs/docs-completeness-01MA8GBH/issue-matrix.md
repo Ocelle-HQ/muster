@@ -1,0 +1,11 @@
+# Issue matrix — docs-completeness-01MA8GBH
+Per FR-037 of the spec-kitty-mission-review skill Gate-4. One row per issue referenced in spec.md.
+| Issue | Title | Verdict | Evidence ref |
+|-------|-------|---------|--------------|
+| #209 | [M41] docs-completeness — the package's front door documents the v2 surface users actually hit | in-mission | This mission's source issue; owning WPs WP01-WP03 per tasks.md (README v2 highlights, endpoint-table rows, FILE_ERROR remedy + CLI test + troubleshooting note); verdict flips to `fixed` at merge into `dev`. |
+| #204 | [Programme] muster v2.0.0 release readiness — tracking (M37–M45, M47–M55) | deferred-with-followup | Release-programme tracking issue; this mission is wave 2 (post-release: may start after 2.0.0 publishes; does not gate PR #203 — spec.md Input). Follow-up: v2.0.0 release readiness continues under the programme. |
+| #203 | feat!: release muster 2.0.0 under the @ocelle npm scope | deferred-with-followup | PR reference only (dev→main); this mission's PR is independent and does not gate #203 (spec.md Input). Follow-up: the release itself, tracked under programme #204. |
+| #154 | [M35] scope-migration — publish under the decided npm name and deprecate the old one | deferred-with-followup | The install-line flip (#154 WP3, after the first verified release) stays in #154 (C-003/C-004); this mission edits no install lines. Collision check resolved at plan time: scope-migration-01M8RGQD merged, no active lane (reviews/plan.squad.md); rebase-if-#154-lands-first mitigation carried in WP01-WP03. |
+| #214 | [M46] endpoint-lookup-unification — every live-capable command resolves its endpoint the same way | deferred-with-followup | BD-2/C-002: 2.0.0 is docs-only; endpoint-lookup unification deferred to #214 (3.0 horizon, standalone, does not gate #203). |
+| #181 | docs: point the conformance guide at Ocelle-HQ/muster-action | deferred-with-followup | C-003: other missions' fixes stay in place — #181's action-path fix stays in #181; no WP edits its surfaces. |
+Valid `Verdict` values: `fixed`, `verified-already-fixed`, `deferred-with-followup`, `in-mission` (being fixed by a later WP in this mission; must reach a terminal verdict before mission `done`).
