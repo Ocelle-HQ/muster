@@ -31,7 +31,8 @@
       "notes": [
         "WP01 red-first pin b940d99; R213Rev clean",
         "R213Rev verdict correct 0.9: five assertions as folded, red signature exact",
-        "re-record implementer identity (b940d99 committed pre-claim)"
+        "re-record implementer identity (b940d99 committed pre-claim)",
+        "WP01 red pin b940d99"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer",
