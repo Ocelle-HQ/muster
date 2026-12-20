@@ -4,7 +4,7 @@ Mission examples-docs-01MA8GBH targets `dev` (single_branch topology; cut from o
 
 ## Binding decisions
 
-- **BD-001** — **OQ-8: (a) docs-only is the mission default (planner-decided, issue-delegated).** Issue #213 delegates OQ-8 to the planner and recommends (a): fix `examples/README.md` (WP1+WP2), no shipped cassettes (WP3 stays FR-005, conditional). Decision Moment `01MA8HF9J6ZAS79H847C8DTYDB` (oq-8), resolved by planner; reported to the orchestrator as a multiple choice for operator override. Cost note recorded for the override: M44 (#212, PR #224) has merged — the keyless live path is pinned (`16615c3`) — so option (b)'s "crosslayer recording needs a key until M44 WP1 lands" sequencing cost no longer applies; the cassette-duplication cost remains.
+- **BD-001** — **OQ-8 resolved: (a) docs-only — WP1+WP2; FR-004 pin test IN; default confirmed, no override.** Issue #213 delegated OQ-8 to the planner and recommended (a): fix `examples/README.md` (WP1+WP2), no shipped cassettes (WP3 stays FR-005, conditional). Decision Moment `01MA8HF9J6ZAS79H847C8DTYDB` (oq-8) resolved by planner; confirmed 2026-12-20 — BD-001 default (a) stands and the FR-004 pin test is IN. Cost note kept for the record: M44 (#212, PR #224) merged — the keyless live path is pinned (`16615c3`) — so option (b)'s "crosslayer recording needs a key until M44 WP1 lands" sequencing cost no longer applied; the cassette-duplication cost remains.
 - **BD-002** — **Base `dev`, single_branch.** Wave 2: may start after 2.0.0 publishes; does not gate PR #203. The orchestrator started the mission at spec time.
 - **BD-003** — **Scope boundary (issue Scope, verbatim anchors).** Edit surface: `examples/README.md` plus the FR-004 pin test. Root `README.md` stays in M41 (#209); install lines stay in #154. No changes to example manifests except under OQ-8(b). No cassette-format changes (M43 #211 owns integrity — merged).
 - **BD-004** — **M47 coordination.** memory-recall-grading (#226, PR #229 merged) edited `examples/memory-utilization` (conjunctive expectation, fact-text reduction) and its C-003 coordinates example changes with #213. The new memory-utilization row reflects the post-M47 state; no re-litigation of M47 decisions.
@@ -54,7 +54,7 @@ A user with an OpenAI-compatible endpoint wants to know which examples actually 
 
 Under option (b), static-only examples (sop/crosslayer/memory/tools) ship small recorded cassettes and document `--record`/`--replay`, so a user can replay live cases from an example dir without an endpoint.
 
-**Why this priority**: gated on OQ-8; BD-001 defaults to (a), so this story is vacuous unless the operator overrides.
+**Why this priority**: gated on OQ-8; OQ-8 resolved (a) (BD-001 default confirmed), so this story is vacuous by design.
 
 **Independent Test**: the shipped live cases replay offline from their cassettes; the crosslayer example lands after M44 WP1 (satisfied — merged, E9).
 
@@ -66,7 +66,7 @@ Under option (b), static-only examples (sop/crosslayer/memory/tools) ship small 
 
 - A directory is added or removed after this mission → the FR-004 pin test fails (the README and `examples/` cannot drift silently again).
 - Exit-code attribution wording changes in a future mission → the README cross-references guide §3 instead of duplicating wording (NFR-002), so drift is one edit in the guide, not a contradiction.
-- OQ-8 stays (a) → FR-005/SC-004 stay vacuous by design; no partial WP3 work lands.
+- OQ-8 resolved (a) → FR-005/SC-004 stay vacuous by design; no partial WP3 work lands.
 
 Testing: red-first — the FR-004 pin test fails on the current README for the right reason (missing rows, a2a mislabel, false claim) before any fix, then passes after; baseline rows E1-E8 are the failing evidence for the doc claims themselves.
 
@@ -127,10 +127,10 @@ Docs-only mission: no AI Act surface, no AI Act role or high-risk claims; any mi
 - [ ] If OQ-8 picks (b): the shipped live cases replay offline from their cassettes, and the crosslayer example lands after M44 WP1.
 - [ ] The full offline suite passes.
 
-## Open questions (reported to the orchestrator; never asked on GitHub)
+## Open questions (all resolved — kept for the record; never asked on GitHub)
 
-- **OQ-8 — examples live-case policy (BD-001, Decision Moment `01MA8HF9J6ZAS79H847C8DTYDB`)**: (a) docs-only — WP1+WP2, cheapest; users still cannot replay from an example dir. **Recommended** (issue's own recommendation; planner default). (b) also add live cases + shipped cassettes (WP3) — stronger onboarding, but duplicates `fixtures/cassettes/` content. Recorded for the operator: M44 (#212) has merged, so the keyless-recording sequencing cost cited by the issue no longer applies to (b).
-- **FR-004 in/out (planner default: in)**: the pin test is a planner addition for non-vacuity (rigour bar), not an issue requirement; the orchestrator may strike it without touching any acceptance bullet.
+- **OQ-8 — examples live-case policy (BD-001, Decision Moment `01MA8HF9J6ZAS79H847C8DTYDB`) — RESOLVED (a), confirmed 2026-12-20**: docs-only — WP1+WP2 (FR-001..FR-003, plus FR-004 pin test IN); no shipped cassettes (FR-005 stays conditional). The planner default per BD-001 was confirmed with no override. Cost note kept for the record: M44 (#212) merged, so the keyless-recording sequencing cost cited by the issue no longer applied to (b); the cassette-duplication cost remains.
+- **FR-004 in/out — RESOLVED: IN, confirmed 2026-12-20**: the pin test is a planner addition for non-vacuity (rigour bar), not an issue requirement; confirmed in alongside the OQ-8 (a) resolution.
 
 ## Mission source (issue #213, key passages)
 
