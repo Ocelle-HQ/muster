@@ -24,6 +24,7 @@
   "purpose_context": "This mission advances crosslayer record diagnostic gap on dev so stakeholders can track the work from mission creation onward.",
   "purpose_tldr": "crosslayer record diagnostic gap",
   "slug": "crosslayer-record-diagnostic-gap-01MA8ENK",
+  "status_phase": "1",
   "target_branch": "dev",
   "topology": "single_branch",
   "topology_source": "explicit"
