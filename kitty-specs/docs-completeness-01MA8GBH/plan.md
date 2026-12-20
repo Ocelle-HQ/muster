@@ -117,7 +117,7 @@ tests/unit/soul-input-error.test.ts   # WP03 new CLI-level test (both modes, exi
 | WP02 | README endpoint table: four missing rows | FR-002, SC-003, C-002 | Sonnet implement / Opus review |
 | WP03 | FILE_ERROR root-source remedy + CLI test + README troubleshooting note | FR-003, FR-004, FR-005, SC-004, C-006, NFR-003 | Sonnet implement / Opus review |
 
-Shared-file protocol: `README.md` is edited by WP01 (highlights section), WP02 (endpoint table), WP03 (troubleshooting note) — disjoint sections, sequential on one lane; no other WP may touch those regions. `package.json` and the Install section are owned by no WP (read-only guards).
+Shared-file protocol: `README.md` is edited by WP01 (highlights section), WP02 (endpoint table), WP03 (troubleshooting note) — disjoint sections, sequential on one lane; no other WP may touch those regions. `package.json` and the Install section are owned by no WP (read-only guards). SC-005 (README still ships in the tarball; site CLI reference remains canonical) is a no-change guard dispositioned by those read-only guards: the mission gate verifies `package.json` `files` and `site/src/content/docs/reference/cli.md` carry no diff (squad post-plan R1 finding, 2026-12-20).
 
 Hand-back points (orchestrator only): SC-001 issue #209 recording is already done (hand-back completed at specify); C-004 collision check against #154's lane state before WP01 is claimed; the mission PR is an orchestrator action.
 
