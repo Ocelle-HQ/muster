@@ -38,7 +38,7 @@ Use the `/spk-charter-profile-load` skill to load the agent profile specified in
 
 ## Context
 
-Mission `docs-completeness-01MA8GBH` (muster#209): the README behavioral-mode endpoint table (L197-203) lists only `behave`, `memory`, `heartbeat`, `crosslayer`, `a2a`. Four commands that read `MUSTER_ENDPOINT`/`MUSTER_MODEL` from the environment have no rows. This WP adds exactly those four rows, values taken from the endpoint-source map in `docs/guides/spec-kitty-conformance.md` (PD-2). Docs-only: no endpoint behavior change (C-002; BD-2 defers unification to #214, 3.0 horizon). Second slice of the sequential single lane — depends on WP01 (same file, disjoint region).
+Mission `docs-completeness-01MA8GBH` (muster#209): the README behavioral-mode endpoint table (baseline L197-203 — line numbers shift after WP01's insertion; anchor on the table by its content/column shape) lists only `behave`, `memory`, `heartbeat`, `crosslayer`, `a2a`. Four commands that read `MUSTER_ENDPOINT`/`MUSTER_MODEL` from the environment have no rows. This WP adds exactly those four rows, values taken from the endpoint-source map in `docs/guides/spec-kitty-conformance.md` (PD-2). Docs-only: no endpoint behavior change (C-002; BD-2 defers unification to #214, 3.0 horizon). Second slice of the sequential single lane — depends on WP01 (same file, disjoint region).
 
 ## Steps
 

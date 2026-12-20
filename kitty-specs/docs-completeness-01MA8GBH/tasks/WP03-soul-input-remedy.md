@@ -70,7 +70,7 @@ The base sentence stays identical in both; no absolute paths are interpolated (p
 
 ### T009 — README troubleshooting note (PD-5, plan.md:109)
 
-New `## Troubleshooting` section immediately before `## Contributing` (README L261 boundary), 3-5 lines: what the trusted-root error means; that `MUSTER_SOUL_ROOT` chooses the trusted directory for non-repo invocations; pointers to `SECURITY.md` (which already documents the variable at L64-67) and the site CLI reference. Satisfies FR-005's grep assertion (`MUSTER_SOUL_ROOT` hits in README — today it has zero) within NFR-001's one-note budget. Disjoint region: do not touch the Install section, the endpoint table, or the v2-highlights region (shared-file protocol).
+New `## Troubleshooting` section immediately before `## Contributing` (README L261 at baseline — WP01's insertion shifts the line numbers; anchor on the `## Contributing` heading), 3-5 lines: what the trusted-root error means; that `MUSTER_SOUL_ROOT` chooses the trusted directory for non-repo invocations; pointers to `SECURITY.md` (which already documents the variable at L64-67) and the site CLI reference. Satisfies FR-005's grep assertion (`MUSTER_SOUL_ROOT` hits in README — today it has zero) within NFR-001's one-note budget. Disjoint region: do not touch the Install section, the endpoint table, or the v2-highlights region (shared-file protocol).
 
 ### T010 — Gates
 
