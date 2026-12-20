@@ -11,15 +11,15 @@
 
 ## Assertions (structural, not full-text — PD-3)
 
-1. **Completeness**: every directory under `examples/` appears in a command-table row (the row's command or description names the directory). Fails on the current file listing exactly: `memory-utilization, skills-compare, skills-diff, repo-run, rule-pack, resolve-field-provenance, baseline-and-waivers, claude-subagent, cursor-rules, skprofile` (E2).
+1. **Completeness**: every directory under `examples/` appears in a command-table row; a directory counts as named only when the row's command text contains the separator-delimited path token `examples/<dir>/` — never a bare-name substring (bare `memory` would match the `memory-utilization` row and bare `skills` the `skills-compare` row; the `examples/<dir>/` token closes that ratchet hole, since `examples/memory/` is not a substring of `examples/memory-utilization/…`). Fails on the current file listing exactly: `memory-utilization, skills-compare, skills-diff, repo-run, rule-pack, resolve-field-provenance, baseline-and-waivers, claude-subagent, cursor-rules, skprofile` (E2).
 2. **a2a row truth**: the a2a row is not classified static-only and mentions the behavioral yamls (`examples/a2a/behavioral-explicit.yaml`, `behavioral-persona.yaml`; E4).
-3. **memory-utilization claim**: no unqualified "skip gracefully … exit 0" claim covering memory-utilization; the row/claim states exit 1 with no graceful skip (M42 WP4 all-refuse attribution, `src/adapters/memory-utilization/controls.ts:96`; guide:109; E5) and cross-references guide §3.
+3. **memory-utilization claim** (mechanically decidable predicate; M42 WP4 all-refuse attribution, `src/adapters/memory-utilization/controls.ts:96`; guide:109; E5): split the README into sentences (split at `.`/`!`/`?` or line end) and apply two checks — (a) forbidden: no sentence containing all of 'skip', 'gracefully' and 'exit 0' may exist unless the same sentence also names `memory-utilization` (as the exception); (b) required: the README must contain a statement that names `memory-utilization`, states exit 1 with no graceful skip, and cross-references guide §3.
 4. **Live/static classification**: a live/static column exists; classification matches E6 exactly — live-capable: `behave, skills, memory-utilization, a2a, skills-compare` (5); static-only: the remaining 15 directories.
 5. **Cassette pointer**: the README contains a pointer to `fixtures/cassettes/` (E7; FR-002).
 
 ## Red-first evidence (required at WP01 review)
 
-On the unmodified `examples/README.md`, the test FAILS with assertion 1's message naming the 10 missing directories — the failure is the evidence, captured in the WP review record. The red interval never lands on `dev` (mission PR squash-merge, PD-1).
+On the unmodified `examples/README.md`, the test FAILS — on all five assertions at once (assertion 1 names the 10 missing directories; the a2a row is static-only; the blanket graceful-skip sentence exists; the live/static column is missing; the cassette pointer is missing), so the red signature is the co-failure, not assertion 1 alone. The captured failure output names the 10 missing directories — the failure is the evidence, captured in the WP review record. The red interval never lands on `dev` (mission PR squash-merge, PD-1).
 
 ## Green condition (WP02)
 
@@ -27,7 +27,7 @@ All five assertions pass on the rewritten README; `pnpm test` full offline suite
 
 ## Failure signature
 
-Vitest assertion error from `tests/scripts/examples-readme.test.ts` listing the missing/misclassified directories; no network, no endpoint, no flake (deterministic fs + string parsing).
+Vitest assertion error from `tests/scripts/examples-readme.test.ts` listing the missing/misclassified directories (on the unmodified README, assertions 2–5 co-fail alongside assertion 1's missing-directory listing — see Red-first evidence); no network, no endpoint, no flake (deterministic fs + string parsing).
 
 ## Out of contract
 
