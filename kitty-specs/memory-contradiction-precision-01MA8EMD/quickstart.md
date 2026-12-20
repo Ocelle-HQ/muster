@@ -15,13 +15,14 @@ pnpm test            # full offline suite (NFR-002/SC-005)
 # the nine existing tests — must stay green unmodified (SC-005)
 pnpm vitest run tests/unit/memory/contradiction.test.ts
 
-# the new corpus + CLI-surface tests (red on QA3-001 assertions until WP-2 lands)
+# the new corpus + CLI-surface tests (red on the false-alarm assertions until WP-2 lands)
 pnpm vitest run tests/unit/memory/contradiction-precision.test.ts
 ```
 
-Red window (after WP-1, before WP-2): `contradiction-precision.test.ts` fails with the
-QA3-001 pair `memory-backup-0 ↔ user-backup-0` present (2 base findings vs expected 0);
-`contradiction.test.ts` stays green.
+Red window (after WP-1, before WP-2): `contradiction-precision.test.ts` fails on the 15
+false-alarm assertions P-5 enumerates (the 2 QA3-001 pairs — including
+`memory-backup-0 ↔ user-backup-0` — plus 13 cross-talk compatible/ambiguous pairs; a
+finding where none is expected); `contradiction.test.ts` stays green.
 
 ## Corpus lint probe (research.md P-5 pattern)
 
@@ -41,10 +42,13 @@ required (no clock/random/locale in the changed path).
 
 ## Comparison artefact regeneration (WP-3, FR-003)
 
-1. Check out the base commit (`04c1e5c` code base) and run the corpus lint; record
-   findings + supersession notes.
+1. Run the corpus lint at the post-WP-1 / pre-WP-2 commit on `dev` (WP-1's merge
+   commit — the earliest commit that contains the corpus with the gate still absent;
+   `04c1e5c` itself predates the corpus); record findings + supersession notes.
 2. Check out the post-WP-2 commit and repeat.
 3. Write one ComparisonRow per surfaced pair (`data-model.md`) into
    `qa/memory-contradiction-evidence/comparison.json` with the provenance header (SHAs,
-   commands) in `README.md`. Expected shape: 18 base findings → 3 post-fix; 15
-   false-alarm-removed rows; 0 missed-conflict rows; 1 supersession row.
+   commands) in `README.md`. Expected shape (P-5 probe; counts re-derived over the
+   corpus as built — the corpus texts are authoritative): 18 base findings → 3
+   post-fix; 15 false-alarm-removed rows; 0 false-alarm-remaining rows; 0
+   missed-conflict rows; 1 supersession row.

@@ -39,7 +39,7 @@ classification contract (WP-3). Normative detail:
 **Project Type**: single package (existing layout); changes confined to `src/adapters/memory/contradiction.ts`, the new fixture directory, the new test file, `BRIEF.md`, `CHANGELOG.md`, `qa/memory-contradiction-evidence/`, and `tests/fixtures/memory/README.md` (C-001/C-002/C-003).
 **Performance Goals**: no runtime-perf requirement changed; the gate adds two regex matches per candidate pair on the static path (charter: static fixture suite <10 s; ordering stays byte-stable UTF-16).
 **Constraints**: C-001 (memory static contradiction lint only; no live inference, recall-grading or crosslayer change); C-002 (`lint.ts` contracts untouched, no `RUBRIC_CITATION` redeclaration); C-003 (mission-owned fixtures; `tests/fixtures/memory/consistent` and `fixtures/cassettes/memory` must not alter); FR-005 ratchet.
-**Scale/Scope**: 3 work packages; ~40 lines of gate change; one fixture corpus (13 facts, 6 sections); one new test file; one BRIEF.md section; one evidence directory; no schema changes.
+**Scale/Scope**: 3 work packages; ~40 lines of gate change; one fixture corpus (PD-2 section layout: 8 section instances — 5 in MEMORY.md, 3 in USER.md; fact/finding counts derived at implementation); one new test file; one BRIEF.md section; one evidence directory; no schema changes.
 
 ## Charter Check
 
@@ -119,7 +119,7 @@ evidence**:
      (optional leading "the"), value = group 2 (to the optional trailing period).
    - **Assignment**: `^([^:]+):\s*(.+?)\.?$` — key = group 1, value = group 2.
 2. **Key normalization**: subject/key → the existing `contentWords` (`:51-58`:
-   lowercased, length > 3, minus the 58-word `STOP_WORDS` set `:40-49`), reused as-is —
+   lowercased, length ≥ 3, minus the 58-word `STOP_WORDS` set `:40-49`), reused as-is —
    no noise word is re-admitted (spec edge case); keys are sorted and joined for
    comparison.
 3. **Verdict**: finding iff both assertions parse, both keys are **non-empty**, the key
@@ -161,8 +161,15 @@ P-3 (shipped fixtures — `contradictory` 2→2 with exactly the pinned IDs, `co
 
 New mission-owned fixture directory `tests/fixtures/memory/contradiction-corpus/`
 (BD-5): `MEMORY.md` (sections Backup, Contact Method, Project Status, Project Lead,
-Tooling), `USER.md` (Backup, Contact Method, Tooling), `manifest.json` with labels —
-verified by probe P-5. **Dated facts must carry `timeSensitive: true`**: `FactParser`
+Tooling), `USER.md` (Backup, Contact Method, Tooling) — 8 section instances (5 MEMORY +
+3 USER) — `manifest.json` with labels, verified by probe P-5. The section layout is the
+normative corpus shape: the QA3-001 texts are pinned verbatim below, the contact-method
+and project-lead texts by contract §6, and the Tooling and Project-Status texts are
+authored at implementation within this layout (the dated-update shape is sketched in
+contract §6). The corpus texts are authoritative; P-5's counts (13 facts, 18 base
+findings → 3 kept, 15 dropped) are plan-time probe outputs, re-derived over the corpus
+as built and recorded in the WP-3 artefact.
+**Dated facts must carry `timeSensitive: true`**: `FactParser`
 parses inline dates only for time-sensitive labels (`lint.ts:176-179`; probe P-4 lesson
 — an unlabelled dated pair silently loses its supersession and falls to the text path).
 The regression test records the actual QA3-001 failing pair verbatim (E3):
@@ -183,9 +190,11 @@ assertions plus a CLI-surface assertion via in-process `runCli` (pattern
 manifest built inline/temp like `tests/integration/memory/memory-suite.test.ts:53`).
 Existing `tests/unit/memory/contradiction.test.ts` stays unmodified (SC-005).
 **Intentional red window**: after WP-1 lands on `dev`,
-`pnpm vitest run tests/unit/memory/contradiction-precision.test.ts` fails on the QA3-001
-assertions (base emits 2 findings where 0 are expected); the nine existing tests stay
-green throughout (P-3). Green after WP-2. Recorded with exact commands in Test Strategy.
+`pnpm vitest run tests/unit/memory/contradiction-precision.test.ts` fails on the 15
+false-alarm assertions P-5 enumerates (the 2 QA3-001 pairs plus 13 cross-talk
+compatible/ambiguous pairs — a finding where none is expected; the QA3-001 pair is one
+of them, not the only one); the nine existing tests stay green throughout (P-3). Green
+after WP-2. Recorded with exact commands in Test Strategy.
 
 ### PD-4 — Comparison artefact (FR-003 → WP-3)
 
@@ -193,9 +202,12 @@ green throughout (P-3). Green after WP-2. Recorded with exact commands in Test S
 `qa/refusal-evidence/`): one row per corpus pair that surfaces in either run — label,
 expected classification, base actual, post-fix actual, error direction (shape:
 `data-model.md`). Both directions are covered: **false alarms** (15 base findings
-removed — the QA3-001 family plus cross-talk compatible/ambiguous pairs) and **missed
-conflicts** (zero: all 3 genuine pairs are flagged at base and post-fix; SC-002 ratchet).
-Generated by running the linter over the corpus at the base commit and post-fix; the
+removed — the QA3-001 family plus cross-talk compatible/ambiguous pairs; P-5
+enumeration, counts re-derived over the corpus as built) and **missed conflicts**
+(zero: all 3 genuine pairs are flagged at base and post-fix; SC-002 ratchet).
+Generated by running the linter over the corpus at the post-WP-1/pre-WP-2 commit on
+`dev` (WP-1's merge commit — the earliest commit that contains the corpus with the gate
+still absent; `04c1e5c` itself predates the corpus) and at the post-WP-2 commit; the
 README records provenance (SHAs, commands).
 
 ### PD-5 — Rubric surface (FR-004 → WP-3; BD-4/OQ-16(a))
@@ -287,8 +299,9 @@ lint twice, outputs diffed (NFR-001) + comparison artefact regenerated (FR-003).
 **Red window (intentional, between the WP-1 and WP-2 merges on `dev`)**:
 
 - Expected FAIL: `pnpm vitest run tests/unit/memory/contradiction-precision.test.ts` —
-  QA3-001 assertions (2 base findings vs expected 0; signature: the pair
-  `memory-backup-0 ↔ user-backup-0`).
+  the 15 false-alarm assertions P-5 enumerates (the 2 QA3-001 pairs + 13 cross-talk
+  compatible/ambiguous pairs; a finding where none is expected); the QA3-001 pair
+  `memory-backup-0 ↔ user-backup-0` is one of the failing assertions, not the only one.
 - Expected PASS: `pnpm vitest run tests/unit/memory/contradiction.test.ts` — the nine
   tests (P-3 verified gate preservation).
 - After WP-2: both green; full suite green.

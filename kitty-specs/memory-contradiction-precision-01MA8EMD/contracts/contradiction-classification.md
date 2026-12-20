@@ -26,8 +26,11 @@ Parse each fact's text (lowercased, trimmed) into an assertion:
   group 2 (to the optional trailing period). Present tense only.
 - **Assignment**: `^([^:]+):\s*(.+?)\.?$` — key = group 1, value = group 2.
 
+**Precedence**: the copula pattern is tried first; the assignment pattern is applied
+only when the copula pattern does not match.
+
 Normalize the subject/key with the existing `contentWords` (`:51-58`: lowercased, length
-> 3, minus the 58-word `STOP_WORDS` `:40-49`), **reused as-is** — no noise word is
+≥ 3, minus the 58-word `STOP_WORDS` `:40-49`), **reused as-is** — no noise word is
 re-admitted. Sort the words and join for comparison.
 
 **Verdict**: a finding requires both assertions to parse, both normalized keys to be

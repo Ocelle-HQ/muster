@@ -42,9 +42,9 @@ One row per corpus pair that surfaces in either run, in
 | Field | Type | Notes |
 |---|---|---|
 | `pairId`, `label`, `expected` | — | from LabeledCorpusPair |
-| `baseActual` | enum | `finding` \| `none` \| `supersession-note` (run at the base commit) |
+| `baseActual` | enum | `finding` \| `none` \| `supersession-note` (run at the post-WP-1/pre-WP-2 commit — the "before" run; the corpus exists only from WP-1) |
 | `postFixActual` | enum | same domain (run after WP-2) |
-| `errorDirection` | enum | `false-alarm-removed` (base finding, expected none, post-fix none) \| `missed-conflict` (expected finding, actual none — must be empty) \| `none` |
+| `errorDirection` | enum | `false-alarm-removed` (base finding, expected none, post-fix none) \| `false-alarm-remaining` (base finding, expected none, post-fix finding — incomplete fix; must be empty) \| `missed-conflict` (expected finding, actual none — must be empty) \| `none` |
 
 Plus a provenance header: base SHA, post-fix SHA, generation commands (README).
 

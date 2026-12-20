@@ -40,7 +40,7 @@ the P-3 ID check confirms).
   for WP-1: the corpus must label its dated facts time-sensitive or the supersession
   path never fires.
 - **P-5 — designed-corpus enumeration** (`tests/fixtures/memory/contradiction-corpus/`,
-  per PD-2): 13 facts across 6 sections. Base run: **18 contradiction findings + 1
+  per PD-2): 13 facts across 8 section instances (5 MEMORY + 3 USER). Base run: **18 contradiction findings + 1
   supersession note**; duplicate-text pairs excluded at `contradiction.ts:170` (never
   surface). Under the gate: **3 kept** — `memory-contact-method-0 ↔
   memory-contact-method-1` (intra, copula), `memory-contact-method-0 ↔
@@ -49,6 +49,8 @@ the P-3 ID check confirms).
   13 cross-talk compatible/ambiguous pairs); supersession
   `memory-project-status-0 → memory-project-status-1` unchanged. Missed conflicts:
   **zero** (all genuine pairs flagged at base and post-fix).
+  Counts are plan-time probe outputs; at implementation the corpus texts are
+  authoritative (PD-2) and these counts are re-derived over the corpus as built.
 
 ## OQ-15 alternatives analysis
 
