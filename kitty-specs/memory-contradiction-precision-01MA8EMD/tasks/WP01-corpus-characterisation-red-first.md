@@ -5,9 +5,11 @@ dependencies: []
 requirement_refs:
 - FR-001
 - FR-005
-- SC-001
-- SC-005
+- C-001
 - C-003
+- SC-001
+- SC-002
+- SC-005
 planning_base_branch: dev
 merge_target_branch: dev
 branch_strategy: Planning artifacts for this mission were generated on dev. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch.
@@ -112,7 +114,7 @@ Success = corpus fixture authored per PD-2 with every label class realised; `tes
 ### T004 — CLI-surface assertion (in-process, zero endpoints)
 
 - **Purpose**: acceptance bullet 1/3 on the packaged-CLI projection (SC-001: both surfaces); E7 — CLI and structured findings are projections of the same list.
-- **Steps**: in the same test file, add a `runCli` case following `tests/unit/cli.test.ts:16` (in-process `runCli(argv, options)` with injected output sinks — no subprocess): a static-only `AdapterManifest` with one `StaticLintCase` over the corpus fixture (shape: `src/adapters/memory/index.ts:35-45`; inline/temp manifest built like `tests/integration/memory/memory-suite.test.ts:53`; no `recallCases`/`privacyCases` so no endpoint is needed — `src/cli/index.ts:1066-1076`; omit `referenceDate` so staleness is skipped and only the contradiction/supersession projections are asserted). Assert: the `--json` result carries no contradiction finding for the QA3-001 pairs, and the human output carries no `[contradiction] memory-backup-…` line (`src/cli/index.ts:1136-1138` shape); both projections show the same findings list.
+- **Steps**: in the same test file, add a `runCli` case following `tests/unit/cli.test.ts:16` (in-process `runCli(argv, options)` with injected output sinks — no subprocess): a static-only `AdapterManifest` with one `StaticLintCase` over the corpus fixture (shape: `src/adapters/memory/index.ts:35-49`; inline/temp manifest built like `tests/integration/memory/memory-suite.test.ts:53`; no `recallCases`/`privacyCases` so no endpoint is needed — `src/cli/index.ts:1066-1076`; omit `referenceDate` so staleness is skipped and only the contradiction/supersession projections are asserted). Assert: the `--json` result carries no contradiction finding for the QA3-001 pairs, and the human output carries no `[contradiction] memory-backup-…` line (`src/cli/index.ts:1139-1142` shape); both projections show the same findings list.
 - **Files**: `tests/unit/memory/contradiction-precision.test.ts`
 - **Validation**: covered by T005.
 

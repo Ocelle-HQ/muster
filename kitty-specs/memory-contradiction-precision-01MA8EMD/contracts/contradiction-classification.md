@@ -63,7 +63,7 @@ contradiction path (unchanged).
 - No global overlap threshold is adopted (the issue forbids it without regression
   evidence; the gate makes one unnecessary).
 - CLI and structured findings remain projections of the same findings list
-  (`src/adapters/memory/index.ts:229-243`; `src/cli/index.ts:1108`, `:1136-1138`).
+  (`src/adapters/memory/index.ts:229-243`; `src/cli/index.ts:1111`, `:1139-1142`).
 
 ## 6. Boundary examples (probe-validated, research.md P-2/P-3/P-5)
 
@@ -86,5 +86,8 @@ contradiction path (unchanged).
   superset value ("email" vs "email and phone") counts as differing.
 - A subject whose words are all stopwords/short ("The user is X.") reduces to an empty
   key → no finding (subject unidentifiable by this heuristic).
-- Key equality is exact after normalization; paraphrased properties ("contact method" vs
-  "method of contact") do not match → no finding (recall limitation, precision-first).
+- Key equality is exact after normalization but word-order-insensitive: paraphrased
+  properties whose content words genuinely differ ("backup region" vs "backup location":
+  {backup, region} ≠ {backup, location}) do not match → no finding (recall limitation,
+  precision-first); a word-order shuffle that keeps the content words ("contact method"
+  vs "method of contact" — "of" is dropped by the length ≥ 3 filter) does match.

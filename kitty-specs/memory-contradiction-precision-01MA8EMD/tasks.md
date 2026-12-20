@@ -34,7 +34,7 @@ Three lane WPs (T001-T013), sliced 1:1 from the plan's Implementation Concern ma
 **Goal**: IC-01 (plan PD-2/PD-3) — the labelled corpus fixture pinning the actual QA3-001 failing pair verbatim (E3), plus the red-first precision test (library + CLI surfaces) that fails against today's behaviour and goes green under WP02's gate.
 **Independent Test**: `pnpm vitest run tests/unit/memory/contradiction-precision.test.ts` fails on exactly the false-alarm assertions (expected shape: P-5's 15 = the 2 QA3-001 pairs + 13 cross-talk compatible/ambiguous pairs; counts re-derived over the corpus as built) while `pnpm vitest run tests/unit/memory/contradiction.test.ts` stays green (nine tests) and both typechecks pass.
 **Prompt**: [tasks/WP01-corpus-characterisation-red-first.md](tasks/WP01-corpus-characterisation-red-first.md)
-**Requirement Refs**: FR-001, FR-005, SC-001, SC-005, C-003
+**Requirement Refs**: FR-001, FR-005, C-001, C-003, SC-001, SC-002, SC-005
 **Model**: sonnet (well-specified — corpus shape pinned by PD-2 + contract §6; red-first is mechanical). **Review**: opus (independent reviewer re-runs the red signature). **Profile**: implementer-ivan. **Dependencies**: — (root).
 
 ### Included Subtasks
@@ -50,7 +50,7 @@ T005 Red-first evidence + scoped gates (WP01)
 - The corpus texts are authoritative (PD-2): QA3-001 texts verbatim per E3/contract §6; contact-method and project-lead texts per contract §6; Tooling and Project-Status texts authored at implementation within the pinned 8-section layout (5 MEMORY: Backup, Contact Method, Project Status, Project Lead, Tooling; 3 USER: Backup, Contact Method, Tooling), realising every label class of `data-model.md` LabeledCorpusPair (compatible, duplicate, genuine-conflict, dated-update, ambiguous) across both MEMORY×MEMORY and MEMORY×USER (issue WP-1).
 - Dated facts must carry `timeSensitive: true` manifest labels or `FactParser` never parses their inline dates (`lint.ts:176-179`; P-4 lesson) and the supersession path silently never fires.
 - The pair-label table lives in the test file (manifest.json keeps the FactParser `{private, timeSensitive}` label shape only); fact IDs derive from file + section heading + ordinal (fixture README rule; P-5 confirmed `memory-backup-0/1`, `user-backup-0`, …).
-- CLI surface: static-only `AdapterManifest` with one `StaticLintCase` (`src/adapters/memory/index.ts:35-45`) needs no endpoint (`src/cli/index.ts:1066-1076`); in-process `runCli` per `tests/unit/cli.test.ts:16`, inline/temp manifest per `tests/integration/memory/memory-suite.test.ts:53`; omit `referenceDate` so staleness is skipped and only the contradiction/supersession projections are asserted.
+- CLI surface: static-only `AdapterManifest` with one `StaticLintCase` (`src/adapters/memory/index.ts:35-49`) needs no endpoint (`src/cli/index.ts:1066-1076`); in-process `runCli` per `tests/unit/cli.test.ts:16`, inline/temp manifest per `tests/integration/memory/memory-suite.test.ts:53`; omit `referenceDate` so staleness is skipped and only the contradiction/supersession projections are asserted.
 - `tests/unit/memory/contradiction.test.ts`, `tests/fixtures/memory/consistent` and `fixtures/cassettes/memory` are untouched by this WP (SC-005; C-003 — `tests/repo/budget.test.ts:53-54` copies those two paths).
 
 ### Parallel Opportunities
@@ -67,7 +67,7 @@ T005 Red-first evidence + scoped gates (WP01)
 **Goal**: IC-02 (plan PD-1) — the deterministic evidence gate inside `classifyPair`'s contradiction branch: a pair is flagged only when both facts parse into a (subject key, value) assertion (copula `is`/`are` first, then `key: value`), both normalized keys are non-empty and equal, and the values differ. WP01 goes green; the nine existing tests stay green unmodified.
 **Independent Test**: `pnpm vitest run tests/unit/memory/contradiction-precision.test.ts` fully green (all labelled pairs at their expected classification, both surfaces); `pnpm vitest run tests/unit/memory/contradiction.test.ts` green unmodified; corpus lint run twice byte-identical; full offline suite green.
 **Prompt**: [tasks/WP02-evidence-gate.md](tasks/WP02-evidence-gate.md)
-**Requirement Refs**: FR-002, FR-005, SC-001, SC-002, NFR-001, C-002
+**Requirement Refs**: FR-002, FR-005, NFR-001, NFR-002, C-001, C-002, SC-001, SC-002, SC-005
 **Model**: sonnet (well-specified — the mechanism is fully pinned by `contracts/contradiction-classification.md` §1-3 and probes P-2/P-3). **Review**: opus (independent reviewer re-runs the proofs itself). **Profile**: implementer-ivan. **Dependencies**: WP01.
 
 ### Included Subtasks
@@ -98,7 +98,7 @@ T009 Determinism + full suite + transition evidence (WP02)
 **Goal**: IC-03 (plan PD-4/PD-5) — the before/after comparison artefact covering both error directions (FR-003/SC-003), the BRIEF.md `## Memory layer` rubric section (FR-004/SC-004; BD-4/OQ-16(a)), and the CHANGELOG entry.
 **Independent Test**: `qa/memory-contradiction-evidence/comparison.json` lists every corpus pair surfaced in either run with label, expected, base actual, post-fix actual and error direction (expected shape per P-5, counts re-derived: 18 base findings -> 3 post-fix; 15 false-alarm-removed; 0 false-alarm-remaining; 0 missed-conflict; 1 supersession row); BRIEF.md heading greps to the `#memory-layer` anchor `RUBRIC_CITATION` already cites; full offline suite green.
 **Prompt**: [tasks/WP03-measurement-rubric.md](tasks/WP03-measurement-rubric.md)
-**Requirement Refs**: FR-003, FR-004, FR-005, SC-003, SC-004, C-002
+**Requirement Refs**: FR-003, FR-004, FR-005, NFR-002, C-001, C-002, SC-003, SC-004, SC-005
 **Model**: sonnet (well-specified — artefact shape pinned by `data-model.md` ComparisonRow; rubric substance is `contracts/contradiction-classification.md`). **Review**: opus (independent reviewer re-runs both linter runs itself). **Profile**: generic-agent. **Dependencies**: WP02.
 
 ### Included Subtasks
@@ -113,7 +113,7 @@ T013 Verification gates (WP03)
 - The base run executes the linter at the post-WP-1/pre-WP-2 commit on `dev` (WP01's merge commit — the earliest commit containing the corpus with the gate absent; `04c1e5c` predates the corpus). Agents never check out: the base module is materialised read-only via `git show <sha>:src/adapters/memory/contradiction.ts` into a mission-prefixed `.scratch/` harness (tsx; `lint.ts` is identical at both commits — C-002 — and verified by `git diff`), removed before commit; if the scratch harness cannot reproduce the base run faithfully, stop and hand back to the orchestrator for the base capture (Rulings R-6).
 - `comparison.json` rows follow `data-model.md` ComparisonRow exactly (`errorDirection` domain includes `false-alarm-remaining`, which must be empty); README carries the provenance header (base SHA, post-fix SHA, commands) per the `qa/refusal-evidence/` precedent.
 - BRIEF.md: heading text exactly `## Memory layer` (slugifies to the anchor `#memory-layer` already cited by `RUBRIC_CITATION`, `lint.ts:19-20`); §3.1 staleness tolerance (`STALENESS_TOLERANCE_DAYS = 90`, `lint.ts:25`, reference-date driven) + §3.2 = the substance of `contracts/contradiction-classification.md` (patterns, ambiguous-pair treatment, boundary examples, documented limits); inserted before the final `## Positioning note`; no `RUBRIC_CITATION` redeclaration; `docs/rubric/recorded-gaps.md` RG-006 untouched (BD-4 carried observations stand).
-- CHANGELOG: one entry appended to the existing Unreleased `### Fixed` section (`CHANGELOG.md:27`), user-facing wording, citing #235.
+- CHANGELOG: one entry inserted at the **top** of the existing Unreleased `### Fixed` section (newest-first house style; heading `CHANGELOG.md:27`, insert before the `#236` entry at `:29` — anchor re-pinned after #236 landed), user-facing wording, citing #235.
 
 ### Parallel Opportunities
 
@@ -173,7 +173,7 @@ Not needed: the three `owned_files` sets are disjoint by construction (plan slic
 - Any GitHub write (PR open, label, merge, branch deletion): orchestrator/operator only — the agent stops and reports.
 - Any WP review verdict: independent Opus reviewer re-runs the proofs; the orchestrator records the outcome.
 - WP03 base-run capture, if the scratch harness cannot reproduce it (R-6): hand back to the orchestrator, which holds git authority.
-- Any discovered collision with a sibling mission's surfaces: none expected (M55 merged and disjoint — BD-5/C-003); if one appears, stop and report — no cross-mission edits.
+- Any discovered collision with a sibling mission's surfaces: none expected (M55 merged and disjoint — BD-5/C-003); #236 (skprofile diagnostics docs) merged after authoring and touched `CHANGELOG.md` at this mission's insertion point (top of Unreleased `### Fixed`) — the anchor was re-pinned there, no other overlap; if a collision appears, stop and report — no cross-mission edits.
 
 ## Operator steps
 

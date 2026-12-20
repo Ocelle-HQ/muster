@@ -6,10 +6,13 @@ dependencies:
 requirement_refs:
 - FR-002
 - FR-005
+- NFR-001
+- NFR-002
+- C-001
+- C-002
 - SC-001
 - SC-002
-- NFR-001
-- C-002
+- SC-005
 planning_base_branch: dev
 merge_target_branch: dev
 branch_strategy: Planning artifacts for this mission were generated on dev. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch.

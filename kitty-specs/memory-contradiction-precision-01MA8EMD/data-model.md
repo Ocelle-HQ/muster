@@ -36,7 +36,7 @@ The parsed form of one fact's text (lowercased, trimmed):
 
 ### ComparisonRow (WP-3 artefact)
 
-One row per corpus pair that surfaces in either run, in
+One row per labelled corpus pair — the full WP01 label table (SC-003 covers every labelled pair; a pair surfacing in neither run still gets a row with `baseActual`/`postFixActual` = `none`, `errorDirection` = `none`) — in
 `qa/memory-contradiction-evidence/comparison.json`:
 
 | Field | Type | Notes |

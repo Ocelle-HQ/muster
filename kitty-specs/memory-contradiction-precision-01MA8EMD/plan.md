@@ -185,7 +185,7 @@ BD-5).
 New test file `tests/unit/memory/contradiction-precision.test.ts`: library-level corpus
 assertions plus a CLI-surface assertion via in-process `runCli` (pattern
 `tests/unit/cli.test.ts:16`; a static-only `AdapterManifest` with one
-`StaticLintCase` — `src/adapters/memory/index.ts:35-45` — needs no endpoint because
+`StaticLintCase` — `src/adapters/memory/index.ts:35-49` — needs no endpoint because
 `doMemoryRun` requires one only for behavioural cases, `src/cli/index.ts:1066-1076`;
 manifest built inline/temp like `tests/integration/memory/memory-suite.test.ts:53`).
 Existing `tests/unit/memory/contradiction.test.ts` stays unmodified (SC-005).

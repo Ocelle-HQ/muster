@@ -28,7 +28,7 @@ finding where none is expected); `contradiction.test.ts` stays green.
 
 Run the shipped linter over the corpus fixture directly (scratch tsx script importing
 `FactParser`/`ContradictionLinter` from `src/adapters/memory/`), or via the packaged CLI
-with a static-only `AdapterManifest` (one `StaticLintCase`, `src/adapters/memory/index.ts:35-45`;
+with a static-only `AdapterManifest` (one `StaticLintCase`, `src/adapters/memory/index.ts:35-49`;
 no endpoint needed — `src/cli/index.ts:1066-1076`):
 
 ```bash
@@ -45,7 +45,7 @@ required (no clock/random/locale in the changed path).
 1. Run the corpus lint at the post-WP-1 / pre-WP-2 commit on `dev` (WP-1's merge
    commit — the earliest commit that contains the corpus with the gate still absent;
    `04c1e5c` itself predates the corpus); record findings + supersession notes.
-2. Check out the post-WP-2 commit and repeat.
+2. Run against the post-WP-2 lane base (current worktree) and repeat.
 3. Write one ComparisonRow per surfaced pair (`data-model.md`) into
    `qa/memory-contradiction-evidence/comparison.json` with the provenance header (SHAs,
    commands) in `README.md`. Expected shape (P-5 probe; counts re-derived over the
