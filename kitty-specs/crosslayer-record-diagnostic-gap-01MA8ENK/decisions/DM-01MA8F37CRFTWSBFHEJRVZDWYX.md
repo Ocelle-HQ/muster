@@ -4,8 +4,10 @@
 - **Origin flow:** `specify`
 - **Step id:** `specify.bd-001`
 - **Input key:** `bd-001-fix-direction`
-- **Status:** `open`
+- **Status:** `resolved`
 - **Created:** `2026-12-20T00:54:43.352507+00:00`
+- **Resolved:** `2026-12-20T09:38:16.988813+00:00`
+- **Resolved by:** `M50Tasks`
 - **Opened by:** `M50Spec`
 - **Other answer:** `false`
 
@@ -20,12 +22,13 @@ BD-001 - Which resolution of the crosslayer --static-only --record contradiction
 
 ## Final answer
 
-_(none)_
+(a) extend the diagnostic seam to the static-only early return (Recommended: keeps the unconditional promise in the shared --record help memory-cassette.ts:30 and docs/sop-crosslayer-cassettes.md:17; one noteNoRecordedExchanges gate on the index.ts:1643-1645 early-return path; consistent with the #228 BD-003 convention of a stderr diagnostic preserving verdict and exit code)
 
 ## Rationale
 
-_(none)_
+Operator answer recorded 2026-12-20 in spec.md BD-001; retroactive ledger resolution at the tasks stage (TD-3) so the Decision Moment matches the spec before the analyze gate.
 
 ## Change log
 
 - `2026-12-20T00:54:43.352507+00:00` - opened
+- `2026-12-20T09:38:16.988813+00:00` - resolved (final_answer="(a) extend the diagnostic seam to the static-only early return (Recommended: keeps the unconditional promise in the shared --record help memory-cassette.ts:30 and docs/sop-crosslayer-cassettes.md:17; one noteNoRecordedExchanges gate on the index.ts:1643-1645 early-return path; consistent with the #228 BD-003 convention of a stderr diagnostic preserving verdict and exit code)")
