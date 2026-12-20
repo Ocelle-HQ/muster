@@ -1,0 +1,16 @@
+{
+  "created_at": "2026-12-20T01:16:43.986402+00:00",
+  "flattened": false,
+  "friendly_name": "docs completeness",
+  "mid8": "01MA8GBH",
+  "mission_id": "01MA8GBH1AVY96AZQV9BNG49SX",
+  "mission_number": null,
+  "mission_slug": "docs-completeness-01MA8GBH",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances docs completeness on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "docs completeness",
+  "slug": "docs-completeness-01MA8GBH",
+  "target_branch": "dev",
+  "topology": "single_branch",
+  "topology_source": "explicit"
+}
