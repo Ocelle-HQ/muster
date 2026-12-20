@@ -1,0 +1,70 @@
+{
+  "event_count": 11,
+  "last_event_id": "01MA9YKYFGJXZD099ZK984QKWX",
+  "materialized_at": "2026-12-20T14:45:14.352481+00:00",
+  "mission_number": "",
+  "mission_slug": "examples-docs-01MA8GBH",
+  "mission_type": "software-dev",
+  "schema_version": 2,
+  "summary": {
+    "approved": 2,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "reviewer",
+      "agent": "reviewer:spark:reviewer",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 4,
+      "lane": "approved",
+      "last_event_id": "01MA9YKYFGJXZD099ZK984QKWX",
+      "last_transition_at": "2026-12-20T14:45:14.352481+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 red-first pin b940d99; R213Rev clean",
+        "R213Rev verdict correct 0.9: five assertions as folded, red signature exact",
+        "re-record implementer identity (b940d99 committed pre-claim)",
+        "WP01 red pin b940d99",
+        "R213Rev independent verdict approved, review-cycle-1.md"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://examples-docs-01MA8GBH/WP01-examples-readme-pin/review-cycle-1.md",
+        "reviewer": "reviewer:spark:reviewer",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
+    },
+    "WP02": {
+      "actor": "reviewer",
+      "agent": "reviewer:spark:reviewer",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 3,
+      "lane": "approved",
+      "last_event_id": "01MA9YAJY6719QA5FZE7ANRGM9",
+      "last_transition_at": "2026-12-20T14:40:07.622820+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 claim: README rewrite",
+        "WP02 ce9a0da; R213Rev2 correct 0.95, full suite green",
+        "R213Rev2 verdict correct 0.95; suite 3732 passed"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "reviewer"
+    }
+  }
+}
