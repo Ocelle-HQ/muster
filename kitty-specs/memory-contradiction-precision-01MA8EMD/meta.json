@@ -24,6 +24,7 @@
   "purpose_context": "This mission advances memory contradiction precision on dev so stakeholders can track the work from mission creation onward.",
   "purpose_tldr": "memory contradiction precision",
   "slug": "memory-contradiction-precision-01MA8EMD",
+  "status_phase": "1",
   "target_branch": "dev",
   "topology": "single_branch",
   "topology_source": "explicit"
