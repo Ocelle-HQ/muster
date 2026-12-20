@@ -77,7 +77,7 @@ tests/cassette/
 
 - **Purpose**: the #228-pinned surfaces and the offline suite survive the change.
 - **Relevant requirements**: NFR-001; C-001; C-002; SC-004.
-- **Affected surfaces** (verification, read-only): `src/cli/cassette-publication.ts:11`, `tests/unit/cli.test.ts:1486-1505`, the diagnostic string `src/cli/index.ts:1031`, `tests/cassette/crosslayer.test.ts:82-83`/`:107-117`; full `pnpm test` + `pnpm typecheck` + `pnpm typecheck:tests` at the mission gate.
+- **Affected surfaces** (verification, read-only): `src/cli/cassette-publication.ts:11`, `tests/unit/cli.test.ts:1486-1505`, the diagnostic string `src/cli/index.ts:1031`, `tests/cassette/crosslayer.test.ts:82-83`/`:107-117`, the legacy byte-golden corpus `tests/report/fixtures/legacy-expected.json` via `tests/report/legacy-compatibility.test.ts` (rows `crosslayer-static`/`-fallback`/`-alias`/`-both`; squad R1 finding, 2026-12-20); full `pnpm test` + `pnpm typecheck` + `pnpm typecheck:tests` at the mission gate.
 - **Sequencing/depends-on**: gates the WP review.
 - **Risks**: any pin break beyond the listed set is a stop condition — re-open before proceeding.
 
@@ -111,7 +111,7 @@ Failure signatures: pre-fix stderr empty where the help promises a diagnostic; p
 
 - **Base**: mission branch off `dev` @ `f27e4b7` (code base; planning artifacts on `59201ef`+). Implement from `origin/dev`, never the stale local dev checkout (squad operational note 5, `reviews/spec.squad.md`). Anchors are regions plus quoted strings, not line numbers — the drift precedent is real (the issue cites `:1637-1639`; HEAD carries `:1643-1645`); re-verify anchors at implement time.
 - **Toolchain**: node >=22.12.0; pnpm 10.27.0 (`packageManager`); TypeScript ^6.0.3; vitest ^5.1.2; commander ^15.1.0; yaml ^2.9.1; ajv ^8.17.1 — all unchanged. No dependencies added → no supply-chain check required.
-- **Untouched pins (verification only)**: `tests/cassette/crosslayer.test.ts:82-83` and `:107-117`; `tests/unit/cli.test.ts:1486-1505`; `src/cli/cassette-publication.ts:11`; the diagnostic string `src/cli/index.ts:1031`; the help sentence `src/cli/memory-cassette.ts:30` (read-only — pinned by the consistency check, never edited).
+- **Untouched pins (verification only)**: `tests/cassette/crosslayer.test.ts:82-83` and `:107-117`; `tests/unit/cli.test.ts:1486-1505`; `src/cli/cassette-publication.ts:11`; the diagnostic string `src/cli/index.ts:1031`; the help sentence `src/cli/memory-cassette.ts:30` (read-only — pinned by the consistency check, never edited); the legacy byte-golden corpus `tests/report/fixtures/legacy-expected.json` (rows `crosslayer-static`/`-fallback`/`-alias`/`-both` — no row passes `--record`, gate dormant).
 
 ## Research & risks
 
