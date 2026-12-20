@@ -11,7 +11,7 @@ Mission `examples-docs-01MA8GBH` (issue #213): `examples/README.md` is stale in 
 
 **Branch contract** (single_branch topology; `spec-kitty agent mission branch-context` payload): current, planning/base and merge branch are all `dev`; planning commits land on `dev` directly (as the specify/plan commits already did); the two WP commits ride the mission PR, which squash-merges (folded linear history), so `dev` never carries a red test between WP merges (PD-1). Wave 2 of release programme #204: this mission does not gate PR #203 (BD-002).
 
-Plan R6 PASS (`reviews/plan.squad.md`); carried items honoured (plan "Carried to next phase": WP01 pin test red-first, WP02 README rewrite; C-001..C-004 as constraints). Two lane WPs (T001–T007), sliced 1:1 from the plan's Implementation Concern map (IC-01, IC-02); prompts under [`tasks/`](tasks/). Dependency graph: WP01 → WP02. Owned-files sets are disjoint by construction (PD-6; plan IC map) — no shared-file protocol needed; 2 lanes ≤ the 26-lane cap.
+Plan R6 PASS (`reviews/plan.squad.md`); carried items honoured (plan "Carried to next phase": WP01 pin test red-first, WP02 README rewrite; C-001..C-004 as constraints). Two WPs (T001–T007), sliced 1:1 from the plan's Implementation Concern map (IC-01, IC-02); prompts under [`tasks/`](tasks/). Dependency graph: WP01 → WP02. Owned-files sets are disjoint by construction (PD-6; plan IC map) — no shared-file protocol needed; 1 lane (≤ the 26-lane cap).
 
 ## Subtask Index (Reference)
 
@@ -21,7 +21,7 @@ Plan R6 PASS (`reviews/plan.squad.md`); carried items honoured (plan "Carried to
 | T002 | Red-first capture: scoped run fails on the unmodified README with the contract's five-way co-failure signature (assertion 1 lists exactly the 10 missing dirs); evidence into the WP review record, never on `dev` | WP01 | P0 | No |
 | T003 | Gates: `pnpm typecheck:tests` + `pnpm typecheck` green; offline/deterministic confirmation (fs + string parsing only); evidence via `add-history` | WP01 | P0 | No |
 | T004 | Command table: 20 directory rows — add the 10 missing rows with the E3-verified commands; add the live/static column matching the E6 set exactly; the four flow-based rows name their directory in a non-command cell | WP02 | P1 | No |
-| T005 | Truth corrections: a2a row mentions the two behavioral yamls (not static-only); memory-utilization exit-code claim corrected additively (exit 1, no graceful skip, guide §3 cross-reference; the divergence sentence stays) | WP02 | P1 | No |
+| T005 | Truth corrections: a2a row mentions the two behavioral yamls (the live/static cell carries the corrected classification — live-capable — while the retained Mode cell keeps "static-only"); memory-utilization exit-code claim corrected additively (exit 1, no graceful skip, guide §3 cross-reference; the divergence sentence stays) | WP02 | P1 | No |
 | T006 | Remaining surfaces: Endpoint setup section gains memory-utilization, skills-compare and the a2a behavioral yamls; file-layout block lists all 20 dirs; `fixtures/cassettes/` pointer added | WP02 | P1 | No |
 | T007 | Green gate: pin passes; `pnpm build` + `pnpm test` full offline suite green; manual read against E4/E5/E6/E8 (plan Verification 3); NFR-003 minimal-diff read | WP02 | P1 | No |
 
@@ -42,7 +42,7 @@ T003 Gates: typecheck + offline/deterministic confirmation + evidence (WP01)
 ### Implementation Notes
 
 - `contracts/examples-readme-pin.md` is the contract of record: inputs, five assertions, red-first evidence, failure signature, out-of-contract list. Implement exactly that; no assertions beyond it (contract "Out of contract"; NFR-003).
-- Mechanism per PD-2: pure `node:fs` enumeration + markdown-table parsing; repoRoot via `fileURLToPath(new URL("../../", import.meta.url))` (pattern: `tests/scripts/check-rubric-citations.test.ts:22`); auto-discovered via the `tests/**/*.test.ts` include (`vitest.config.ts:5`); the pin is the first script-less resident of `tests/scripts/` (PD-2 — placement stated honestly in the plan, not precedent-matched).
+- Mechanism per PD-2: pure `node:fs` enumeration + markdown-table parsing; repoRoot via `fileURLToPath(new URL("../../", import.meta.url))` (pattern: `tests/scripts/check-rubric-citations.test.ts:23`); auto-discovered via the `tests/**/*.test.ts` include (`vitest.config.ts:5`); the pin is the first script-less resident of `tests/scripts/` (PD-2 — placement stated honestly in the plan, not precedent-matched).
 - Assertion-1 matching: the separator-delimited token `examples/<dir>/` anywhere in the row — never a bare-name substring (PD-3 ratchet hole: bare `memory` would match `memory-utilization`, bare `skills` the `skills-compare` row).
 - No `scripts/*.mjs` checker, no fixture copies, no prose pins (PD-2 rejected alternatives; contract "Out of contract").
 
@@ -92,7 +92,7 @@ T007 Green gate: pin + full offline suite + manual read (WP02)
 
 ## Dependency & Execution Summary
 
-- **Sequence**: WP01 → WP02 (strictly serial; 2 lanes).
+- **Sequence**: WP01 → WP02 (strictly serial; at most 2 lanes).
 - **MVP scope**: both WPs are the mission floor — the issue makes WP1+WP2 unconditional ("the floor, regardless of OQ-8"); WP01 alone is red evidence only, and WP02-first was rejected (PD-1: the ratchet would be unproven at review time). The mission is not mergeable without both.
 - FR-005/SC-004: vacuous by design under BD-001 (a) — no cassette work lands in any WP (the plan's "no WP" verdict holds substantively); FR-005 carries a WP02 coverage marker for the finalize gate (TD-03); SC-004 stays informational (unreferenced SCs never fail the run). Counts only if the operator ever picks (b), which would be a new mission.
 
@@ -126,7 +126,7 @@ Not needed: the two `owned_files` sets are disjoint by construction (PD-6; plan 
 
 ## Implement-phase orchestration rules
 
-- **Lane materialisation**: `spec-kitty agent mission finalize-tasks` computes lanes from the dependency graph above (2 lanes ≤ the 26-lane cap). Agents never choose base branches manually — dependencies are the claim gate.
+- **Lane materialisation**: `spec-kitty agent mission finalize-tasks` computes lanes from the dependency graph above (1 lane ≤ the 26-lane cap). Agents never choose base branches manually — dependencies are the claim gate.
 - **Orchestrator-only commits**: agents never commit, merge, rebase, check out, stash, reset or push. The orchestrator commits each WP after a write-scope check (WP `owned_files` + `create_intent` only) and a key-confinement check (`keycheck.sh`) on the staged diff.
 - **Merge order / history fold**: WP01 merges into the mission PR first, then WP02; the mission PR gets folded linear history — one commit per WP plus the planning commit first — and the operator or an authorized orchestrator squash-merges. The squash lands both commits at once, so `dev` never carries the red pin between WP merges (PD-1).
 - **Gate order per WP**: WP01 — scoped `pnpm vitest run tests/scripts/examples-readme.test.ts` (red capture; no build needed, the pin reads repository files only) + `pnpm typecheck` / `pnpm typecheck:tests`. WP02 — pin green, then `pnpm build` first and `pnpm test` (the full suite spawns `node dist/cli/index.js`; fresh clones lack `dist`). Mission gate re-run by the orchestrator before merge: `pnpm build`; `pnpm typecheck`; `pnpm typecheck:tests`; `pnpm test` (plan cross-cutting acceptance). No parallel duplicate runs (charter tactic `no-parallel-duplicate-test-runs`).

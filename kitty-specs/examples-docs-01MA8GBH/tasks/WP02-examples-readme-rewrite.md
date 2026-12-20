@@ -90,7 +90,7 @@ Start from the WP01 base (the pin test is red by design; your job is to make it 
 
 - **Purpose**: SC-002; contract assertions 2 and 3; E4/E5.
 - **Steps**:
-  1. a2a row: mention both behavioral yamls (`examples/a2a/behavioral-explicit.yaml`, `behavioral-persona.yaml`); not classified static-only; note that live probes need `MUSTER_A2A_ENDPOINT` (guide:71);
+  1. a2a row: mention both behavioral yamls (`examples/a2a/behavioral-explicit.yaml`, `behavioral-persona.yaml`); the new live/static cell carries the corrected classification — live-capable — while the retained Mode cell keeps reading "static-only" (contract assertion 2 pins the live/static column, not the Mode cell); note that live probes need `MUSTER_A2A_ENDPOINT` (guide:71);
   2. memory-utilization claim (additive, PD-5): the divergence sentence stays; correct or remove the blanket "skip gracefully … exit 0" claim for memory-utilization — state exit 1 with no graceful skip (all-refuse "no reachable endpoint" attribution, `src/adapters/memory-utilization/controls.ts:96`; guide:109 baseline-invalid) and cross-reference guide §3 (`docs/guides/spec-kitty-conformance.md`) instead of duplicating exit-code wording (NFR-002).
 - **Files**: `examples/README.md`
 - **Validation**: contract assertions 2 and 3 pass — including the forbidden-sentence test (no sentence with skip+gracefully+exit 0 unless it names memory-utilization as the exception) and the required exit-1 statement naming memory-utilization with the guide §3 cross-reference.
