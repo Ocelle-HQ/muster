@@ -65,8 +65,8 @@ attempts a behavioral check without a source.
   `muster report diff` compares two saved reports offline.
 
 Flag families: `--report*` writes versioned JSON/Markdown/JUnit/SARIF reports.
-Cassette flags `--cassette`, `--record`, `--replay` record memory-command
-exchanges or replay them offline. `--rule-pack` applies a declarative rule
+Cassette flags `--cassette`, `--record`, `--replay` record live-endpoint
+exchanges and replay them offline. `--rule-pack` applies a declarative rule
 pack to a check. The `--baseline`/`--waivers` family (including
 `--write-baseline`) gates on new static findings. `--as-of` evaluates waivers
 on a fixed UTC date. `--prune-waivers` removes expired and unmatched waivers.
