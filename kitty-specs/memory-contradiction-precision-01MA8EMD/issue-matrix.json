@@ -37,7 +37,7 @@
       "wp": null
     },
     "#235": {
-      "evidence_ref": "mission branch dev; WP01 bad345c",
+      "evidence_ref": "Fixed by WP01-WP03 on this mission: corpus red-first at bad345c, assertion-evidence gate at 7bfc1f2, measurement rubric at ae6fb66; FR-001..FR-005 all pass; accepted at 29fc167 (meta.json accept_commit).",
       "fr": null,
       "nfr": null,
       "repo": null,
@@ -45,8 +45,8 @@
       "scope": null,
       "source_file": "spec.md",
       "title": "<fill at WP-implementation time>",
-      "verdict": "in-mission",
-      "wp": null
+      "verdict": "fixed",
+      "wp": "WP03"
     },
     "#236": {
       "evidence_ref": "merged at 6e97eac via #242; skprofile surface disjoint from memory contradiction",
