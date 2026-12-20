@@ -288,6 +288,10 @@ Soul.md RFC-1 text is vendored at `.kittify/reference/soul-spec.md` (see
 author) and is the single source of truth for every RFC-1 check. Each test cites
 the section it enforces.
 
+## Troubleshooting
+
+`muster check` and `muster resolve` refuse an input outside the trusted Soul root. The trusted root is the working directory by default; a non-repository invocation can set an absolute `MUSTER_SOUL_ROOT` to choose another directory, while the repository runner always uses the captured repository root. See [`SECURITY.md`](./SECURITY.md) for the trust model and the [CLI reference](https://ocelle-hq.github.io/muster/reference/cli/) for every command and flag.
+
 ## Contributing
 
 Issues and PRs are welcome. The one rule that matters most: every conformance
