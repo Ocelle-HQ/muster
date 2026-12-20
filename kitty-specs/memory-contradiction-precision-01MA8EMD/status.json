@@ -20,7 +20,7 @@
   "work_packages": {
     "WP01": {
       "actor": "reviewer",
-      "agent": "orchestrator",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 3,
@@ -31,7 +31,8 @@
       "notes": [
         "WP01 claim: corpus characterisation red-first",
         "- 2026-12-20T16:32:44Z – orchestrator – Red-first evidence: bad345c against unmodified linter = 17 failed | 8 passed (25); QA3-001 pair memory-backup-0 ↔ user-backup-0 first among 15 false-alarm failures + 2 CLI-surface failures; 9-test ratchet green; typecheck + typecheck:tests clean; pnpm vitest run tests/cassette 189 passed",
-        "WP01 bad345c; R235Rev correct 0.95"
+        "WP01 bad345c; R235Rev correct 0.95",
+        "R235Rev verdict correct 0.95, no findings"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "reviewer",
