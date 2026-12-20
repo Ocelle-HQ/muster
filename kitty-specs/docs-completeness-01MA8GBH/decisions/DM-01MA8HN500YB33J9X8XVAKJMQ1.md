@@ -4,8 +4,9 @@
 - **Origin flow:** `specify`
 - **Slot key:** `oq3_readme_depth`
 - **Input key:** `oq3_readme_depth`
-- **Status:** `open`
+- **Status:** `resolved`
 - **Created:** `2026-12-20T01:39:27.872896+00:00`
+- **Resolved:** `2026-12-20T08:36:40.060171+00:00`
 - **Opened by:** `cli`
 - **Other answer:** `false`
 
@@ -20,12 +21,13 @@ OQ-3 README depth: (a) full quickstart extension (README grows well past 277 lin
 
 ## Final answer
 
-_(none)_
+(b) v2-highlights section + endpoint rows pointing at the site CLI reference
 
 ## Rationale
 
-_(none)_
+Operator decision: keeps the README at curation level; the site CLI reference stays canonical (C-001). Spec BD-1 resolved; NFR-001 threshold confirmed at (b).
 
 ## Change log
 
 - `2026-12-20T01:39:27.872896+00:00` - opened
+- `2026-12-20T08:36:40.060171+00:00` - resolved (final_answer="(b) v2-highlights section + endpoint rows pointing at the site CLI reference")

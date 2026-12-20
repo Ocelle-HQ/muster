@@ -33,7 +33,7 @@ An operator runs `muster check` or `muster resolve` with a soul input outside th
 
 ### User Story 2 - A new user discovers the v2 command surface from the README (Priority: P1)
 
-A user who installs the package and reads the README finds every v2 command group (`init`, `run`, `attest`, `claude-subagent`, `cursor-rules`, `memory-utilization`, `report merge`/`diff`) and the v2 flag families (`--report*`, cassette `--cassette`/`--record`/`--replay`, `--rule-pack`, `--baseline`/`--waivers`/`--as-of`/`--prune-waivers`), at the depth OQ-3 chooses (working assumption: option (b), BD-1), with the site CLI reference as the canonical detail.
+A user who installs the package and reads the README finds every v2 command group (`init`, `run`, `attest`, `claude-subagent`, `cursor-rules`, `memory-utilization`, `report merge`/`diff`) and the v2 flag families (`--report*`, cassette `--cassette`/`--record`/`--replay`, `--rule-pack`, `--baseline`/`--waivers`/`--as-of`/`--prune-waivers`), at the curation depth OQ-3 resolved to — option (b) (BD-1) — with the site CLI reference as the canonical detail.
 
 **Why this priority**: The README is the package's front door and ships in the tarball; today it predates the whole programme (issue premise).
 
@@ -41,7 +41,7 @@ A user who installs the package and reads the README finds every v2 command grou
 
 **Acceptance Scenarios**:
 
-1. **Given** the edited README, **When** each v2 command group is grepped, **Then** it is discoverable at the depth OQ-3 chooses (FR-001).
+1. **Given** the edited README, **When** each v2 command group is grepped, **Then** it is discoverable at the resolved (b) curation depth (FR-001).
 2. **Given** the flag families, **When** checked against the README, **Then** each is covered in-package or pointed at the site CLI reference (FR-001).
 
 ---
@@ -79,8 +79,8 @@ The README keeps shipping in the tarball at the chosen curation level, the site 
 
 - `ROOT_ERROR` (`soul-input.ts:6`) already names `MUSTER_SOUL_ROOT`; only `FILE_ERROR` changes. Exit codes and all other messages stay byte-stable.
 - The near-duplicate string in `src/crosslayer/manifest-input.ts:12` ("…inside the manifest directory") is a different message and must not be touched.
-- If OQ-3 resolves to (a) instead of the working assumption (b), FR-001/NFR-001 grow (full quickstart extension); the rest of the mission is unchanged (BD-1).
-- `--write-baseline` exists alongside the policy flags (`src/cli/report/policy-options.ts:24-30`); FR-001's "flag families" wording covers it via `--baseline`-family documentation, but the exact in-package coverage depth follows OQ-3.
+- OQ-3 resolved to (b) (BD-1, DM-01MA8HN500YB33J9X8XVAKJMQ1); the option-(a) growth path (full quickstart extension) is off the table.
+- `--write-baseline` exists alongside the policy flags (`src/cli/report/policy-options.ts:24-30`); FR-001's "flag families" wording covers it via `--baseline`-family documentation; under the resolved (b), individual flags are pointed at the site CLI reference, not documented in-package.
 - README edits must not collide with #154 WP3's install-line flip: additive, disjoint sections; rebase if #154 lands first (C-004).
 
 ## Requirements *(mandatory)*
@@ -95,7 +95,7 @@ The README keeps shipping in the tarball at the chosen curation level, the site 
 | FR-004 | Test covers the new error wording | As a maintainer, I want the `check`/`resolve` FILE_ERROR wording covered by a test so that the remedy stays named. | High | Open | [build] | no — the test must fail without FR-003 |
 | FR-005 | README troubleshooting note + scope guard | As a maintainer, I want a README troubleshooting/security note naming `MUSTER_SOUL_ROOT`, and the mission to leave `package.json` `files` and the README Install-section install lines untouched. | Medium | Open | [build] | no — the note is additive content |
 
-FR-001 detail (issue WP1, verbatim scope): "quickstart or commands-table coverage of `init`/`run`/`attest`/`claude-subagent`/`cursor-rules`/`memory-utilization`/`report merge`/`report diff` and the `--report*`, cassette, `--rule-pack`, `--baseline`/`--waivers`, `--as-of`, `--prune-waivers`, `--record`, `--replay` families", at the depth OQ-3 chooses (BD-1); flag families "covered in-package or pointed at the site CLI reference".
+FR-001 detail (issue WP1, verbatim scope): "quickstart or commands-table coverage of `init`/`run`/`attest`/`claude-subagent`/`cursor-rules`/`memory-utilization`/`report merge`/`report diff` and the `--report*`, cassette, `--rule-pack`, `--baseline`/`--waivers`, `--as-of`, `--prune-waivers`, `--record`, `--replay` families", at the resolved (b) curation depth (BD-1); flag families "covered in-package or pointed at the site CLI reference" — under (b) they are pointed at the site CLI reference.
 
 FR-003 detail (issue WP3, verbatim): extend FILE_ERROR to name `MUSTER_SOUL_ROOT` "(e.g. '…the working directory by default; set MUSTER_SOUL_ROOT to choose another')". Wording is a plan decision; the constant location is `src/cli/soul-input.ts:7`; both `check` and `resolve` must show it (they share `makeSoulInput`).
 
@@ -103,7 +103,7 @@ FR-003 detail (issue WP3, verbatim): extend FILE_ERROR to name `MUSTER_SOUL_ROOT
 
 | ID | Title | Requirement | Category | Priority | Status |
 |----|-------|-------------|----------|----------|--------|
-| NFR-001 | Curation level | Under the working assumption (b): README additions are limited to one v2-highlights section, ≤4 endpoint-table rows, and one troubleshooting note; no per-flag duplication of the site CLI reference (which stays canonical, C-001). If OQ-3 picks (a), this threshold is re-stated at plan time. | Documentation | High | Open |
+| NFR-001 | Curation level | At the resolved level (b) (OQ-3, BD-1): README additions are limited to one v2-highlights section, ≤4 endpoint-table rows, and one troubleshooting note; no per-flag duplication of the site CLI reference (which stays canonical, C-001). | Documentation | High | Open |
 | NFR-002 | Tarball shipping | `README.md` remains listed in `package.json` `files` (package.json:69); the packaged README grows with the curation-level additions and nothing is removed from `files`. | Packaging | High | Open |
 | NFR-003 | Suite green | The full offline test suite passes after the change, including the new FR-004 test (issue acceptance: "the change is covered by a test and the suite passes"). | Reliability | High | Open |
 
@@ -120,13 +120,13 @@ FR-003 detail (issue WP3, verbatim): extend FILE_ERROR to name `MUSTER_SOUL_ROOT
 
 ### Key Entities *(include if the mission involves data)*
 
-- **README front door**: `README.md`, shipped in the npm tarball; the v1-era surface description that must become v2-discoverable at the OQ-3 curation level.
+- **README front door**: `README.md`, shipped in the npm tarball; the v1-era surface description that must become v2-discoverable at the resolved (b) curation level.
 - **Endpoint-source map**: the per-command endpoint/model variable split documented in `docs/guides/spec-kitty-conformance.md` L145-150 and reflected in the README endpoint table; docs-only source of truth for FR-002.
 - **Trusted-root errors**: `ROOT_ERROR` / `FILE_ERROR` in `src/cli/soul-input.ts`, surfaced by `check` and `resolve` through `makeSoulInput`.
 
 ## Binding decisions
 
-- **BD-1 (OQ-3 — open, pending operator; DM-01MA8HN500YB33J9X8XVAKJMQ1)**: README depth. Options (Robbie's, issue "Open questions"): (a) full quickstart extension — risks duplicating the site CLI reference; the README grows well past 277 lines. (b) short "v2 highlights" section + endpoint rows, pointing at the site CLI reference for detail — keeps the README at curation level, but individual flags remain undocumented in-package. **Recommend (b)**. The spec proceeds against (b) as the working assumption; NFR-001/FR-001 are restated at plan time if the operator picks (a). The issue requires: "The OQ-3 decision is recorded in this issue before the README edit."
+- **BD-1 (OQ-3 — resolved (b); DM-01MA8HN500YB33J9X8XVAKJMQ1 resolved)**: README depth. Options (Robbie's, issue "Open questions"): (a) full quickstart extension — risks duplicating the site CLI reference; the README grows well past 277 lines. (b) short "v2 highlights" section + endpoint rows, pointing at the site CLI reference for detail — keeps the README at curation level, but individual flags remain undocumented in-package. Operator resolved to **(b)**: README additions stay at curation level (NFR-001) and flag families are pointed at the site CLI reference, which stays canonical (C-001). The issue requires: "The OQ-3 decision is recorded in this issue before the README edit." (SC-001 — orchestrator GitHub write, carried to plan.)
 - **BD-2 (issue #209 round-2 addendum, finding 16)**: OQ-4 resolved to (a) docs-only for 2.0.0; the split stays as documented and is deliberate, documented, and tested. Endpoint-lookup unification is deferred to issue #214 (3.0 horizon, standalone, does not gate #203). Source: issue #209, "Open questions" round-2 addendum.
 - **BD-3 (issue premise correction)**: `MUSTER_SOUL_ROOT` is mentioned in `SECURITY.md` and the site docs — "nowhere" would be wrong; the README is the silent surface. Source: issue #209, mission brief.
 - **BD-4 (issue Dependency field)**: #154 WP3 soft sequencing recorded as a convention (C-004), not re-asked, per the mission contract.
@@ -145,13 +145,12 @@ FR-003 detail (issue WP3, verbatim): extend FILE_ERROR to name `MUSTER_SOUL_ROOT
 
 ## Assumptions
 
-- OQ-3 resolves to (b) (the issue's recommendation) unless the operator overrides; BD-1 stays open until then.
 - "Robbie's map" for the endpoint table is the reader table in `docs/guides/spec-kitty-conformance.md` L145-150 plus the research findings referenced by issue #209 finding 8/16.
 - The mission is based on `dev` @ 6e97eac; #154 has not landed its install-line flip in this clone at baseline.
 
 ## Carried to plan
 
-- Exact README placement and wording of the v2-highlights section and the endpoint rows under (b); flag-family coverage style (in-package one-liners vs pointers) per OQ-3's final answer.
+- Exact README placement and wording of the v2-highlights section and the endpoint rows under (b) (OQ-3 resolved, BD-1); flag families are pointed at the site CLI reference per (b).
 - The FR-003 message wording (issue gives an example; keep `ROOT_ERROR` untouched) and the FR-004 test seam (process-level CLI test vs unit test on `makeSoulInput`).
 - Collision check against #154's lane state before the README WP is claimed (C-004).
 - Record the OQ-3 answer in issue #209 as an orchestrator GitHub write (hand-back point; SC-001) before the README WP starts.

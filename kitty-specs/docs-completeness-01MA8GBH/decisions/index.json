@@ -63,7 +63,7 @@
     {
       "created_at": "2026-12-20T01:39:27.872896Z",
       "decision_id": "01MA8HN500YB33J9X8XVAKJMQ1",
-      "final_answer": null,
+      "final_answer": "(b) v2-highlights section + endpoint rows pointing at the site CLI reference",
       "input_key": "oq3_readme_depth",
       "mission_id": "01MA8GBH1AVY96AZQV9BNG49SX",
       "mission_slug": "docs-completeness-01MA8GBH",
@@ -75,11 +75,11 @@
       "origin_flow": "specify",
       "other_answer": false,
       "question": "OQ-3 README depth: (a) full quickstart extension (README grows well past 277 lines, risks duplicating the site CLI reference) or (b) short v2-highlights section + endpoint rows pointing at the site CLI reference (recommended; keeps curation level)?",
-      "rationale": null,
-      "resolved_at": null,
+      "rationale": "Operator decision: keeps the README at curation level; the site CLI reference stays canonical (C-001). Spec BD-1 resolved; NFR-001 threshold confirmed at (b).",
+      "resolved_at": "2026-12-20T08:36:40.060171Z",
       "resolved_by": null,
       "slot_key": "oq3_readme_depth",
-      "status": "open",
+      "status": "resolved",
       "step_id": null,
       "summary_json": null
     },
