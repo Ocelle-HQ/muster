@@ -26,6 +26,7 @@
   "purpose_context": "This mission advances docs completeness on dev so stakeholders can track the work from mission creation onward.",
   "purpose_tldr": "docs completeness",
   "slug": "docs-completeness-01MA8GBH",
+  "status_phase": "1",
   "target_branch": "dev",
   "topology": "single_branch",
   "topology_source": "explicit"
