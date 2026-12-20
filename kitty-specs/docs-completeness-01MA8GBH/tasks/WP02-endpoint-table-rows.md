@@ -9,12 +9,11 @@ requirement_refs:
 - C-002
 planning_base_branch: dev
 merge_target_branch: dev
-branch_strategy: "Single-branch topology (`--topology single_branch`, meta.json `topology_source: explicit`): planning base and merge target are both `dev`; this WP's changes land on `dev` on the mission's single branch and the mission reaches its merge target by one pull request (plan.md branch contract). Shared-file protocol: `README.md` is edited sequentially by WP01/WP02/WP03 in disjoint sections; WP02 owns only the endpoint-table region (README L197-203)."
+branch_strategy: Planning artifacts for this mission were generated on dev. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch.
 subtasks:
 - T004
 - T005
 - T006
-agent: omp
 history:
 - at: '2026-12-20T12:47:16Z'
   actor: system
@@ -27,6 +26,8 @@ model: sonnet
 owned_files:
 - README.md
 role: implementer
+tags: []
+tracker_refs: []
 ---
 
 # WP02 — README endpoint table: four missing rows (FR-002, SC-003)

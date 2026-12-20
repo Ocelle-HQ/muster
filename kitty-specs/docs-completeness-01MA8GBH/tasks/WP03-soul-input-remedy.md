@@ -13,13 +13,12 @@ requirement_refs:
 - NFR-003
 planning_base_branch: dev
 merge_target_branch: dev
-branch_strategy: "Single-branch topology (`--topology single_branch`, meta.json `topology_source: explicit`): planning base and merge target are both `dev`; this WP's changes land on `dev` on the mission's single branch and the mission reaches its merge target by one pull request (plan.md branch contract). Shared-file protocol: `README.md` is edited sequentially by WP01/WP02/WP03 in disjoint sections; WP03 owns only the new `## Troubleshooting` region. Dependencies on WP01/WP02 are merge-order only (README hunks stay ordered, PD-6); the code/test surface is semantically independent (IC-02/IC-03)."
+branch_strategy: Planning artifacts for this mission were generated on dev. During /spec-kitty.implement this WP may branch from a dependency-specific base, but completed changes must merge back into dev unless the human explicitly redirects the landing branch.
 subtasks:
 - T007
 - T008
 - T009
 - T010
-agent: omp
 history:
 - at: '2026-12-20T12:47:16Z'
   actor: system
@@ -35,6 +34,8 @@ owned_files:
 - src/cli/soul-input.ts
 - tests/unit/soul-input-error.test.ts
 role: implementer
+tags: []
+tracker_refs: []
 ---
 
 # WP03 — FILE_ERROR root-source remedy + CLI test + troubleshooting note (FR-003/004/005, SC-004)
