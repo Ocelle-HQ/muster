@@ -48,7 +48,7 @@
     },
     "WP02": {
       "actor": "reviewer",
-      "agent": "orchestrator",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 3,
@@ -58,7 +58,8 @@
       "model": "__resolved_model_absent__",
       "notes": [
         "WP02 claim: endpoint-table rows",
-        "WP02 ed582ad; R209Rev2 clean 0.95"
+        "WP02 ed582ad; R209Rev2 clean 0.95",
+        "R209Rev2 verdict correct 0.95"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "reviewer"
