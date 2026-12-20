@@ -66,10 +66,19 @@
     },
     "WP03": {
       "actor": "orchestrator",
+      "agent": "orchestrator",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01MA9WY18VV70HB4XP9SMV01VS",
-      "last_transition_at": "2026-12-20T14:15:47.739987+00:00"
+      "last_transition_at": "2026-12-20T14:15:47.739987+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 claim: FILE_ERROR remedy + test"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer"
     }
   }
 }
