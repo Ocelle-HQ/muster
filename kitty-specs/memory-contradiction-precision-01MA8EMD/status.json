@@ -70,7 +70,7 @@
     },
     "WP03": {
       "actor": "reviewer",
-      "agent": "orchestrator",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 3,
@@ -80,7 +80,8 @@
       "model": "__resolved_model_absent__",
       "notes": [
         "WP03 claim: measurement artefact + BRIEF + CHANGELOG",
-        "WP03 ae6fb66; R235Rev3 correct 0.95"
+        "WP03 ae6fb66; R235Rev3 correct 0.95",
+        "R235Rev3 verdict correct 0.95, no findings; regen byte-identical"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "reviewer",
