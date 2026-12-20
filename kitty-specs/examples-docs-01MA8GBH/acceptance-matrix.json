@@ -8,10 +8,10 @@
       "criterion_id": "FR-001",
       "description": "Verify FR-001 is satisfied",
       "proof_type": "automated_test",
-      "evidence": null,
-      "pass_fail": "pending",
+      "evidence": "tests/scripts/examples-readme.test.ts 5/5 at ce9a0da; R213Rev2 review 0.95; full suite 3732 passed",
+      "pass_fail": "pass",
       "verified_by": null,
-      "verified_at": null,
+      "verified_at": "2026-12-20T14:40:28.048817+00:00",
       "notes": "TODO: replace with a real acceptance criterion"
     },
     {
