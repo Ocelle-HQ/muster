@@ -47,3 +47,7 @@ Ground rules name Opus for the plan author; the tasks author (and the spec/plan 
 ## TD-3 · BD-001 Decision Moment resolved retroactively
 
 The operator's option-(a) answer for BD-001 was recorded in `spec.md` ("resolved by the operator 2026-12-20, DM `01MA8F37CRFTWSBFHEJRVZDWYX`") and consumed by the plan (PD-001/PD-002, resolved DMs `01MA8H8T*`), but the CLI ledger still showed the DM `open` — the resolve event was never recorded. At the tasks stage the orchestrator resolved the DM via `spec-kitty agent decision resolve` with the verbatim option-(a) answer so the ledger matches the spec before the analyze gate. No re-ask; the decision was already taken by the operator.
+
+## TD-4 · WP review-model deviation
+
+Ground rules (and TD-1) name Opus for every independent WP review; the WP01 review was executed on this harness's agent pool as `reviewer:spark:reviewer` (`tasks/WP01-static-only-record-diagnostic/review-cycle-1.md`), not the opus-named review model — an authoring/review-model deviation of the same class as TD-2, extending to the review side: routing not honoured. Recorded post-hoc by the pre-merge squad fix; the review verdict stands as recorded.
