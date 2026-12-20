@@ -1,7 +1,7 @@
 {
-  "event_count": 4,
-  "last_event_id": "01MA9MJGESSDJ72FV4CPKBPNFW",
-  "materialized_at": "2026-12-20T11:49:41.465404+00:00",
+  "event_count": 5,
+  "last_event_id": "01MA9MJJ1RPJ7EA612PBM0SJXR",
+  "materialized_at": "2026-12-20T11:49:43.096220+00:00",
   "mission_number": "",
   "mission_slug": "crosslayer-record-diagnostic-gap-01MA8ENK",
   "mission_type": "software-dev",
@@ -12,27 +12,27 @@
     "canceled": 0,
     "claimed": 0,
     "done": 0,
-    "for_review": 1,
+    "for_review": 0,
     "in_progress": 0,
-    "in_review": 0,
+    "in_review": 1,
     "planned": 0
   },
   "work_packages": {
     "WP01": {
-      "actor": "orchestrator",
+      "actor": "reviewer",
       "agent": "orchestrator",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 1,
-      "lane": "for_review",
-      "last_event_id": "01MA9MJGESSDJ72FV4CPKBPNFW",
-      "last_transition_at": "2026-12-20T11:49:41.465404+00:00",
+      "lane": "in_review",
+      "last_event_id": "01MA9MJJ1RPJ7EA612PBM0SJXR",
+      "last_transition_at": "2026-12-20T11:49:43.096220+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
         "work committed as bfe3985 by W232Impl dispatch; claim base unrecorded by the dispatch contract"
       ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer",
+      "role": "reviewer",
       "subtasks": {
         "T001": "done",
         "T002": "done",
