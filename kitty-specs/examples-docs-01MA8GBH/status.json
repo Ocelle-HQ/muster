@@ -20,7 +20,7 @@
   "work_packages": {
     "WP01": {
       "actor": "reviewer",
-      "agent": "orchestrator",
+      "agent": "reviewer:spark:reviewer",
       "agent_profile": "__resolved_profile_absent__",
       "agent_profile_version": "__resolved_profile_version_absent__",
       "force_count": 2,
@@ -29,7 +29,8 @@
       "last_transition_at": "2026-12-20T14:11:22.099808+00:00",
       "model": "__resolved_model_absent__",
       "notes": [
-        "WP01 red-first pin b940d99; R213Rev clean"
+        "WP01 red-first pin b940d99; R213Rev clean",
+        "R213Rev verdict correct 0.9: five assertions as folded, red signature exact"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "reviewer",
