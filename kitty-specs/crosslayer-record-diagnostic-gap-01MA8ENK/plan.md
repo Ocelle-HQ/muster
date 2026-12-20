@@ -89,7 +89,7 @@ tests/cassette/
 
 Single WP (`single_branch` topology; one logical change per AGENTS.md; the fix and its proofs live in the same two files, so disjointness is trivial). Model routing per the Ocelle ground rules, recorded in the tasks frontmatter at the tasks stage: implementation **sonnet** (well-specified — BD-001 resolved, placement and typing ruled here); WP review **opus** (every WP review); R1 squad lenses **sonnet**; plan author opus per the standing table (this plan).
 
-**Requirement coverage**: FR-001→WP01/IC-01; FR-002→WP01/IC-02; FR-003→WP01/IC-02; NFR-001→IC-03; NFR-002→IC-02; C-001→IC-01/IC-03; C-002→IC-02/IC-03; C-003→IC-01; SC-001→IC-01; SC-002→IC-02; SC-003→IC-02; SC-004→IC-03.
+**Requirement coverage**: FR-001→WP01/IC-01; FR-002→WP01/IC-02; FR-003→WP01/IC-02; NFR-001→IC-03; NFR-002→IC-02; C-001→IC-03; C-002→IC-02/IC-03; C-003→IC-01; SC-001→IC-01; SC-002→IC-02; SC-003→IC-02; SC-004→IC-03.
 
 ## Plan decisions
 
