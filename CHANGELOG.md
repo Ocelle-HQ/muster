@@ -23,6 +23,14 @@ high-level changelog; detailed per-release notes are published automatically to
   `behave run` (which rejects a zero-case manifest as a usage error before
   recording) are unchanged. The `--record` help texts and the cassette
   guides document the behavior.
+- **Crosslayer `--static-only --record` diagnostic (#232).** `crosslayer run`
+  with `--static-only --cassette <dir> --record` no longer exits silently on
+  the static-only path: after a successful run it prints the same
+  no-eligible-cases diagnostic as the behavioral path (`muster: --record found
+  no eligible cases; no exchanges were recorded`), verdict and exit code
+  unchanged and no cassette created. The static-only early return previously
+  bypassed the diagnostic seam, contradicting the shared `--record` help
+  promise. `--static-only --replay` and all other surfaces are unchanged.
 
 ### Fixed
 
