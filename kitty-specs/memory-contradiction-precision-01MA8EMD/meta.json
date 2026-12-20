@@ -1,5 +1,4 @@
 {
-  "accept_commit": "29fc16730bb0c04b1bda739b1091db1fae5cfa77",
   "acceptance_history": [
     {
       "accept_commit": "29fc16730bb0c04b1bda739b1091db1fae5cfa77",
@@ -7,12 +6,18 @@
       "accepted_at": "2026-12-20T17:32:35.421709+00:00",
       "accepted_by": "jeroennouws",
       "accepted_from_commit": "bdcc86f24737a92d86d7c4aba65d5894a3a500ba"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-20T18:18:30.912000+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "e81e50a873051f0caac6614286430ebea236774b"
     }
   ],
   "acceptance_mode": "pr",
-  "accepted_at": "2026-12-20T17:32:35.421709+00:00",
+  "accepted_at": "2026-12-20T18:18:30.912000+00:00",
   "accepted_by": "jeroennouws",
-  "accepted_from_commit": "bdcc86f24737a92d86d7c4aba65d5894a3a500ba",
+  "accepted_from_commit": "e81e50a873051f0caac6614286430ebea236774b",
   "created_at": "2026-12-20T00:46:37.971334+00:00",
   "flattened": false,
   "friendly_name": "memory contradiction precision",
