@@ -59,7 +59,7 @@ Plus a provenance header: base SHA, post-fix SHA, generation commands (README).
 3. **Determinism**: no `Math.random()`/`Date.now()`/locale collation in the changed path;
    identical inputs → byte-identical findings (NFR-001; ordering `:310-314` untouched).
 4. **Ratchet**: pair selection, `topicRelated`, supersession, staleness, the
-   discrimination control and both CLI projections (`src/cli/index.ts:1108`,
+   discrimination control and both CLI projections (`src/cli/index.ts:1111`,
    `:1136-1138`) are unchanged; the nine existing tests pass unmodified (P-3, SC-005).
 5. **Ownership**: the corpus directory is new and mission-owned (BD-5);
    `tests/fixtures/memory/consistent` and `fixtures/cassettes/memory` are not altered
