@@ -34,6 +34,15 @@ high-level changelog; detailed per-release notes are published automatically to
 
 ### Fixed
 
+- **Compatible memory facts sharing a single content word are no longer
+  flagged as contradictory (#235).** The memory contradiction lint now parses
+  each fact into an assertion (copula or assignment pattern) and emits a
+  finding only when both facts parse, name the same subject and assert
+  different values. Genuine contradictions — including short facts such as
+  "Project lead: Mira." — still produce findings carrying their fact IDs, and
+  dated supersessions keep their separate treatment. Before/after evidence:
+  `qa/memory-contradiction-evidence/`.
+
 - **A `skprofile` manifest with a missing, invalid or unavailable path field
   now fails with a clear input error (#236).** A missing or blank
   `doctrineRoot`, `profilesDir` or `schemaPath`, a value of the wrong type, a
