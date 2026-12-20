@@ -82,7 +82,10 @@
         "WP03 claim: measurement artefact + BRIEF + CHANGELOG"
       ],
       "provider": "__resolved_provider_absent__",
-      "role": "implementer"
+      "role": "implementer",
+      "subtasks": {
+        "T010": "done"
+      }
     }
   }
 }
