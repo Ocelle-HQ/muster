@@ -76,7 +76,8 @@
       "model": "__resolved_model_absent__",
       "notes": [
         "WP03 claim: FILE_ERROR remedy + test",
-        "- 2026-12-20T15:03:45Z – orchestrator – Red-first evidence (R209Rev3 verified): eb44a71 test against unmodified constant = 4 failed (4 tests), AssertionError expected 'muster: cannot read soul document ...' to contain 'Soul input is not a verified file inside the trusted Soul root (the working directory by default; set MUSTER_SOUL_ROOT to choose another).' / repo pair '(the repository root).'; fixed at d87ab54; scoped 4/4 green; full suite 3731 passed 4 skipped twice"
+        "- 2026-12-20T15:03:45Z – orchestrator – Red-first evidence (R209Rev3 verified): eb44a71 test against unmodified constant = 4 failed (4 tests), AssertionError expected 'muster: cannot read soul document ...' to contain 'Soul input is not a verified file inside the trusted Soul root (the working directory by default; set MUSTER_SOUL_ROOT to choose another).' / repo pair '(the repository root).'; fixed at d87ab54; scoped 4/4 green; full suite 3731 passed 4 skipped twice",
+        "WP03 eb44a71+d87ab54; R209Rev3 correct 0.9; red evidence recorded"
       ],
       "provider": "__resolved_provider_absent__",
       "role": "implementer"
