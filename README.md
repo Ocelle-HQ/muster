@@ -48,6 +48,32 @@ attempts a behavioral check without a source.
 | Agent Profiles | Spec Kitty `*.agent.yaml` | schema conformance against a SHA-pinned upstream schema; handoff-graph resolution and symmetry, doctrine-reference resolution, context-source integrity, profile-id filename legality, projection-drift verification (static-only) | `skprofile run` |
 | Cross-layer | composition of the above | precedence, contradiction, and rule survival across a full layer stack | `crosslayer run` |
 
+## v2 highlights
+
+- `muster init` discovers existing inputs and writes `muster.yaml`.
+- `muster run` runs the configured layers sequentially, saving one JSON report
+  per layer and a merged report.
+- `muster attest` emits an unsigned in-toto Statement v1 for an existing
+  report, binding artifact digests.
+- `muster claude-subagent check` validates subagent front matter; duplicate
+  names are errors, unknown fields are warnings.
+- `muster cursor-rules check` validates Cursor project rules, reporting each
+  file's activation type and glob legality.
+- `muster memory-utilization run` measures the effect of memory by comparing
+  paired responses with memory, without memory, and with scrambled memory.
+- `muster report merge` combines JSON reports written by CI steps;
+  `muster report diff` compares two saved reports offline.
+
+Flag families: `--report*` writes versioned JSON/Markdown/JUnit/SARIF reports.
+Cassette flags `--cassette`, `--record`, `--replay` record memory-command
+exchanges or replay them offline. `--rule-pack` applies a declarative rule
+pack to a check. The `--baseline`/`--waivers` family (including
+`--write-baseline`) gates on new static findings. `--as-of` evaluates waivers
+on a fixed UTC date. `--prune-waivers` removes expired and unmatched waivers.
+
+For full detail on every command and flag, see the
+[CLI reference](https://ocelle-hq.github.io/muster/reference/cli/).
+
 ## Install
 
 Version 2.0.0 requires Node 22.12.0 or later. Until the first public release under the new scope
