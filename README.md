@@ -227,6 +227,10 @@ MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/man
 | `heartbeat` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `default` |
 | `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
 | `a2a` | `MUSTER_A2A_ENDPOINT` (+ `MUSTER_A2A_TOKEN`) | n/a | n/a |
+| `skills` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `sop` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `tools` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o` |
+| `memory-utilization` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `llama3.2` |
 
 The API key is read from `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) at request
 time, and A2A reads from its own isolated namespace. There is deliberately no
