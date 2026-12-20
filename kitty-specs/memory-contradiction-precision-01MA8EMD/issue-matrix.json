@@ -47,6 +47,18 @@
       "title": "<fill at WP-implementation time>",
       "verdict": "in-mission",
       "wp": null
+    },
+    "#236": {
+      "evidence_ref": "merged at 6e97eac via #242; skprofile surface disjoint from memory contradiction",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
     }
   },
   "schema_version": 1
