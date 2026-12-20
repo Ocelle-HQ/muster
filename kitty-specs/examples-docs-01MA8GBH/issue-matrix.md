@@ -1,0 +1,18 @@
+# Issue matrix — examples-docs-01MA8GBH
+
+Per FR-037 of the spec-kitty-mission-review skill Gate-4. One row per issue referenced in spec.md. Format choice recorded as TD-02 in tasks.md (legacy markdown per the latest ocelle precedent; the rc8 CLI probes `issue-matrix.json` first and fails over to this file, so the matrix is gate-compatible).
+
+| Issue | Title | Verdict | Evidence ref |
+|-------|-------|---------|--------------|
+| #213 | [M45] examples-docs — the examples README tells the truth about which examples run live | in-mission | This mission's source issue; the fix lands across WP01 (pin test, red-first) + WP02 (README rewrite) per tasks.md; verdict flips to `fixed` at the squash merge into `dev`. |
+| #209 | [M41] docs-completeness — the package's front door documents the v2 surface users actually hit | deferred-with-followup | Root `README.md` is M41's file (a different file — no collision); this mission's scope excludes it per C-001/BD-003 (issue Scope, verbatim anchors). Follow-up: M41's own mission (open, not merged at base `6e97eac` — spec E9). |
+| #210 | [M42] cli-output-accuracy — the CLI's failure and summary output says what actually happened | verified-already-fixed | Closed; merged (PR #223). Its memory-utilization all-refuse attribution (`src/adapters/memory-utilization/controls.ts:96`) is the corrected fact the README states (spec E5); this mission documents it, does not fix it. |
+| #211 | [M43] cassette-integrity — replayed cassettes carry stated, checked integrity semantics | verified-already-fixed | Closed; merged (PR #225). C-002 boundary: no cassette-format changes here; cassette integrity is M43's merged surface (spec E9). |
+| #212 | [M44] recording-policy-consistency — re-recording a cassette follows one rule everywhere, and recording never demands an API key | verified-already-fixed | Closed; merged (PR #224; keyless live path pinned at `16615c3`). BD-001 cost note: its merge removed OQ-8(b)'s key-sequencing cost; moot under the (a) resolution. |
+| #214 | [M46] endpoint-lookup-unification — every live-capable command resolves its endpoint the same way | deferred-with-followup | Open; 3.0 horizon, standalone, different surface (spec E9 — not merged at base; no collision with this docs-only mission). |
+| #226 | [M47] memory-recall-grading — grade concise factual answers correctly in memory recall and utilization | verified-already-fixed | Closed; merged (PR #229). C-003/BD-004: the memory-utilization row reflects its post-merge state (conjunctive expectation, fact-text reduction); no re-litigation of M47 decisions. |
+| #154 | [M35] scope-migration — publish under the decided npm name and deprecate the old one | deferred-with-followup | Open; install lines only — its WP3 updates every install line in README, docs site, examples and guides after the first verified release; `examples/README.md` carries no install lines (C-001 boundary; no collision). |
+| #204 | [Programme] muster v2.0.0 release readiness — tracking (M37–M45, M47–M55) | deferred-with-followup | Release-programme tracking issue; this mission is wave 2 (BD-002): may start after 2.0.0 publishes and does not gate PR #203. Follow-up: the programme continues. |
+| #203 | feat!: release muster 2.0.0 under the @ocelle npm scope | deferred-with-followup | Draft PR reference only — this mission's PR is independent of #203's merge (BD-002) and must resolve on `dev` first; no in-mission fix owed. |
+
+Valid `Verdict` values: `fixed`, `verified-already-fixed`, `deferred-with-followup`, `in-mission` (being fixed by a later WP in this mission; must reach a terminal verdict before mission `done`).
