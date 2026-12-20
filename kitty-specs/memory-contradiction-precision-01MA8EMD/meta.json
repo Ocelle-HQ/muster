@@ -1,6 +1,8 @@
 {
+  "accept_commit": "29fc16730bb0c04b1bda739b1091db1fae5cfa77",
   "acceptance_history": [
     {
+      "accept_commit": "29fc16730bb0c04b1bda739b1091db1fae5cfa77",
       "acceptance_mode": "pr",
       "accepted_at": "2026-12-20T17:32:35.421709+00:00",
       "accepted_by": "jeroennouws",
