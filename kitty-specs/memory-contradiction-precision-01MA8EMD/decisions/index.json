@@ -59,6 +59,53 @@
       "status": "resolved",
       "step_id": "specify.scope_boundaries",
       "summary_json": null
+    },
+    {
+      "created_at": "2026-12-20T08:47:21.663168Z",
+      "decision_id": "01MA9A4N1ZTPNBBNQ9706WF5Y8",
+      "final_answer": "(a) Create the memory-layer section in BRIEF.md as the anchor target of RUBRIC_CITATION's existing #memory-layer anchor; no redeclaration of RUBRIC_CITATION (C-002 holds). Carried observations (recorded, not fixed in this mission): the constant's URL host is garrison-hq/muster while the repo origin is Ocelle-HQ/muster, and BRIEF.md has no memory-layer heading today.",
+      "input_key": "rubric_surface",
+      "mission_id": "01MA8EMDA7P3PX466Q9G7DEW32",
+      "mission_slug": "memory-contradiction-precision-01MA8EMD",
+      "opened_by": "cli",
+      "options": [
+        "(a) Create the memory-layer section in BRIEF.md as the RUBRIC_CITATION anchor target (no RUBRIC_CITATION redeclaration; C-002 holds)",
+        "(b) Publish a new docs/rubric/memory-contradiction.md registered in docs/rubric/index.md",
+        "(c) Update the in-code RUBRIC_CITATION constant documentation only"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-16 \u2014 Which rubric surface does WP-3 update? (Corrected premise: BRIEF.md has no memory-layer heading today, so option (a) requires creating it; RUBRIC_CITATION's URL host is garrison-hq/muster while origin is Ocelle-HQ/muster.)",
+      "rationale": "Operator decision, post-spec R1 squad fold; option (a) with the corrected premise (the section must be created, not extended) \u2014 verified on f27e4b7.",
+      "resolved_at": "2026-12-20T08:47:41.957637Z",
+      "resolved_by": "M53Fold (spec fold)",
+      "slot_key": null,
+      "status": "resolved",
+      "step_id": "specify.open_questions",
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-20T08:47:32.074726Z",
+      "decision_id": "01MA9A4Z7AARYK0GKDP0HF59TY",
+      "final_answer": "(a) Mission-owned fixtures under tests/fixtures/memory/ with no shared file; no M55 coordination \u2014 M55 is fully merged (merge-base with dev = branch tip 9b88d54) and disjoint (zero paths under tests/fixtures/memory/ or src/adapters/memory/). tests/repo/budget.test.ts enforces request-admission budgets only (no size pins) and copies tests/fixtures/memory/consistent and fixtures/cassettes/memory by path; new fixtures must not alter those two copied paths.",
+      "input_key": "fixture_coordination",
+      "mission_id": "01MA8EMDA7P3PX466Q9G7DEW32",
+      "mission_slug": "memory-contradiction-precision-01MA8EMD",
+      "opened_by": "cli",
+      "options": [
+        "(a) New mission-owned fixtures under tests/fixtures/memory/, no shared file, no M55 coordination",
+        "(b) Extend the existing contradictory/consistent fixtures"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-17 \u2014 Fixture placement and M55 coordination: where does the labelled corpus live, and is M55 coordination needed? (Verified on f27e4b7: M55/memory-recall-grading is fully merged \u2014 PR #229, merge 6598f76 \u2014 and disjoint: merge-base with dev is branch tip 9b88d54, zero paths under tests/fixtures/memory/ or src/adapters/memory/.)",
+      "rationale": "Operator decision, post-spec R1 squad fold; the issue's coordinate-if-needed premise is moot because M55 is merged and disjoint \u2014 verified on f27e4b7.",
+      "resolved_at": "2026-12-20T08:47:43.281700Z",
+      "resolved_by": "M53Fold (spec fold)",
+      "slot_key": null,
+      "status": "resolved",
+      "step_id": "specify.open_questions",
+      "summary_json": null
     }
   ],
   "mission_id": "01MA8EMDA7P3PX466Q9G7DEW32",
