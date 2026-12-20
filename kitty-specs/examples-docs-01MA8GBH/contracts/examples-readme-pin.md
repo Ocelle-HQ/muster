@@ -1,0 +1,36 @@
+# Contract: examples README docs-accuracy pin (FR-004)
+
+**Artifact**: `tests/scripts/examples-readme.test.ts` (new, Vitest, offline).
+**Normative basis**: shipped `examples/` tree on disk; spec.md baseline evidence E1–E9; `docs/guides/spec-kitty-conformance.md` §3 for exit-code wording (cross-reference target, NFR-002).
+**Why a pin, not prose**: FR-004 is the non-vacuity ratchet for FR-001..FR-003 — the README and `examples/` must not be able to drift silently again (spec Edge Cases).
+
+## Inputs
+
+- `examples/` directory listing at repo root (`node:fs` `readdirSync`, directories only, `README.md` excluded).
+- `examples/README.md` raw text (command table between the `## Commands` heading and the next `##` heading).
+
+## Assertions (structural, not full-text — PD-3)
+
+1. **Completeness**: every directory under `examples/` appears in a command-table row (the row's command or description names the directory). Fails on the current file listing exactly: `memory-utilization, skills-compare, skills-diff, repo-run, rule-pack, resolve-field-provenance, baseline-and-waivers, claude-subagent, cursor-rules, skprofile` (E2).
+2. **a2a row truth**: the a2a row is not classified static-only and mentions the behavioral yamls (`examples/a2a/behavioral-explicit.yaml`, `behavioral-persona.yaml`; E4).
+3. **memory-utilization claim**: no unqualified "skip gracefully … exit 0" claim covering memory-utilization; the row/claim states exit 1 with no graceful skip (M42 WP4 all-refuse attribution, `src/adapters/memory-utilization/controls.ts:96`; guide:109; E5) and cross-references guide §3.
+4. **Live/static classification**: a live/static column exists; classification matches E6 exactly — live-capable: `behave, skills, memory-utilization, a2a, skills-compare` (5); static-only: the remaining 15 directories.
+5. **Cassette pointer**: the README contains a pointer to `fixtures/cassettes/` (E7; FR-002).
+
+## Red-first evidence (required at WP01 review)
+
+On the unmodified `examples/README.md`, the test FAILS with assertion 1's message naming the 10 missing directories — the failure is the evidence, captured in the WP review record. The red interval never lands on `dev` (mission PR squash-merge, PD-1).
+
+## Green condition (WP02)
+
+All five assertions pass on the rewritten README; `pnpm test` full offline suite green (SC-005).
+
+## Failure signature
+
+Vitest assertion error from `tests/scripts/examples-readme.test.ts` listing the missing/misclassified directories; no network, no endpoint, no flake (deterministic fs + string parsing).
+
+## Out of contract
+
+- No assertion on prose wording beyond the three truth claims (NFR-003 minimal diff).
+- No assertion on install lines (they live in #154 / root README, C-001).
+- No cassette or manifest assertions (C-002; OQ-8(a) — nothing ships).
