@@ -52,7 +52,7 @@ A user reading the README endpoint table learns which endpoint/model variables e
 
 **Why this priority**: Completes the table per Robbie's endpoint-source map (issue WP2); no behavior change (OQ-4 = (a), BD-2).
 
-**Independent Test**: Diff the README table rows against `docs/guides/spec-kitty-conformance.md` L145-150; every command in the guide's reader set has a row, and the "read neither" set stays unrowed as env readers.
+**Independent Test**: Diff the README table rows against `docs/guides/spec-kitty-conformance.md` L145-150; every command in the guide's reader set has a row, and the "read neither" set gains no env-variable rows; existing flag/manifest rows stay.
 
 **Acceptance Scenarios**:
 
