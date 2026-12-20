@@ -391,3 +391,29 @@ it("keeps the redactor active on the run-action line so given secrets stay redac
   expect(result.stderr).toContain("[redacted]");
   expect(result.stderr).not.toContain("m49-redaction-probe");
 });
+
+async function skprofileWithDoctrineRoot(mutate: (manifest: Record<string, unknown>) => void) {
+  const { parse } = await import("yaml");
+  const { root, config } = await setup({ skprofile: "profile/manifest.yaml" });
+  await cp(fixture("fixtures/skprofile"), join(root, "profile"), { recursive: true });
+  const path = join(root, "profile", "manifest.yaml");
+  const manifest = parse(await readFile(path, "utf8")) as Record<string, unknown>;
+  mutate(manifest);
+  await writeFile(path, stringify(manifest), "utf8");
+  return invoke("run", "--config", config);
+}
+
+it("pins repo mode: an absent skprofile.doctrineRoot is a controlled input error (FR-011)", async () => {
+  const result = await skprofileWithDoctrineRoot(manifest => { delete manifest.doctrineRoot; });
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain(
+    'muster: skprofile: Repository input "skprofile.doctrineRoot" requires a local relative path.\n',
+  );
+});
+
+it("pins repo mode: a whitespace-only skprofile.doctrineRoot fails capture as missing (FR-011)", async () => {
+  const result = await skprofileWithDoctrineRoot(manifest => { manifest.doctrineRoot = "  "; });
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain('Repository input "profile/  "');
+  expect(result.stderr).toContain("is missing or inaccessible");
+});

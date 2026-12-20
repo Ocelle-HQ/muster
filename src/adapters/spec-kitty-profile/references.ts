@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { err, warn, type SkProfileFinding } from "./findings.js";
+import { classifyFsError, SkProfilePathUnavailableError } from "./input-errors.js";
 import type { AgentProfile } from "./profile.js";
 import { RUBRIC_CITATION } from "./rubric.js";
 
@@ -69,20 +70,22 @@ export function createDoctrineFileCache(): DoctrineFileCache {
  * root itself is asserted here: a missing `<doctrineRoot>/<kind>s` subtree
  * is legitimately "no <kind>s yet" and stays `walkRecursive`'s job to
  * swallow, unchanged.
+ *
+ * #236: both failures throw a path-free `SkProfilePathUnavailableError`
+ * (`doctrineRoot`; the stat errno via `classifyFsError(…, "root-stat")`, or
+ * `not-a-directory`).
  */
 function assertDoctrineRootExists(doctrineRoot: string): void {
   let stats: import("node:fs").Stats;
   try {
     stats = statSync(doctrineRoot);
-  } catch {
-    throw new Error(
-      `spec-kitty-profile references: doctrineRoot "${doctrineRoot}" does not exist on disk`
-    );
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("doctrineRoot", classifyFsError(error, "root-stat"), {
+      cause: error,
+    });
   }
   if (!stats.isDirectory()) {
-    throw new Error(
-      `spec-kitty-profile references: doctrineRoot "${doctrineRoot}" is not a directory`
-    );
+    throw new SkProfilePathUnavailableError("doctrineRoot", "not-a-directory");
   }
 }
 
@@ -93,14 +96,19 @@ function assertDoctrineRootExists(doctrineRoot: string): void {
  * propagate: an unreadable doctrine subtree is a run error, not "zero
  * references resolve" (charter constraint 4: an errored run must never be
  * reported as a graded one).
+ *
+ * #236: that other error is a path-free `doctrineRoot` `unreadable`
+ * (deliberately not classified: a subtree that is a file, `ENOTDIR`, is
+ * `unreadable` here), with the native error on `cause`. A nested subtree
+ * still names `doctrineRoot`. Also reached from `context-sources.ts`.
  */
 function walkRecursive(dir: string): string[] {
   let entries: import("node:fs").Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return [];
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new SkProfilePathUnavailableError("doctrineRoot", "unreadable", { cause: error });
   }
   const names: string[] = [];
   for (const entry of entries) {

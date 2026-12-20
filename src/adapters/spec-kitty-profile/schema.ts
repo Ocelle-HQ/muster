@@ -21,6 +21,11 @@ import Ajv2020Module from "ajv/dist/2020.js";
 import { parse as parseYaml } from "yaml";
 
 import { err, type SkProfileFinding } from "./findings.js";
+import {
+  classifyFsError,
+  SkProfilePathUnavailableError,
+  SkProfileSchemaDigestError,
+} from "./input-errors.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv2020 = (Ajv2020Module as any).default ?? Ajv2020Module;
@@ -64,15 +69,25 @@ export type ProfileSchemaCheck = (
   rawProfileYaml: unknown, filePath: string, profileId: string
 ) => SkProfileFinding[];
 
-/** Verify and compile one immutable snapshot for this adapter invocation. */
+/**
+ * Verify and compile one immutable snapshot for this adapter invocation.
+ *
+ * #236: an unavailable schema file throws `SkProfilePathUnavailableError`
+ * (`schemaPath`, reason from `classifyFsError(…, "file")`) and an untrusted
+ * digest throws `SkProfileSchemaDigestError`. Neither message carries the
+ * path; the native error stays on `cause`.
+ */
 export function prepareProfileSchema(schemaPath: string, schemaSha: string): ProfileSchemaCheck {
   const accepted = trustedDigests.get(schemaSha);
   if (accepted === undefined) throw new Error(`unknown schemaSha: ${schemaSha}; use a supported upstream commit`);
-  const bytes = readReportInputSync(schemaPath, "fixture");
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  if (!accepted.has(digest)) {
-    throw new Error(`schema digest mismatch at ${schemaPath}: SHA-256 ${digest} is not trusted for ${schemaSha}`);
+  let bytes: Buffer;
+  try {
+    bytes = readReportInputSync(schemaPath, "fixture");
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("schemaPath", classifyFsError(error, "file"), { cause: error });
   }
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (!accepted.has(digest)) throw new SkProfileSchemaDigestError(digest, schemaSha);
   const ajv = new Ajv2020({ allErrors: true, strict: false }) as AjvInstance;
   const validate = ajv.compile(parseYaml(bytes.toString("utf8")));
   const normative = schemaNormativeSource(schemaSha);

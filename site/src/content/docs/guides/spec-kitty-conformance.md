@@ -80,7 +80,7 @@ MUSTER_ENDPOINT=http://127.0.0.1:9/v1 muster behave run examples/behave/manifest
 echo $?   # 2
 ```
 
-For `skprofile`, static checks pass with exit 0, conformance failures return 1, and input or execution errors return 2. For `memory-utilization`, a passing suite returns 0, a failed case returns 1, and input or execution errors return 2. An errored provider trial counts as failed.
+For `skprofile`, static checks pass with exit 0, conformance failures return 1, and input or execution errors return 2. A missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot` is an input error: exit 2 with a stderr line that names the field. For `memory-utilization`, a passing suite returns 0, a failed case returns 1, and input or execution errors return 2. An errored provider trial counts as failed.
 
 ## Upstream programme inventory
 

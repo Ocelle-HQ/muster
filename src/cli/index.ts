@@ -162,10 +162,13 @@ import {
   type SkProfileFinding,
 } from "../adapters/spec-kitty-profile/index.js";
 import {
+  checkSkProfileManifestInput,
   loadSkProfileManifest,
   resolveSkProfileManifestPaths,
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
+import { SkProfileManifestInputError } from "../adapters/spec-kitty-profile/input-errors.js";
+import { describeSkProfileRunFailure } from "./skprofile-diagnostics.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
 import { registerAttestCommand } from "./report/attest.js";
 import { registerReportCommands } from "./report/diff.js";
@@ -2848,9 +2851,14 @@ function buildSkProfileReport(result: SkProfileAdapterResult): SkProfileReport {
  *   0 — `adapterResult.ok === true` (no error-severity finding anywhere).
  *   1 — `adapterResult.ok === false` (at least one error-severity finding).
  *   2 — the manifest (or `projectionManifestPath`, when supplied) could not
- *       be read/parsed, or a required manifest path is declared but
- *       structurally missing (`ExecutionError`, mapped by the top-level
- *       dispatcher, same as every other hand-wired `run` subcommand).
+ *       be read/parsed, or a required path field (profilesDir, schemaPath,
+ *       doctrineRoot) is missing, invalid or unavailable (`ExecutionError`,
+ *       mapped by the top-level dispatcher to one `muster: <message>` stderr
+ *       line with empty stdout, same as every other hand-wired `run`
+ *       subcommand). The manifest root and the three path fields are
+ *       shape-checked before any path is resolved (#236); an unavailable
+ *       path is rendered from the value as written in the manifest, with an
+ *       absolute value shown as `[absolute path]`.
  */
 async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
   capture?: ReportCapture
@@ -2862,14 +2870,21 @@ async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
   } catch (error) {
     throw new ExecutionError(`cannot read spec-kitty-profile manifest: ${errorMessage(error)}`);
   }
-  const manifest = resolveSkProfileManifestPaths(raw as SkProfileManifest, dirname(absManifestPath));
+  let input: SkProfileManifest;
+  try {
+    input = checkSkProfileManifestInput(raw);
+  } catch (error) {
+    throw error instanceof SkProfileManifestInputError ? new ExecutionError(error.message) : error;
+  }
+  const manifest = resolveSkProfileManifestPaths(input, dirname(absManifestPath));
 
   const adapter = createSpecKittyProfileAdapter();
   let result: SkProfileAdapterResult;
   try {
     result = await adapter.run(manifest);
   } catch (error) {
-    throw new ExecutionError(`spec-kitty-profile adapter run failed: ${errorMessage(error)}`);
+    throw new ExecutionError(describeSkProfileRunFailure(error, input)
+      ?? `spec-kitty-profile adapter run failed: ${errorMessage(error)}`);
   }
 
   const report = buildSkProfileReport(result);
@@ -3370,8 +3385,8 @@ function buildProgram(
         "\nExit-code contract:\n" +
         "  0  no error-severity finding anywhere in the graph\n" +
         "  1  at least one error-severity finding\n" +
-        "  2  manifest (or projectionManifestPath) could not be read/parsed, or a required manifest path " +
-        "is declared but structurally missing"
+        "  2  manifest (or projectionManifestPath) could not be read/parsed, or a required path field " +
+        "(profilesDir, schemaPath, doctrineRoot) is missing, invalid or unavailable"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skprofile run", manifest, deferReport, io, capture =>
