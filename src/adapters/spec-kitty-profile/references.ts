@@ -25,7 +25,13 @@ import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { err, warn, type SkProfileFinding } from "./findings.js";
-import { classifyFsError, SkProfilePathUnavailableError } from "./input-errors.js";
+import {
+  classifyFsError,
+  defaultDisplayPath,
+  SkProfileFileParseError,
+  SkProfilePathUnavailableError,
+  yamlErrorPosition,
+} from "./input-errors.js";
 import type { AgentProfile } from "./profile.js";
 import { RUBRIC_CITATION } from "./rubric.js";
 
@@ -190,10 +196,25 @@ function stringArray(value: unknown): string[] {
  * arrays default to `[]` for any absent key, so downstream stage-2 checks
  * degrade gracefully to "no reference is activated" without special-casing
  * the unrecognized-shape path.
+ *
+ * #241: a failed read or parse throws a path-free typed error naming
+ * `activationConfigPath`, with the native error on `cause`.
  */
 async function loadActivationConfig(activationConfigPath: string): Promise<ActivationConfig> {
-  const raw = (await readReportInput(activationConfigPath, "fixture")).toString("utf8");
-  const parsed: unknown = parseYaml(raw);
+  let raw: string;
+  try {
+    raw = (await readReportInput(activationConfigPath, "fixture")).toString("utf8");
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("activationConfigPath", classifyFsError(error, "file"), {
+      cause: error,
+    });
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(raw, { logLevel: "error" });
+  } catch (error) {
+    throw new SkProfileFileParseError("activationConfigPath", "YAML", yamlErrorPosition(error), { cause: error });
+  }
   const record = isRecord(parsed) ? parsed : {};
   const hasDirectivesKey = Object.hasOwn(record, "activated_directives");
   const hasTacticsKey = Object.hasOwn(record, "activated_tactics");
@@ -306,7 +327,10 @@ function checkUnactivatedKindRefs(
 
 /**
  * Check every directive/tactic/toolguide/styleguide reference across the
- * whole profile set. When `activationConfigPath` is supplied and its
+ * whole profile set. `activation` is the activation config to read: a path,
+ * or `{ path, shown }` where `shown` is the already-rendered form a finding
+ * displays (a bare path is shown via `defaultDisplayPath`). When it is
+ * supplied and its
  * parsed shape is unrecognized, emits exactly one
  * `activation-config-unrecognized-shape` warning for the whole run (never
  * once per reference), then proceeds with empty activation sets so every
@@ -322,22 +346,24 @@ function checkUnactivatedKindRefs(
 export async function checkReferences(
   profiles: readonly AgentProfile[],
   doctrineRoot: string,
-  activationConfigPath?: string,
+  activation?: string | { readonly path: string; readonly shown: string },
   cache: DoctrineFileCache = createDoctrineFileCache()
 ): Promise<SkProfileFinding[]> {
   assertDoctrineRootExists(doctrineRoot);
   const findings: SkProfileFinding[] = [];
-  let activation: ActivationConfig | undefined;
+  let config: ActivationConfig | undefined;
 
-  if (activationConfigPath !== undefined) {
-    activation = await loadActivationConfig(activationConfigPath);
-    if (!activation.recognized) {
+  if (activation !== undefined) {
+    const { path, shown } =
+      typeof activation === "string" ? { path: activation, shown: defaultDisplayPath(activation) } : activation;
+    config = await loadActivationConfig(path);
+    if (!config.recognized) {
       findings.push(
         warn(
           "activation-config-unrecognized-shape",
           "(manifest)",
           "activationConfigPath",
-          `activation config "${activationConfigPath}" exposes neither activated_directives nor activated_tactics`,
+          `activation config ${shown} exposes neither activated_directives nor activated_tactics`,
           RUBRIC_CITATION["activation-config-unrecognized-shape"]
         )
       );
@@ -346,8 +372,8 @@ export async function checkReferences(
 
   for (const profile of profiles) {
     findings.push(
-      ...checkDirectiveRefs(profile, doctrineRoot, activation, cache),
-      ...checkTacticRefs(profile, doctrineRoot, activation, cache),
+      ...checkDirectiveRefs(profile, doctrineRoot, config, cache),
+      ...checkTacticRefs(profile, doctrineRoot, config, cache),
       ...checkUnactivatedKindRefs(
         profile,
         doctrineRoot,

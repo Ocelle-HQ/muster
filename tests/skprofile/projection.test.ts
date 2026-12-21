@@ -23,6 +23,11 @@ import {
   type ProjectionEntry,
 } from "../../src/adapters/spec-kitty-profile/projection.js";
 import type { AgentProfile } from "../../src/adapters/spec-kitty-profile/profile.js";
+import {
+  SkProfileFileParseError,
+  SkProfilePathUnavailableError,
+} from "../../src/adapters/spec-kitty-profile/input-errors.js";
+import { assertNoPathLeak, assertNoRawErrorText } from "./leak-helper.js";
 
 function sha256Hex(content: string): string {
   return createHash("sha256").update(content, "utf8").digest("hex");
@@ -55,6 +60,22 @@ function entry(overrides: Partial<ProjectionEntry> & { profile_urn: string; outp
     projection_version: 1,
     ...overrides,
   };
+}
+
+async function failureOf(run: Promise<unknown>): Promise<unknown> {
+  return run.then(
+    () => undefined,
+    (caught: unknown) => caught
+  );
+}
+
+function expectUnavailable(error: unknown, reason: string, text: string): void {
+  expect(error).toBeInstanceOf(SkProfilePathUnavailableError);
+  expect(error).toMatchObject({ field: "projectionManifestPath", reason });
+  const { message } = error as Error;
+  expect(message).toBe(`spec-kitty-profile manifest: field "projectionManifestPath" path is unavailable: ${text}`);
+  assertNoPathLeak(message, dir);
+  assertNoRawErrorText(message);
 }
 
 let dir: string;
@@ -215,6 +236,77 @@ describe("checkProjectionDrift", () => {
   });
 });
 
+describe("checkProjectionDrift — unavailable output_path findings (F5-F8)", () => {
+  const prefix = "matched projection-manifest entry's output_path";
+
+  async function findingsFor(
+    written: string | undefined,
+    outputPath: string,
+    displayPath?: (value: string) => string
+  ) {
+    const sourcePath = join(dir, "p.agent.yaml");
+    await writeFile(sourcePath, "profile-id: p\n", "utf-8");
+    const p = profile({ profileId: "p", filePath: sourcePath });
+    const e = entry({
+      profile_urn: "agent_profile:p",
+      output_path: outputPath,
+      ...(written === undefined ? {} : { written_output_path: written }),
+    });
+    return checkProjectionDrift([p], [e], displayPath);
+  }
+
+  function expectMissing(findings: Awaited<ReturnType<typeof findingsFor>>, message: string): void {
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      kind: "projection-output-missing",
+      profileId: "p",
+      path: "projectionManifestPath",
+      severity: "error",
+    });
+    expect(findings[0]?.message).toBe(message);
+  }
+
+  it("F5: absent, shown as written", async () => {
+    expectMissing(await findingsFor("./nope.md", join(dir, "nope.md")), `${prefix} "./nope.md" does not exist on disk`);
+  });
+
+  it("F5: a parent that is a file is absent", async () => {
+    await writeFile(join(dir, "file"), "x", "utf-8");
+    expectMissing(
+      await findingsFor("./file/x.md", join(dir, "file", "x.md")),
+      `${prefix} "./file/x.md" does not exist on disk`
+    );
+  });
+
+  it.each(["", "   "])("F6: blank written value %j (no read, even though the resolved path is a directory)", async (written) => {
+    expectMissing(await findingsFor(written, dir), `${prefix} is empty, absent or not a string`);
+  });
+
+  it("F6: a hand-built entry with an empty output_path and no written value", async () => {
+    expectMissing(await findingsFor(undefined, ""), `${prefix} is empty, absent or not a string`);
+  });
+
+  it("F7: '.' is a directory", async () => {
+    expectMissing(await findingsFor(".", dir), `${prefix} "." is a directory, not a file`);
+  });
+
+  it("F7: a sub-directory is a directory", async () => {
+    await mkdir(join(dir, "out"), { recursive: true });
+    expectMissing(await findingsFor("./out", join(dir, "out")), `${prefix} "./out" is a directory, not a file`);
+  });
+
+  it("F8: a NUL in the path cannot be read, and control characters are cleaned", async () => {
+    expectMissing(await findingsFor("./a\u0000\u0001b", join(dir, "a\u0000\u0001b")), `${prefix} "./a b" cannot be read`);
+  });
+
+  it("applies a custom displayPath to the written value", async () => {
+    expectMissing(
+      await findingsFor("./nope.md", join(dir, "nope.md"), (value) => `<${value}>`),
+      `${prefix} <./nope.md> does not exist on disk`
+    );
+  });
+});
+
 describe("loadProjectionManifest", () => {
   it("THE TRAP: resolves a relative output_path against the manifest's parent's parent (project root), not its own directory (rubric §7.2)", async () => {
     // Layout: <dir>/ is the "project root"; the projection manifest itself
@@ -282,14 +374,43 @@ describe("loadProjectionManifest", () => {
     expect(entries[0]?.output_path).toBe(absoluteOutput);
   });
 
-  it("throws a plain Error when the file cannot be read", async () => {
-    await expect(loadProjectionManifest(join(dir, "does-not-exist.json"))).rejects.toThrow(/could not read/);
+  it("a missing file is a typed, path-free projectionManifestPath error (L7)", async () => {
+    const error = await failureOf(loadProjectionManifest(join(dir, "does-not-exist.json")));
+    expectUnavailable(error, "absent", "does not exist");
   });
 
-  it("throws a plain Error when the file is not valid JSON", async () => {
+  it("a directory is a typed is-a-directory error (L7)", async () => {
+    const error = await failureOf(loadProjectionManifest(dir));
+    expectUnavailable(error, "is-a-directory", "is a directory, not a file");
+  });
+
+  it("a NUL in the path is a typed unreadable error (L7)", async () => {
+    const error = await failureOf(loadProjectionManifest(join(dir, "a\u0000b.json")));
+    expectUnavailable(error, "unreadable", "cannot be read");
+  });
+
+  it("invalid JSON is a typed parse error with no position and no parser text (L8)", async () => {
     const manifestPath = join(dir, "bad.json");
-    await writeFile(manifestPath, "{ not valid json", "utf-8");
-    await expect(loadProjectionManifest(manifestPath)).rejects.toThrow(/could not parse/);
+    await writeFile(manifestPath, "{ secret-token", "utf-8");
+    const error = await failureOf(loadProjectionManifest(manifestPath));
+    expect(error).toBeInstanceOf(SkProfileFileParseError);
+    expect(error).toMatchObject({ field: "projectionManifestPath", format: "JSON" });
+    expect((error as SkProfileFileParseError).position).toBeUndefined();
+    const { message } = error as Error;
+    expect(message).toBe('spec-kitty-profile manifest: field "projectionManifestPath" path could not be parsed as JSON');
+    assertNoPathLeak(message, dir);
+    assertNoRawErrorText(message);
+  });
+
+  it("keeps the written output_path, and '' when it is absent or not a string", async () => {
+    const manifestPath = join(dir, "written.json");
+    await writeFile(
+      manifestPath,
+      JSON.stringify({ entries: [{ output_path: "./a.md" }, {}, { output_path: 7 }] }),
+      "utf-8"
+    );
+    const { entries } = await loadProjectionManifest(manifestPath);
+    expect(entries.map((e) => e.written_output_path)).toEqual(["./a.md", "", ""]);
   });
 
   it("silently drops non-object entries (e.g. a stray string/null in the entries array)", async () => {
