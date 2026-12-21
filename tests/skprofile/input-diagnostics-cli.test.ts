@@ -317,15 +317,10 @@ describe("skprofile run: unavailable required paths (SC-001, SC-002 'is unavaila
   });
 });
 
-describe("skprofile run: optional-field residual", () => {
-  // Residual (BD-5/C-001); a deferred follow-up flips this. Only the prefix and
-  // the exit code are pinned, never the TypeError text.
-  it("activationConfigPath: 42 still ends in the generic unexpected-error line, exit 2", async () => {
+describe("skprofile run: optional path fields (#241)", () => {
+  it("activationConfigPath: 42 is one field-named line, exit 2", async () => {
     const dir = await exampleCopy();
     const manifestPath = await writeYamlManifest(dir, { activationConfigPath: 42 });
-    const result = await run(["skprofile", "run", manifestPath]);
-    expect(result.code).toBe(2);
-    expect(result.stdout).toBe("");
-    expect(result.stderr.startsWith("muster: unexpected error:")).toBe(true);
+    expect(await expectInputError(manifestPath, dir)).toBe(invalidLine("activationConfigPath", "number"));
   });
 });

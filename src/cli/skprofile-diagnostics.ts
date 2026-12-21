@@ -50,7 +50,7 @@ export function displayManifestPath(value: string): string {
  */
 export function describeSkProfileRunFailure(error: unknown, input: SkProfileManifest): string | undefined {
   if (error instanceof SkProfilePathUnavailableError) {
-    return unavailableMessage(error.field, error.reason, displayManifestPath(input[error.field]));
+    return unavailableMessage(error.field, error.reason, displayManifestPath(input[error.field] ?? ""));
   }
   if (error instanceof SkProfileSchemaDigestError) {
     return digestMismatchMessage(error.digest, error.schemaSha, displayManifestPath(input.schemaPath));
