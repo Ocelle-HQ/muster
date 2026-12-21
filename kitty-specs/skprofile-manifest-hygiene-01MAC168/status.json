@@ -1,0 +1,151 @@
+{
+  "event_count": 26,
+  "last_event_id": "01MACE1J1J0DENTD7NVGEC7JSN",
+  "materialized_at": "2026-12-21T13:53:17.874033+00:00",
+  "mission_number": "",
+  "mission_slug": "skprofile-manifest-hygiene-01MAC168",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 4,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "approved",
+      "last_event_id": "01MAC9FWQ5KG8A865M1HAJVAWE",
+      "last_transition_at": "2026-12-21T12:33:44.677330+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 done; no failure beyond the Windows baseline; A1 committed separately. --force: the lane guard flags coordination bookkeeping only, no lane commit touches kitty-specs",
+        "Opus review approved: gates match the implementer's, no failure beyond Windows baseline, 18 plants all caught. Minor non-blocking notes only. --force: lane guard flags coordination bookkeeping only"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs\\skprofile-manifest-hygiene-01MAC168\\tasks\\WP01-vocabulary-and-manifest-shape\\review-cycle-1.md",
+        "reference": "review-cycle://skprofile-manifest-hygiene-01MAC168/WP01-vocabulary-and-manifest-shape/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 20040,
+      "shell_pid_created_at": "1797855939.9374516",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP02": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "approved",
+      "last_event_id": "01MACA6MHFTW54QGN155BT3C5P",
+      "last_transition_at": "2026-12-21T12:46:09.967365+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 done; no failure beyond the Windows baseline. --force: lane guard flags coordination bookkeeping only",
+        "Review passed (reviewer-renata, opus): f27f490 touches only the 5 owned files. L7/L8 for activationConfigPath and projectionManifestPath and F4-F8 match contracts/diagnostics.md verbatim; one output read via readReportInputSync, blank written value (F6) not read, JSON parse keeps no detail, YAML keeps linePos only, logLevel error; checking continues after F6-F8. Reviewer re-ran red-first (base src: 29 failed/32 passed over the 3 files) and 9 mutations (no trim, resolved path shown, logLevel, YAML position, F8 reason, F4 string form, displayPath ignored, directory branch, fs site): each caught. Gate on Windows: 45 failed/1084 passed/2 skipped, all 45 in the WP01 baseline, tests/skprofile and binding-static-sources green; typecheck and typecheck:tests exit 0. Interpretations accepted (whitespace-only output_path is F6; source read after output; unpositioned YAML errors are L8 without position). Non-blocking: the { path, shown } form and displayPath parameter have no production caller until WP03; rubric taxonomy 7.2 wording is WP04's. --force used only for the lane kitty-specs guard (coordination bookkeeping from merges; the WP commit touches no kitty-specs)."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs\\skprofile-manifest-hygiene-01MAC168\\tasks\\WP02-optional-files\\review-cycle-1.md",
+        "reference": "review-cycle://skprofile-manifest-hygiene-01MAC168/WP02-optional-files/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 18640,
+      "shell_pid_created_at": "1797856852.8605902",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done"
+      }
+    },
+    "WP03": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "approved",
+      "last_event_id": "01MACD9218EME6HRYYAHQFY4SD",
+      "last_transition_at": "2026-12-21T13:39:55.048646+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 done; Windows matches baseline, Linux green. --force: lane guard flags coordination bookkeeping only",
+        "Review passed (reviewer-renata): FR-005..FR-018/NFR-001/002 verified; 12 mutants killed; 26 built-CLI probes from a space+apostrophe cwd show no absolute path in stdout/stderr/report, one stderr line on every exit 2, no false PASS; Linux gate 1216 passed/0 failed with legacy red-first; Windows gate = 53 baseline, typecheck/typecheck:tests/citations 0. --force only for the lane kitty-specs guard (21ef997 touches no kitty-specs). Shared: src/cli/index.ts and legacy corpus re-pinned once here; WP04 builds on this."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs\\skprofile-manifest-hygiene-01MAC168\\tasks\\WP03-profile-findings-and-cli\\review-cycle-1.md",
+        "reference": "review-cycle://skprofile-manifest-hygiene-01MAC168/WP03-profile-findings-and-cli/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 9312,
+      "shell_pid_created_at": "1797859438.976907",
+      "subtasks": {
+        "T012": "done",
+        "T013": "done",
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done",
+        "T018": "done"
+      }
+    },
+    "WP04": {
+      "actor": "user",
+      "agent": "claude",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "approved",
+      "last_event_id": "01MACE1J1J0DENTD7NVGEC7JSN",
+      "last_transition_at": "2026-12-21T13:53:17.874033+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP04 done. --force: lane guard flags coordination bookkeeping only",
+        "Review passed: every doc sentence checked against the built CLI and the pre-mission build (415bda9): direct-mode exits (cases/schemaSha/optional paths/zero profiles -> 2 with one field-named line; output_path empty/absent/non-string/dir/unreadable 2->1 as projection-output-missing) and repo-mode pins (blank id, zero profiles 0->2) confirmed. Fixtures differ only in rubricSha256 (e128dfa2 -> 1e841c39, matches taxonomy digest); stack check true; citations OK; site build 22 pages; report tests 6 fails all in Windows baseline. Non-blocking: --help exit-1 line omits 'not a string' that the docs include (per ruling). --force used only for the lane kitty-specs guard; aa1f3e6 touches no kitty-specs."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs\\skprofile-manifest-hygiene-01MAC168\\tasks\\WP04-documentation\\review-cycle-1.md",
+        "reference": "review-cycle://skprofile-manifest-hygiene-01MAC168/WP04-documentation/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 340,
+      "shell_pid_created_at": "1797860819.8768601",
+      "subtasks": {
+        "T019": "done",
+        "T020": "done",
+        "T021": "done",
+        "T022": "done"
+      }
+    }
+  }
+}
