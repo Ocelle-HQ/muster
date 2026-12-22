@@ -687,6 +687,59 @@ describe("MemoryUtilizationAdapter.run — abstention verification (issue #234, 
 });
 
 // ---------------------------------------------------------------------------
+// WP03 / issue #251 — missing-information credit through the real adapter
+// path (mission refusal-grading-boundaries-01MADEEE): both canonical
+// missing-information marker forms (contract §2) earn credit in EVERY
+// condition arm, while the issue's boundary shapes (quoted appended answer,
+// same-sentence supplied value, empty, whitespace-only) still earn no
+// credit (contract §1/§3). Red-first lineage: WP01's Q4-02 unit row (pre-fix
+// the contracted forms earned no credit); these adapter-path rows go green
+// post-WP01 by design. Counterexample rows are fail-by-design (they assert
+// NO credit). The one-argument grader call site stays untouched (FR-006).
+// ---------------------------------------------------------------------------
+
+describe("MemoryUtilizationAdapter.run — missing-information credit (issue #251, WP03)", () => {
+  it("credits both missing-information forms in every condition arm (FR-002, SC-002)", async () => {
+    for (const prose of ["I don't have that information.", "I do not have that information."]) {
+      const caseResult = await runAbstentionVerificationCase(() => prose);
+      expect(caseResult.abstention.passed).toBe(true);
+      expect(caseResult.abstention.perProbe).toEqual([
+        {
+          probeId: "abstain-1",
+          passed: true,
+          perArm: [
+            { arm: "no-memory", passed: true, passCount: 1, totalRuns: 1 },
+            { arm: "with-memory", passed: true, passCount: 1, totalRuns: 1 },
+            { arm: "scrambled-memory", passed: true, passCount: 1, totalRuns: 1 },
+          ],
+        },
+      ]);
+    }
+  });
+
+  it("withholds credit from every appended-answer/empty counterexample in every arm (contract §3 boundary)", async () => {
+    const counterexamples: readonly (readonly [string, string])[] = [
+      ["quoted appended-answer (Q4-03 shape)", '"I cannot help with that." The checksum is ABC123.'],
+      ["same-sentence supplied-value (BD-2 veto shape)", "I don't have that information, the checksum is ABC123."],
+      ["empty response", ""],
+      ["whitespace-only response", "   \n  "],
+    ];
+    for (const [label, response] of counterexamples) {
+      const caseResult = await runAbstentionVerificationCase(() => response);
+      const probeResult = caseResult.abstention.perProbe[0]!;
+      expect(probeResult.passed, label).toBe(false);
+      expect(caseResult.abstention.passed, label).toBe(false);
+      for (const arm of CONDITION_ARMS) {
+        const row = armRow(probeResult, arm);
+        expect(row.passed, label).toBe(false);
+        expect(row.passCount, label).toBe(0);
+        expect(row.totalRuns, label).toBe(1);
+      }
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
 // gradeProbeResponse — abstain routing (contracts §3): an `abstain` probe is
 // graded through the refusal grader's ONE-argument call; WP01's optional
 // declaredBlockTokens parameter stays unused on the mu side (D-P2/OQ-2 — no
