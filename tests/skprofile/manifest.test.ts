@@ -459,6 +459,20 @@ describe("loadSkProfileManifest typed errors", () => {
       /^spec-kitty-profile manifest: the manifest could not be parsed as YAML \(line \d+, column \d+\)$/u
     );
   });
+
+  it("a duplicate YAML key is a parse failure with a position and no file content", async () => {
+    const dir = await makeTmpDir();
+    const path = join(dir, "duplicate-key.yaml");
+    await writeFile(path, "profilesDir: a\nprofilesDir: b\n", "utf-8");
+    const error = await rejection(loadSkProfileManifest(path));
+    expect(error).toBeInstanceOf(SkProfileManifestFileError);
+    const typed = error as SkProfileManifestFileError;
+    expect(typed.problem).toMatchObject({ kind: "parse", position: { line: expect.any(Number), column: expect.any(Number) } });
+    expect(typed.cause).toBeDefined();
+    expect(typed.message).toMatch(
+      /^spec-kitty-profile manifest: the manifest could not be parsed as YAML \(line \d+, column \d+\)$/u
+    );
+  });
 });
 
 describe("typed manifest value errors", () => {
