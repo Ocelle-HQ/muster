@@ -24,11 +24,25 @@ From a source checkout, replace `muster` with `node dist/cli/index.js`.
 | `1` | violations found, or at least one case failed |
 | `2` | execution error (unreadable file, bad manifest, endpoint down) |
 
+## Repository configuration
+
+Use `muster init` from the repository root to discover existing inputs and
+write `muster.yaml`. Init can create static CTS, Skills, and Tools manifests.
+It preserves existing files and requires no interactive input.
+
+Use `muster run [--config <file>] [--report <directory>]` to run configured
+layers sequentially. A complete run saves one JSON report per layer and
+`merged.json` in a fresh directory under `.muster/reports/` by default.
+Run exits with the highest effective layer status. The merged report retains
+native verdicts, including failures accepted by a waiver. With no authorized
+endpoint, static work still runs and declared behavioral work is counted as
+skipped on supported routes.
+
 ## Save a report
 
 Use `--report <dir>` to save a versioned report alongside the usual CLI output.
-JSON is the default. Select Markdown or JUnit with `--report-format md` or
-`--report-format junit`. Combine unique formats in any order to write siblings with
+JSON is the default. Select Markdown, JUnit or SARIF with `--report-format md`,
+`--report-format junit` or `--report-format sarif`. Combine unique formats in any order to write siblings with
 the same basename.
 
 ```sh
@@ -46,7 +60,9 @@ output on stdout while saving separate files.
 | `--report-format json` | Writes a JSON report. This is the default. |
 | `--report-format md` | Writes a Markdown report. |
 | `--report-format junit` | Writes a `.junit.xml` test status projection for CI viewers. The JSON envelope retains the full evidence. |
+| `--report-format sarif` | Writes a local SARIF 2.1.0 file of static findings. Behavioral and unattributed evidence is excluded with an invocation warning. |
 | `--report-format json,md,junit` | Writes the selected siblings, publishing JSON first, then Markdown, then JUnit. |
+| `--report-include-model` | With `--report`, includes available requested model and sampling settings for observed subject and judge calls. |
 | `--report-include-transcripts` | Includes available sanitized transcript turns. Markdown keeps them collapsed under their trial. JUnit includes plain diagnostic text. |
 | `--report-include-timing` | Includes available timing in the JSON `nondeterministic` field and the Markdown timing section. JUnit includes recorded suite timing when available. |
 
@@ -84,6 +100,33 @@ check's original status.
     exit "$status"
 ```
 
+### Gate on new static findings
+
+Run an eligible offline check with `--write-baseline <file>` to record its
+actionable findings, then use `--baseline <file>` to gate on new findings.
+Use `--waivers <file>` for exceptions with an owner, reason and expiry.
+Set `--as-of YYYY-MM-DD` to evaluate them on a fixed UTC date.
+`--prune-waivers` requires a complete static population and strict mode for
+RFC checks. Policy mode rejects live and replay routes.
+
+The command exits with the gate result. A side report retains the native
+verdict and makes policy decisions visible on its findings. Merging
+reports uses the native verdicts. The
+[baselines and waivers guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/baseline-and-waivers.md)
+walks through a local example.
+
+### Apply a declarative rule pack
+
+Use `muster check AGENTS.md --adapter markdown --rule-pack rules.yaml` for
+a Markdown file. This adapter keeps the checked document within the
+project root, independent of `MUSTER_SOUL_ROOT`. The default RFC adapter
+runs applicable pack rules alongside its native check. A strict RFC override that lowers an error needs
+an active waiver for every affected finding. Reports retain the unwaived
+verdict and identify the loaded policy revision.
+
+The [rule pack guide](https://github.com/Ocelle-HQ/muster/blob/main/docs/guides/declarative-rule-packs.md)
+shows an offline example and the supported matchers.
+
 ### Validate a JSON report
 
 JSON consumers can read the root `schemaVersion` (currently `"1"`),
@@ -91,13 +134,27 @@ JSON consumers can read the root `schemaVersion` (currently `"1"`),
 `schemas/report-v1.json` for structural validation. Its `validateReport`
 function also checks totals and rule references.
 
+With version 2.0.0, use the public report entry points shown below.
+Earlier `@garrison-hq/muster` installations use
+`@garrison-hq/muster/dist/core/report/index.js` for validation.
+
 ```js
 import { readFileSync } from "node:fs";
-import { validateReport } from "@garrison-hq/muster/dist/core/report/index.js";
+import { validateReport } from "@ocelle/muster/report/validate";
 
 const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const { valid, issues } = validateReport(report);
 if (!valid) throw new Error(JSON.stringify(issues));
+```
+
+## Compare saved JSON reports
+
+Run `muster report diff <base> <head>` on two local report-v1 files, report directories, or one of each. Use `--json` for structured output and `--fail-on-inconclusive` for a strict gate. A comparable new static finding exits 1. The strict gate also exits 1 for inconclusive evidence. Invalid inputs exit 2. The command needs no provider or credentials.
+
+The comparison aligns original suite and case identities. For matched Tools schedules or same-cassette Behave repeats, paired counts, McNemar mid-p and a Tango interval describe the saved observations. Current reports cannot establish independent stimuli for a confirmed behavioral direction or power estimate.
+
+```sh
+muster report diff ./reports/baseline ./reports/revision --json
 ```
 
 ## Merge JSON reports
@@ -133,6 +190,13 @@ leave stdout empty and refuse to replace an existing XML file. Choose one file
 mode per invocation. Without either flag, JUnit goes to stdout. The merge
 command reads only JSON input reports.
 
+For static alerts, use `muster report merge ./reports --report-format sarif`.
+The merged projection goes to stdout. Use `--report ./ci-artifacts` for a side
+file or `--output stack.sarif` for a direct child of the input directory.
+A green run can have an empty result list. Keep the step summary and JSON
+envelope for outcomes and evidence. The [SARIF guide](https://github.com/Ocelle-HQ/muster/blob/dev/docs/guides/report-sarif.md)
+lists the locations available for each layer and explains baseline and waiver metadata.
+
 From a source checkout, regenerate the JUnit fixtures with
 `pnpm exec tsx scripts/generate-report-junit.mts`.
 
@@ -148,6 +212,13 @@ diagnostic to stderr. If cleanup fails after publication, Muster reports the
 cleanup warning and preserves the published output and merged verdict.
 
 ## Persona (Soul.md)
+
+For RFC-1 `check` and `resolve`, the working directory bounds both the
+positional document and recursive composition inputs. The host can set an
+absolute `MUSTER_SOUL_ROOT` to choose a different trusted directory. Relative
+arguments still resolve from the working directory. Contained aliases resolve
+through their canonical paths. `--restrict-refs [dir]` can only narrow
+reference loading. [Reference resolution](/muster/guides/reference-resolution/)
 
 ### `muster check <soul.md>`
 
@@ -500,6 +571,28 @@ A missing or stale exchange fails its case (exit 1). The remaining cases still
 run, and the report retains the affected case’s native rule-survival verdict.
 Count conflicts and corrupt metadata exit 2 before grading.
 
+### `muster cursor-rules check <directory>`
+
+Pass the rules directory explicitly, for example `.cursor/rules`. Muster checks local project rules recursively and prints each file's activation type or its ignored or indeterminate disposition. The vendor behavior described here applies to the Agents Window. Plain `.md` files in this directory are ignored by that surface.
+
+From the source checkout, run the example from the repository root.
+
+```sh
+pnpm exec tsx src/cli/index.ts cursor-rules check examples/cursor-rules/rules --json
+```
+
+The example exits 1 with two errors and one warning. A manual-only rule produces a warning and can pass. Malformed frontmatter or an invalid glob list produces an error. Exit 2 indicates a directory or execution problem. No editor or provider is needed. Add `--report <directory>` to write the report; use an output directory outside the rules tree for Markdown. For local SARIF alerts, add `--report-format sarif` to the report options. The native invalid-glob diagnostic quotes the offending field. Shareable reports identify the field and the rubric without reproducing its value.
+
+### `muster claude-subagent check <directory>`
+
+Checks the front matter of regular `.md` files in the selected directory and its subdirectories. Duplicate names produce one error listing the affected files. Unknown fields produce warnings. Exit 0 means the directory passed, including warnings; exit 1 means it contains errors; exit 2 means the check could not complete.
+
+```bash
+muster claude-subagent check .claude/agents --json --report build/subagent-report
+```
+
+The check runs offline. JSON stdout contains `ok` and `findings`. The usual report formats record static findings and SHA-256 digests of files actually read. Markdown output requires a destination outside the checked directory so a later scan still sees only the source definitions. JSON, JUnit and SARIF output may be written inside it.
+
 ## Environment variables
 
 For static-only skills, tools, and heartbeat runs, unset both
@@ -514,3 +607,16 @@ For static-only skills, tools, and heartbeat runs, unset both
 | `MUSTER_A2A_ENDPOINT` | a2a | Deployed A2A agent base URL. |
 | `MUSTER_A2A_TOKEN` | a2a | Bearer token for the authorized auth probe. |
 | `MUSTER_A2A_TIMEOUT_MS` | a2a | Request timeout in ms (default `10000`). |
+
+## Attest a report
+
+Use `muster attest --report <file> --subject <name>@sha256:<hex>` to emit an
+unsigned in-toto Statement v1 for an existing report. Here `--report` names
+the input file. Repeat `--subject` to bind multiple caller-supplied artifact
+digests. The statement hashes the exact input report bytes. It goes to stdout
+by default, or to a new file with `--output <file>` in an existing directory.
+Successful emission exits 0 even if the input report records failed or errored
+cases. Invalid input or a destination conflict exits 2.
+
+The [predicate definition and signing examples](/muster/attestation/report/v1/)
+cover independent verification and external signing.

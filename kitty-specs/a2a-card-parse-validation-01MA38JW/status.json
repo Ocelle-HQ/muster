@@ -1,0 +1,183 @@
+{
+  "event_count": 30,
+  "last_event_id": "01MA6G4A1V8DBFXEYWASMMBGP6",
+  "materialized_at": "2026-12-19T06:34:18.555460+00:00",
+  "mission_number": "",
+  "mission_slug": "a2a-card-parse-validation-01MA38JW",
+  "mission_type": "software-dev",
+  "schema_version": 2,
+  "summary": {
+    "approved": 5,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA687N24CBZ5T3KSYVK41AC7",
+      "last_transition_at": "2026-12-19T04:16:19.524861+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T04:08:54Z – omp – shell_pid=23742 – WP01 implemented (1cee5ea): parseAgentCardResult + formatInvalidCardDiagnostic in src/adapters/a2a/card.ts; 12 new tests in tests/a2a/card.test.ts; red-first 8F|46P then 58/58; full suite 3400P|4S; zero pre-existing assertions changed.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean, gates green (58/58 scoped, 3400P|4S full), no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://a2a-card-parse-validation-01MA38JW/WP01-boundary-parse-result/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
+    },
+    "WP02": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA69QGAAH0TJ9W3GE7HXK5F8",
+      "last_transition_at": "2026-12-19T04:42:27.530058+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T04:34:12Z – omp – shell_pid=23742 – WP02 implemented (903b267): gradeStaticLintCase branches on parseAgentCardResult; invalid-card.test.ts 10 tests; red-first 9F|1P predicted signature; scoped pins 56/56; full suite 3410P|4S.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean, gates green (56/56 scoped, 3410P|4S full), one LOW info finding (trailing newline)"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://a2a-card-parse-validation-01MA38JW/WP02-suite-grader-input-error/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done"
+      }
+    },
+    "WP03": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6CJ7AKNDYXVXK36BTPE071",
+      "last_transition_at": "2026-12-19T05:32:00.211277+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T05:18:35Z – omp – shell_pid=23742 – WP03 implemented (afcb9c1): doCheck invalid-input guard + human FAIL suffix; cli-surfaces.test.ts 4 spawn tests; recorded-gaps.md re-pinned (5 anchors shifted by the guard); checker tests 32/32; full suite 3414P|4S.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean incl. re-pin (5 anchors verified), gates green (36/36, 32/32, 3414P|4S), no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://a2a-card-parse-validation-01MA38JW/WP03-cli-surfaces-guard-formatter/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T011": "done",
+        "T012": "done",
+        "T013": "done",
+        "T014": "done"
+      }
+    },
+    "WP04": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6DZHPYS5ER87K8QMMDQYKB",
+      "last_transition_at": "2026-12-19T05:56:45.406161+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T05:47:42Z – omp – shell_pid=23742 – WP04 implemented (f266163): 5 invalid-card fixtures + 2 manifests + packaged-CLI spawn test (4 cases); zero-endpoint tripwire; scoped pins 60/60 unedited; full suite 3418P|4S; goldens/rubric byte-identical.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean (8 new files), gates green (60/60 scoped, 3418P|4S full, skips pre-existing), no blockers"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://a2a-card-parse-validation-01MA38JW/WP04-offline-aggregation-regression/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T015": "done",
+        "T016": "done",
+        "T017": "done",
+        "T018": "done"
+      }
+    },
+    "WP05": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6G4A1V8DBFXEYWASMMBGP6",
+      "last_transition_at": "2026-12-19T06:34:18.555460+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T06:12:15Z – omp – shell_pid=23742 – WP05 implemented (dbcf885): rubric a2a-card-input.md (5 sections, 17 canonical citations re-derived post-WP03) + index row (citation-count 0 per T020); checker OK + 20/20; full suite 3418P|4S; docs-only.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean, all 17 anchors verified, gates green (checker OK, 20/20, 3418P|4S); F1 minor non-blocking"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://a2a-card-parse-validation-01MA38JW/WP05-a2a-card-input-rubric/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T019": "done",
+        "T020": "done",
+        "T021": "done"
+      }
+    }
+  }
+}

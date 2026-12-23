@@ -1,0 +1,59 @@
+{
+  "mission_slug": "recording-policy-consistency-01M9PG3K",
+  "mission_number": "",
+  "mission_type": "",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/recording-policy-consistency-01M9PG3K/tasks/WP02-crosslayer-credential-policy.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:31:40.489248+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/recording-policy-consistency-01M9PG3K/tasks/WP02-crosslayer-credential-policy.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:31:41.761882+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/recording-policy-consistency-01M9PG3K/tasks/WP03-refuse-or-force-wiring.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:31:43.017324+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/recording-policy-consistency-01M9PG3K/tasks/WP01-cassette-publication-helper.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:31:44.295077+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "test",
+      "evidence": "kitty-specs/recording-policy-consistency-01M9PG3K/tasks/WP03-refuse-or-force-wiring.md",
+      "pass_fail": "pass",
+      "verified_by": "Main",
+      "verified_at": "2026-12-15T05:31:45.567352+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

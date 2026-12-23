@@ -74,6 +74,7 @@ export {
 // Manifest runner types (T023)
 // ---------------------------------------------------------------------------
 
+import { readReportInput } from "../../core/report/binding.js";
 import { RequestBudgetExceededError, type RequestBudget } from "../../core/behavioral/request-budget.js";
 import type { LintReport } from "./lint.js";
 import type { DriftReport } from "./drift.js";
@@ -81,7 +82,6 @@ import type { ToolSelectionRunResult, ToolSelectionVerdict, FetchFn, ToolSelecti
 import { parseTOOLSFile, lintTOOLSFile } from "./lint.js";
 import { loadEnvironmentDescriptor, projectMcpEnvironment, runDriftCheck } from "./drift.js";
 import { compareMcpPin, parseMcpPin, readMcpJson, validateMcpDescriptor, type McpRunFinding } from "./mcp.js";
-import { readFile } from "node:fs/promises";
 import { runSelectionCase } from "./selection.js";
 
 /**
@@ -225,7 +225,7 @@ async function runCaseSelectionProbes(
   }
   const verdicts: ToolSelectionVerdict[] = [];
   for (const scenarioPath of testCase.selectionScenarioPaths) {
-    const raw = await readFile(scenarioPath, "utf-8");
+    const raw = (await readReportInput(scenarioPath, "fixture")).toString("utf8");
     const scenario = JSON.parse(raw) as ToolSelectionCase;
     const verdict = await runSelectionCase(toolsFile, scenario, {
       endpoint: opts.endpoint,

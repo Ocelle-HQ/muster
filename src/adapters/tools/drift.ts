@@ -21,7 +21,7 @@
  *   a silent pass or null return).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import type { ParameterDescriptor, TOOLSFile } from "./lint.js";
 
 // ---------------------------------------------------------------------------
@@ -391,7 +391,7 @@ function parseOpenAiTools(
 export async function loadEnvironmentDescriptor(
   filePath: string
 ): Promise<EnvironmentDescriptor> {
-  const raw = await readFile(filePath, "utf-8");
+  const raw = (await readReportInput(filePath, "fixture")).toString("utf8");
   const data: unknown = JSON.parse(raw);
 
   if (isOpenAiRegistry(data)) {

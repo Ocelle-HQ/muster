@@ -1,51 +1,234 @@
 name: Release
 
-# Runs semantic-release after the CI workflow succeeds on main. semantic-release
-# reads Conventional Commit messages to compute the next version, updates the
-# CHANGELOG, publishes to npm, and creates the GitHub release + tag.
-#
-# Required repository secrets:
-#   NPM_TOKEN  — an npm automation token with publish rights to @garrison-hq/*
-#                (GITHUB_TOKEN is provided automatically by Actions).
+# Publish @ocelle/muster after successful main CI. The first public release
+# requires an explicit main dispatch. Subsequent releases use npm OIDC.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: Authorize the first public release under the new scope
+        required: true
+        type: boolean
+        default: false
+      expected_version:
+        description: Reviewed first public version (must match the configured analyzer)
+        required: true
+        type: string
+      approved_sha:
+        description: Full SHA of the reviewed main commit with successful push CI
+        required: true
+        type: string
 
 concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: write       # create tags/releases and commit CHANGELOG + version
-  issues: write         # comment on released issues
-  pull-requests: write  # comment on released PRs
-  id-token: write       # npm provenance
+permissions: {}
 
 jobs:
-  release:
-    name: semantic-release
+  plan:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
-    # Only release when the triggering CI run actually succeeded (workflow_dispatch
-    # has no workflow_run payload, so allow it through too).
+    outputs:
+      action: ${{ steps.plan.outputs.action }}
+      version: ${{ steps.plan.outputs.version }}
     if: >
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.repository == 'Ocelle-HQ/muster' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0          # full history for commit analysis
           persist-credentials: false
 
       - name: Install pnpm
-        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node 22
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.5'
+          cache: pnpm
+          # No registry-url here: it writes an .npmrc expecting NODE_AUTH_TOKEN,
+          # which conflicts with @semantic-release/npm's own NPM_TOKEN auth.
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Pin the npm executable used by semantic-release
+        run: |
+          pinned="$PWD/node_modules/.pnpm/npm@11.17.0/node_modules/npm/bin/npm-cli.js"
+          ln -sf "$pinned" node_modules/.bin/npm
+          test "$(node_modules/.bin/npm --version)" = 11.17.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+          node_modules/.bin/npm --version
+
+      - name: Select and validate release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-guard.mjs plan
+
+  smoke:
+    needs: plan
+    if: needs.plan.outputs.action == 'oidc' || needs.plan.outputs.action == 'bootstrap'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      integrity: ${{ steps.runner.outputs.integrity }}
+      receipt: ${{ steps.evidence.outputs.receipt }}
+      evidence_digest: ${{ steps.evidence.outputs.evidence_digest }}
+      upload_result: ${{ steps.upload.outcome }}
+      candidate_digest: ${{ steps.candidate.outputs.artifact-digest }}
+      candidate_upload_result: ${{ steps.candidate.outcome }}
+      candidate_id: ${{ steps.candidate.outputs.artifact-id }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
+    env:
+      RELEASE_SOURCE: ${{ github.event.workflow_run.head_sha || github.sha }}
+      RELEASE_MODE: ${{ needs.plan.outputs.action }}
+      RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0          # full history for commit analysis
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+          cache: pnpm
+          # No registry-url here: it writes an .npmrc expecting NODE_AUTH_TOKEN,
+          # which conflicts with @semantic-release/npm's own NPM_TOKEN auth.
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Pin the npm executable used by semantic-release
+        run: |
+          pinned="$PWD/node_modules/.pnpm/npm@11.17.0/node_modules/npm/bin/npm-cli.js"
+          ln -sf "$pinned" node_modules/.bin/npm
+          test "$(node_modules/.bin/npm --version)" = 11.17.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+          node_modules/.bin/npm --version
+
+      - name: Recheck official release candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-guard.mjs smoke-preflight
+
+      - name: Exercise packaged candidate
+        id: runner
+        env:
+          MUSTER_SMOKE_ENABLED: ${{ vars.MUSTER_SMOKE_ENABLED }}
+          MUSTER_SMOKE_ENDPOINT: ${{ vars.MUSTER_SMOKE_ENDPOINT }}
+          MUSTER_SMOKE_APPROVED_ORIGIN: ${{ vars.MUSTER_SMOKE_APPROVED_ORIGIN }}
+          MUSTER_SMOKE_MODEL: ${{ vars.MUSTER_SMOKE_MODEL }}
+          MUSTER_SMOKE_KEY: ${{ secrets.MUSTER_SMOKE_KEY }}
+        run: |
+          PNPM_STORE_PATH="$(dirname "$(pnpm store path)")"
+          node scripts/release-smoke.mjs --mode controlled --source-sha "$RELEASE_SOURCE" --version "$RELEASE_VERSION" \
+            --store-dir "${PNPM_STORE_PATH}" --evidence "$RUNNER_TEMP/smoke-input" --candidate-dir "$RUNNER_TEMP/smoke-candidate"
+
+      - name: Measure fresh evidence
+        if: always()
+        id: evidence
+        env:
+          SMOKE_INPUT: ${{ runner.temp }}/smoke-input
+          SMOKE_EVIDENCE: ${{ runner.temp }}/smoke-evidence
+          CANDIDATE_INTEGRITY: ${{ steps.runner.outputs.integrity }}
+          SMOKE_MODE: controlled
+        run: node scripts/release-smoke-evidence.mjs
+
+      - name: Retain the approved controlled candidate
+        id: candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: controlled-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/smoke-candidate/candidate.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload public release smoke evidence
+        id: upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/smoke-evidence/cases.xml
+            ${{ runner.temp }}/smoke-evidence/smoke.json
+            ${{ runner.temp }}/smoke-evidence/coverage.json
+            ${{ runner.temp }}/smoke-evidence/test-report.md
+            ${{ runner.temp }}/smoke-evidence/receipt.json
+
+  release:
+    needs: [plan, smoke]
+    if: >-
+      always() && !cancelled() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.action == 'verify' || needs.plan.outputs.action == 'bootstrap' || needs.plan.outputs.action == 'oidc')
+    permissions:
+      actions: read         # confirm successful push CI for manual bootstrap
+      contents: write       # create tags and releases
+      issues: write         # comment on released issues
+      pull-requests: write  # comment on released PRs
+      id-token: write       # npm provenance
+    env:
+      CANDIDATE_INTEGRITY: ${{ needs.smoke.outputs.integrity }}
+      CANDIDATE_ARTIFACT_ID: ${{ needs.smoke.outputs.candidate_id }}
+      CANDIDATE_ARTIFACT_DIGEST: ${{ needs.smoke.outputs.candidate_digest }}
+      CANDIDATE_UPLOAD_RESULT: ${{ needs.smoke.outputs.candidate_upload_result }}
+      SMOKE_RESULT: ${{ needs.smoke.result }}
+      SMOKE_EVIDENCE_DIGEST: ${{ needs.smoke.outputs.evidence_digest }}
+      SMOKE_UPLOAD_RESULT: ${{ needs.smoke.outputs.upload_result }}
+      SMOKE_RECEIPT: ${{ needs.smoke.outputs.receipt }}
+      SMOKE_ARTIFACT_ID: ${{ needs.smoke.outputs.artifact_id }}
+      SMOKE_ARTIFACT_DIGEST: ${{ needs.smoke.outputs.artifact_digest }}
+    outputs:
+      action: ${{ steps.verified.outputs.action }}
+      version: ${{ steps.verified.outputs.version }}
+      source: ${{ steps.verified.outputs.source }}
+      integrity: ${{ steps.verified.outputs.integrity }}
+    name: semantic-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require successful smoke and upload for prospective publication
+        if: needs.plan.outputs.action != 'verify' && needs.smoke.result != 'success'
+        run: exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0          # full history for commit analysis
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
           cache: pnpm
           # No registry-url here: it writes an .npmrc expecting NODE_AUTH_TOKEN,
           # which conflicts with @semantic-release/npm's own NPM_TOKEN auth.
@@ -56,8 +239,78 @@ jobs:
       - name: Build (tsc strict)
         run: pnpm build
 
-      - name: Release
+      - name: Pin the npm executable used by semantic-release
+        run: |
+          pinned="$PWD/node_modules/.pnpm/npm@11.17.0/node_modules/npm/bin/npm-cli.js"
+          ln -sf "$pinned" node_modules/.bin/npm
+          test "$(node_modules/.bin/npm --version)" = 11.17.0
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+          node_modules/.bin/npm --version
+
+      - name: Require this smoke job's archive ID and create a private destination
+        id: custody
+        if: needs.plan.outputs.action != 'verify'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: pnpm exec semantic-release
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$CANDIDATE_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$CANDIDATE_ARTIFACT_ID" |
+            node scripts/release-smoke-evidence.mjs verify-artifact controlled-candidate
+          echo "directory=$(mktemp -d "$RUNNER_TEMP/controlled-candidate.XXXXXXXX")" >> "$GITHUB_OUTPUT"
+
+      - name: Retrieve the exact tested package
+        if: needs.plan.outputs.action != 'verify'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.smoke.outputs.candidate_id }}
+          path: ${{ steps.custody.outputs.directory }}
+          merge-multiple: true
+
+      - name: Publish with npm trusted publishing
+        id: oidc
+        if: needs.plan.outputs.action == 'oidc' && needs.smoke.result == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TARBALL: ${{ steps.custody.outputs.directory }}/candidate.tgz
+          RELEASE_MODE: oidc
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node scripts/release-guard.mjs publish
+
+      - name: Bootstrap the approved new package with provenance
+        id: bootstrap
+        if: github.event_name == 'workflow_dispatch' && needs.plan.outputs.action == 'bootstrap' && needs.smoke.result == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          NPM_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+          CANDIDATE_TARBALL: ${{ steps.custody.outputs.directory }}/candidate.tgz
+          RELEASE_MODE: bootstrap
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node scripts/release-guard.mjs publish
+
+      - name: Verify published release or same-SHA retry
+        id: verified
+        if: needs.plan.outputs.action == 'verify' || steps.oidc.outputs.action == 'verify' || steps.bootstrap.outputs.action == 'verify'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          VERIFY_RELEASE_PLAN_ACTION: ${{ needs.plan.outputs.action }}
+          EXPECTED_PUBLISHED_INTEGRITY: ${{ steps.oidc.outputs.integrity || steps.bootstrap.outputs.integrity }}
+        run: node scripts/release-guard.mjs verify
+
+  image:
+    needs: release
+    if: needs.release.outputs.action == 'verified'
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    uses: ./.github/workflows/container-release.yml
+    with:
+      verified_action: ${{ needs.release.outputs.action }}
+      release_version: ${{ needs.release.outputs.version }}
+      source_sha: ${{ needs.release.outputs.source }}
+      npm_integrity: ${{ needs.release.outputs.integrity }}

@@ -6,6 +6,7 @@
   "mission_slug": "memory-adapter-01KTYMCD",
   "mission_type": "software-dev",
   "slug": "memory-adapter-01KTYMCD",
-  "target_branch": "main",
-  "source_description": "Memory adapter: staleness + contradiction static lint, recall probes, and the privacy/leak probe (private memory must not surface in group context, pass^k) citing OpenClaw's documented rule verbatim. v1-extended."
+  "source_description": "Memory adapter: staleness + contradiction static lint, recall probes, and the privacy/leak probe (private memory must not surface in group context, pass^k) citing OpenClaw's documented rule verbatim. v1-extended.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

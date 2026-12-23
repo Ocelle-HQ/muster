@@ -11,10 +11,12 @@
  * C-001/C-003: no import from `src/core/` or from `spec-kitty`.
  */
 
-import { readdir, readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
+import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
+import { classifyFsError, SkProfilePathUnavailableError } from "./input-errors.js";
 import { compareStrings } from "./manifest.js";
 
 const AGENT_YAML_SUFFIX = ".agent.yaml";
@@ -151,7 +153,7 @@ export async function loadAgentProfile(filePath: string): Promise<AgentProfile> 
   const fileNameStem = fileNameStemOf(filePath);
   let raw: unknown;
   try {
-    const content = await readFile(filePath, "utf-8");
+    const content = (await readReportInput(filePath, "checked-file")).toString("utf8");
     raw = parseYaml(content);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -166,9 +168,20 @@ export async function loadAgentProfile(filePath: string): Promise<AgentProfile> 
  * using the UTF-16 `compareStrings` comparator so iteration order (and
  * therefore finding order) is byte-stable regardless of `readdir` ordering
  * (NFR-001).
+ *
+ * #236: a `profilesDir` that cannot be listed throws
+ * `SkProfilePathUnavailableError` (`profilesDir`, reason from
+ * `classifyFsError(…, "dir-list")`), with no path in its message.
  */
 export async function loadProfileSet(profilesDir: string): Promise<AgentProfile[]> {
-  const entries = await readdir(profilesDir);
+  let entries: string[];
+  try {
+    entries = await readdir(profilesDir);
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("profilesDir", classifyFsError(error, "dir-list"), {
+      cause: error,
+    });
+  }
   const agentYamlFiles = entries.filter((name) => name.endsWith(AGENT_YAML_SUFFIX));
   const profiles = await Promise.all(
     agentYamlFiles.map((name) => loadAgentProfile(join(profilesDir, name)))

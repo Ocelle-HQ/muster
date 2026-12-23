@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "mission_slug": "cli-output-accuracy-01M9PG3J",
+  "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+  "mission_branch": "kitty/mission-cli-output-accuracy-01M9PG3J",
+  "target_branch": "feat/cli-output-accuracy",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP04",
+        "WP05"
+      ],
+      "write_scope": [
+        "docs/guides/discrimination-controls.md",
+        "docs/rubric/memory-utilization-taxonomy.md",
+        "src/adapters/memory-utilization/controls.ts",
+        "src/adapters/memory-utilization/index.ts",
+        "src/cli/index.ts",
+        "src/core/behavioral/client.ts",
+        "src/core/cts/manifest.ts",
+        "tests/cts/manifest-read-errors.test.ts",
+        "tests/memory-utilization/endpoint-attribution.test.ts",
+        "tests/report/binding-static-sources.test.ts",
+        "tests/skills/control-counts.test.ts",
+        "tests/unit/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/cli/repo-config.ts",
+        "src/cli/repo-inputs.ts",
+        "tests/repo/config.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "src/adapters/memory/index.ts",
+        "tests/cassette/memory-behavioral-summary.test.ts"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP06"
+      ],
+      "write_scope": [
+        "tests/report/capture-legacy.ts",
+        "tests/report/fixtures/legacy-expected.json",
+        "tests/report/legacy-harness.ts",
+        "tests/report/legacy-matrix.json"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-13T13:50:18.748492+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "efa62e18d4c34647b616ad0b4338c55419fd0a64",
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP04",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts'; WP04 depends on WP01"
+      },
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP05",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts'"
+      }
+    ],
+    "total_merges": 2,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 2
+    }
+  }
+}

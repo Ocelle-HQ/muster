@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-16T14:38:24.061375Z",
+      "decision_id": "01M9ZMMHSXZF74Y7AG2BFJPJZE",
+      "final_answer": "three missions, one per issue (planner Priti's carve-out, delegated by operator)",
+      "input_key": "bd-001",
+      "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+      "mission_slug": "memory-recall-grading-01M9ZMH4",
+      "opened_by": "cli",
+      "options": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How should issues #226/#227/#228 be carved into missions?",
+      "rationale": "Operator delegated the split to planner Priti (2026-12-16); her verified plan: disjoint surfaces, waves gate PR #203 differently.",
+      "resolved_at": "2026-12-16T14:38:47.575176Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-16T14:38:25.450651Z",
+      "decision_id": "01M9ZMMK5A3M7QV20CDDG6X18T",
+      "final_answer": "dev",
+      "input_key": "bd-002",
+      "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+      "mission_slug": "memory-recall-grading-01M9ZMH4",
+      "opened_by": "cli",
+      "options": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Which branch do the missions base on?",
+      "rationale": "Wave 1 must resolve on dev before PR #203 merges; operator confirmed dev as the base.",
+      "resolved_at": "2026-12-16T14:38:48.917303Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-002",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-16T15:16:36.333698Z",
+      "decision_id": "01M9ZPTGBDHVKHTSFZD8KECCT3",
+      "final_answer": "b \u2014 opt-in requiredFactIds[] conjunctive expectation (all must be literal substrings), keep 4 lift probes so the pinned McNemar verdict stays green; manifest-schema extension with documented compatibility impact per BD-003/OQ-9",
+      "input_key": "bd-004",
+      "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+      "mission_slug": "memory-recall-grading-01M9ZMH4",
+      "opened_by": "cli",
+      "options": [
+        "b opt-in requiredFactIds conjunctive, keep 4 lift probes",
+        "c split into two probes, re-pin verdict",
+        "a fixture-only, accept limitation"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "M-01: nightly-backup probe mechanism under single-fact literal substring grading",
+      "rationale": "Operator choice 2026-12-16; R3-refuted constraints: split flips cli.test.ts:675-757 verdict pin; fixture-only cannot robustly credit free-form two-part answers",
+      "resolved_at": "2026-12-16T15:16:37.061251Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-004",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+  "version": 1
+}

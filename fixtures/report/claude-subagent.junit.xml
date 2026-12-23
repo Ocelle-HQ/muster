@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- muster-junit-v1 f77b6174cd2f9057d8744d34ca2ca7f33716872490ed2a2e4bb1b13ea945a566 ac9afdce4b38b155c586c1aa52d9482a8303272a66c2016becb4f55c1f6edb3a -->
+<testsuites name="claude-subagent check" tests="1" failures="1" errors="0" skipped="0">
+  <testsuite name="claude-subagent" tests="1" failures="1" errors="0" skipped="0">
+    <testcase name="directory" classname="muster.claude-subagent">
+      <failure>error [claude-subagent/duplicate-name]: Multiple files declare the same name: first.md, second.md.</failure>
+      <system-out>warning [claude-subagent/unknown-field]: Unrecognized frontmatter field &quot;team&quot;.</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>

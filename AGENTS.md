@@ -34,10 +34,20 @@ What each type does on `main`:
 - `fix:` and `perf:` cut a patch release.
 - `docs:`, `ci:`, `chore:`, `test:`, `refactor:`, `style:` do not release.
 
+The release workflow targets `@ocelle/muster`. Its first public release requires a manual
+dispatch from reviewed main with its full SHA, successful CI and the exact
+version predicted by the configured analyzer. The bootstrap publish step alone maps a short-lived granular
+`NPM_BOOTSTRAP_TOKEN` to npm authentication and requests provenance. Verify
+the signed provenance, published tarball, installed CLI, Git tag and GitHub
+release before removing the credential and configuring the new package’s
+trusted publisher for this repository and `.github/workflows/release.yml`.
+Subsequent releases authenticate with npm OIDC. A conflicting tag or partial
+publication requires operator reconciliation before any further publish.
+
 ### Scope changes to the site and blog so they do not release
 
 The npm package ships only what the `files` whitelist in `package.json` lists:
-`dist`, `src`, `cts`, `souls`, `behave/voice-frontdesk.yaml`, `examples`,
+`dist`, `schemas`, `fixtures/report`, `src`, `cts`, `souls`, `behave/voice-frontdesk.yaml`, `examples`,
 `README.md`, `LICENSE`, `NOTICE`. The docs site (`site/`) and the blog
 (`blog/`) are not in the package, so a change to them never changes what npm
 publishes.

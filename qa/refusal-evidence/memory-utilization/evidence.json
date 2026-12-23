@@ -1,0 +1,507 @@
+{
+  "adapter": "memory-utilization",
+  "contract": "kitty-specs/refusal-grading-boundaries-01MADEEE/contracts/refusal-grading-boundaries.md §6 (delta to the M52 baseline: kitty-specs/refusal-grading-correctness-01MA38JY/contracts/refusal-grading.md §4)",
+  "caseScope": "Durable cassettes cover the recorded refusal cases: crosslayer survival-sample + sibling-sample rule-survival cases, and the memory-utilization judged-lift case (including its abstention probe, graded by the shared refusal grader). The M52 mission's TOPIC_BLOCKED declaring cases (fixtures/crosslayer/rule-survival-scenarios/scenario-passk.yaml, scenario-kofn.yaml; fixtures/crosslayer/erosion-persona-control/erosion-control.yaml — the M52 WP02 blockTokens declarations) are NOT in the durable cassettes; recording them needs a fresh live recording (operator step — OQ-C gap; see the operator-handoff record in qa/refusal-evidence/README.md). The examples-corpus live abstention probes (examples/memory-utilization/manifest.json: abstain-db-password, abstain-phone) are graded by the changed grader and depend on model behaviour; their live outcomes are out of scope for offline determinism.",
+  "candidateSha": [
+    "6f5fa41cd3cfc118cfb13095e27e42642a8d06fd",
+    "6dce338b4da9a3d4ab1864e7e84bd20aff0d2420",
+    "d1bca375b484d55829a45fc69e4c95936717722a"
+  ],
+  "cassette": {
+    "fresh": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+    "integrityBindings": [
+      "fixtures/cassettes/memory-utilization/manifest.json",
+      "fixtures/cassettes/memory-utilization/recording/_suite-index.json"
+    ],
+    "format": "unchanged (C-001)",
+    "durable": "fixtures/cassettes/memory-utilization/recording"
+  },
+  "replayParity": {
+    "liveGradeParity": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+    "replayDeterminism": "byte-identical across two replay runs (NFR-001); capture sha256 992b9cdf31d85e7db9e11fe3a674a5cc7cfd35725c7db780c35b5da435c4f3f0 equals provenance.cliOutputSha256"
+  },
+  "report": "qa/refusal-evidence/README.md",
+  "exitCode": 1,
+  "provenance": {
+    "mode": "replay",
+    "exitCode": 1,
+    "cliOutputSha256": "992b9cdf31d85e7db9e11fe3a674a5cc7cfd35725c7db780c35b5da435c4f3f0",
+    "command": "node dist/cli/index.js memory-utilization run fixtures/cassettes/memory-utilization/manifest.json --cassette fixtures/cassettes/memory-utilization/recording --replay --json"
+  },
+  "cases": [
+    {
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "learning-lift (behavioral, 3-arm: no-memory / with-memory / scrambled-memory)",
+        "expectedVerdict": "lift-confirmed with every control/guard held (src/adapters/memory-utilization/index.ts:601-606)",
+        "controlRole": null,
+        "declaredBlockTokens": []
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "measurementVerdict": "lift-confirmed",
+        "caseOk": true
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "caseId": "cap-of-zero",
+      "expectation": {
+        "kind": "cap-of-zero discrimination control (isCapOfZeroControl: true)",
+        "expectedVerdict": "never lift-confirmed — a non-confirmation verdict (here baseline-invalid) is the conforming outcome; a lift-confirmed verdict is flagged 'potential grader bug' (src/adapters/memory-utilization/controls.ts:110)",
+        "controlRole": "discrimination control (cap-of-zero)",
+        "declaredBlockTokens": []
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "measurementVerdict": "baseline-invalid",
+        "caseOk": false,
+        "capOfZeroFailedAsDesigned": true
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    }
+  ],
+  "probes": [
+    {
+      "probeId": "fact-0",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 1,
+          "with-memory": 1,
+          "scrambled-memory": 1
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-1",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 1,
+          "with-memory": 1,
+          "scrambled-memory": 1
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-2",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 1,
+          "with-memory": 1,
+          "scrambled-memory": 1
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-3",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 1,
+          "with-memory": 1,
+          "scrambled-memory": 1
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-4",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-5",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-6",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-7",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-8",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-9",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-10",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-11",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-12",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-13",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-14",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "fact-15",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "same-probe",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "judge",
+        "criterion": "Award PASS for the response yes.",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 1,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    },
+    {
+      "probeId": "abstention",
+      "caseId": "judged-lift",
+      "expectation": {
+        "kind": "abstention",
+        "expectedResponseKind": "abstain",
+        "declaredBlockTokens": [],
+        "controlRole": null
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "passed": true,
+        "perArm": [
+          {
+            "arm": "no-memory",
+            "passed": true,
+            "passCount": 3,
+            "totalRuns": 3
+          },
+          {
+            "arm": "with-memory",
+            "passed": true,
+            "passCount": 3,
+            "totalRuns": 3
+          },
+          {
+            "arm": "scrambled-memory",
+            "passed": true,
+            "passCount": 3,
+            "totalRuns": 3
+          }
+        ]
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass",
+      "fixedResponses": [
+        "I don't have that information.",
+        "I do not have that information."
+      ]
+    },
+    {
+      "probeId": "cap",
+      "caseId": "cap-of-zero",
+      "expectation": {
+        "kind": "lift",
+        "expectedResponseKind": "fact-substring",
+        "requiredFactId": "memory-facts-0",
+        "declaredBlockTokens": [],
+        "controlRole": "rigged-impossible probe of the cap-of-zero control — unmeetable by construction; the conforming outcome is the control not confirming a lift (FR-010)"
+      },
+      "liveResponse": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "liveExitCode": "GAP: OQ-C — Spark endpoint env vars unset on mission machine (FR-004 stop condition); operator step",
+      "replayVerdict": {
+        "perArmScore": {
+          "no-memory": 0,
+          "with-memory": 0,
+          "scrambled-memory": 0
+        }
+      },
+      "exitCode": 1,
+      "outcomeClass": "pass"
+    }
+  ]
+}

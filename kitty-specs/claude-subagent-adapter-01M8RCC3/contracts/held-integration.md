@@ -1,0 +1,5 @@
+# CLI and report integration handoff
+
+Blocked on landed #144. An independent plan refresh must record its SHA and exact registered layer, stable fingerprint and rules revision conventions, path/input digest rules, report static method, public privacy posture, and supported related locations. The location group retains the canonical relative path ordering and lists every participant. The warning-only own-tree acceptance case must be observable without parsing project source from outside the root.
+
+The issue recommends a dedicated directory command rather than one-file check mode. Choose exact spelling and exit conventions from the landed CLI in that refresh. Publish an example report through the actual producer and validate it against the published schema. Exercise ordinary output, the machine-readable surface, invalid directory/resolution cases, repeated byte parity, and a red CI plant. Preserve existing required check identity and existing consumers. No schema edit is pre-authorized by this mission.

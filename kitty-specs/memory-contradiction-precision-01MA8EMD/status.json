@@ -1,0 +1,96 @@
+{
+  "event_count": 12,
+  "last_event_id": "01MAA85M60J8GXWN4XSQ7W7HPX",
+  "materialized_at": "2026-12-20T17:32:10.816116+00:00",
+  "mission_number": "",
+  "mission_slug": "memory-contradiction-precision-01MA8EMD",
+  "mission_type": "software-dev",
+  "schema_version": 2,
+  "summary": {
+    "approved": 3,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "reviewer",
+      "agent": "reviewer:spark:reviewer",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 3,
+      "lane": "approved",
+      "last_event_id": "01MAA5J7TP5FSEEW9N5R46ZCAR",
+      "last_transition_at": "2026-12-20T16:46:38.422506+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 claim: corpus characterisation red-first",
+        "- 2026-12-20T16:32:44Z – orchestrator – Red-first evidence: bad345c against unmodified linter = 17 failed | 8 passed (25); QA3-001 pair memory-backup-0 ↔ user-backup-0 first among 15 false-alarm failures + 2 CLI-surface failures; 9-test ratchet green; typecheck + typecheck:tests clean; pnpm vitest run tests/cassette 189 passed",
+        "WP01 bad345c; R235Rev correct 0.95",
+        "R235Rev verdict correct 0.95, no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "reviewer",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      }
+    },
+    "WP02": {
+      "actor": "reviewer",
+      "agent": "reviewer:spark:reviewer",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 3,
+      "lane": "approved",
+      "last_event_id": "01MAA6YNXADHDA4P0TH2R6XKQZ",
+      "last_transition_at": "2026-12-20T17:10:54.634658+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 claim: evidence gate",
+        "WP02 7bfc1f2; R235Rev2 correct 0.95",
+        "R235Rev2 verdict correct 0.95, no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "reviewer",
+      "subtasks": {
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done"
+      }
+    },
+    "WP03": {
+      "actor": "reviewer",
+      "agent": "reviewer:spark:reviewer",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 3,
+      "lane": "approved",
+      "last_event_id": "01MAA85M60J8GXWN4XSQ7W7HPX",
+      "last_transition_at": "2026-12-20T17:32:10.816116+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 claim: measurement artefact + BRIEF + CHANGELOG",
+        "WP03 ae6fb66; R235Rev3 correct 0.95",
+        "R235Rev3 verdict correct 0.95, no findings; regen byte-identical"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "role": "reviewer",
+      "subtasks": {
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      }
+    }
+  }
+}

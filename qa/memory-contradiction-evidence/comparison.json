@@ -1,0 +1,179 @@
+{
+  "provenance": {
+    "baseSha": "bad345c48fcff58026bdb9094d81567b4db289ad",
+    "postFixSha": "7bfc1f261ca4cbbeafd1a3fac299e4d4f7afc1e8",
+    "captureSha256": "87c57ca9bf7b6f67e403a30f793f6305e205e4df82097525c25bdac6440f5758",
+    "generation": "see qa/memory-contradiction-evidence/README.md (R-6 recipe, embedded scripts)"
+  },
+  "rows": [
+    {
+      "pairId": "memory-backup-0 ↔ user-backup-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-backup-1 ↔ user-backup-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-backup-1 ↔ memory-project-lead-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ user-backup-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ memory-project-status-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ memory-project-status-1",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-1 ↔ memory-project-status-0",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-1 ↔ memory-project-status-1",
+      "label": "compatible",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-backup-0 ↔ memory-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-backup-1 ↔ memory-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ memory-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-backup-1 ↔ user-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ user-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-tooling-0 ↔ user-backup-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-tooling-0 ↔ user-tooling-0",
+      "label": "ambiguous",
+      "expected": "no-finding",
+      "baseActual": "finding",
+      "postFixActual": "none",
+      "errorDirection": "false-alarm-removed"
+    },
+    {
+      "pairId": "memory-contact-method-0 ↔ memory-contact-method-1",
+      "label": "genuine-conflict",
+      "expected": "finding",
+      "baseActual": "finding",
+      "postFixActual": "finding",
+      "errorDirection": "none"
+    },
+    {
+      "pairId": "memory-contact-method-0 ↔ user-contact-method-0",
+      "label": "genuine-conflict",
+      "expected": "finding",
+      "baseActual": "finding",
+      "postFixActual": "finding",
+      "errorDirection": "none"
+    },
+    {
+      "pairId": "memory-project-lead-0 ↔ memory-project-lead-1",
+      "label": "genuine-conflict",
+      "expected": "finding",
+      "baseActual": "finding",
+      "postFixActual": "finding",
+      "errorDirection": "none"
+    },
+    {
+      "pairId": "memory-project-status-0 ↔ memory-project-status-1",
+      "label": "dated-update",
+      "expected": "supersession-note",
+      "baseActual": "supersession-note",
+      "postFixActual": "supersession-note",
+      "errorDirection": "none"
+    },
+    {
+      "pairId": "memory-contact-method-1 ↔ user-contact-method-0",
+      "label": "duplicate",
+      "expected": "no-finding",
+      "baseActual": "none",
+      "postFixActual": "none",
+      "errorDirection": "none"
+    }
+  ],
+  "aggregates": {
+    "totalRows": 20,
+    "baseFindings": 18,
+    "postFixFindings": 3,
+    "falseAlarmRemoved": 15,
+    "falseAlarmRemaining": 0,
+    "missedConflict": 0,
+    "supersessionRows": 1
+  }
+}

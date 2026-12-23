@@ -22,7 +22,7 @@
  * C-001/C-003: no import from `src/core/` or from `spec-kitty`.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { parse as parseYaml } from "yaml";
 
 import { checkContextSources } from "./context-sources.js";
@@ -73,7 +73,7 @@ export interface AdapterResult {
 const STRUCTURAL_PARSE_ERROR_CITATION = "structural: malformed *.agent.yaml";
 
 async function loadRawProfileYaml(filePath: string): Promise<unknown> {
-  const content = await readFile(filePath, "utf-8");
+  const content = (await readReportInput(filePath, "checked-file")).toString("utf8");
   return parseYaml(content);
 }
 

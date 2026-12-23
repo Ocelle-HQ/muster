@@ -1,0 +1,79 @@
+{
+  "mission_slug": "report-diff-01M8RT5M",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Provide muster report diff <base> <head>, with human default, --json and --fail-on-inconclusive. Each side can be a saved report or directory. Validate each original report using the shipped structural and semantic validator. Reuse merge's safe direct-child discovery; reject empty or malformed input, preserve diagnostics, read neither endpoint settings nor source artifacts.",
+      "proof_type": "automated_test",
+      "evidence": "Public saved-file and saved-directory CLI validates input, rejects malformed or empty reports at 2, and runs without a network or credential setup. JSON and human modes and strict inconclusive tested.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:28:37.313004+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Extract and use #135's deterministic full outer join for both consumers. Preserve Skills diff's current outputs. Align source suites, native case identities and named evidence populations independently of array order. Surface ambiguity, missing sides, content changes and comparator uncertainty; never silently overwrite duplicate IDs.",
+      "proof_type": "automated_test",
+      "evidence": "Deterministic full outer join matches prior Skills native behavior and handles duplicates, missing rows, reordered suites and contradictions without overwriting identities.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:03:12.718354+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Classify compatible static findings by fingerprint, with rule and displayed location. Show new, fixed and unchanged even at equal totals. Distinguish scheme/authority or duplicate ambiguity. Exclude trial-level observations from the static inventory; do not infer fixes when a missing or errored case prevented measurement.",
+      "proof_type": "automated_test",
+      "evidence": "Independent equal-total new/fixed control retains direction. Changed authority, contradictory source identity and fatal empty reports are explicitly uncomparable.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:03:12.718354+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Show per-side observed pass/fail/skip/error counts, group identity and difference of proportions. Use only proven same-schedule paired binary observations for discordance, mcnemarMidP, tangoScoreCI and qualified MDE. Label unpaired fallback and the reason. No invented measurements or statistical estimators.",
+      "proof_type": "automated_test",
+      "evidence": "Real saved Tools reports and recorded Behave replay verify counts, paired discordance, mid-p and Tango results. Current reports cannot prove independent stimuli, so statistics stay descriptive and MDE is omitted.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:15:16.194436+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Report requested model/role/sampling, method, run count, tool identity/version, grading-rule revisions and replay evidence differences at their true originating scope. Missing model says a model change cannot be ruled out. Treat missing, ambiguous, skipped and errored cases separately; none counts as improvement.",
+      "proof_type": "automated_test",
+      "evidence": "Confounders are checked in the originating evidence scope. Missing or unsafe model names remain unknown. Missing, errored and skipped data produce separate reasons and no directional claim.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:15:16.194436+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Exit 0 for successful informational comparisons, 1 for confirmed regression or comparable new static finding (also inconclusive if requested), 2 for invalid input or execution error. Human and JSON summarize the same facts.",
+      "proof_type": "automated_test",
+      "evidence": "Informational comparisons return 0. Real new static finding and strict inconclusive return 1, invalid inputs return 2. A substantive behavioral effect remains unconfirmed with current saved evidence.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:28:37.313004+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Offline deterministic byte output under input/discovery order permutations, bounded source disclosure, no dependencies. Reordering cases carrying bindings also remaps suite-local execution indices consistently; arbitrary permutations leaving indices stale change the input's meaning.",
+      "evidence": "Independent tests cover repeatability and withheld synthetic endpoint and credential markers. Normal report merge and native Skills output retain exact bytes.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:28:37.313004+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

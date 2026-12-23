@@ -1,0 +1,99 @@
+{
+  "mission_slug": "changelog-accuracy-01M9E0PQ",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "code_review",
+      "evidence": "WP02 Opus review: PD-8 intro states 1.0.1-1.3.0 published and only v1.4.0 unpublished, checked against npm view, gh release list, git tags, #143",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:37.326176+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 criteria 1, 2, 3 (orchestrator and reviewer re-ran): heading exactly '## 2.0.0', 38 bullets, covers everything since 1.3.0",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:41.800727+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "code_review",
+      "evidence": "WP02 criterion 8 (both=1) plus Opus review against 130fdec and the two package.json versions; one Breaking changes entry with both install commands, unchanged command, report entry points, Node floor",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:46.226577+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 criteria 1, 3, 9b: all 38 former Unreleased entries sit in 2.0.0 (34) or 1.3.0 (4); Unreleased holds none",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:50.650667+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "code_review",
+      "evidence": "WP01 Opus review: research/classification.md reproduced (38 rows, 21/4/13, 34/4); reviewer re-ran the appendix script and spot-checked rows with git tag --contains",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:55.149110+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 criteria 2, 3: an empty '## Unreleased' heading with no subheadings remains",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:21:59.597290+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "code_review",
+      "evidence": "WP03 Opus review: decisions/issue-207-correction.md drafted and verified; posting is the operator's hand-off step (not done by any agent)",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:22:04.043805+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 classification table plus WP02 criteria 9a and 9b (34 order-ok, 4 order-ok): each entry placed by first containing tag",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:22:08.481186+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "code_review",
+      "evidence": "WP01 coverage: 38 feat/fix/perf commits in v1.3.0..base mapped (34 bullet commits + 130fdec + 3 BD-5); WP02 added entries for #173 (#145), #200, #202, verified against the commit diffs by the Opus review",
+      "pass_fail": "pass",
+      "verified_by": "claude-orchestrator",
+      "verified_at": "2026-12-09T20:22:12.909252+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

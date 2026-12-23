@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "mission_slug": "baseline-and-waivers-01M8RT5M",
+  "mission_id": "01M8RT5MWBEBQM6V22EHPZWWR3",
+  "mission_branch": "kitty/mission-baseline-and-waivers-01M8RT5M",
+  "target_branch": "feat/wave-2-147",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01",
+        "WP02",
+        "WP03"
+      ],
+      "write_scope": [
+        "src/cli/index.ts",
+        "src/cli/report/behavioral.ts",
+        "src/cli/report/finding-attribution.ts",
+        "src/cli/report/options.ts",
+        "src/cli/report/policy-options.ts",
+        "src/cli/report/privacy.ts",
+        "src/cli/report/static.ts",
+        "src/core/report/finding-policy.ts",
+        "tests/report/finding-attribution.test.ts",
+        "tests/report/finding-policy-cli.test.ts",
+        "tests/report/finding-policy.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "docs/guides/baseline-and-waivers.md",
+        "docs/rubric/recorded-gaps.md",
+        "docs/rubric/report-evidence-model.md",
+        "examples/baseline-and-waivers/HEARTBEAT.md",
+        "site/src/content/docs/reference/cli.md",
+        "tests/report/finding-policy-consumer.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T12:49:31.529256+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP01",
+        "wp_b": "WP02",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/report/static.ts' vs 'src/cli/report/static.ts'; WP02 depends on WP01"
+      },
+      {
+        "wp_a": "WP02",
+        "wp_b": "WP03",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts'; WP03 depends on WP02"
+      }
+    ],
+    "total_merges": 2,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 2
+    }
+  }
+}

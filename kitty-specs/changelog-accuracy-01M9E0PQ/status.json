@@ -1,0 +1,69 @@
+{
+  "event_count": 21,
+  "last_event_id": "01M9E7S0QVY30TJ37ZWVRTBB57",
+  "materialized_at": "2026-12-09T20:26:33.595258+00:00",
+  "mission_number": "",
+  "mission_slug": "changelog-accuracy-01M9E0PQ",
+  "mission_type": "",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 3,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9E7RXAGMNX5D9KME10NQTSE",
+      "last_transition_at": "2026-12-09T20:26:30.097440+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/changelog-accuracy-01M9E0PQ/tasks/WP01-classification-evidence/review-cycle-1.md",
+        "reference": "review-cycle://changelog-accuracy-01M9E0PQ/WP01-classification-evidence/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 7752,
+      "shell_pid_created_at": "1796845921.1414905"
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01M9E7S0QVY30TJ37ZWVRTBB57",
+      "last_transition_at": "2026-12-09T20:26:33.595258+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/changelog-accuracy-01M9E0PQ/tasks/WP02-changelog-restructure/review-cycle-1.md",
+        "reference": "review-cycle://changelog-accuracy-01M9E0PQ/WP02-changelog-restructure/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 10264,
+      "shell_pid_created_at": "1796847033.3580463"
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9E7RZ2Q0N5QN64B3PJK6FBR",
+      "last_transition_at": "2026-12-09T20:26:31.895201+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/changelog-accuracy-01M9E0PQ/tasks/WP03-correction-comment-draft/review-cycle-1.md",
+        "reference": "review-cycle://changelog-accuracy-01M9E0PQ/WP03-correction-comment-draft/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 7480,
+      "shell_pid_created_at": "1796846619.1876876"
+    }
+  }
+}

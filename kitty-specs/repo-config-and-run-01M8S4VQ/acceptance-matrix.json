@@ -1,0 +1,99 @@
+{
+  "mission_slug": "repo-config-and-run-01M8S4VQ",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Ship a strict versioned muster.yaml and portable JSON Schema. Each named layer maps to one existing native input. Optional read-only finding policies, local rule packs, shared request limit, trusted endpoint source and model follow contracts/config.md. Reject unknown keys, duplicate mappings and invalid types with safe key/path diagnostics and exit 2.",
+      "proof_type": "automated_test",
+      "evidence": "Configuration tests accept version 1 and reject duplicate, unknown and mistyped keys. Portable schema, semantic input validation and model and endpoint config controls passed.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:13:52.394482+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Run configured native entry points in deterministic sequence in the same process, with isolated invocation state. Execute every admitted layer even after an earlier gate failure or operational failure. Startup configuration errors prevent dispatch.",
+      "proof_type": "automated_test",
+      "evidence": "Real Node subprocess and run tests exercise deterministic order and continuation after parser, grading and write failures. Invalid startup configuration dispatches nothing.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T17:06:10.605282+00:00",
+      "notes": "See reviews/WP04-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Write one validated report-v1 per configured layer and one report from the existing merge. Keep current-run membership exact, stable native filenames and genuine originating bindings. Return max effective child status (including orchestration failures). Keep merged native conformance exit/counts independent.",
+      "proof_type": "automated_test",
+      "evidence": "Run tests verify one current cohort, native filename/envelope parity, valid merge, concurrent output, incomplete publication and preserved native verdict after an effective waiver.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T17:06:10.605282+00:00",
+      "notes": "See reviews/WP04-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Offline static work evaluates genuinely. Use real declared behavioral case/probe IDs for skips when the repository invocation lacks an authorized source. No synthetic pass, attempted trial, provider, cassette or fabricated provenance.",
+      "proof_type": "automated_test",
+      "evidence": "Native offline matrix and red/green controls distinguish verified static cases, validated skipped populations, invalid declarations and unregistered SOP references. No provider calls.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:54:34.241748+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Use the fixed operator endpoint source only by explicit repository configuration. No repository-supplied URL, secret variable or ambient fallback can silently enable a destination. Retain native model precedence when model is omitted, explicitly supplied model applies only to admitted existing model calls. Allocate one actual-admission request budget for the entire invocation.",
+      "proof_type": "automated_test",
+      "evidence": "Scoped scripted tests verify shared actual-attempt budget including subject and judge, no silent use of inline or ambient URLs, and native model behavior under an explicit trusted source.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:54:34.241748+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Apply read-only baseline/waivers/rule-pack references to their explicitly mapped layer using #147/#152 semantics. Keep waiver expiry, protection against unwaived native failures, consumed pack digest and original native report verdict.",
+      "proof_type": "automated_test",
+      "evidence": "Native policy and packs checks keep effective status distinct, preserve native grades, and bind the exact consumed rule pack. Scripted offline controls exercise the staged Markdown root.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:54:34.241748+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Non-interactive init inventories recognized local files, prefers existing native manifests and deterministically generates only provable static cases. No rule claims, dates, credentials, behavioral cases or remote probes generated.",
+      "proof_type": "automated_test",
+      "evidence": "Exact init tests verify deterministic static native manifests, source preference, real native invocations, codec parity and an empty inventory without invented coverage.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:55:28.526444+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Publish init outputs without overwriting user files, config last; a second invocation changes no existing bytes or mtimes. Discovery and run enforce portable repository containment, including transitive native inputs.",
+      "proof_type": "automated_test",
+      "evidence": "Parallel and repeated init tests preserve user files, timestamps and intervening edits. Input custody and run tests exercise captured transitive data and reject output aliases.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T16:55:28.526444+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Ship a runnable quick start and a checked-in fixture repository used by tests and guide. Describe compatible routes, no-source/empty runs, output locations, gate vs native outcomes and model/budget behavior.",
+      "proof_type": "automated_test",
+      "evidence": "The guide and source-only fixture run from a validated clean tarball installation across two roots. A changed Skills input fails before a later passing Tools layer; three native reports and an identical public merge are verified. The site built with the CLI reference.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T17:19:47.893373+00:00",
+      "notes": "See reviews/WP05-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

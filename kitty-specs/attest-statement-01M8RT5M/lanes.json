@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "mission_slug": "attest-statement-01M8RT5M",
+  "mission_id": "01M8RT5MVG4T03PE9F135M8HWM",
+  "mission_branch": "kitty/mission-attest-statement-01M8RT5M",
+  "target_branch": "feat/wave-2-148",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "schemas/attestation-report-v1.json",
+        "src/core/report/attestation.ts",
+        "tests/report/attestation.test.ts",
+        "tests/report/fixtures/attestation-statement-v1.json"
+      ],
+      "predicted_surfaces": [
+        "app-shell"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "site/src/content/docs/attestation/report/v1.md",
+        "site/src/content/docs/reference/cli.md",
+        "site/src/pages/attestation/report/v1/schema.json.ts",
+        "src/cli/index.ts",
+        "src/cli/report/attest.ts",
+        "tests/report/attest-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T12:48:19.087440+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

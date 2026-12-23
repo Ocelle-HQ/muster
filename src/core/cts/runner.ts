@@ -21,11 +21,12 @@
  * concrete spec (C-004).
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../report/binding.js";
 import { dirname } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { EffectiveConfig, SpecAdapter } from "../adapter.js";
 import { canonicalJson } from "../canonical-json.js";
+import { observeReportResult } from "../report/executions.js";
 import { checkSoul, makeFsLoadRef } from "../pipeline.js";
 import { buildReport, type ConformanceReport } from "../report.js";
 import type { CtsCase } from "./manifest.js";
@@ -187,7 +188,7 @@ async function checkEffective(
   if (ctsCase.expect_effective_json !== undefined) {
     // Raw fixture bytes, deliberately NOT re-canonicalized: the fixture file
     // must already be canonical JSON (Appendix F.2 byte-for-byte path).
-    const expected = await readFile(ctsCase.expect_effective_json);
+    const expected = await readReportInput(ctsCase.expect_effective_json, "fixture");
     const mismatch = compareCanonicalBytes(
       `expect_effective_json file "${ctsCase.expect_effective_json}"`,
       expected,
@@ -202,7 +203,7 @@ async function checkEffective(
   // expect_effective_yaml (R8 fidelity path): YAML-load, canonicalize BOTH
   // sides, then still compare bytes — never deep-equal (number-formatting
   // drift must surface).
-  const rawYaml = await readFile(expectationPath, "utf8");
+  const rawYaml = (await readReportInput(expectationPath, "fixture")).toString("utf8");
   let parsed: unknown;
   try {
     parsed = parseYaml(rawYaml);
@@ -224,13 +225,20 @@ async function checkEffective(
   }
 }
 
+const staticPolicyEvidence = new WeakMap<CtsCaseResult, { conformance: boolean; residual: boolean }>();
+
+export function ctsStaticPolicyEvidence(result: CtsCaseResult) {
+  return staticPolicyEvidence.get(result);
+}
+
 async function runCase(
   adapter: SpecAdapter,
   ctsCase: CtsCase,
+  caseIndex: number,
   restrictRefs?: string | true
 ): Promise<CtsCaseResult> {
   try {
-    const raw = await readFile(ctsCase.root, "utf8");
+    const raw = (await readReportInput(ctsCase.root, "checked-file")).toString("utf8");
     // --restrict-refs (FR-003): bare flag → per-case root soul directory;
     // a string → fixed base directory; absent → unrestricted (NFR-001).
     let restrictTo: string | undefined;
@@ -250,13 +258,18 @@ async function runCase(
     if (ctsCase.state !== undefined) opts.state = ctsCase.state;
 
     const { report, effective } = await checkSoul(adapter, raw, ctsCase.root, opts, loadRef);
+    observeReportResult(caseIndex,"static");
 
     const mismatches: string[] = [];
     checkExpectOk(ctsCase, report, mismatches);
+    const conformance = ctsCase.expect_ok === true && !report.ok && mismatches.length > 0;
+    const remaining = conformance ? mismatches.length : 0;
     checkExpectedErrors(ctsCase, report, mismatches);
     await checkEffective(ctsCase, effective, mismatches);
 
-    return { id: ctsCase.id, passed: mismatches.length === 0, report, mismatches };
+    const result = { id: ctsCase.id, passed: mismatches.length === 0, report, mismatches };
+    staticPolicyEvidence.set(result, { conformance, residual: mismatches.length > remaining });
+    return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {
@@ -280,7 +293,7 @@ export async function runCts(
   const selected = opts?.filter === undefined ? cases : cases.filter((c) => opts.filter!(c.id));
   const results: CtsCaseResult[] = [];
   for (const ctsCase of selected) {
-    results.push(await runCase(adapter, ctsCase, opts?.restrictRefs));
+    results.push(await runCase(adapter, ctsCase, results.length, opts?.restrictRefs));
   }
   return results;
 }

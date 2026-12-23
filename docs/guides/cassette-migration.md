@@ -34,7 +34,7 @@ replay > "$scratch/two.json"
 cmp "$scratch/one.json" "$scratch/two.json"
 ```
 
-For a live recording, use the memory run command with your approved endpoint, requested model, `--behavioral`, `--record` and a fresh `--cassette` directory. The [memory guide](../memory-cassettes.md) includes the complete invocation and trial-count precedence. Use a new directory for every recording. Inspect prompts, memory text and raw tool responses before sharing. Exclude credentials, values named by apiKeyEnv, private content and full endpoint URLs from committed data; review the requested model and hostname provenance. NI-001 checks committable files for known secret patterns and does not replace content review.
+For a live recording, use the memory run command with your approved endpoint, requested model, `--behavioral`, `--record` and a fresh `--cassette` directory. The [memory guide](../memory-cassettes.md) includes the complete invocation and trial-count precedence. Use a new directory for every recording. Inspect prompts, memory text and raw tool responses before sharing. Exclude credentials, values named by apiKeyEnv, private content and full endpoint URLs from committed data; review the requested model and hostname provenance. NI-001 checks committable files for known secret patterns and does not replace content review. A record request with no eligible cases records nothing, prints one stderr diagnostic (`muster: --record found no eligible cases; no exchanges were recorded`) and leaves the verdict, exit code and cassette directory untouched.
 
 ## Renew one case
 

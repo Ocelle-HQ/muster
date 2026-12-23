@@ -24,6 +24,7 @@
  *   a2a-behavioral-manifest.md; FR-001/002/003/007/011; research D2/D3.
  */
 
+import { withReportExecutionCase, withReportExecutionSource } from "../../../core/report/executions.js";
 import {
   gradeVerbosity,
   gradeRefusal,
@@ -459,7 +460,8 @@ export async function runBehavioralCases(
 
   for (const kase of manifest.cases) {
     const resolved = await resolveThresholdsFor(kase);
-    const verdict = await runA2aCase(kase, endpoint, token, resolved, sender);
+    const verdict = await withReportExecutionCase(verdicts.length, () =>
+      withReportExecutionSource({ method: "live" }, () => runA2aCase(kase, endpoint, token, resolved, sender)));
     verdicts.push(verdict);
   }
 

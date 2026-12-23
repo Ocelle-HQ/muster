@@ -1,5 +1,5 @@
 {
-  "event_count": 42,
+  "event_count": 48,
   "last_event_id": "01KX2CS59JRCBRVVV2V0Z4CS8T",
   "materialized_at": "2026-07-09T02:54:46.066940+00:00",
   "mission_number": "4",
@@ -19,45 +19,63 @@
   "work_packages": {
     "WP01": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS21GZ766QT8H6QPXVBDJ",
-      "last_transition_at": "2026-07-09T02:54:42.736628+00:00"
+      "last_transition_at": "2026-07-09T02:54:42.736628+00:00",
+      "review_result": null,
+      "shell_pid": 1956086
     },
     "WP02": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS2S08P3ZR8TC4BQ23DX9",
-      "last_transition_at": "2026-07-09T02:54:43.488100+00:00"
+      "last_transition_at": "2026-07-09T02:54:43.488100+00:00",
+      "review_result": null,
+      "shell_pid": 1992528
     },
     "WP03": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS3CSAMT06NXV0KX13PJK",
-      "last_transition_at": "2026-07-09T02:54:44.121081+00:00"
+      "last_transition_at": "2026-07-09T02:54:44.121081+00:00",
+      "review_result": null,
+      "shell_pid": 2065172
     },
     "WP04": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS410TRQ33S2QNQPD4GSW",
-      "last_transition_at": "2026-07-09T02:54:44.769007+00:00"
+      "last_transition_at": "2026-07-09T02:54:44.769007+00:00",
+      "review_result": null,
+      "shell_pid": 2153771
     },
     "WP05": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS4N92XAK5417YNRPD1BZ",
-      "last_transition_at": "2026-07-09T02:54:45.417762+00:00"
+      "last_transition_at": "2026-07-09T02:54:45.417762+00:00",
+      "review_result": null,
+      "shell_pid": 2156193
     },
     "WP06": {
       "actor": "merge",
+      "agent": "claude",
       "force_count": 0,
       "lane": "done",
       "last_event_id": "01KX2CS59JRCBRVVV2V0Z4CS8T",
-      "last_transition_at": "2026-07-09T02:54:46.066940+00:00"
+      "last_transition_at": "2026-07-09T02:54:46.066940+00:00",
+      "review_result": null,
+      "shell_pid": 2217087
     }
   }
 }

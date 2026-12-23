@@ -10,9 +10,18 @@
  * YAML/JSON file reads only.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import { isAbsolute, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
+
+import {
+  SK_PROFILE_PATH_FIELDS,
+  SkProfileManifestInputError,
+  invalidFieldMessage,
+  invalidRootMessage,
+  type SkProfileFoundType,
+  type SkProfileRootType,
+} from "./input-errors.js";
 
 /**
  * The adapter's single input document (FR-001, extended per research.md
@@ -58,7 +67,7 @@ export function compareStrings(a: string, b: string): number {
 export async function loadSkProfileManifest(path: string): Promise<unknown> {
   let raw: string;
   try {
-    raw = await readFile(path, "utf-8");
+    raw = (await readReportInput(path, "manifest")).toString("utf8");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`spec-kitty-profile manifest: could not read "${path}": ${message}`);
@@ -69,6 +78,48 @@ export async function loadSkProfileManifest(path: string): Promise<unknown> {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`spec-kitty-profile manifest: could not parse "${path}": ${message}`);
   }
+}
+
+/**
+ * Pure, filesystem-free shape check of a parsed manifest document (#236).
+ * Returns `raw` itself (untrimmed, same object) typed as `SkProfileManifest`
+ * once the root is a mapping and `profilesDir`, `schemaPath` and
+ * `doctrineRoot` are non-blank strings, checked in that order; the first
+ * failure throws `SkProfileManifestInputError` and no later check runs.
+ *
+ * Deliberately NOT checked (BD-5/C-001, unchanged residuals): `version`,
+ * `schemaSha`, `cases`, `activationConfigPath` and `projectionManifestPath`.
+ */
+export function checkSkProfileManifestInput(raw: unknown): SkProfileManifest {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new SkProfileManifestInputError("(root)", invalidRootMessage(foundRootType(raw)));
+  }
+  const record = raw as Record<string, unknown>;
+  for (const field of SK_PROFILE_PATH_FIELDS) {
+    const value = record[field];
+    if (typeof value !== "string" || value.trim().length === 0) {
+      throw new SkProfileManifestInputError(field, invalidFieldMessage(field, foundType(value)));
+    }
+  }
+  return raw as unknown as SkProfileManifest;
+}
+
+function foundType(value: unknown): SkProfileFoundType {
+  if (value === undefined) return "missing";
+  if (value === null) return "null";
+  if (typeof value === "number" || typeof value === "bigint") return "number";
+  if (typeof value === "boolean") return "boolean";
+  if (Array.isArray(value)) return "list";
+  if (typeof value === "string") return "blank string";
+  return "mapping";
+}
+
+function foundRootType(value: unknown): SkProfileRootType {
+  if (value === undefined || value === null) return "empty or null document";
+  if (typeof value === "number" || typeof value === "bigint") return "number";
+  if (typeof value === "boolean") return "boolean";
+  if (typeof value === "string") return "string";
+  return "list";
 }
 
 /** Resolve `p` (if present) against `manifestDir`, leaving already-absolute paths untouched. */

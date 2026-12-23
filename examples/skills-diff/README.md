@@ -2,10 +2,16 @@
 
 Compare the same frozen questions against two versions of the tracking and returns descriptions. The saved evidence and the loopback driver use predetermined observations. Both tuning totals are 3/6. On the outbound question, tracking gains one selection (1/3 to 2/3). On the returning parcel, returns loses one selection (2/3 to 1/3). The author decides which trade-off suits the intended users.
 
-From a consumer directory with Muster installed locally, run the bundled commands:
+The installed-package commands below apply after the first public
+`@ocelle/muster` release has been verified and installed locally. Until then,
+use a source checkout with the bundled example and the built CLI. An earlier
+`@garrison-hq/muster` installation can use the same commands with its package
+path if that release includes this example.
+
+From the consumer directory, run the bundled commands:
 
 ```sh
-pkg="$(npm root)/@garrison-hq/muster"
+pkg="$(npm root)/@ocelle/muster"
 muster="$(pwd)/node_modules/.bin/muster"
 cd "$pkg/examples/skills-diff"
 "$muster" skills diff saved/baseline-tuning.json saved/revision-tuning.json --splits tuning-splits.json
@@ -16,7 +22,7 @@ The first command reads only local files. The driver starts one loopback endpoin
 
 ## Collect your own evidence
 
-From the consumer directory, copy the installed example into a new writable directory. Preserve its layout so each manifest resolves the correct candidate directories. Set `MUSTER_ENDPOINT` to your OpenAI-compatible API base. Set `MUSTER_MODEL` to pin the model (default `gpt-4o-mini`) and, when required, set `MUSTER_API_KEY` or its fallback `OPENAI_API_KEY`. Keep the endpoint and model fixed for all four captures. A plain HTTP(S) origin with root or literal `/v1` path and optional trailing slash supports attribution. Credentials in the URL, a query, fragment or another deployment prefix can produce an indeterminate identity. A diff can exit successfully with all rows excluded. Inspect the reasons and split coverage.
+After verifying the new-scope release, copy the installed example from the consumer directory into a new writable directory. Preserve its layout so each manifest resolves the correct candidate directories. Set `MUSTER_ENDPOINT` to your OpenAI-compatible API base. Set `MUSTER_MODEL` to pin the model (default `gpt-4o-mini`) and, when required, set `MUSTER_API_KEY` or its fallback `OPENAI_API_KEY`. Keep the endpoint and model fixed for all four captures. A plain HTTP(S) origin with root or literal `/v1` path and optional trailing slash supports attribution. Credentials in the URL, a query, fragment or another deployment prefix can produce an indeterminate identity. A diff can exit successfully with all rows excluded. Inspect the reasons and split coverage.
 
 Run each stage separately in the same POSIX shell session. Start in the consumer directory. The saved diff and scripted driver above use the ready-made edit. The stages below start a custom trial from the baseline descriptions. Keep query IDs, exact texts, labels, three repeats and split assignments fixed throughout the trial.
 
@@ -24,7 +30,7 @@ Run each stage separately in the same POSIX shell session. Start in the consumer
 
 ```sh
 set -e
-pkg="$(npm root)/@garrison-hq/muster"
+pkg="$(npm root)/@ocelle/muster"
 muster="$(pwd)/node_modules/.bin/muster"
 mkdir shipping-trial
 cp -R "$pkg/examples/skills-diff/." shipping-trial/

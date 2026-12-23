@@ -9,7 +9,7 @@ import { reportFixtureInputs } from "../../scripts/generate-report-fixtures.mjs"
 import { runCli } from "../../src/cli/index.js";
 
 const groups = [
-  "a2a", "behave", "check", "crosslayer", "cts", "heartbeat", "memory", "memory-utilization",
+  "a2a", "behave", "check", "claude-subagent", "crosslayer", "cts", "cursor-rules", "heartbeat", "memory", "memory-utilization",
   "skills", "skprofile", "sop", "tools",
 ];
 
@@ -25,7 +25,7 @@ test("consumer goldens cover every report group and preserve canonical bytes", a
   }
 });
 
-test("ships the portable schema and only the report fixture collection", async () => {
+test("ships portable schemas and examples and only the report fixture collection", async () => {
   const cache = await mkdtemp(join(tmpdir(), "report-pack-cache-"));
   try {
     const packed: {files: {path: string}[]}[] = JSON.parse(execFileSync("npm",
@@ -33,16 +33,30 @@ test("ships the portable schema and only the report fixture collection", async (
       {encoding: "utf8", timeout: 25_000, env: {...process.env, npm_config_update_notifier: "false"}}));
     const paths = packed.flatMap(entry => entry.files.map(file => file.path));
     expect(paths).toContain("schemas/report-v1.json");
+    expect(paths).toEqual(expect.arrayContaining([
+      "schemas/rule-pack-v1.json", "examples/rule-pack/AGENTS.md",
+      "examples/rule-pack/rules.yaml", "examples/rule-pack/policy.md",
+      "schemas/muster-config-v1.json", "examples/repo-run/agents/Soul.md",
+      "examples/repo-run/skills/review/SKILL.md", "examples/repo-run/tools/TOOLS.md",
+    ]));
+    expect(paths).not.toContain(".env");
+    const manifest = JSON.parse(await readFile("package.json", "utf8"));
+    expect(Object.keys(manifest.exports).sort()).toEqual([
+      "./report/types", "./report/validate", "./schemas/report-v1.json",
+    ]);
     expect(paths.filter(path => path.startsWith("fixtures/")).sort()).toEqual([
       ...groups.map(group => "fixtures/report/" + group + ".json"),
       ...groups.map(group => "fixtures/report/" + group + ".md"),
       ...groups.map(group => "fixtures/report/" + group + ".junit.xml"),
+      ...groups.map(group => "fixtures/report/" + group + ".sarif"),
       "fixtures/report/control/privacy-transcript.json", "fixtures/report/control/sop-time.json",
       "fixtures/report/merged/control/k-of-n.json",
       "fixtures/report/merged/stack.json", "fixtures/report/merged/control/errored-case.json",
       "fixtures/report/merged/control/dangling-rule.json", "fixtures/report/merged/control/bad-counts.json",
       "fixtures/report/merged/control/k-of-n.junit.xml", "fixtures/report/merged/control/errored-case.junit.xml",
       "fixtures/report/merged/stack.junit.xml",
+      "fixtures/report/merged/stack.sarif", "fixtures/report/merged/control/k-of-n.sarif",
+      "fixtures/report/merged/control/errored-case.sarif",
     ].sort());
   } finally {
     await rm(cache, {recursive: true, force: true});
@@ -155,8 +169,18 @@ test("each fixture keeps its native filename and canonical bytes under distinct 
   vi.stubGlobal("fetch", async () => { throw new Error("offline fixture transport"); });
   vi.useFakeTimers({toFake: ["Date"]});
   try {
+    const { version } = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
     for (const [name, args] of reportFixtureInputs) {
-      const golden = await readFile("fixtures/report/" + name + ".json", "utf8");
+      const goldenBytes = await readFile("fixtures/report/" + name + ".json", "utf8");
+      const golden = JSON.parse(goldenBytes) as ReportV1;
+      expect(canonicalJson(golden), name).toBe(goldenBytes);
+      const priorVersion = golden.toolVersion;
+      for (const suite of golden.suites) {
+        expect(suite.binding?.toolVersion).toBe(priorVersion);
+        if (suite.binding) suite.binding.toolVersion = version;
+      }
+      golden.toolVersion = version;
+      const releaseBytes = priorVersion === version ? goldenBytes : canonicalJson(golden);
       const names = new Set<string>();
       for (const year of [2025, 2026]) {
         for (const timing of [false, true]) {
@@ -174,11 +198,12 @@ test("each fixture keeps its native filename and canonical bytes under distinct 
           const bytes = await readFile(join(dest, filename), "utf8");
           const report = JSON.parse(bytes) as ReportV1;
           expect(validateReport(report).valid, name).toBe(true);
+          expect(report.toolVersion, name).toBe(version);
           if (timing) {
             const {nondeterministic, ...stable} = report;
-            expect(canonicalJson(stable), name).toBe(golden);
+            expect(canonicalJson(stable), name).toBe(releaseBytes);
           } else {
-            expect(bytes, name).toBe(golden);
+            expect(bytes, name).toBe(releaseBytes);
           }
         }
       }

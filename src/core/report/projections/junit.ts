@@ -163,7 +163,15 @@ function seconds(durationMs: number): string {
   const decimal = point <= 0 ? `0.${"0".repeat(-point)}${digits}`
     : point >= digits.length ? `${digits}${"0".repeat(point - digits.length)}`
       : `${digits.slice(0, point)}.${digits.slice(point)}`;
-  return decimal.replace(/^0+(?=\d)/u, "").replace(/(\.\d*?)0+$/u, "$1").replace(/\.$/u, "");
+  const separator = decimal.indexOf(".");
+  const integerEnd = separator === -1 ? decimal.length : separator;
+  let start = 0;
+  while (start + 1 < integerEnd && decimal[start] === "0") start++;
+  if (separator === -1) return decimal.slice(start);
+
+  let end = decimal.length;
+  while (end > separator + 1 && decimal[end - 1] === "0") end--;
+  return decimal.slice(start, end === separator + 1 ? separator : end);
 }
 
 function suiteTiming(report: ReportV1, id: string): string {

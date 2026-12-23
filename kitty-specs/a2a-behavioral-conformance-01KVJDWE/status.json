@@ -1,5 +1,5 @@
 {
-  "event_count": 29,
+  "event_count": 33,
   "last_event_id": "01KVJKHC8K8FKE0R432CYD3W5C",
   "materialized_at": "2026-06-20T13:29:18.355542+00:00",
   "mission_number": "",
@@ -19,31 +19,76 @@
   "work_packages": {
     "WP01": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KVJGEFR8CXPKHRXMP3GNRKR4",
-      "last_transition_at": "2026-06-20T12:35:17.896624+00:00"
+      "last_transition_at": "2026-06-20T12:35:17.896624+00:00",
+      "review_result": null,
+      "shell_pid": 745920,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done"
+      }
     },
     "WP02": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KVJHAGZR9ZAY4H25N7NQ3JG3",
-      "last_transition_at": "2026-06-20T12:50:36.664341+00:00"
+      "last_transition_at": "2026-06-20T12:50:36.664341+00:00",
+      "review_result": null,
+      "shell_pid": 770430,
+      "subtasks": {
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      }
     },
     "WP03": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KVJHZYSKCYFQQGQT7B6BDX1J",
-      "last_transition_at": "2026-06-20T13:02:18.931647+00:00"
+      "last_transition_at": "2026-06-20T13:02:18.931647+00:00",
+      "review_result": null,
+      "shell_pid": 807118,
+      "subtasks": {
+        "T013": "done",
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done",
+        "T018": "done",
+        "T019": "done"
+      }
     },
     "WP04": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 2,
       "lane": "approved",
       "last_event_id": "01KVJKHC8K8FKE0R432CYD3W5C",
-      "last_transition_at": "2026-06-20T13:29:18.355542+00:00"
+      "last_transition_at": "2026-06-20T13:29:18.355542+00:00",
+      "review_result": null,
+      "shell_pid": 882609,
+      "subtasks": {
+        "T020": "done",
+        "T021": "done",
+        "T022": "done",
+        "T023": "done",
+        "T024": "done",
+        "T025": "done"
+      }
     }
   }
 }

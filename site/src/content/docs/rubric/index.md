@@ -1,9 +1,9 @@
 ---
 title: Rubric index
-description: Which adapter or check cites each of muster's published normative rubric documents, and how the drift-check keeps every citation honest.
+description: Which adapter or check cites each of muster's published rubric documents, and how the drift-check keeps every citation honest.
 ---
 
-This page is the index over every normative rubric document muster
+This page is the index over every rubric document muster
 publishes under `docs/rubric/`. It exists to satisfy the charter's
 cite-a-source rule ("every check cites a normative source, upstream **or
 ours**") mechanically rather than aspirationally: a rubric a checker cites
@@ -33,6 +33,15 @@ cannot) infer on its own.
 These documents live under `docs/rubric/` in the repository; this
 Starlight page mirrors `docs/rubric/index.md` in substance and does not
 duplicate them as separate site pages.
+
+## Vendor-documentation citations
+
+These rubrics cite published vendor product documentation for the feature and record the date reviewed. Vendor documentation can change independently of this repository. Local validation policies are labeled separately from vendor behavior.
+
+| rubric-file | cited-by | citation-count (informational) | drift-check-status |
+|---|---|---|---|
+| [`claude-subagent.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/claude-subagent.md) | `src/adapters/claude-subagent/` (offline Claude Code subagent definitions) | 0 | populated by script |
+| [`cursor-rules.md`](https://github.com/Ocelle-HQ/muster/blob/main/docs/rubric/cursor-rules.md) | `src/adapters/cursor-rules/` (offline Agents Window project rules) | 0 | populated by script |
 
 ## Known blind spot
 

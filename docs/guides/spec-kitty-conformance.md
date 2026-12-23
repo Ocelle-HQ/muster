@@ -136,7 +136,7 @@ intentional, exit codes. §3 explains why.
 ## 2. The environment-variable matrix
 
 `MUSTER_ENDPOINT` is the **canonical** base-URL variable; `MUSTER_BASE_URL` is
-a **deprecated alias supported through v1.2.x**, honored wherever
+a **deprecated alias**, honored wherever
 `MUSTER_ENDPOINT` is read. Unset both variables for static-only skills, SOP,
 tools, and heartbeat runs. Use `crosslayer run --static-only` to skip
 behavioral cases even when a manifest or the environment supplies an endpoint.
@@ -184,11 +184,11 @@ absorbed into this guide as settled behavior. §1.3 above captured the
 divergence live: the identical unreachable-endpoint condition returns `1`
 from `skills run` and `2` from `behave run` in the same evidence block.
 
-For `skprofile`, exit 0 means the static checks passed, 1 means a conformance failure, and 2 means an execution or input error. It uses no endpoint. For `memory-utilization`, exit 0 means the behavioral suite passed, 1 means a case failed, and 2 means an input or execution error. An errored provider trial counts as failed.
+For `skprofile`, exit 0 means the static checks passed, 1 means a conformance failure, and 2 means an execution or input error. A missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot` is an input error: exit 2 with a stderr line that names the field. It uses no endpoint. For `memory-utilization`, exit 0 means the behavioral suite passed, 1 means a case failed, and 2 means an input or execution error. An errored provider trial counts as failed.
 
 ## 4. Upstream programme inventory
 
-M4 is closed. M6 and M8 remain open. Local guide verification covers the shipped muster examples; the pending upstream work has separate acceptance gates. [M4](https://github.com/MOES-Media/spec-kitty/issues/24) · [M6](https://github.com/MOES-Media/spec-kitty/issues/25) · [M8](https://github.com/garrison-hq/muster-action/issues/2)
+M4 is closed. M6 and M8 remain open. Local guide verification covers the shipped muster examples; the pending upstream work has separate acceptance gates. [M4](https://github.com/MOES-Media/spec-kitty/issues/24) · [M6](https://github.com/MOES-Media/spec-kitty/issues/25) · [M8](https://github.com/Ocelle-HQ/muster-action/issues/2)
 
 The five M4 behavioral profile manifests are present in Spec Kitty at commit `8fe61205d76d17b66e537231a8788c553b42d453`. These links identify upstream files; they do not establish a behavioral verdict. [architect-alphonso](https://github.com/MOES-Media/spec-kitty/blob/8fe61205d76d17b66e537231a8788c553b42d453/conformance/behavioral/profiles/architect-alphonso.yaml), [debugger-debbie](https://github.com/MOES-Media/spec-kitty/blob/8fe61205d76d17b66e537231a8788c553b42d453/conformance/behavioral/profiles/debugger-debbie.yaml), [implementer-ivan](https://github.com/MOES-Media/spec-kitty/blob/8fe61205d76d17b66e537231a8788c553b42d453/conformance/behavioral/profiles/implementer-ivan.yaml), [planner-priti](https://github.com/MOES-Media/spec-kitty/blob/8fe61205d76d17b66e537231a8788c553b42d453/conformance/behavioral/profiles/planner-priti.yaml), [reviewer-renata](https://github.com/MOES-Media/spec-kitty/blob/8fe61205d76d17b66e537231a8788c553b42d453/conformance/behavioral/profiles/reviewer-renata.yaml).
 

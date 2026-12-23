@@ -97,12 +97,12 @@ describe("checkRegisterSchema", () => {
   });
 
   // RG-011 was removed when garrison-hq/muster#81 closed it; IDs are not reused.
-  it("contains exactly RG-001 through RG-012, less the closed RG-011", () => {
+  it("contains exactly RG-001 through RG-014, less the closed RG-011", () => {
     const text = readFileSync(realRegisterPath, "utf8");
     const entries = parseEntries(text);
     expect(entries.map((e) => e.id)).toEqual([
       "RG-001", "RG-002", "RG-003", "RG-004", "RG-005", "RG-006",
-      "RG-007", "RG-008", "RG-009", "RG-010", "RG-012",
+      "RG-007", "RG-008", "RG-009", "RG-010", "RG-012", "RG-013", "RG-014",
     ]);
   });
 
