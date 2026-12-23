@@ -1,5 +1,5 @@
 {
-  "revision": "cli-output-accuracy-01M9PG3J",
+  "revision": "skprofile-manifest-hygiene-01MAC168",
   "clock": "2025-01-02T03:04:05.000Z",
   "rows": [
     {"id": "check-rfc1-pass", "driver": "cli", "args": ["check", "cts/fixtures/minimal/valid/Soul.md"]},

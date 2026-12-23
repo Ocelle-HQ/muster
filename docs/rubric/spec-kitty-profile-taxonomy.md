@@ -426,7 +426,9 @@ manifest at all (never projected), or a matching entry whose `output_path`
 does not exist on disk, is reported identically: the projected native
 artefact this profile is supposed to have does not exist where the manifest
 says it should. This is an error, mirroring the severity Spec Kitty's own
-`doctor` assigns to the same missing-output condition.
+`doctor` assigns to the same missing-output condition. A matching entry whose
+`output_path` is empty, absent or not a string, names a directory, or cannot be
+read is reported as `projection-output-missing` the same way.
 
 **`output_path` resolution**: both an absolute and a repo-relative
 `output_path` are accepted, resolved relative to the manifest file's own

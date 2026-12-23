@@ -168,7 +168,7 @@ import {
   type SkProfileManifest,
 } from "../adapters/spec-kitty-profile/manifest.js";
 import { SkProfileManifestInputError } from "../adapters/spec-kitty-profile/input-errors.js";
-import { describeSkProfileRunFailure } from "./skprofile-diagnostics.js";
+import { describeSkProfileManifestFailure, describeSkProfileRunFailure, displayManifestPath } from "./skprofile-diagnostics.js";
 import { RUBRIC_DOC_PATH as SK_PROFILE_RUBRIC_DOC_PATH } from "../adapters/spec-kitty-profile/rubric.js";
 import { registerAttestCommand } from "./report/attest.js";
 import { registerReportCommands } from "./report/diff.js";
@@ -429,7 +429,7 @@ async function runReported(
     }
     // A check may fail before native consumption. Its report must never open the input independently.
     const identity = await identifyReportInput(layer, command, inputPath, root, isPrivate,
-      digest ?? (command === "check" ? "missing" : undefined));
+      digest ?? (command === "check" || (layer === "skprofile" && !graded) ? "missing" : undefined));
     const location = safeLocation(identity.sourcePath);
     const projectId = (id:string) => isPrivate(id) ? null : id;
     const original = withFindingIdentity({inputId:identity.inputId, projectId}, () => build(safeLocation, options));
@@ -2850,15 +2850,14 @@ function buildSkProfileReport(result: SkProfileAdapterResult): SkProfileReport {
  * Exit-code contract (data-model.md):
  *   0 — `adapterResult.ok === true` (no error-severity finding anywhere).
  *   1 — `adapterResult.ok === false` (at least one error-severity finding).
- *   2 — the manifest (or `projectionManifestPath`, when supplied) could not
- *       be read/parsed, or a required path field (profilesDir, schemaPath,
- *       doctrineRoot) is missing, invalid or unavailable (`ExecutionError`,
- *       mapped by the top-level dispatcher to one `muster: <message>` stderr
- *       line with empty stdout, same as every other hand-wired `run`
- *       subcommand). The manifest root and the three path fields are
- *       shape-checked before any path is resolved (#236); an unavailable
- *       path is rendered from the value as written in the manifest, with an
- *       absolute value shown as `[absolute path]`.
+ *   2 — an input error (`ExecutionError`, one `muster: <message>` stderr line,
+ *       empty stdout): the manifest, activation config or projection manifest
+ *       cannot be read or parsed; a field fails the shape check (#236, #241);
+ *       a path is unavailable; a kept value check fails; or `profilesDir`
+ *       holds no `*.agent.yaml` and the run would otherwise PASS. Values are
+ *       shown as written (the manifest argument as typed), absolute ones as
+ *       `[absolute path]`, and findings get the same display through
+ *       `RunOptions`. Any other adapter error is one pathless line.
  */
 async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
   capture?: ReportCapture
@@ -2868,7 +2867,7 @@ async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
   try {
     raw = await loadSkProfileManifest(absManifestPath);
   } catch (error) {
-    throw new ExecutionError(`cannot read spec-kitty-profile manifest: ${errorMessage(error)}`);
+    throw new ExecutionError(describeSkProfileManifestFailure(error, manifestPath));
   }
   let input: SkProfileManifest;
   try {
@@ -2881,10 +2880,9 @@ async function doSkProfileRun(manifestPath: string, opts: GlobalOpts, io: Io,
   const adapter = createSpecKittyProfileAdapter();
   let result: SkProfileAdapterResult;
   try {
-    result = await adapter.run(manifest);
+    result = await adapter.run(manifest, { written: input, displayPath: displayManifestPath });
   } catch (error) {
-    throw new ExecutionError(describeSkProfileRunFailure(error, input)
-      ?? `spec-kitty-profile adapter run failed: ${errorMessage(error)}`);
+    throw new ExecutionError(describeSkProfileRunFailure(error, input));
   }
 
   const report = buildSkProfileReport(result);
@@ -3384,9 +3382,12 @@ function buildProgram(
         "agent-profile.schema.yaml + commit SHA.\n" +
         "\nExit-code contract:\n" +
         "  0  no error-severity finding anywhere in the graph\n" +
-        "  1  at least one error-severity finding\n" +
-        "  2  manifest (or projectionManifestPath) could not be read/parsed, or a required path field " +
-        "(profilesDir, schemaPath, doctrineRoot) is missing, invalid or unavailable"
+        "  1  at least one error-severity finding, including a projection output_path that is empty, absent, " +
+        "not a string, a directory or unreadable\n" +
+        "  2  the manifest, activationConfigPath or projectionManifestPath cannot be read or parsed; a missing, " +
+        "invalid or unavailable profilesDir, schemaPath or doctrineRoot; a missing or invalid schemaSha, cases or " +
+        "a case entry (id, profileId); a present optional path field that is invalid or unavailable; or " +
+        "profilesDir directly contains no *.agent.yaml profile"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skprofile run", manifest, deferReport, io, capture =>

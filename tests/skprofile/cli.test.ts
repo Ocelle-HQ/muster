@@ -109,7 +109,7 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
         `schemaPath: ${resolvePath(repoRoot, "fixtures/skprofile/agent-profile.schema.yaml")}`,
         "schemaSha: ebfbaddd653789417f89b040320ccfe452f15424",
         `doctrineRoot: ${resolvePath(repoRoot, "fixtures/skprofile/doctrine")}`,
-        `projectionManifestPath: ${badProjectionPath}`,
+        "projectionManifestPath: ./bad-projection-manifest.json",
         "cases:",
         "  - id: all-profiles",
         "",
@@ -117,9 +117,13 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
       "utf-8"
     );
 
-    const { code, stderr } = await run(["skprofile", "run", manifestPath]);
+    const { code, stdout, stderr } = await run(["skprofile", "run", manifestPath]);
     expect(code).toBe(2);
-    expect(stderr).toContain("spec-kitty-profile adapter run failed");
+    expect(stdout).toBe("");
+    expect(stderr).toBe(
+      'muster: spec-kitty-profile manifest: field "projectionManifestPath" path ' +
+        '"./bad-projection-manifest.json" could not be parsed as JSON\n'
+    );
   });
 
   it("exit 2: an absent absolute doctrineRoot is a controlled unavailable-path line", async () => {
@@ -211,6 +215,18 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
     expect(code).toBe(0);
     expect(stdout).toMatch(/exit-code contract/i);
     expect(stdout).toMatch(/no endpoint, no ChatClient/i);
+    // #241 PD-16: the exit text names every checked field and the new exit codes.
+    const help = stdout.replace(/\s+/g, " ");
+    for (const field of [
+      "profilesDir", "schemaPath", "doctrineRoot", "schemaSha", "cases",
+      "activationConfigPath", "projectionManifestPath",
+    ]) {
+      expect(help).toContain(field);
+    }
+    expect(help).toMatch(/2 .*case entry/);
+    expect(help).toMatch(/2 .*directly contains no \*\.agent\.yaml profile/);
+    expect(help).toMatch(/1 .*output_path that is empty, absent, not a string, a directory or unreadable/);
+    expect(help).not.toMatch(/was 0|previously/i);
   });
 
   // ---------------------------------------------------------------------

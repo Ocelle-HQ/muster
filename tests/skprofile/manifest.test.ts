@@ -10,7 +10,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   compareStrings,
@@ -19,6 +19,12 @@ import {
   validateManifest,
   type SkProfileManifest,
 } from "../../src/adapters/spec-kitty-profile/manifest.js";
+import {
+  SkProfileManifestFileError,
+  SkProfileManifestInputError,
+  SkProfileManifestValueError,
+} from "../../src/adapters/spec-kitty-profile/input-errors.js";
+import { prepareProfileSchema } from "../../src/adapters/spec-kitty-profile/schema.js";
 import { loadAgentProfile, loadProfileSet } from "../../src/adapters/spec-kitty-profile/profile.js";
 
 const tmpDirs: string[] = [];
@@ -405,5 +411,116 @@ describe("loadProfileSet", () => {
     const profiles = await loadProfileSet(dir);
 
     expect(profiles.map((p) => p.fileNameStem)).toEqual(["alpha", "mid", "zulu"]);
+  });
+});
+
+// ─── #241: typed errors and quiet YAML parses ───────────────────────────────
+
+async function rejection(promise: Promise<unknown>): Promise<unknown> {
+  return promise.then(
+    () => undefined,
+    (error: unknown) => error
+  );
+}
+
+function thrown(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+describe("loadSkProfileManifest typed errors", () => {
+  it.each([
+    ["a missing file", "missing.yaml", "absent", "does not exist"],
+    ["a directory", ".", "is-a-directory", "is a directory, not a file"],
+  ])("%s", async (_label, name, reason, text) => {
+    const dir = await makeTmpDir();
+    const error = await rejection(loadSkProfileManifest(join(dir, name)));
+    expect(error).toBeInstanceOf(SkProfileManifestFileError);
+    const typed = error as SkProfileManifestFileError;
+    expect(typed.problem).toEqual({ kind: "unavailable", reason });
+    expect(typed.cause).toBeDefined();
+    expect(typed.message).toBe(`spec-kitty-profile manifest: the manifest path is unavailable: ${text}`);
+  });
+
+  it("a parse failure carries the position and no path or file content", async () => {
+    const dir = await makeTmpDir();
+    const path = join(dir, "broken.yaml");
+    await writeFile(path, "a: 1\ncases: [ /srv/x\n", "utf-8");
+    const error = await rejection(loadSkProfileManifest(path));
+    expect(error).toBeInstanceOf(SkProfileManifestFileError);
+    const typed = error as SkProfileManifestFileError;
+    expect(typed.problem).toMatchObject({ kind: "parse", position: { line: expect.any(Number), column: expect.any(Number) } });
+    expect(typed.cause).toBeDefined();
+    expect(typed.message).toMatch(
+      /^spec-kitty-profile manifest: the manifest could not be parsed as YAML \(line \d+, column \d+\)$/u
+    );
+  });
+
+  it("a duplicate YAML key is a parse failure with a position and no file content", async () => {
+    const dir = await makeTmpDir();
+    const path = join(dir, "duplicate-key.yaml");
+    await writeFile(path, "profilesDir: a\nprofilesDir: b\n", "utf-8");
+    const error = await rejection(loadSkProfileManifest(path));
+    expect(error).toBeInstanceOf(SkProfileManifestFileError);
+    const typed = error as SkProfileManifestFileError;
+    expect(typed.problem).toMatchObject({ kind: "parse", position: { line: expect.any(Number), column: expect.any(Number) } });
+    expect(typed.cause).toBeDefined();
+    expect(typed.message).toMatch(
+      /^spec-kitty-profile manifest: the manifest could not be parsed as YAML \(line \d+, column \d+\)$/u
+    );
+  });
+});
+
+describe("typed manifest value errors", () => {
+  it("validateManifest rejects empty cases with the shape-check error", () => {
+    const error = thrown(() => validateManifest(baseManifest({ cases: [] }), []));
+    expect(error).toBeInstanceOf(SkProfileManifestInputError);
+    expect((error as SkProfileManifestInputError).field).toBe("cases");
+  });
+
+  it("duplicate case.id", () => {
+    const error = thrown(() => validateManifest(baseManifest({ cases: [{ id: "dup" }, { id: "dup" }] }), []));
+    expect(error).toBeInstanceOf(SkProfileManifestValueError);
+    const typed = error as SkProfileManifestValueError;
+    expect(typed.kind).toBe("duplicate-case-id");
+    expect(typed.values).toEqual(["dup"]);
+    expect(typed.message).toBe('spec-kitty-profile manifest: duplicate case.id "dup"');
+  });
+
+  it("unknown profileId", () => {
+    const error = thrown(() => validateManifest(baseManifest({ cases: [{ id: "one", profileId: "ghost" }] }), []));
+    expect(error).toBeInstanceOf(SkProfileManifestValueError);
+    const typed = error as SkProfileManifestValueError;
+    expect(typed.kind).toBe("unknown-profile-id");
+    expect(typed.values).toEqual(["one", "ghost"]);
+    expect(typed.message).toBe('spec-kitty-profile manifest: case "one" references unknown profileId "ghost"');
+  });
+
+  it("unknown schemaSha", () => {
+    const error = thrown(() => prepareProfileSchema("unused", "abc1234"));
+    expect(error).toBeInstanceOf(SkProfileManifestValueError);
+    const typed = error as SkProfileManifestValueError;
+    expect(typed.kind).toBe("unknown-schema-sha");
+    expect(typed.values).toEqual(["abc1234"]);
+    expect(typed.message).toBe("unknown schemaSha: abc1234; use a supported upstream commit");
+  });
+});
+
+describe("YAML library warnings", () => {
+  it("an unresolved tag in the manifest emits no process warning", async () => {
+    const dir = await makeTmpDir();
+    const path = join(dir, "tagged.yaml");
+    await writeFile(path, "version: !foo bar\n", "utf-8");
+    const warning = vi.spyOn(process, "emitWarning").mockImplementation(() => undefined);
+    try {
+      expect(await loadSkProfileManifest(path)).toEqual({ version: "bar" });
+      expect(warning).not.toHaveBeenCalled();
+    } finally {
+      warning.mockRestore();
+    }
   });
 });

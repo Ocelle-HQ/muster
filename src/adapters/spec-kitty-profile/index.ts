@@ -23,13 +23,20 @@
  */
 
 import { readReportInput } from "../../core/report/binding.js";
+import { basename } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { checkContextSources } from "./context-sources.js";
 import { err, type SkProfileFinding } from "./findings.js";
 import { checkHandoffs } from "./handoff.js";
 import { checkIdentity } from "./identity.js";
-import { validateManifest, type SkProfileCase, type SkProfileManifest } from "./manifest.js";
+import { defaultDisplayPath, profileFileLabel, SkProfileNoProfilesError } from "./input-errors.js";
+import {
+  checkSkProfileManifestInput,
+  validateManifest,
+  type SkProfileCase,
+  type SkProfileManifest,
+} from "./manifest.js";
 import { loadProfileSet, type AgentProfile } from "./profile.js";
 import { checkProjectionDrift, loadProjectionManifest } from "./projection.js";
 import { checkReferences } from "./references.js";
@@ -41,11 +48,23 @@ export type { ProjectionEntry } from "./projection.js";
 export type { SkProfileFinding, SkProfileFindingKind } from "./findings.js";
 
 /**
- * Reserved-but-empty run options (research.md R8) — this capability has no
- * behavioral half at all, unlike `memory-utilization`'s `RunOptions`, so
- * there is no `client`/`endpoint` field to carry.
+ * Run options (#241, plan PD-7). This capability has no behavioral half, so
+ * there is no `client`/`endpoint` field; the options only control how path
+ * values are shown in findings. The adapter never imports `src/cli`: a
+ * caller that renders paths its own way passes that rendering in as a value.
  */
-export interface RunOptions {}
+export interface RunOptions {
+  /** Pre-resolution values as written in the manifest. Default: the run manifest's own values. */
+  readonly written?: Pick<SkProfileManifest, "profilesDir" | "activationConfigPath">;
+  /** Renders one as-written path value, quotes included. Default: `defaultDisplayPath` (input-errors.ts). */
+  readonly displayPath?: (value: string) => string;
+}
+
+/** How findings show path values for one run (resolved `RunOptions`). */
+interface FindingDisplay {
+  readonly written: Pick<SkProfileManifest, "profilesDir" | "activationConfigPath">;
+  readonly displayPath: (value: string) => string;
+}
 
 /** A named report-grouping filter view (research.md R1) — filter-only, not an independent run. */
 export interface SkProfileCaseResult {
@@ -74,11 +93,22 @@ const STRUCTURAL_PARSE_ERROR_CITATION = "structural: malformed *.agent.yaml";
 
 async function loadRawProfileYaml(filePath: string): Promise<unknown> {
   const content = (await readReportInput(filePath, "checked-file")).toString("utf8");
-  return parseYaml(content);
+  return parseYaml(content, { logLevel: "error" });
 }
 
-/** One `profile-parse-error` finding per profile whose `*.agent.yaml` failed to parse (WP01's `loadAgentProfile`). */
-function parseErrorFindings(profiles: readonly AgentProfile[]): SkProfileFinding[] {
+/**
+ * FR-012: a profile file as `profilesDir` was written, plus `/` and its file
+ * name; an absolute `profilesDir` is `"[absolute path]/<name>"`.
+ */
+function profileLabel(profile: AgentProfile, display: FindingDisplay): string {
+  return profileFileLabel(display.written.profilesDir, basename(profile.filePath), display.displayPath);
+}
+
+/**
+ * One `profile-parse-error` finding per profile whose `*.agent.yaml` could
+ * not be read or parsed (`loadAgentProfile`): `<label> <pathless reason>`.
+ */
+function parseErrorFindings(profiles: readonly AgentProfile[], display: FindingDisplay): SkProfileFinding[] {
   return profiles
     .filter((profile) => profile.parseError !== undefined)
     .map((profile) =>
@@ -86,7 +116,7 @@ function parseErrorFindings(profiles: readonly AgentProfile[]): SkProfileFinding
         "profile-parse-error",
         profile.profileId.length > 0 ? profile.profileId : "(unknown)",
         "(document)",
-        profile.parseError ?? "",
+        `${profileLabel(profile, display)} ${profile.parseError ?? ""}`,
         STRUCTURAL_PARSE_ERROR_CITATION
       )
     );
@@ -95,13 +125,14 @@ function parseErrorFindings(profiles: readonly AgentProfile[]): SkProfileFinding
 /** FR-002: schema-conformance findings for every successfully-parsed profile (parse-error profiles skip this check). */
 async function schemaFindings(
   profiles: readonly AgentProfile[],
-  checkProfile: ProfileSchemaCheck
+  checkProfile: ProfileSchemaCheck,
+  display: FindingDisplay
 ): Promise<SkProfileFinding[]> {
   const findings: SkProfileFinding[] = [];
   for (const profile of profiles) {
     if (profile.parseError !== undefined) continue;
     const rawYaml = await loadRawProfileYaml(profile.filePath);
-    findings.push(...checkProfile(rawYaml, profile.filePath, profile.profileId));
+    findings.push(...checkProfile(rawYaml, profileLabel(profile, display), profile.profileId));
   }
   return findings;
 }
@@ -109,11 +140,22 @@ async function schemaFindings(
 /** FR-007: skipped entirely (empty findings contribution) when `projectionManifestPath` is omitted. */
 async function projectionFindings(
   profiles: readonly AgentProfile[],
-  manifest: SkProfileManifest
+  manifest: SkProfileManifest,
+  display: FindingDisplay
 ): Promise<SkProfileFinding[]> {
   if (manifest.projectionManifestPath === undefined) return [];
   const { entries } = await loadProjectionManifest(manifest.projectionManifestPath);
-  return checkProjectionDrift(profiles, entries);
+  return checkProjectionDrift(profiles, entries, display.displayPath);
+}
+
+/** The activation config to read, with its as-written display value. */
+function activationInput(
+  manifest: SkProfileManifest,
+  display: FindingDisplay
+): { readonly path: string; readonly shown: string } | undefined {
+  const path = manifest.activationConfigPath;
+  if (path === undefined) return undefined;
+  return { path, shown: display.displayPath(display.written.activationConfigPath ?? path) };
 }
 
 /**
@@ -125,15 +167,16 @@ async function projectionFindings(
 async function collectFindings(
   profiles: readonly AgentProfile[],
   manifest: SkProfileManifest,
-  checkProfile: ProfileSchemaCheck
+  checkProfile: ProfileSchemaCheck,
+  display: FindingDisplay
 ): Promise<SkProfileFinding[]> {
-  const schema = await schemaFindings(profiles, checkProfile);
-  const parseErrors = parseErrorFindings(profiles);
+  const schema = await schemaFindings(profiles, checkProfile, display);
+  const parseErrors = parseErrorFindings(profiles, display);
   const handoff = checkHandoffs(profiles);
-  const references = await checkReferences(profiles, manifest.doctrineRoot, manifest.activationConfigPath);
+  const references = await checkReferences(profiles, manifest.doctrineRoot, activationInput(manifest, display));
   const contextSources = checkContextSources(profiles, manifest.doctrineRoot);
   const identity = checkIdentity(profiles);
-  const projection = await projectionFindings(profiles, manifest);
+  const projection = await projectionFindings(profiles, manifest, display);
   return [...schema, ...parseErrors, ...handoff, ...references, ...contextSources, ...identity, ...projection];
 }
 
@@ -166,7 +209,20 @@ function summarize(findings: readonly SkProfileFinding[], profileCount: number):
 export class SpecKittyProfileAdapter {
   readonly name = "spec-kitty-profile";
 
-  async run(manifest: SkProfileManifest, _options?: RunOptions): Promise<AdapterResult> {
+  /**
+   * #241: the manifest is shape-checked first (PD-15), so a library caller
+   * gets the same typed, pathless error as the CLI. Findings show path values
+   * through `options` (PD-7); without options, as the run manifest holds them
+   * through `defaultDisplayPath`, which folds absolute paths (BD-12). A run
+   * that grades no profile and would otherwise PASS throws
+   * `SkProfileNoProfilesError` (FR-015, PD-10); every earlier error wins.
+   */
+  async run(manifest: SkProfileManifest, options?: RunOptions): Promise<AdapterResult> {
+    checkSkProfileManifestInput(manifest);
+    const display: FindingDisplay = {
+      written: options?.written ?? manifest,
+      displayPath: options?.displayPath ?? defaultDisplayPath,
+    };
     const checkProfile = prepareProfileSchema(manifest.schemaPath, manifest.schemaSha);
     const profiles = await loadProfileSet(manifest.profilesDir);
     validateManifest(
@@ -174,8 +230,9 @@ export class SpecKittyProfileAdapter {
       profiles.map((profile) => profile.profileId)
     );
 
-    const findings = await collectFindings(profiles, manifest, checkProfile);
+    const findings = await collectFindings(profiles, manifest, checkProfile, display);
     const ok = findings.every((finding) => finding.severity !== "error");
+    if (profiles.length === 0 && ok) throw new SkProfileNoProfilesError();
     const cases = buildCases(manifest.cases, findings);
 
     return { ok, summary: summarize(findings, profiles.length), findings, cases };
