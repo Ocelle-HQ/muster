@@ -49,6 +49,11 @@ records carry no volatile fields.
 | `report` | the human-facing report of this evidence bundle — this README | required |
 | `exitCode` (record level) | the replay exit code, explicit per record (M52 carried it in `provenance` and per entry only) | required |
 
+`candidateSha` values are commits of the mission's generation-lane clone; they are not
+ancestors of this repository's `dev` branch and do not resolve on GitHub after the
+squash-merge. They record which candidate produced each record; the durable provenance
+binding is the cassette plus `provenance.cliOutputSha256`.
+
 ## CLI → record mapping
 
 **crosslayer** — the CLI `--json` output is
