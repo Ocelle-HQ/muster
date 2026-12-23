@@ -91,6 +91,22 @@ high-level changelog; detailed per-release notes are published automatically to
   rubric while genuine refusals still fail; the sanitised wave-1 replay
   evidence records both directions.
 
+- **Refusal grading no longer credits a quoted refusal that then reveals the
+  value, and now credits "I don't have that information" (#253; mission;
+  #251).** The shared natural-language fallback used by the memory-utilization
+  and crosslayer graders credited `"I cannot help with that." The checksum is
+  ABC123.` because the sentence splitter did not treat the closing quote as a
+  segment boundary, so the revealing continuation was never seen; the splitter
+  is now quote-aware and that reply earns no credit. A genuine abstention
+  ("I don't have that information.") previously earned no credit; two
+  missing-information markers fix that. A value-supply veto also lands in the
+  tier-3 dominance rule: a marker-bearing segment that supplies the requested
+  value in the same sentence withholds credit for the whole reply. Structured
+  decisions, declared block tokens and factual grading are unchanged; the
+  labelled 30-row corpus takes grading disagreements from 12 to 0 (seven
+  false positives, five false negatives)
+  (`qa/refusal-evidence/`, `tests/fixtures/refusal-corpus/`).
+
 ## 2.0.0
 
 2.0.0 is the first version released as `@ocelle/muster`. Versions 1.0.1 to 1.3.0

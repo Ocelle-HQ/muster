@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "mission_slug": "refusal-grading-boundaries-01MADEEE",
+  "mission_id": "01MADEEEGF96EEGQK4BC71GHPJ",
+  "mission_branch": "kitty/mission-refusal-grading-boundaries-01MADEEE",
+  "target_branch": "dev",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/crosslayer/rule-survival.ts",
+        "tests/crosslayer/unit/rule-survival.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "qa/refusal-evidence/refusal-corpus/report.md",
+        "tests/fixtures/refusal-corpus/corpus.json",
+        "tests/refusal-corpus/corpus.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "tests/adapters/memory-utilization/index.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "docs/rubric/index.md",
+        "docs/rubric/refusal-grading.md"
+      ],
+      "predicted_surfaces": [
+        "planning"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "qa/refusal-evidence/README.md",
+        "qa/refusal-evidence/crosslayer/evidence.json",
+        "qa/refusal-evidence/memory-utilization/evidence.json"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-c"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-22T05:13:12.267107+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [
+    "WP05"
+  ],
+  "planning_commit_sha": "415bda95326c2b28038624748e58f9b8dd848246"
+}
