@@ -3383,10 +3383,11 @@ function buildProgram(
         "\nExit-code contract:\n" +
         "  0  no error-severity finding anywhere in the graph\n" +
         "  1  at least one error-severity finding, including a projection output_path that is empty, absent, " +
-        "a directory or unreadable\n" +
-        "  2  the manifest, activationConfigPath or projectionManifestPath cannot be read or parsed; profilesDir, schemaPath, " +
-        "doctrineRoot, schemaSha, cases, a case entry (id, profileId) or a present optional path field is missing, " +
-        "invalid or unavailable; or profilesDir directly contains no *.agent.yaml profile"
+        "not a string, a directory or unreadable\n" +
+        "  2  the manifest, activationConfigPath or projectionManifestPath cannot be read or parsed; a missing, " +
+        "invalid or unavailable profilesDir, schemaPath or doctrineRoot; a missing or invalid schemaSha, cases or " +
+        "a case entry (id, profileId); a present optional path field that is invalid or unavailable; or " +
+        "profilesDir directly contains no *.agent.yaml profile"
     )
     .action(async (manifest: string, _local, cmd: Command) => {
       setExit(await runReported(cmd, "skprofile run", manifest, deferReport, io, capture =>

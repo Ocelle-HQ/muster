@@ -225,7 +225,7 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
     }
     expect(help).toMatch(/2 .*case entry/);
     expect(help).toMatch(/2 .*directly contains no \*\.agent\.yaml profile/);
-    expect(help).toMatch(/1 .*output_path that is empty, absent, a directory or unreadable/);
+    expect(help).toMatch(/1 .*output_path that is empty, absent, not a string, a directory or unreadable/);
     expect(help).not.toMatch(/was 0|previously/i);
   });
 
