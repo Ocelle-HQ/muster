@@ -184,7 +184,7 @@ absorbed into this guide as settled behavior. §1.3 above captured the
 divergence live: the identical unreachable-endpoint condition returns `1`
 from `skills run` and `2` from `behave run` in the same evidence block.
 
-For `skprofile`, exit 0 means the static checks passed, 1 means a conformance failure, and 2 means an execution or input error. A missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot` is an input error: exit 2 with a stderr line that names the field. It uses no endpoint. For `memory-utilization`, exit 0 means the behavioral suite passed, 1 means a case failed, and 2 means an input or execution error. An errored provider trial counts as failed.
+For `skprofile`, exit 0 means the static checks passed, 1 means a conformance failure, and 2 means an execution or input error. These are input errors, exit 2 with one stderr line: a manifest, `activationConfigPath` or `projectionManifestPath` file that cannot be read or parsed; a missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot`; a missing or invalid `schemaSha`, `cases` or case entry (`id`, `profileId`); a present but invalid or unavailable `activationConfigPath` or `projectionManifestPath`; and a `profilesDir` with no `*.agent.yaml` profile directly in it. A projection `output_path` that is empty, absent, not a string, a directory or unreadable is an error finding: exit 1. It uses no endpoint. For `memory-utilization`, exit 0 means the behavioral suite passed, 1 means a case failed, and 2 means an input or execution error. An errored provider trial counts as failed.
 
 ## 4. Upstream programme inventory
 

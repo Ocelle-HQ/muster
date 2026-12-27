@@ -90,7 +90,7 @@ Re-derived from the landed tree (post-guard-insertion anchors):
 |---|---|---|
 | all cases conform | 0 | `doA2aRun` (`src/cli/index.ts:1950-1992`) |
 | any case failed — including invalid-input | 1 | `failed` (`src/adapters/a2a/index.ts:637`) via `erroredResult` (`src/adapters/a2a/index.ts:131`) |
-| manifest load/run error (ExecutionError raised) | 2 | `ExecutionError` (`src/cli/index.ts:1980-1982`) thrown, caught by the handler at `exitCode = 2;` (`src/cli/index.ts:3549`) |
+| manifest load/run error (ExecutionError raised) | 2 | `ExecutionError` (`src/cli/index.ts:1980-1982`) thrown, caught by the handler at `exitCode = 2;` (`src/cli/index.ts:3550`) |
 | single-file unparseable card | 1 | guard at `parseAgentCardResult` (`src/cli/index.ts:549-555`) |
 
 Per-case fixture read failures are failed cases, not manifest errors: the

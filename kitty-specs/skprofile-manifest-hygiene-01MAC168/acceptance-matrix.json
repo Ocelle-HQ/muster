@@ -1,0 +1,189 @@
+{
+  "mission_slug": "skprofile-manifest-hygiene-01MAC168",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: hygiene-errors,manifest-input. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:08.321387+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: manifest-input,manifest. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:12.431110+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: manifest-input,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:16.575118+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: manifest-input,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:20.659590+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: optional-files,references,projection. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:24.779401+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: optional-files,references,projection. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:28.880205+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:33.009257+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: references,projection,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:37.128739+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: manifest-input,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:41.240647+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Verify FR-010 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:45.328305+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Verify FR-011 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: profile-findings,fixtures. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:49.416353+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Verify FR-012 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: profile-findings,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:53.526756+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Verify FR-013 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:04:57.630309+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-014",
+      "description": "Verify FR-014 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: projection,optional-files. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:05:01.724168+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-015",
+      "description": "Verify FR-015 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: profile-findings,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:05:05.831172+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-016",
+      "description": "Verify FR-016 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: hygiene-errors,hygiene-cli. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:05:09.957528+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-017",
+      "description": "Verify FR-017 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: profile-findings,references. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:05:14.121345+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-018",
+      "description": "Verify FR-018 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "tests/skprofile: cli-help,docs-review. Linux full suite at 5e8393d: 212/212 test files passed, build and both typechecks ok; independent Opus WP review approved",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-21T14:05:18.274080+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

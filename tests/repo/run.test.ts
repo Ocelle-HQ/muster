@@ -417,3 +417,22 @@ it("pins repo mode: a whitespace-only skprofile.doctrineRoot fails capture as mi
   expect(result.stderr).toContain('Repository input "profile/  "');
   expect(result.stderr).toContain("is missing or inaccessible");
 });
+
+// #241 C-003 (PD-14): repo mode runs the same skprofile checks with the
+// adapter's stderr dropped, so these inputs now end at exit 2 as an
+// operational failure instead of a PASS or a report publication failure.
+it("pins repo mode: a blank skprofile case id exits 2 (#241, was 0)", async () => {
+  const result = await skprofileWithDoctrineRoot(manifest => { manifest.cases = [{ id: "  " }]; });
+  expect(result.status).toBe(2);
+});
+
+it("pins repo mode: a skprofile profilesDir with no *.agent.yaml exits 2 (#241, was 0)", async () => {
+  const result = await skprofileWithDoctrineRoot(manifest => { manifest.profilesDir = "./doctrine/directives"; });
+  expect(result.status).toBe(2);
+});
+
+it("pins repo mode: skprofile cases [{}] exits 2 without a report publication failure (#241)", async () => {
+  const result = await skprofileWithDoctrineRoot(manifest => { manifest.cases = [{}]; });
+  expect(result.status).toBe(2);
+  expect(result.stderr).not.toContain("report publication failed");
+});

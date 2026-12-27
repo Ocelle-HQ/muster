@@ -18,6 +18,7 @@ import { stringify } from "yaml";
 
 import { createSpecKittyProfileAdapter } from "../../src/adapters/spec-kitty-profile/index.js";
 import {
+  SkProfileManifestInputError,
   SkProfilePathUnavailableError,
   SkProfileSchemaDigestError,
   type SkProfilePathField,
@@ -211,7 +212,10 @@ describe("unchanged adapter behaviour around the new errors (T013)", () => {
     const root = await makeTmpDir();
     const error = await runFailure(root, { doctrineRoot: "./missing-doctrine", cases: [] });
     expect(error).not.toBeInstanceOf(SkProfilePathUnavailableError);
-    expect((error as Error).message).toBe("spec-kitty-profile manifest: cases must be a non-empty array");
+    expect(error).toBeInstanceOf(SkProfileManifestInputError);
+    expect((error as Error).message).toBe(
+      'spec-kitty-profile manifest: field "cases" must be a non-empty list (found: empty list)'
+    );
   });
 
   it("a missing <doctrineRoot>/tactics subtree is still an empty listing, not an error", async () => {

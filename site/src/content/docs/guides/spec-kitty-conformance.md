@@ -80,7 +80,7 @@ MUSTER_ENDPOINT=http://127.0.0.1:9/v1 muster behave run examples/behave/manifest
 echo $?   # 2
 ```
 
-For `skprofile`, static checks pass with exit 0, conformance failures return 1, and input or execution errors return 2. A missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot` is an input error: exit 2 with a stderr line that names the field. For `memory-utilization`, a passing suite returns 0, a failed case returns 1, and input or execution errors return 2. An errored provider trial counts as failed.
+For `skprofile`, static checks pass with exit 0, conformance failures return 1, and input or execution errors return 2. These are input errors, exit 2 with one stderr line: a manifest, `activationConfigPath` or `projectionManifestPath` file that cannot be read or parsed; a missing, invalid or unavailable `profilesDir`, `schemaPath` or `doctrineRoot`; a missing or invalid `schemaSha`, `cases` or case entry (`id`, `profileId`); a present but invalid or unavailable `activationConfigPath` or `projectionManifestPath`; and a `profilesDir` with no `*.agent.yaml` profile directly in it. A projection `output_path` that is empty, absent, not a string, a directory or unreadable is an error finding: exit 1. For `memory-utilization`, a passing suite returns 0, a failed case returns 1, and input or execution errors return 2. An errored provider trial counts as failed.
 
 ## Upstream programme inventory
 

@@ -180,9 +180,14 @@ describe("checkSkProfileManifestInput: pass cases", () => {
     expect(checkSkProfileManifestInput(parsed)).toBe(parsed);
   });
 
-  it("does not check fields outside the three paths", () => {
+  it("rejects a manifest holding only the three paths at schemaSha", () => {
     const manifest = { profilesDir: "p", schemaPath: "s", doctrineRoot: "d" };
-    expect(checkSkProfileManifestInput(manifest)).toBe(manifest);
+    const error = caught(() => checkSkProfileManifestInput(manifest)) as SkProfileManifestInputError;
+    expect(error).toBeInstanceOf(SkProfileManifestInputError);
+    expect(error.field).toBe("schemaSha");
+    expect(error.message).toBe(
+      'spec-kitty-profile manifest: field "schemaSha" must be a non-blank string (found: missing)'
+    );
   });
 });
 
@@ -337,5 +342,147 @@ describe("classifyFsError", () => {
 
   it("reads .code from a plain object too", () => {
     expect(classifyFsError({ code: "ENOENT" }, "file")).toBe("absent");
+  });
+});
+
+// ─── #241: the full shape check ─────────────────────────────────────────────
+
+const P = "spec-kitty-profile manifest:";
+
+function inputError(manifest: unknown): SkProfileManifestInputError {
+  const error = caught(() => checkSkProfileManifestInput(manifest));
+  expect(error).toBeInstanceOf(SkProfileManifestInputError);
+  return error as SkProfileManifestInputError;
+}
+
+function expectLine(patch: Record<string, unknown>, field: string, line: string): void {
+  const error = inputError({ ...goodManifest(), ...patch });
+  expect(error.field).toBe(field);
+  expect(error.message).toBe(`${P} ${line}`);
+}
+
+const WRONG_STRINGS: ReadonlyArray<[unknown, string]> = [
+  [null, "null"],
+  [7, "number"],
+  [5n, "number"],
+  [false, "boolean"],
+  [["a"], "list"],
+  [{ a: 1 }, "mapping"],
+  ["", "blank string"],
+  [" \t ", "blank string"],
+];
+
+describe("checkSkProfileManifestInput: schemaSha (L3)", () => {
+  it.each([[undefined, "missing"], ...WRONG_STRINGS] as ReadonlyArray<[unknown, string]>)("%s", (value, word) => {
+    expectLine({ schemaSha: value }, "schemaSha", `field "schemaSha" must be a non-blank string (found: ${word})`);
+  });
+});
+
+describe("checkSkProfileManifestInput: cases (L4)", () => {
+  it.each([
+    [undefined, "missing"],
+    [null, "null"],
+    [3, "number"],
+    [true, "boolean"],
+    ["abc", "string"],
+    ["", "string"],
+    [{ id: "c1" }, "mapping"],
+    [[], "empty list"],
+  ] as ReadonlyArray<[unknown, string]>)("%s", (value, word) => {
+    expectLine({ cases: value }, "cases", `field "cases" must be a non-empty list (found: ${word})`);
+  });
+});
+
+describe("checkSkProfileManifestInput: case entries (L5)", () => {
+  it.each([
+    [null, "null"],
+    [1, "number"],
+    [true, "boolean"],
+    ["abc", "string"],
+    [["a"], "list"],
+  ] as ReadonlyArray<[unknown, string]>)("L5a entry %s", (value, word) => {
+    expectLine({ cases: [value] }, "cases[0]", `field "cases[0]" must be a mapping (found: ${word})`);
+  });
+
+  it.each([[undefined, "missing"], ...WRONG_STRINGS] as ReadonlyArray<[unknown, string]>)("L5b id %s", (value, word) => {
+    expectLine(
+      { cases: [{ id: "ok" }, { id: value }] },
+      "cases[1].id",
+      `field "cases[1].id" must be a non-blank string (found: ${word})`
+    );
+  });
+
+  it("L5b an empty mapping entry lacks id", () => {
+    expectLine({ cases: [{}] }, "cases[0].id", 'field "cases[0].id" must be a non-blank string (found: missing)');
+  });
+
+  it.each(WRONG_STRINGS)("L5c profileId %s", (value, word) => {
+    expectLine(
+      { cases: [{ id: "a", profileId: value }] },
+      "cases[0].profileId",
+      `field "cases[0].profileId" must be a non-blank string (found: ${word})`
+    );
+  });
+});
+
+describe("checkSkProfileManifestInput: optional path fields (L6)", () => {
+  for (const field of ["activationConfigPath", "projectionManifestPath"] as const) {
+    it.each(WRONG_STRINGS)(`${field} %s`, (value, word) => {
+      expectLine({ [field]: value }, field, `field "${field}" must be a non-empty path string (found: ${word})`);
+    });
+  }
+});
+
+describe("checkSkProfileManifestInput: FR-009 order", () => {
+  const both = { activationConfigPath: 1, projectionManifestPath: 2 };
+  it.each([
+    ["schemaSha before cases", { schemaSha: 1, cases: [] }, "schemaSha"],
+    ["cases[0] before activationConfigPath", { cases: ["x"], ...both }, "cases[0]"],
+    ["cases[0] before cases[1]", { cases: ["x", "y"] }, "cases[0]"],
+    ["id before profileId", { cases: [{ id: 1, profileId: 2 }] }, "cases[0].id"],
+    ["earlier profileId before later id", { cases: [{ id: "a", profileId: 2 }, { id: 3 }] }, "cases[0].profileId"],
+    ["activationConfigPath before projectionManifestPath", both, "activationConfigPath"],
+    ["a required path still wins", { doctrineRoot: null, schemaSha: 1, cases: [], ...both }, "doctrineRoot"],
+  ] as ReadonlyArray<[string, Record<string, unknown>, string]>)("%s", (_label, patch, field) => {
+    expect(inputError({ ...goodManifest(), ...patch }).field).toBe(field);
+  });
+});
+
+describe("checkSkProfileManifestInput: #241 no value echo", () => {
+  it.each([
+    ["schemaSha", { schemaSha: { secret: "zzz-sentinel" } }],
+    ["cases", { cases: "zzz-sentinel" }],
+    ["cases entry", { cases: ["zzz-sentinel"] }],
+    ["case id", { cases: [{ id: ["zzz-sentinel"] }] }],
+    ["case profileId", { cases: [{ id: "a", profileId: { "zzz-sentinel": 1 } }] }],
+    ["activationConfigPath", { activationConfigPath: ["zzz-sentinel"] }],
+  ] as ReadonlyArray<[string, Record<string, unknown>]>)("%s", (_label, patch) => {
+    expect(inputError({ ...goodManifest(), ...patch }).message).not.toContain("zzz-sentinel");
+  });
+});
+
+describe("checkSkProfileManifestInput: #241 accepted manifests", () => {
+  it("accepts extra keys, an omitted or undefined optional field and any version", () => {
+    const manifest = {
+      ...goodManifest(),
+      version: 7,
+      extra: null,
+      activationConfigPath: undefined,
+      cases: [{ id: "a", note: 1, profileId: undefined }, { id: "b", profileId: "p" }],
+    };
+    expect(checkSkProfileManifestInput(manifest)).toBe(manifest);
+  });
+
+  it("accepts the shipped example manifest raw and after resolveSkProfileManifestPaths", () => {
+    const exampleDir = join(repoRoot, "examples", "skprofile");
+    const parsed: unknown = parseYaml(readFileSync(join(exampleDir, "manifest.yaml"), "utf8"));
+    const resolved = resolveSkProfileManifestPaths(checkSkProfileManifestInput(parsed), exampleDir);
+    expect(checkSkProfileManifestInput(resolved)).toBe(resolved);
+  });
+
+  it("accepts a resolved manifest that omits both optional fields (PD-2)", () => {
+    const resolved = resolveSkProfileManifestPaths(checkSkProfileManifestInput(goodManifest()), join("base", "dir"));
+    expect(Object.hasOwn(resolved, "activationConfigPath")).toBe(true);
+    expect(checkSkProfileManifestInput(resolved)).toBe(resolved);
   });
 });

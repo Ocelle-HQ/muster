@@ -55,6 +55,23 @@ high-level changelog; detailed per-release notes are published automatically to
   blank `profilesDir` moves from exit 0 (a false PASS) to exit 2. The `--help`
   exit-code text and the Spec Kitty conformance guides describe the new
   behavior. A valid manifest behaves as before.
+- **`skprofile run` now rejects the remaining malformed manifest input and
+  stops printing full local paths (#241).** A malformed `schemaSha`, `cases`
+  or case entry (`id`, `profileId`), and a present but invalid or unavailable
+  `activationConfigPath` or `projectionManifestPath`, exit 2 with one stderr
+  line that names the field. Errors and findings show paths as written, and an
+  absolute one as `[absolute path]`. Findings now quote profile and output
+  paths as the manifest writes them (before, output showed the full resolved
+  path and reports a project-relative one). Parser and system error text is no
+  longer printed: messages name the field or file and a short reason, with line
+  and column for YAML where known, and an unexpected error shows at most its
+  code or class. YAML warnings no longer reach stderr. Exit codes change as
+  follows: a case list such as `[abc]`, `[{}]` or one with a numeric or blank
+  `id`, and a `profilesDir` with no `*.agent.yaml` profile directly in it, move
+  from 0 to 2; a projection `output_path` that is empty, absent, not a string, a
+  directory or unreadable moves from 2 to 1, as a `projection-output-missing`
+  error finding. In `muster run`, a blank case `id` and a `profilesDir` with no
+  profile also move from 0 to 2.
 - **Concise correct answers now credit in the memory-utilization example's
   grading (#229; mission; #226).** QA-005's short correct answers (a region,
   a timestamp, a job name on their own) scored as failures because the probe

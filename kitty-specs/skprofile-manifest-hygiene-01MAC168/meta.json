@@ -1,0 +1,32 @@
+{
+  "accept_commit": "91780324a3efa4142d20cbd40ace08df9e4159e8",
+  "acceptance_history": [
+    {
+      "accept_commit": "91780324a3efa4142d20cbd40ace08df9e4159e8",
+      "acceptance_mode": "local",
+      "accepted_at": "2026-12-21T14:05:30.277464+00:00",
+      "accepted_by": "claude",
+      "accepted_from_commit": "4f0876518b1bcbb56788624c4d91bb7839002e77"
+    }
+  ],
+  "acceptance_mode": "local",
+  "accepted_at": "2026-12-21T14:05:30.277464+00:00",
+  "accepted_by": "claude",
+  "accepted_from_commit": "4f0876518b1bcbb56788624c4d91bb7839002e77",
+  "coordination_branch": "kitty/mission-skprofile-manifest-hygiene-01MAC168",
+  "created_at": "2026-12-21T10:08:40.229714+00:00",
+  "flattened": false,
+  "friendly_name": "skprofile manifest hygiene",
+  "mission_id": "01MAC16822VCZDW8R3BXZ9BTKY",
+  "mission_number": null,
+  "mission_slug": "skprofile-manifest-hygiene-01MAC168",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "Follow-up to the required-path-field fix: cases, schemaSha, manifest read errors and the optional path fields still produce raw internal errors or full local paths.",
+  "purpose_tldr": "Every bad field in a Spec Kitty profile manifest fails with a controlled, field-named diagnostic that leaks no absolute path.",
+  "slug": "skprofile-manifest-hygiene-01MAC168",
+  "target_branch": "fix/241-skprofile-manifest-hygiene",
+  "topology": "coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-21T12:10:23.748070+00:00"
+}

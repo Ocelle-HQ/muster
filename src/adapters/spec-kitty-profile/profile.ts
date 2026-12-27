@@ -16,7 +16,13 @@ import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
-import { classifyFsError, SkProfilePathUnavailableError } from "./input-errors.js";
+import {
+  classifyFsError,
+  parseProblem,
+  profileReadProblem,
+  SkProfilePathUnavailableError,
+  yamlErrorPosition,
+} from "./input-errors.js";
 import { compareStrings } from "./manifest.js";
 
 const AGENT_YAML_SUFFIX = ".agent.yaml";
@@ -148,16 +154,25 @@ function fileNameStemOf(filePath: string): string {
  * read/parse failure returns a record with `parseError` set, `fileNameStem`
  * still computed (needed by identity checks later), and every list field
  * `[]`.
+ *
+ * #241 (FR-012): `parseError` is a pathless reason the adapter puts after the
+ * profile's label: `is unavailable: <reason>` for a read failure (#236's
+ * classification, no errno text), or `could not be parsed as YAML` plus the
+ * line and column when the parser gives them (no parser text, no code frame).
  */
 export async function loadAgentProfile(filePath: string): Promise<AgentProfile> {
   const fileNameStem = fileNameStemOf(filePath);
+  let content: string;
+  try {
+    content = (await readReportInput(filePath, "checked-file")).toString("utf8");
+  } catch (error) {
+    return emptyProfileWithError(filePath, fileNameStem, profileReadProblem(classifyFsError(error, "file")));
+  }
   let raw: unknown;
   try {
-    const content = (await readReportInput(filePath, "checked-file")).toString("utf8");
-    raw = parseYaml(content);
+    raw = parseYaml(content, { logLevel: "error" });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return emptyProfileWithError(filePath, fileNameStem, message);
+    return emptyProfileWithError(filePath, fileNameStem, parseProblem(yamlErrorPosition(error)));
   }
   return parsedYamlToProfile(filePath, fileNameStem, raw);
 }

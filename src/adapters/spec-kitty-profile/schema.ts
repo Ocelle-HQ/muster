@@ -23,6 +23,7 @@ import { parse as parseYaml } from "yaml";
 import { err, type SkProfileFinding } from "./findings.js";
 import {
   classifyFsError,
+  SkProfileManifestValueError,
   SkProfilePathUnavailableError,
   SkProfileSchemaDigestError,
 } from "./input-errors.js";
@@ -66,7 +67,7 @@ const trustedDigests: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 ]);
 
 export type ProfileSchemaCheck = (
-  rawProfileYaml: unknown, filePath: string, profileId: string
+  rawProfileYaml: unknown, label: string, profileId: string
 ) => SkProfileFinding[];
 
 /**
@@ -79,7 +80,7 @@ export type ProfileSchemaCheck = (
  */
 export function prepareProfileSchema(schemaPath: string, schemaSha: string): ProfileSchemaCheck {
   const accepted = trustedDigests.get(schemaSha);
-  if (accepted === undefined) throw new Error(`unknown schemaSha: ${schemaSha}; use a supported upstream commit`);
+  if (accepted === undefined) throw new SkProfileManifestValueError("unknown-schema-sha", [schemaSha]);
   let bytes: Buffer;
   try {
     bytes = readReportInputSync(schemaPath, "fixture");
@@ -89,16 +90,16 @@ export function prepareProfileSchema(schemaPath: string, schemaSha: string): Pro
   const digest = createHash("sha256").update(bytes).digest("hex");
   if (!accepted.has(digest)) throw new SkProfileSchemaDigestError(digest, schemaSha);
   const ajv = new Ajv2020({ allErrors: true, strict: false }) as AjvInstance;
-  const validate = ajv.compile(parseYaml(bytes.toString("utf8")));
+  const validate = ajv.compile(parseYaml(bytes.toString("utf8"), { logLevel: "error" }));
   const normative = schemaNormativeSource(schemaSha);
-  return (rawProfileYaml, filePath, profileId) => {
+  return (rawProfileYaml, label, profileId) => {
     if (validate(rawProfileYaml)) return [];
     return (validate.errors ?? []).map((ajvError) =>
       err(
         "schema-conformance-violation",
         profileId,
         ajvError.instancePath.trim().length > 0 ? ajvError.instancePath.trim() : "(root)",
-        `${filePath}: ${ajvError.message ?? "schema validation failed"}`,
+        `${label}: ${ajvError.message ?? "schema validation failed"}`,
         normative
       )
     );

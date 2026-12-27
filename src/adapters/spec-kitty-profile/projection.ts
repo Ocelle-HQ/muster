@@ -31,10 +31,15 @@
 
 import { readReportInput, readReportInputSync } from "../../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 
 import { err, warn, type SkProfileFinding } from "./findings.js";
+import {
+  classifyFsError,
+  defaultDisplayPath,
+  SkProfileFileParseError,
+  SkProfilePathUnavailableError,
+} from "./input-errors.js";
 import type { AgentProfile } from "./profile.js";
 import { RUBRIC_CITATION } from "./rubric.js";
 
@@ -44,16 +49,18 @@ export interface ProjectionEntry {
   readonly source_layer: string;
   readonly tool_key: string;
   readonly output_path: string;
+  /**
+   * `output_path` as written in the projection manifest ("" when absent or
+   * not a string). The loader always sets it; optional for hand-built
+   * entries, which are checked and shown by `output_path`.
+   */
+  readonly written_output_path?: string;
   readonly format: string;
   readonly file_hash: string;
   /** Provenance only — recorded on the machine that ran the projector. Never used for matching. */
   readonly source_path: string;
   readonly source_hash: string;
   readonly projection_version: number;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,11 +84,13 @@ function resolveOutputPath(outputPath: string, projectRoot: string): string {
 
 function toProjectionEntry(raw: unknown, projectRoot: string): ProjectionEntry | undefined {
   if (!isRecord(raw)) return undefined;
+  const writtenOutputPath = stringField(raw, "output_path");
   return {
     profile_urn: stringField(raw, "profile_urn"),
     source_layer: stringField(raw, "source_layer"),
     tool_key: stringField(raw, "tool_key"),
-    output_path: resolveOutputPath(stringField(raw, "output_path"), projectRoot),
+    output_path: resolveOutputPath(writtenOutputPath, projectRoot),
+    written_output_path: writtenOutputPath,
     format: stringField(raw, "format"),
     file_hash: stringField(raw, "file_hash"),
     source_path: stringField(raw, "source_path"),
@@ -93,14 +102,15 @@ function toProjectionEntry(raw: unknown, projectRoot: string): ProjectionEntry |
 /**
  * Read and `JSON.parse` the projection manifest at `path` (genuinely JSON,
  * not YAML — verified against the real `.kittify/agent_profiles_manifest.
- * json` shape). Throws a plain `Error` on read/parse failure — the CLI layer
- * maps this to exit code 2 (Scenario 14); this module never attempts that
- * mapping itself.
+ * json` shape). A failed read or parse throws a path-free typed error naming
+ * `projectionManifestPath` (#241), with the native error on `cause` — the CLI
+ * layer maps this to exit code 2 (Scenario 14); this module never attempts
+ * that mapping itself.
  *
  * Every entry's `output_path` is resolved here, once, against `path`'s own
  * parent directory's parent (rubric §7.2) — so every `ProjectionEntry`
- * `checkProjectionDrift` ever sees already carries an absolute, existence-
- * checkable `output_path`.
+ * `checkProjectionDrift` sees from here already carries an absolute, readable-
+ * or-not `output_path`, next to the written value.
  */
 export async function loadProjectionManifest(
   path: string
@@ -109,17 +119,15 @@ export async function loadProjectionManifest(
   try {
     raw = (await readReportInput(path, "manifest")).toString("utf8");
   } catch (error) {
-    throw new Error(
-      `spec-kitty-profile projection manifest: could not read "${path}": ${errorMessage(error)}`
-    );
+    throw new SkProfilePathUnavailableError("projectionManifestPath", classifyFsError(error, "file"), {
+      cause: error,
+    });
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error(
-      `spec-kitty-profile projection manifest: could not parse "${path}" as JSON: ${errorMessage(error)}`
-    );
+    throw new SkProfileFileParseError("projectionManifestPath", "JSON", undefined, { cause: error });
   }
   const projectRoot = dirname(dirname(path));
   const rawEntries = isRecord(parsed) && Array.isArray(parsed["entries"]) ? parsed["entries"] : [];
@@ -129,8 +137,8 @@ export async function loadProjectionManifest(
   return { entries };
 }
 
-function sha256HexOfFile(path: string): string {
-  return createHash("sha256").update(readReportInputSync(path, "checked-file")).digest("hex");
+function sha256Hex(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 /** Which recorded hash(es) differ from their independently recomputed value — empty when clean. */
@@ -145,7 +153,7 @@ function driftedHashNames(
   return drifted;
 }
 
-/** rubric §7.2: no matching entry at all, or a matched entry whose `output_path` is missing — reported identically. */
+/** rubric §7.2: no matching entry at all, or a matched entry whose `output_path` is unavailable — the same finding kind. */
 function missingOutputFinding(profileId: string, detail: string): SkProfileFinding {
   return err(
     "projection-output-missing",
@@ -156,10 +164,32 @@ function missingOutputFinding(profileId: string, detail: string): SkProfileFindi
   );
 }
 
+/**
+ * The entry's projected output, read once; or what is wrong with it, worded to
+ * follow "output_path". A blank written value is not read: it would resolve to
+ * the project root.
+ */
+function readProjectedOutput(
+  entry: ProjectionEntry,
+  displayPath: (value: string) => string
+): { bytes: Buffer } | { problem: string } {
+  const written = entry.written_output_path ?? entry.output_path;
+  if (written.trim() === "") return { problem: "is empty, absent or not a string" };
+  try {
+    return { bytes: readReportInputSync(entry.output_path, "checked-file") };
+  } catch (error) {
+    const reason = classifyFsError(error, "file");
+    if (reason === "absent") return { problem: `${displayPath(written)} does not exist on disk` };
+    if (reason === "is-a-directory") return { problem: `${displayPath(written)} is a directory, not a file` };
+    return { problem: `${displayPath(written)} cannot be read` };
+  }
+}
+
 /** One profile's projection-drift check against the already-resolved `entries` set. */
 function checkProfileProjection(
   profile: AgentProfile,
-  byUrn: ReadonlyMap<string, ProjectionEntry>
+  byUrn: ReadonlyMap<string, ProjectionEntry>,
+  displayPath: (value: string) => string
 ): SkProfileFinding[] {
   const urn = `agent_profile:${profile.profileId}`;
   const entry = byUrn.get(urn);
@@ -172,17 +202,15 @@ function checkProfileProjection(
       ),
     ];
   }
-  if (!existsSync(entry.output_path)) {
+  const output = readProjectedOutput(entry, displayPath);
+  if ("problem" in output) {
     return [
-      missingOutputFinding(
-        profile.profileId,
-        `matched projection-manifest entry's output_path "${entry.output_path}" does not exist on disk`
-      ),
+      missingOutputFinding(profile.profileId, `matched projection-manifest entry's output_path ${output.problem}`),
     ];
   }
 
-  const recomputedSourceHash = sha256HexOfFile(profile.filePath);
-  const recomputedFileHash = sha256HexOfFile(entry.output_path);
+  const recomputedSourceHash = sha256Hex(readReportInputSync(profile.filePath, "checked-file"));
+  const recomputedFileHash = sha256Hex(output.bytes);
   const drifted = driftedHashNames(entry, recomputedSourceHash, recomputedFileHash);
   if (drifted.length === 0) return [];
 
@@ -208,10 +236,14 @@ function checkProfileProjection(
  * Profiles with `parseError` set are skipped: they have no valid content to
  * hash meaningfully and are already surfaced via `profile-parse-error`
  * elsewhere.
+ *
+ * `displayPath` renders a written `output_path` in a finding. An output that
+ * cannot be read is a finding for its profile; checking continues (#241).
  */
 export function checkProjectionDrift(
   profiles: readonly AgentProfile[],
-  entries: readonly ProjectionEntry[] | undefined
+  entries: readonly ProjectionEntry[] | undefined,
+  displayPath: (value: string) => string = defaultDisplayPath
 ): SkProfileFinding[] {
   if (entries === undefined) return [];
   const byUrn = new Map(entries.map((entry) => [entry.profile_urn, entry] as const));
@@ -219,7 +251,7 @@ export function checkProjectionDrift(
   const findings: SkProfileFinding[] = [];
   for (const profile of profiles) {
     if (profile.parseError !== undefined) continue;
-    findings.push(...checkProfileProjection(profile, byUrn));
+    findings.push(...checkProfileProjection(profile, byUrn, displayPath));
   }
   return findings;
 }
