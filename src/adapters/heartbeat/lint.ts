@@ -11,7 +11,7 @@
  * - No locale-dependent behaviour anywhere in this module.
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { canonicalJson } from "../../core/canonical-json.js";
 
 // ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ export class ManifestValidationError extends Error {
 export function loadManifest(manifestPath: string): RecurrenceManifest {
   let raw: string;
   try {
-    raw = readFileSync(manifestPath, "utf-8");
+    raw = readReportInputSync(manifestPath, "manifest").toString("utf8");
   } catch (err) {
     throw new ManifestValidationError(
       `Cannot read manifest at ${manifestPath}: ${String(err)}`

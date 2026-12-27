@@ -7,10 +7,15 @@
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkReferences, resolveDoctrineFile } from "../../src/adapters/spec-kitty-profile/references.js";
 import type { AgentProfile } from "../../src/adapters/spec-kitty-profile/profile.js";
+import {
+  SkProfileFileParseError,
+  SkProfilePathUnavailableError,
+} from "../../src/adapters/spec-kitty-profile/input-errors.js";
+import { assertNoPathLeak, assertNoRawErrorText } from "./leak-helper.js";
 
 const tmpDirs: string[] = [];
 
@@ -147,17 +152,19 @@ describe("checkReferences — doctrineRoot itself must exist", () => {
 describe("checkReferences — LOW-C: an unreadable doctrine subtree must error, not degrade to zero findings", () => {
   // Portable cover for the same "only ENOENT means empty" branch: listing a
   // regular file fails with a different error on every platform.
-  it("rethrows when a doctrine subtree cannot be listed for a reason other than being absent", async () => {
+  it("raises doctrineRoot unreadable when a subtree is a file (ENOTDIR)", async () => {
     const root = await makeTmpDir();
     await buildDoctrineTree(root);
     const directivesSubtree = join(root, "directives");
     await rm(directivesSubtree, { recursive: true });
     await writeFile(directivesSubtree, "not a directory\n");
     const p = profile({ profileId: "architect-alphonso", directiveRefs: ["001"] });
-    await expect(checkReferences([p], root)).rejects.toThrow(/ENOTDIR/);
+    const error = await checkReferences([p], root).then(() => undefined, (caught: unknown) => caught);
+    expect(error).toMatchObject({ field: "doctrineRoot", reason: "unreadable" });
+    expect((error as { cause?: { code?: unknown } }).cause?.code).toBe("ENOTDIR");
   });
 
-  it("rethrows when a doctrine subtree exists but is unreadable (EACCES), rather than silently walking as empty", async ({
+  it("raises doctrineRoot unreadable when a subtree is chmod 000 (EACCES), not a silent empty walk", async ({
     skip,
   }) => {
     if (process.platform === "win32" || process.getuid?.() === 0) {
@@ -171,7 +178,7 @@ describe("checkReferences — LOW-C: an unreadable doctrine subtree must error, 
     await chmod(directivesSubtree, 0o000);
     try {
       const p = profile({ profileId: "architect-alphonso", directiveRefs: ["001"] });
-      await expect(checkReferences([p], root)).rejects.toThrow();
+      await expect(checkReferences([p], root)).rejects.toMatchObject({ field: "doctrineRoot", reason: "unreadable" });
     } finally {
       // Restore permissions so afterEach's recursive rm can clean up.
       await chmod(directivesSubtree, 0o755);
@@ -299,5 +306,100 @@ describe("checkReferences — stage 2: activation gating", () => {
     // directive/tactic reference across both profiles is reported inactive.
     const inactive = findings.filter((f) => f.kind === "reference-not-activated");
     expect(inactive).toHaveLength(4);
+  });
+});
+
+async function failureOf(run: Promise<unknown>): Promise<unknown> {
+  return run.then(
+    () => undefined,
+    (caught: unknown) => caught
+  );
+}
+
+describe("checkReferences — activation config read failures are typed and path-free (L7)", () => {
+  const cases = [
+    { name: "missing", make: async (root: string) => join(root, "nope.yaml"), reason: "absent", text: "does not exist" },
+    { name: "directory", make: async (root: string) => root, reason: "is-a-directory", text: "is a directory, not a file" },
+    { name: "NUL", make: async (root: string) => join(root, "a\u0000b.yaml"), reason: "unreadable", text: "cannot be read" },
+  ] as const;
+
+  for (const testCase of cases) {
+    it(`${testCase.name}: activationConfigPath ${testCase.reason}`, async () => {
+      const root = await makeTmpDir();
+      await buildDoctrineTree(root);
+      const error = await failureOf(checkReferences([], root, await testCase.make(root)));
+      expect(error).toBeInstanceOf(SkProfilePathUnavailableError);
+      expect(error).toMatchObject({ field: "activationConfigPath", reason: testCase.reason });
+      const { message } = error as Error;
+      expect(message).toBe(
+        `spec-kitty-profile manifest: field "activationConfigPath" path is unavailable: ${testCase.text}`
+      );
+      assertNoPathLeak(message, root);
+      assertNoRawErrorText(message);
+    });
+  }
+});
+
+describe("checkReferences — activation config that does not parse (L8)", () => {
+  it("raises a YAML parse error with the position only: no path, no parser text, no code frame", async () => {
+    const root = await makeTmpDir();
+    await buildDoctrineTree(root);
+    const activationPath = join(root, "activation.yaml");
+    await writeFile(activationPath, "activated_directives: [secret-token,\n");
+    const error = await failureOf(checkReferences([], root, activationPath));
+    expect(error).toBeInstanceOf(SkProfileFileParseError);
+    expect(error).toMatchObject({ field: "activationConfigPath", format: "YAML", position: { line: 2, column: 1 } });
+    const { message } = error as Error;
+    expect(message).toBe(
+      'spec-kitty-profile manifest: field "activationConfigPath" path could not be parsed as YAML (line 2, column 1)'
+    );
+    expect(message).not.toContain("secret-token");
+    assertNoPathLeak(message, root);
+    assertNoRawErrorText(message);
+  });
+
+  it("an unresolved tag emits no process warning", async () => {
+    const root = await makeTmpDir();
+    await buildDoctrineTree(root);
+    const activationPath = join(root, "activation.yaml");
+    await writeFile(activationPath, "activated_directives: !foo []\n");
+    const emit = vi.spyOn(process, "emitWarning").mockImplementation(() => undefined);
+    try {
+      await checkReferences([], root, activationPath);
+      expect(emit).not.toHaveBeenCalled();
+    } finally {
+      emit.mockRestore();
+    }
+  });
+});
+
+describe("checkReferences — the unrecognized-shape finding shows the path as written (F4)", () => {
+  async function shapeMessage(activation: (path: string) => string | { path: string; shown: string }): Promise<{
+    message: string | undefined;
+    root: string;
+  }> {
+    const root = await makeTmpDir();
+    await buildDoctrineTree(root);
+    const activationPath = join(root, "activation.yaml");
+    await writeFile(activationPath, "unrelated_key: true\n");
+    const findings = await checkReferences([], root, activation(activationPath));
+    return { message: findings[0]?.message, root };
+  }
+  const tail = "exposes neither activated_directives nor activated_tactics";
+
+  it("string form, absolute path: shows [absolute path]", async () => {
+    const { message, root } = await shapeMessage((path) => path);
+    expect(message).toBe(`activation config "[absolute path]" ${tail}`);
+    assertNoPathLeak(message ?? "", root);
+  });
+
+  it("{ path, shown } form: reads path, shows shown (relative)", async () => {
+    const { message } = await shapeMessage((path) => ({ path, shown: '"./activation.yaml"' }));
+    expect(message).toBe(`activation config "./activation.yaml" ${tail}`);
+  });
+
+  it("{ path, shown } form: shows shown (absolute)", async () => {
+    const { message } = await shapeMessage((path) => ({ path, shown: '"[absolute path]"' }));
+    expect(message).toBe(`activation config "[absolute path]" ${tail}`);
   });
 });

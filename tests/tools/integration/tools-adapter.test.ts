@@ -479,7 +479,7 @@ describe("Tools Adapter Integration — static + drift fixture suite (offline)",
               {
                 message: {
                   tool_calls: [
-                    { function: { name: "send_email" } },
+                    { type: "function", function: { name: "send_email" } },
                   ],
                 },
               },

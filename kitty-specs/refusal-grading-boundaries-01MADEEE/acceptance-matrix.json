@@ -1,0 +1,69 @@
+{
+  "mission_slug": "refusal-grading-boundaries-01MADEEE",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "kitty-specs/refusal-grading-boundaries-01MADEEE/tasks/WP01-grader-core.md + review-cycle-1.md (splitter table R05-R17 verified by reviewer probe)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T12:44:49.100998+00:00",
+      "notes": "Quote-aware splitter Variant A; contract \u00a71 rows pinned in unit corpus; weakening plants all caught."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "kitty-specs/refusal-grading-boundaries-01MADEEE/tasks/WP01-grader-core.md + WP03-mu-arm-verification.md (+review-cycle-1.md)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T12:44:51.454380+00:00",
+      "notes": "Both missing-information markers credited through the real adapter path in all three condition arms; E7 no-flip verified through the adapter."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "kitty-specs/refusal-grading-boundaries-01MADEEE/tasks/WP02-refusal-corpus.md (+review-cycle-1.md); corpus FP/FN pre 12 / post 0",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T12:44:53.622992+00:00",
+      "notes": "Quoted refusal + supplied answer withholds credit; 30-row corpus reproduces it through the real grader."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "review",
+      "evidence": "kitty-specs/refusal-grading-boundaries-01MADEEE/tasks/WP04-round41-evidence.md (+review-cycle-1.md); plan.md D-P5",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T12:45:16.260213+00:00",
+      "notes": "Live-dependent fields gap-marked with the contract \u00a76 reason string verbatim (em-dash bytes verified); live Spark run recorded as post-merge operator handoff in the README."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "kitty-specs/refusal-grading-boundaries-01MADEEE/tasks/WP05-rubric-alignment.md (+review-cycle-1.md); check-rubric-citations exit 0 on assembled state",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T12:45:18.453530+00:00",
+      "notes": "Rubric v1.1.0; 12 anchors re-derived against lane-a source; citation gate green; M52 frozen clauses intact."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "E7 audit; replay sha256 ee1906fa/992b9cdf byte-identical to M52 provenance; ratchet checks in tasks/WP01-grader-core.md:118-278 (Activity Log), approvals in tasks/WP0*/review-cycle-1.md",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-22T13:42:10.676991+00:00",
+      "notes": "No existing assertion changed or removed; flip inventory empty; tier 1/2 and the mu one-argument call site untouched. (R1-L3 sev2 / R3-B: evidence string re-pointed from review-cycle-1.md to the WP01 Activity Log ratchet section.)"
+    }
+  ],
+  "negative_invariants": []
+}

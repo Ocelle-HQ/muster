@@ -1,0 +1,89 @@
+{
+  "event_count": 28,
+  "last_event_id": "01MA0VEWQE7SH74DPX7GKV8CCN",
+  "materialized_at": "2026-12-17T01:56:53.102488+00:00",
+  "mission_number": "",
+  "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+  "mission_type": "",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 4,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 1,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0VETWFRX3ZS0KE0EHED5NK",
+      "last_transition_at": "2026-12-17T01:56:51.215295+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP01-config-path-diagnostics/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP01-config-path-diagnostics/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 1,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0VEVGXFDB9J7RRJ0BJVDZ6",
+      "last_transition_at": "2026-12-17T01:56:51.869705+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP02-policy-input-labelling/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP02-policy-input-labelling/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 1,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0VEW46JT1RJD25WS4YMZRV",
+      "last_transition_at": "2026-12-17T01:56:52.486851+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 1,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0VEWQE7SH74DPX7GKV8CCN",
+      "last_transition_at": "2026-12-17T01:56:53.102488+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-cli-recording-diagnostics/.worktrees/cli-recording-diagnostics-01M9ZMJC-coord/kitty-specs/cli-recording-diagnostics-01M9ZMJC/tasks/WP04-recording-guidance/review-cycle-1.md",
+        "reference": "review-cycle://cli-recording-diagnostics-01M9ZMJC/WP04-recording-guidance/review-cycle-1.md",
+        "reviewer": "omp",
+        "verdict": "approved"
+      },
+      "shell_pid": 1485387,
+      "shell_pid_created_at": "1797460175.32"
+    }
+  }
+}

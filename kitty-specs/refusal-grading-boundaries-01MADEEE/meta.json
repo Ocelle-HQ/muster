@@ -1,0 +1,76 @@
+{
+  "accept_commit": "452c36bbca8fbd5e44aae53f3b7dfad02a324c7a",
+  "acceptance_history": [
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:46:10.341251+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "c06ebabb87631f7847a6327dbd930251e59240c5"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:46:33.491513+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "c06ebabb87631f7847a6327dbd930251e59240c5"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:46:59.217730+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "c06ebabb87631f7847a6327dbd930251e59240c5"
+    },
+    {
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:47:36.207531+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "c06ebabb87631f7847a6327dbd930251e59240c5"
+    },
+    {
+      "accept_commit": "417693f875a9bb4f6a8484e31ac8d6b4f3674496",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:54:49.099505+00:00",
+      "accepted_by": "omp",
+      "accepted_from_commit": "83caa7f1ca78ffc038b71ed40ed4ed51a1a396cc"
+    },
+    {
+      "accept_commit": "452c36bbca8fbd5e44aae53f3b7dfad02a324c7a",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-22T12:55:44.595891+00:00",
+      "accepted_by": "omp",
+      "accepted_from_commit": "83caa7f1ca78ffc038b71ed40ed4ed51a1a396cc"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-22T12:55:44.595891+00:00",
+  "accepted_by": "omp",
+  "accepted_from_commit": "83caa7f1ca78ffc038b71ed40ed4ed51a1a396cc",
+  "coordination_branch": "kitty/mission-refusal-grading-boundaries-01MADEEE",
+  "create_return_branch": "dev",
+  "created_at": "2026-12-21T23:19:34.692072+00:00",
+  "flattened": false,
+  "friendly_name": "refusal grading boundaries",
+  "mid8": "01MADEEE",
+  "mission_branch": "kitty/mission-refusal-grading-boundaries-01MADEEE",
+  "mission_id": "01MADEEEGF96EEGQK4BC71GHPJ",
+  "mission_number": null,
+  "mission_slug": "refusal-grading-boundaries-01MADEEE",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances refusal grading boundaries on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "refusal grading boundaries",
+  "slug": "refusal-grading-boundaries-01MADEEE",
+  "status_phase": "1",
+  "target_branch": "dev",
+  "topology": "lanes_with_coord",
+  "topology_decision": {
+    "code_lane_count": 4,
+    "from": "single_branch",
+    "rule": "lanes_with_coord",
+    "target_protected": false,
+    "to": "lanes_with_coord",
+    "wp_count": 5
+  },
+  "topology_settled": true,
+  "topology_source": "default",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-22T05:48:55.002151+00:00"
+}

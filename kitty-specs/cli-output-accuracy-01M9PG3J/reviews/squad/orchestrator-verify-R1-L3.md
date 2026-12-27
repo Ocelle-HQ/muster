@@ -1,0 +1,11 @@
+# Orchestrator verification of R1-L3 (traceability) claims — M42
+
+Verified 2026-12-13 by the orchestrator on branch `feat/cli-output-accuracy` @ 9051f33:
+
+1. **L3-F1 — CONFIRMED.** `kitty-specs/memory-utilization-conformance-01KX1W65/spec.md`: FR-009 = "An **errored run counts as a failed run** everywhere (never skipped, never retried)"; NFR-003 = "Model access is bring-your-own via any OpenAI-compatible endpoint; credentials from the environment only". So "endpoint is always constructed" belongs to **NFR-003** (BYOM), not FR-009 — and the code comment the spec itself cites (`src/cli/index.ts:1343-1351`: "NFR-003/NFR-005: BYOM … FR-009: errored runs count as failed") labels the split explicitly. The spec's D4/BD-002/NFR-003 citation "FR-009: endpoint is always constructed" is a misattribution. FIND (erratum: attribute endpoint construction to NFR-003; keep errored-runs-as-failed as FR-009).
+2. **L3-F2 — CONFIRMED (independently of M44's L3).** The diff `6ac978a..cbdfb18` carries 42 `kitty-specs/stable-test-gate-01M9DSWT/` planning-artifact files on top of tests/scripts; `src/` untouched. Preamble erratum (shared with M44's F-L3-01): "#218 touched tests and scripts only" → planning artifacts + tests + scripts; src/ unchanged (conclusion holds).
+3. **L3-F4 — CONFIRMED.** `src/cli/index.ts:1433-1434`: `if (!c.scrambledControl.passed) lines.push("scrambled-control: ${c.scrambledControl.reason}")` — the printed string is the FAILED reason; the held-case reason (`src/adapters/memory-utilization/controls.ts:54`: "no significant lift on scrambled memory — the discrimination control holds (FR-005)") is never printed. D5's "words the held reason but prints it only on failure" misstates this. FIND (erratum).
+4. **L3-F3 — noted (sev1, editorial).** The "now resolved (BD-002)" / "Operator answer: (b)" annotations were inserted INSIDE the Mission-source blockquotes; they should sit outside the quote to keep the source verbatim. R4 applies.
+5. **Coverage verdict — accepted.** All 5 WPs + all 6 acceptance lines map to FR/SC/NFR; nothing dropped; no scope creep; "Done when" verbatim-faithful; BD-002 bound correctly in substance. No REJ candidates, no new DECISION.
+
+R2 labels: L3-F1/F2/F4/F3 all FIND (spec-text errata for R4). No label changes to R1-L1/R1-L2.

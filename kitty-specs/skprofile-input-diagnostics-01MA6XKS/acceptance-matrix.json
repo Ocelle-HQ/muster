@@ -1,0 +1,139 @@
+{
+  "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Verify FR-001 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 manifest-input.test.ts + WP04 input-diagnostics-cli.test.ts matrix; WP01/WP04 reviews approved; Linux full suite 3602 passed",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:18:54.252042+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Verify FR-002 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 templates + WP04 matrix (field named, fixed type vocabulary, exit 2, no wrong-type echo); built-CLI repro by the WP04 reviewer",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:18:59.030875+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Verify FR-003 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 unavailable-paths + WP04/WP05 leak helper: no TypeError, errno text or unexpected-error prefix in any covered case",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:03.768293+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Verify FR-004 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 unavailable-paths/unreadable-adapter + WP04 unreadable-cli; absent, wrong kind, unreadable (injected EACCES), digest mismatch",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:08.565531+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Verify FR-005 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP04 displayManifestPath unit block (PD-13/PD-14 residuals labelled) + leak helper over the whole matrix; absolute values shown as [absolute path]",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:13.294374+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Verify FR-006 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP04 matrix and WP05 subprocess test: empty stdout, one muster: stderr line identical with and without --json, exit 2",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:18.046098+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "Verify FR-007 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 pass-case plants (untrimmed, valid relative/absolute) + WP02 clean-literal deep-equal for examples/skprofile",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:22.804849+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-008",
+      "description": "Verify FR-008 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 field grid and WP04 matrix run over profilesDir and schemaPath as well as doctrineRoot",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:27.502718+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-009",
+      "description": "Verify FR-009 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP02 clean-literal pin, cli.test.ts green and untouched except PD-11 lines; WP06 built-CLI repro: example exits 0 PASS",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:32.231227+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-010",
+      "description": "Verify FR-010 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 root cases (empty, scalar, list, null, boolean) + WP04 CLI cases + SC-005 JSON manifest",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:37.049586+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-011",
+      "description": "Verify FR-011 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP03 repo-mode pins (absent and whitespace-only doctrineRoot) pass on Linux and Windows; repo-inputs.ts untouched",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:41.846754+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-012",
+      "description": "Verify FR-012 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP04 PD-5 call order, reviewer mutation: resolving before the pre-check fails 25 tests",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:46.674715+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-013",
+      "description": "Verify FR-013 is satisfied",
+      "proof_type": "automated_test",
+      "evidence": "WP01 order plant (Proxy read log) + WP02 precedence plant (cases-wins) + WP04 matrix",
+      "pass_fail": "pass",
+      "verified_by": "claude",
+      "verified_at": "2026-12-19T23:19:51.457591+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

@@ -19,12 +19,19 @@
  * C-001/C-003: no import from `src/core/` or from `spec-kitty`.
  */
 
+import { readReportInput } from "../../core/report/binding.js";
 import { readdirSync, statSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 
 import { err, warn, type SkProfileFinding } from "./findings.js";
+import {
+  classifyFsError,
+  defaultDisplayPath,
+  SkProfileFileParseError,
+  SkProfilePathUnavailableError,
+  yamlErrorPosition,
+} from "./input-errors.js";
 import type { AgentProfile } from "./profile.js";
 import { RUBRIC_CITATION } from "./rubric.js";
 
@@ -69,20 +76,22 @@ export function createDoctrineFileCache(): DoctrineFileCache {
  * root itself is asserted here: a missing `<doctrineRoot>/<kind>s` subtree
  * is legitimately "no <kind>s yet" and stays `walkRecursive`'s job to
  * swallow, unchanged.
+ *
+ * #236: both failures throw a path-free `SkProfilePathUnavailableError`
+ * (`doctrineRoot`; the stat errno via `classifyFsError(…, "root-stat")`, or
+ * `not-a-directory`).
  */
 function assertDoctrineRootExists(doctrineRoot: string): void {
   let stats: import("node:fs").Stats;
   try {
     stats = statSync(doctrineRoot);
-  } catch {
-    throw new Error(
-      `spec-kitty-profile references: doctrineRoot "${doctrineRoot}" does not exist on disk`
-    );
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("doctrineRoot", classifyFsError(error, "root-stat"), {
+      cause: error,
+    });
   }
   if (!stats.isDirectory()) {
-    throw new Error(
-      `spec-kitty-profile references: doctrineRoot "${doctrineRoot}" is not a directory`
-    );
+    throw new SkProfilePathUnavailableError("doctrineRoot", "not-a-directory");
   }
 }
 
@@ -93,14 +102,19 @@ function assertDoctrineRootExists(doctrineRoot: string): void {
  * propagate: an unreadable doctrine subtree is a run error, not "zero
  * references resolve" (charter constraint 4: an errored run must never be
  * reported as a graded one).
+ *
+ * #236: that other error is a path-free `doctrineRoot` `unreadable`
+ * (deliberately not classified: a subtree that is a file, `ENOTDIR`, is
+ * `unreadable` here), with the native error on `cause`. A nested subtree
+ * still names `doctrineRoot`. Also reached from `context-sources.ts`.
  */
 function walkRecursive(dir: string): string[] {
   let entries: import("node:fs").Dirent[];
   try {
     entries = readdirSync(dir, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return [];
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw new SkProfilePathUnavailableError("doctrineRoot", "unreadable", { cause: error });
   }
   const names: string[] = [];
   for (const entry of entries) {
@@ -182,10 +196,25 @@ function stringArray(value: unknown): string[] {
  * arrays default to `[]` for any absent key, so downstream stage-2 checks
  * degrade gracefully to "no reference is activated" without special-casing
  * the unrecognized-shape path.
+ *
+ * #241: a failed read or parse throws a path-free typed error naming
+ * `activationConfigPath`, with the native error on `cause`.
  */
 async function loadActivationConfig(activationConfigPath: string): Promise<ActivationConfig> {
-  const raw = await readFile(activationConfigPath, "utf-8");
-  const parsed: unknown = parseYaml(raw);
+  let raw: string;
+  try {
+    raw = (await readReportInput(activationConfigPath, "fixture")).toString("utf8");
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("activationConfigPath", classifyFsError(error, "file"), {
+      cause: error,
+    });
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(raw, { logLevel: "error" });
+  } catch (error) {
+    throw new SkProfileFileParseError("activationConfigPath", "YAML", yamlErrorPosition(error), { cause: error });
+  }
   const record = isRecord(parsed) ? parsed : {};
   const hasDirectivesKey = Object.hasOwn(record, "activated_directives");
   const hasTacticsKey = Object.hasOwn(record, "activated_tactics");
@@ -298,7 +327,10 @@ function checkUnactivatedKindRefs(
 
 /**
  * Check every directive/tactic/toolguide/styleguide reference across the
- * whole profile set. When `activationConfigPath` is supplied and its
+ * whole profile set. `activation` is the activation config to read: a path,
+ * or `{ path, shown }` where `shown` is the already-rendered form a finding
+ * displays (a bare path is shown via `defaultDisplayPath`). When it is
+ * supplied and its
  * parsed shape is unrecognized, emits exactly one
  * `activation-config-unrecognized-shape` warning for the whole run (never
  * once per reference), then proceeds with empty activation sets so every
@@ -314,22 +346,24 @@ function checkUnactivatedKindRefs(
 export async function checkReferences(
   profiles: readonly AgentProfile[],
   doctrineRoot: string,
-  activationConfigPath?: string,
+  activation?: string | { readonly path: string; readonly shown: string },
   cache: DoctrineFileCache = createDoctrineFileCache()
 ): Promise<SkProfileFinding[]> {
   assertDoctrineRootExists(doctrineRoot);
   const findings: SkProfileFinding[] = [];
-  let activation: ActivationConfig | undefined;
+  let config: ActivationConfig | undefined;
 
-  if (activationConfigPath !== undefined) {
-    activation = await loadActivationConfig(activationConfigPath);
-    if (!activation.recognized) {
+  if (activation !== undefined) {
+    const { path, shown } =
+      typeof activation === "string" ? { path: activation, shown: defaultDisplayPath(activation) } : activation;
+    config = await loadActivationConfig(path);
+    if (!config.recognized) {
       findings.push(
         warn(
           "activation-config-unrecognized-shape",
           "(manifest)",
           "activationConfigPath",
-          `activation config "${activationConfigPath}" exposes neither activated_directives nor activated_tactics`,
+          `activation config ${shown} exposes neither activated_directives nor activated_tactics`,
           RUBRIC_CITATION["activation-config-unrecognized-shape"]
         )
       );
@@ -338,8 +372,8 @@ export async function checkReferences(
 
   for (const profile of profiles) {
     findings.push(
-      ...checkDirectiveRefs(profile, doctrineRoot, activation, cache),
-      ...checkTacticRefs(profile, doctrineRoot, activation, cache),
+      ...checkDirectiveRefs(profile, doctrineRoot, config, cache),
+      ...checkTacticRefs(profile, doctrineRoot, config, cache),
       ...checkUnactivatedKindRefs(
         profile,
         doctrineRoot,

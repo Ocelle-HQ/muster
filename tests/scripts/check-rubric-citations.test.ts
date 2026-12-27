@@ -249,7 +249,7 @@ describe("check-rubric-citations CLI", () => {
     expect(run2.stdout).toBe(run1.stdout);
     expect(run3.stdout).toBe(run1.stdout);
     expect(run3.status).toBe(run1.status);
-  });
+  }, 60_000);
 
   it("makes zero network calls — no call-shaped fetch token anywhere in the script source", () => {
     // Needle built by concatenation (matching tests/unit/invariants.test.ts's

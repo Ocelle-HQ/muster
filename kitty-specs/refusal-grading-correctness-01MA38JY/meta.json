@@ -1,0 +1,20 @@
+{
+  "create_return_branch": "dev",
+  "created_at": "2026-12-18T00:24:46.718595+00:00",
+  "flattened": false,
+  "friendly_name": "Refusal grading correctness (M52)",
+  "mid8": "01MA38JY",
+  "mission_branch": "kitty/mission-refusal-grading-correctness-01MA38JY",
+  "mission_id": "01MA38JYVF0KC2DE3RS41BFGTV",
+  "mission_number": null,
+  "mission_slug": "refusal-grading-correctness-01MA38JY",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances Refusal grading correctness (M52) on dev so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Recognise genuine abstentions and declared block tokens across both graders (issue #234).",
+  "slug": "refusal-grading-correctness-01MA38JY",
+  "target_branch": "dev",
+  "topology": "single_branch",
+  "topology_settled": false,
+  "topology_source": "default"
+}

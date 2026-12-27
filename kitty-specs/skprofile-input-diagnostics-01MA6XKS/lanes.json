@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+  "mission_id": "01MA6XKS455PEHG44GQBBGERTB",
+  "mission_branch": "kitty/mission-skprofile-input-diagnostics-01MA6XKS",
+  "target_branch": "fix/236-skprofile-input-diagnostics",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/adapters/spec-kitty-profile/input-errors.ts",
+        "src/adapters/spec-kitty-profile/manifest.ts",
+        "tests/skprofile/manifest-input.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "tests/repo/run.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/adapters/spec-kitty-profile/profile.ts",
+        "src/adapters/spec-kitty-profile/references.ts",
+        "src/adapters/spec-kitty-profile/schema.ts",
+        "tests/skprofile/cli.test.ts",
+        "tests/skprofile/references.test.ts",
+        "tests/skprofile/unavailable-paths.test.ts",
+        "tests/skprofile/unreadable-adapter.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "src/cli/index.ts",
+        "src/cli/skprofile-diagnostics.ts",
+        "tests/skprofile/input-diagnostics-cli.test.ts",
+        "tests/skprofile/leak-helper.ts",
+        "tests/skprofile/unreadable-cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "artifact-rendering",
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-a",
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-e",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "tests/skprofile/boundary-guard.test.ts",
+        "tests/skprofile/input-diagnostics-process.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-d"
+      ],
+      "parallel_group": 3
+    },
+    {
+      "lane_id": "lane-f",
+      "wp_ids": [
+        "WP06"
+      ],
+      "write_scope": [
+        "CHANGELOG.md",
+        "docs/guides/spec-kitty-conformance.md",
+        "site/src/content/docs/guides/spec-kitty-conformance.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-c",
+        "lane-d",
+        "lane-e"
+      ],
+      "parallel_group": 4
+    }
+  ],
+  "computed_at": "2026-12-19T16:09:53.352121+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "0a6073fd0f61f53af3019d927129bc77df2455f5"
+}

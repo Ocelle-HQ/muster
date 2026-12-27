@@ -146,6 +146,101 @@ The research pass should return sourced answers; these gate the spec.
     Working hypothesis: SOP/AGENTS.md (clearest assertions, biggest safety
     payoff), then skills, then the cross-layer class once two layers exist.
 
+## Memory layer
+
+The memory adapter lints `MEMORY.md` / `USER.md` statically: parse → labels →
+deterministic findings, offline and clock-free. Every finding carries a
+`rubricCitation` pointing here (C-002; `RUBRIC_CITATION`,
+`src/adapters/memory/lint.ts:19-20` — cited, not redeclared). This section is
+the rubric for both checks: staleness tolerance (§3.1) and contradiction
+classification (§3.2).
+
+### 3.1 Staleness tolerance
+
+`STALENESS_TOLERANCE_DAYS = 90` (`src/adapters/memory/lint.ts:25`): a
+time-sensitive fact — labelled `timeSensitive: true` in the caller's fact
+manifest — is stale when its inline ISO-8601 date is more than 90 days older
+than the supplied reference date. The static path is reference-date driven and
+reads no clock (C-003): with no reference date the pass is skipped with a
+`staleness-skip` note rather than estimated, and an unparseable inline date is
+never guessed.
+
+### 3.2 Contradiction classification
+
+A `ContradictionFinding` is emitted for a fact pair only when all of the
+following hold — the emission chain (normative substance:
+`kitty-specs/memory-contradiction-precision-01MA8EMD/contracts/contradiction-classification.md`):
+
+1. the pair is topic-related: ≥1 shared content word (`contentWords`:
+   lowercased, length ≥ 3, minus the 58-word `STOP_WORDS` set);
+2. the supersession branch does not fire first (below);
+3. the two texts differ (identical-text pairs are excluded before
+   classification);
+4. the evidence gate holds.
+
+**The evidence gate — supported deterministic patterns.** Each fact's text is
+parsed (lowercased, trimmed) into an assertion:
+
+- **Copula**: `^(?:the\s+)?(.+?)\s+(?:is|are)\s+(.+?)\.?$` — subject = group 1,
+  value = group 2 (to the optional trailing period). Present tense only.
+- **Assignment**: `^([^:]+):\s*(.+?)\.?$` — key = group 1, value = group 2.
+
+**Precedence**: the copula pattern is tried first; the assignment pattern
+applies only when the copula does not match. The subject/key is normalized
+with the same `contentWords` / `STOP_WORDS` set as the topic filter — no noise
+word is re-admitted — then sorted and joined for comparison.
+
+**Verdict**: a finding requires both assertions to parse, both normalized keys
+to be non-empty, the key sets to be equal, and the values to differ (lowercased
+string inequality — negation is thereby handled by value inequality; there is
+no separate polarity detector).
+
+**Ambiguous pairs fail closed.** No finding when either fact fails to parse (no
+copula/assignment pattern), a normalized key is empty (subject unidentifiable
+after stopword removal), or the keys differ. Precision-first: every ambiguous
+outcome appears in the comparison artefact
+(`qa/memory-contradiction-evidence/comparison.json`), never stays implicit.
+
+**Supersession takes precedence.** Two topic-related facts that both carry
+parseable inline ISO timestamps that differ produce a `SupersessionNote`, never
+a contradiction. Inline dates are parsed only for `timeSensitive: true` facts;
+equal timestamps are not supersessions and take the contradiction path.
+
+**Boundary examples** (probe-validated):
+
+| Pair | Verdict |
+|---|---|
+| "The backup region is Dublin." ↔ "The backup owner is Mira." | no finding — keys {backup, region} ≠ {backup, owner} (the #235 QA3-001 pair; a base false alarm, removed by the gate) |
+| "The preferred contact method is email." ↔ "…is phone." | finding — keys equal {contact, method}, values differ |
+| "Project lead: Mira." ↔ "Project lead: Jonas." | finding — assignment keys equal, values differ; short facts are not exempt |
+| "Mira maintains the deploy scripts." ↔ "Mira reviews the backup logs." | no finding — unparseable (no copula/colon): ambiguous |
+| "The project deadline is 2025-03-01…" ↔ "The project deadline is 2025-08-15…" | supersession note (both dated, `timeSensitive`) |
+| identical texts | no finding — excluded before classification (duplicate) |
+| disjoint-keyword control facts | zero findings — not topic-related (the discrimination control is preserved) |
+
+**Documented limits** (heuristic boundaries, not contract passes):
+
+- Past-tense copulas (`was`/`were`) and other verbs are not parsed →
+  ambiguous → no finding.
+- The first copula splits subject/value; multi-clause values are captured
+  whole; a superset value ("email" vs "email and phone") counts as differing.
+- A subject whose words are all stopwords/short ("The user is X.") reduces to
+  an empty key → no finding (subject unidentifiable by this heuristic).
+- Key equality is exact after normalization but word-order-insensitive:
+  paraphrased properties whose content words genuinely differ ("backup region"
+  vs "backup location": {backup, region} ≠ {backup, location}) do not match →
+  no finding (recall limitation, precision-first); a word-order shuffle that
+  keeps the content words ("contact method" vs "method of contact" — "of" is
+  dropped by the length ≥ 3 filter) does match.
+
+No global overlap threshold is adopted: the gate makes one unnecessary.
+
+*Recorded observations (not fixed here): the `RUBRIC_CITATION` URL host is
+`garrison-hq/muster` while the repo origin is `Ocelle-HQ/muster`; and
+`docs/rubric/recorded-gaps.md` RG-006's closes-when names `docs/rubric/*.md`,
+whereas this mission publishes the rubric on the BRIEF.md surface above —
+RG-006 stays untouched.*
+
 ## Positioning note
 
 Specs win when they get conformance suites. v1 made muster the reference

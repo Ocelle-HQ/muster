@@ -1,0 +1,30 @@
+# M44 post-plan squad — brief
+
+Mission: `recording-policy-consistency-01M9PG3K` (issue Ocelle-HQ/muster#212, M44 of release programme #204).
+Clone: `~/ocelle-hq/muster-recording-policy-consistency`, branch `feat/recording-policy-consistency` (cut from dev@cbdfb18 + planning commits; HEAD carries plan.md @ `82d761f`).
+Artifacts under review: `kitty-specs/recording-policy-consistency-01M9PG3K/plan.md` (read the whole file), with `research.md` and `spec.md` as context. The post-spec squad record is `reviews/spec.squad.md`; raw ledgers `reviews/squad/R2-merged.md` + `R3-refuted.md`.
+
+## Binding decisions (flag wrong statements or gaps, never relitigate a decision)
+
+- **BD-001**: wave 2 starts before the release gate; gating deferred to landing.
+- **BD-002**: uniform refusal incl. same-suite re-record; ownership check subsumed by refusal.
+- **BD-003**: the rule-survival third guard (`rule-survival.ts:368-374`) joins the drop list + deliberate `rule-survival.test.ts:833-861` update.
+- **BD-004**: the refusal set includes `_suite-index.json`; add-a-case to an existing suite dir needs `--force`.
+- **BD-005**: firing scopes preserved per call site (heartbeat/skills non-replay; memory family record-only; uncapped behave record-only pre-flight).
+- **BD-006**: standardise on `ExecutionError` wrapping at the three bare sites; cassette-specific class declined; FR-005 lands in the same pass as FR-003/FR-004.
+- **Plan-resolved decisions** (the plan binds these per the spec squad's lens recommendations — check them for correctness/gaps, they are NOT owner decisions): D-03 helper shape (`src/cli/cassette-publication.ts`, `assertCassetteTargets(directory, names, force)`, plain Error "already exists", gate before the `:201` early return which is deleted with the dead ownership block); uncapped-path safety checks NOT added; F-04 dead-code disposition = delete (list in IC-03; replay-path functions stay); F-06 discipline = `--force` meaningful only with `--record`, new identical line across the three validators, shared help constant, "fresh" reword; F-05 warning = recording seam, record-mode gated, io-callback thread, conformance-grep compliant; F-08 = `resolveApiKey` thread deleted; docs ride the refusal-message WP.
+
+## Rules
+
+- Read-only on the repo: no edits, no commits, no git state mutation. Reading git history (`git log`, `git show`, `git diff`) is fine.
+- Write ONLY your own findings file: `/tmp/ocelle-m44-plan-squad/R1-Ln.md` (Ln = your lens number).
+- Findings format: each finding gets a severity sev1 (nit) … sev5 (blocker), `file:line` evidence verified on the branch, and a proposed fix. Mark each FIND / DECISION / REJ-candidate.
+- Cite the plan's IC ids and the spec's FR/SC/BD ids you are reviewing against.
+- Every file:line anchor you rely on must be re-opened on the branch this round (the plan was written from the spec squad's anchors; verify they still hold and that the plan's own anchors are exact).
+
+## Lenses
+
+- **L1 — feasibility** (profile: reviewer-renata). Question: can IC-01…IC-06 each be implemented as specified at the cited sites? Verify every anchor in plan.md + research.md on the branch. Check the hidden couplings the plan names: the gate-order trap (`recordTargets` `:201` early return vs the capped path `:416-418`); the uncapped behave pre-flight placement in `doBehaveRun` (before the case loop; `index.ts:951/:964/:969`); the plain-Error propagation through `filesystemOperation` (`memory-cassette.ts:240-246`) and the constructor rewrite (`skill-heartbeat-cassette.ts:303-306`); the warn-callback thread (`memory-cassette.ts:532`, `index.ts:1610`) vs the harness capture constraint (`crosslayer.test.ts:20-23`) and the `process.env` conformance ban (`tests/behavioral/runner.test.ts:755-768`); the F-04 dead-code list (zero test matches; `recordedCounts`/`loadExchanges` stay for the replay path `:433/:441`). Is any IC as written unsatisfiable at its cited sites?
+- **L2 — blast radius** (profile: paula-patterns). Question: does the plan's test inventory (IC-05, R3-complete) match the branch? Cross-check every hard-break site (`crosslayer.test.ts:88/:93`, `memory.test.ts:273-274/:323-341/:373-388/:390-408/:410-420`, `memory-utilization.test.ts:135-136`, `capped-record.test.ts:141`), silent-coverage sites, survivor list, and the `skills.test.ts:272` pin. Validator pins `tests/unit/cli.test.ts:504-544`; help tests `heartbeat/cli.test.ts:178-182`, `memory-utilization/cli.test.ts:626-635`, `skills/cli.test.ts:295-308`. Cross-mission collisions: M42 #210 (disjoint regions — verify the plan's region claims E-6/C-004), M43 #211 (not started; WP1 collision surface `memory-cassette.ts:56`), #217 (disjoint). Does any IC step on another mission's files?
+- **L3 — traceability** (profile: lexical-larry). Question: plan ↔ spec ↔ issue #212 fidelity. Is every FR/SC/BD/finding/erratum dispositioned in the Carried-to-plan table (D-01…D-05, F-01…F-09, E-1…E-8, NE-1…NE-3)? Does anything in the plan exceed the spec's scope (e.g. the uncapped-path sub-decision, the F-08 delete disposition)? Are the Phase 0 probes (P1/P2) the right risky assumptions with usable stop conditions? Does the plan contradict any bound decision (BD-002 subsumption vs the gate consulting existence only; BD-005 scopes; NFR-002 one flag)?
+- **L4 — design** (profile: designer-dagmar). Question: is the IC decomposition sound — split hints, dependency edges (IC-02 → IC-03/IC-04; IC-04 same pass as IC-03), file ownership (shared `src/cli/index.ts` regions with M42; shared `memory-cassette.ts` between IC-01's caller and IC-03's gate)? Are the seams right (helper in `src/cli/` not core; warning at the recording seam)? Are the plan-resolved decisions coherent (discipline line vs the three validators' pinned messages; dead-code delete vs the replay path; index-in-refusal-set vs the add-a-case workflow doc)? Any gap the tasks phase would trip on?

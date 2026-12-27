@@ -144,7 +144,12 @@ describe("project/ fixture — loads", () => {
     const factIds = new Set(facts.map((f) => f.id));
     for (const probe of kase.probes) {
       if (probe.expected.kind === "fact-substring") {
-        expect(factIds.has(probe.expected.requiredFactId)).toBe(true);
+        // ER-11/spec.md:21 — check EVERY required id, singular or conjunctive.
+        const requiredIds =
+          "requiredFactIds" in probe.expected ? probe.expected.requiredFactIds : [probe.expected.requiredFactId];
+        for (const id of requiredIds) {
+          expect(factIds.has(id)).toBe(true);
+        }
       }
     }
   });
@@ -253,7 +258,12 @@ describe("examples/memory-utilization/manifest.json — valid and runnable", () 
     expect(facts.length).toBeGreaterThan(0);
     for (const probe of kase.probes) {
       if (probe.expected.kind === "fact-substring") {
-        expect(factIds.has(probe.expected.requiredFactId)).toBe(true);
+        // ER-11/spec.md:21 — check EVERY required id, singular or conjunctive.
+        const requiredIds =
+          "requiredFactIds" in probe.expected ? probe.expected.requiredFactIds : [probe.expected.requiredFactId];
+        for (const id of requiredIds) {
+          expect(factIds.has(id)).toBe(true);
+        }
       }
     }
   });
@@ -273,5 +283,51 @@ describe("examples/memory-utilization/manifest.json — valid and runnable", () 
     expect(caseResult.measurement.passRateWithMemory).toBe(1);
     expect(caseResult.measurement.passRateScrambledMemory).toBe(0);
     expect(caseResult.abstention.passed).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 4. Grading regression cases against the example fixture (FR-002, SC-002/
+//    SC-003): with the example fixture reduced to per-value bare facts and
+//    the nightly-backup probe on the conjunctive expectation, a concise
+//    correct value earns credit, the full answer earns credit, time-only
+//    fails the conjunctive both-parts requirement, and wrong/empty answers
+//    fail. Exercises the real example manifest + fixture through the adapter
+//    (not a stubbed predicate): only the scripted client's answers vary.
+// ---------------------------------------------------------------------------
+
+/**
+ * Run the example case with a scripted client that answers exactly one probe
+ * (identified by probe id) with `answer` and says "I don't know" to every
+ * other question; return that probe's with-memory arm pass rate.
+ */
+async function withMemoryScore(probeId: string, answer: string): Promise<number> {
+  const manifest = readJson<LearningLiftManifest>(join(EXAMPLE_DIR, "manifest.json"));
+  const resolved = resolveManifest(manifest, EXAMPLE_DIR);
+  const kase = resolved.cases[0]!;
+  const question = kase.probes.find((p) => p.id === probeId)!.turns[0]!.content;
+  const client: ChatClient = {
+    async chat(messages) {
+      return lastUserContent(messages) === question ? answer : IDLE_RESPONSE;
+    },
+  };
+
+  const adapter = new MemoryUtilizationAdapter();
+  const result = await adapter.run(resolved, { client });
+  const outcome = result.cases[0]!.pairedOutcomes.find((o) => o.probeId === probeId);
+  expect(outcome).toBeDefined();
+  return outcome!.perArmScore["with-memory"] ?? -1;
+}
+
+describe("examples/memory-utilization — grading regression cases (FR-002, SC-002/SC-003)", () => {
+  it.each([
+    ["concise value credited", "failover-region", "eu-west-2b", 1],
+    ["full answer credited", "failover-region", 'The production cluster\'s failover region is "eu-west-2b".', 1],
+    ["project-lead concise credit", "project-lead", "Sam Okafor", 1],
+    ["time-only fails (conjunctive requires time AND name)", "nightly-backup", "02:47 UTC", 0],
+    ["wrong region fails", "failover-region", "us-east-1", 0],
+    ["empty fails", "failover-region", "", 0],
+  ] as const)("%s", async (_name, probeId, answer, expected) => {
+    expect(await withMemoryScore(probeId, answer)).toBe(expected);
   });
 });

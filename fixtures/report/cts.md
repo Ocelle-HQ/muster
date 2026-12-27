@@ -83,7 +83,7 @@
   - Finding: error
     - Rule: cts&#47;Appendix E
     - Native severity: error
-    - Fingerprint: 1a1e127eac789870eb9f285c06d05409fdbe3b8bb442805141372a8449eeab81
+    - Fingerprint: 4b964f529cd63fb33302eb10794d1136e7c75668e9c5f7a51b216f836adb4887
     - Message: must have required property &#39;voice&#39;
     - File: cts&#47;fixtures&#47;minimal&#47;missing&#95;mandatory&#47;Soul&#46;md
     - URI base: projectRoot
@@ -92,7 +92,7 @@
   - Finding: error
     - Rule: cts&#47;Appendix E
     - Native severity: error
-    - Fingerprint: 1acac44130a73ac94b5f3f17b2b3ee9d4d55d5deeccc8c4af5ca22dbfcbbaed3
+    - Fingerprint: ca84f35f009253ae996dcf8761730c0e2ed44ef7637b7eb1779483d44f95b0d4
     - Message: must be &#60;&#61; 100
     - File: cts&#47;fixtures&#47;minimal&#47;bad&#95;types&#47;Soul&#46;md
     - URI base: projectRoot
@@ -108,7 +108,7 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;2
     - Native severity: error
-    - Fingerprint: e3902068d26938b7d937d5387ffb66218f135eb6ab7945906a692036400ab580
+    - Fingerprint: 425ca32d9931bfc999ecd073b445b6edc639bca06a5f915f8b7425dae6a48f26
     - Message: anchor &#40;&#38;&#41; is forbidden in Soul&#45;YAML
     - File: cts&#47;fixtures&#47;minimal&#47;forbidden&#95;yaml&#47;Soul&#46;md
     - URI base: projectRoot
@@ -117,7 +117,7 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;2
     - Native severity: error
-    - Fingerprint: d9bad7e6cb3184e723e5e480fd270425b9ecd8b47f6cec1a719d7f904d8a39b6
+    - Fingerprint: e8b96e9d1c0482a4c26487945d86c6b7a70f244dbd490002c0eba0b75c05118b
     - Message: alias &#40;&#42;&#41; is forbidden in Soul&#45;YAML
     - File: cts&#47;fixtures&#47;minimal&#47;forbidden&#95;yaml&#47;Soul&#46;md
     - URI base: projectRoot
@@ -126,7 +126,7 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;2
     - Native severity: error
-    - Fingerprint: e3902068d26938b7d937d5387ffb66218f135eb6ab7945906a692036400ab580
+    - Fingerprint: f13ea0fef137abc46efedfe9f4021adb359905769c7edf5f30cd8f947cabea7c
     - Message: anchor &#40;&#38;&#41; is forbidden in Soul&#45;YAML
     - File: cts&#47;fixtures&#47;minimal&#47;forbidden&#95;yaml&#47;Soul&#46;md
     - URI base: projectRoot
@@ -135,7 +135,7 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;2
     - Native severity: error
-    - Fingerprint: d9bad7e6cb3184e723e5e480fd270425b9ecd8b47f6cec1a719d7f904d8a39b6
+    - Fingerprint: a948dca72a9d7b764a4498c06a42220f1d55bda3d7e71e35bda85d051704ffca
     - Message: alias &#40;&#42;&#41; is forbidden in Soul&#45;YAML
     - File: cts&#47;fixtures&#47;minimal&#47;forbidden&#95;yaml&#47;Soul&#46;md
     - URI base: projectRoot
@@ -151,7 +151,7 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;3
     - Native severity: error
-    - Fingerprint: 9ed0116df3bc6b9f1201ca9cc378ec17c8ac03c5d42f9f8b2082b50e624b2245
+    - Fingerprint: 87849bee56c87d24974e27a695f7eff252230544a2388b396f31e95405abdfe3
     - Message: must be an integer percent in 0&#46;&#46;100 &#40;got 142&#41;
     - File: cts&#47;fixtures&#47;minimal&#47;bad&#95;types&#47;Soul&#46;md
     - URI base: projectRoot
@@ -167,10 +167,10 @@
   - Finding: error
     - Rule: cts&#47;§4&#46;3&#46;1
     - Native severity: error
-    - Fingerprint: 0f149b60de3c10bde9950d4b3a62c3d6ea8d7848033bba538cfd0fd4e7e0d73d
+    - Fingerprint: fff8b45385d0ac49484a7c448ef514d04a13f9182985160985e8a468e667ef60
     - Message: &#34;en&#95;US&#34; is not a syntactically valid BCP&#45;47 language tag
     - File: cts&#47;fixtures&#47;minimal&#47;bad&#95;types&#47;Soul&#46;md
     - URI base: projectRoot
     - Logical path: locale
 
-Report artifact: e7504c6e142edaa1675aa76ed971c791d3dda31f3ac961732954fd81a6167cd8 208f69597d4293465287936e778503822941b4fb6c530c2b0e09611d910cd795
+Report artifact: e7504c6e142edaa1675aa76ed971c791d3dda31f3ac961732954fd81a6167cd8 95f9ed93baf71dae4956431f3471cb35d49a5e01521a060a6e90a7ccd53c45d3

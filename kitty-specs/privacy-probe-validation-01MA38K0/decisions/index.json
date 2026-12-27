@@ -1,0 +1,123 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-18T00:25:59.123746Z",
+      "decision_id": "01MA38N5JKXMHD1WG9NWC02J9K",
+      "final_answer": "three-parallel \u2014 three independent missions, one clone each off origin/dev, PRs target dev; operator cap: at most 4 subagents running at once across all three missions.",
+      "input_key": "execution.structure",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "three-parallel",
+        "three-sequential",
+        "combined"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "How should the three Round-3 follow-up issues (#233/#234/#237) run?",
+      "rationale": "Operator decision via ask, 2026-12-18.",
+      "resolved_at": "2026-12-18T00:26:14.978518Z",
+      "resolved_by": null,
+      "slot_key": "execution.structure",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-18T00:26:00.386227Z",
+      "decision_id": "01MA38N6T2Q3XPG53R7JBMN4CK",
+      "final_answer": "subagents \u2014 subagents author spec.md, plan.md and tasks.md; the orchestrator dispatches, records decisions, commits, merges lanes, gates squads and makes only small edits.",
+      "input_key": "execution.authoring",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "orchestrator",
+        "subagents"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "Who authors spec/plan/tasks artifacts?",
+      "rationale": "Operator decision via ask, 2026-12-18.",
+      "resolved_at": "2026-12-18T00:26:16.234839Z",
+      "resolved_by": null,
+      "slot_key": "execution.authoring",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-18T12:50:49.285233Z",
+      "decision_id": "01MA4K90A5282QRTZZMQ5AKEFQ",
+      "final_answer": "cover \u2014 add runsK >= 1 to the FR-001/SC-001 invalid matrix (same defect class the mission exists to prevent).",
+      "input_key": "spec.runsk-scope",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "cover",
+        "exclude"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "R2-01: runsK:0 on direct/CLI-live paths is an uncovered vacuous-pass (privacy.ts:191-193,238); only the captured path checks positive(runsK). Cover or exclude?",
+      "rationale": "Operator decision via ask, 2026-12-18 (squad DECISION item).",
+      "resolved_at": "2026-12-18T12:50:50.625332Z",
+      "resolved_by": null,
+      "slot_key": "spec.runsk-scope",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-18T12:50:51.908970Z",
+      "decision_id": "01MA4K92W4RHFCF093J5QEQZVT",
+      "final_answer": "abort + diagnostics-only \u2014 exit 2 plus stderr diagnostic naming probe/field/reason; soften FR-004/FR-006/US-2 wording; no report-schema change.",
+      "input_key": "spec.invalid-probe-shape",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "abort",
+        "aggregate"
+      ],
+      "origin_flow": "specify",
+      "other_answer": true,
+      "question": "R2-02: invalid probe abort-vs-aggregate. Current shape aborts (exit 2, no report capture); issue bullet 3 leans aggregate but is not a mandate.",
+      "rationale": "Operator decision via ask, 2026-12-18 (squad DECISION item).",
+      "resolved_at": "2026-12-18T12:50:53.181221Z",
+      "resolved_by": null,
+      "slot_key": "spec.invalid-probe-shape",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-19T00:54:06.919498Z",
+      "decision_id": "01MA5WNCT79TB3Q3MRNTJ201AX",
+      "final_answer": "1",
+      "input_key": "M-01-invalid-probe-report-artefact-mechanism",
+      "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+      "mission_slug": "privacy-probe-validation-01MA38K0",
+      "opened_by": "cli",
+      "options": [
+        "1: cancel the pre-deferred report at the options.ts seam + expand WP03 owned_files (Recommended; reopens plan slice table + D-PLAN-3, plan re-verification)",
+        "2: cli-only group !== memory guard (zero plan delta; kills fatal reports for all memory-run preflight failures)",
+        "3: relax the requirement (reopens spec)"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "M55 tasks-squad R2 SEV1: WP03/WP04 'no report artefact for invalid captured probe' assertions contradict shipped preflight-defer behavior (cli/index.ts:492 + reports.finish(2)). Which mechanism resolves it?",
+      "rationale": "Operator chose Option 1: cancel the pre-deferred fatal report at the options.ts seam for the PrivacyProbeInputError path and expand WP03 owned_files; reopens the plan slice table + D-PLAN-3, plan delta gets anchored re-verification before tasks rework.",
+      "resolved_at": "2026-12-19T00:54:08.385786Z",
+      "resolved_by": "operator",
+      "slot_key": "M-01-invalid-probe-report-artefact-mechanism",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01MA38K0VK959A13P91QV5YBHN",
+  "version": 1
+}

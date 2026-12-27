@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "mission_slug": "scope-migration-01M8RGQD",
+  "mission_id": "01M8RGQDWT1PBHE8KW4689HAD2",
+  "mission_branch": "kitty/mission-scope-migration-01M8RGQD",
+  "target_branch": "feat/ocelle-npm-scope",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "README.md",
+        "blog/muster-1.0.0.md",
+        "briefings/muster-github-action.md",
+        "docs/guides/report-markdown.md",
+        "docs/rubric/report-evidence-model.md",
+        "examples/skills-diff/README.md",
+        "package.json",
+        "site/README.md",
+        "site/src/content/docs/blog/muster-1-0-0.md",
+        "site/src/content/docs/getting-started.md",
+        "site/src/content/docs/reference/cli.md",
+        "site/src/pages/index.astro"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        ".github/workflows/release.yml",
+        "AGENTS.md",
+        "scripts/release-guard.mjs",
+        "tests/scripts/release-guard.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-01T10:03:13.293826+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

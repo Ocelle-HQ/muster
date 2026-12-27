@@ -1,0 +1,30 @@
+# Implementation plan
+
+## Technical Context
+
+**Language/Version**: TypeScript 6.0.3 strict on Node 22.23.5.
+**Primary Dependencies**: Existing frozen pnpm 10.27.0 lockfile and Vitest 4.1.9. No new runtime dependency.
+
+Two non-overlapping implementation WPs after recording owner decision. On a618d8bed304960dbe8700ae2908322044f6b172, package.json is the authoritative hand-maintained npm manifest. The root pnpm lock importer is "." and carries no package name. Run a frozen install; avoid changing the lock unless the actual refreshed importer changes. npm pack --ignore-scripts --offline --dry-run --json generates the publish file manifest; tests/report/release-contract.test.ts already exercises it. scripts/generate-report-fixtures.mts produces report fixtures, not a package manifest. No checked-in test or snapshot on this base contains the old package specifier. Do not edit test expectations by default.
+
+| File(s) | Intended change |
+| --- | --- |
+| package.json | Root name only. |
+| README.md | Badge, current identity/install line and short migration note for existing installations; qualify availability until registry checks pass. |
+| blog/muster-1.0.0.md and site/src/content/docs/blog/muster-1-0-0.md | Update the actionable “Try it” line for current installations. Preserve release history and mirror wording. |
+| briefings/muster-github-action.md | Update current/future invocation and version-input examples; label any genuinely historical statement, avoid claiming action default already changed. |
+| docs/guides/report-markdown.md, docs/rubric/report-evidence-model.md, site/src/content/docs/reference/cli.md | Change the package specifier only in working import examples, preserving current deep paths. #150 will supply any replacement public entry points. |
+| examples/skills-diff/README.md, site/README.md, site/src/content/docs/getting-started.md, site/src/pages/index.astro | Update installed-package location, root package reference, installation examples. |
+
+Keep site/package.json's independent private @garrison-hq/muster-site package name. Keep changelog citations, issue references, repository history and archived mission reports. WP01 excludes report schema, bin, unrelated GitHub URLs, report fixtures and workflow. WP02 owns the workflow header and AGENTS shipped-files correction. Source-pack smoke: compare packed path manifests to base using identical build inputs, inspect root name/bin/files/runtime deps, install into a fresh temp project with primed offline store and test actual CLI and documented deep imports. Build site and check emitted current npm badge/link/snippet; scan both unscoped install and scoped imports/paths. Fresh pack NAME/version can test the source placeholder and is not registry 1.4.0 evidence.
+
+Operational handoff: owner confirms @ocelle publish rights. A public GET at inspection returned 404 for the new name; local npm whoami returned ENEEDAUTH. #143 owns a one-time direct Actions bootstrap of 1.4.0 under @ocelle/muster with explicit provenance and an owner-supplied short-lived granular credential, followed by new-package trusted publishing. Do not stage a placeholder, publish a dummy version or configure the old package as a publisher. After new-name provenance and clean install are independently verified, coordinate deprecation of the existing old versions and the muster-action follow-up. No dual publish or automatic closure.
+
+
+## Integrated release guard (WP02)
+Own .github/workflows/release.yml, AGENTS.md, scripts/release-guard.mjs and tests/scripts/release-guard.test.ts. Preserve existing full-SHA action pins, semantic-release config and frozen dependencies. Assert exact approved package and workflow source. For workflow_run use the successful triggering main CI SHA and verify remote main immediately before publish and after an unexpected no-op. Use semantic-release's configured analyzer over the real tag-to-head range, including excluded site/blog/no-release scopes, not a head-subject regex. Record stale runs in the summary, reject still-current releasable no-op, independently verify retries and refuse duplicate publication. Only an explicit selected workflow_dispatch bootstrap may access NPM_BOOTSTRAP_TOKEN; require authorized current main and exactly @ocelle/muster@1.4.0, request provenance explicitly, and map to plugin NPM_TOKEN only for the bootstrap step. Normal jobs use OIDC exclusively. Before the new-name bootstrap is ready a normal run must not publish the backlog to either scope. Verify effective npm CLI meets documented minimum, not merely the transitive dependency version. Operative credentials/secret configuration and actual execution stay outside both source WPs.
+
+## Final integrated checks
+Build baseline and candidate in isolated roots at the same Node/pnpm versions; create actual .tgz files in scratch. Diff complete packed file path sets and SHA-256 of every fixtures/report member, using the integrated #172 bytes; compare package manifest bin/files/runtime deps and check package version against its source. Install the candidate .tgz from a primed offline store in a clean external project, verify installed scoped identity, muster bin resolution and packaged --version, check --help includes --report, and exercise the currently documented deep imports including schema resolution. A source build or npm dry-run manifest alone is insufficient. Verify conditional copy in rendered site/home, README/badge, historical try-it sections and examples; no suggestion to install an unpublished package unconditionally.
+
+Orchestrator folds both reviewed WPs into one protected CI PR with Refs #143 and Refs #154. Do not separately land package identity or enabled workflow. Public checks after authorization: registry latest/tag/version and matching signed source + workflow provenance; separately verify genuinely published tarball and clean install before old-package deprecation, then verify deprecation warning and ordinary OIDC-only subsequent release. Keep both issues open pending their actual gates. No duplicate package publish on post-publication verification failures.

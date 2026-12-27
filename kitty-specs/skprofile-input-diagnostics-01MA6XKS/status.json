@@ -1,0 +1,117 @@
+{
+  "event_count": 42,
+  "last_event_id": "01MA89T0KQSYTEWZ79RBGT77Y7",
+  "materialized_at": "2026-12-19T23:22:18.615475+00:00",
+  "mission_number": "",
+  "mission_slug": "skprofile-input-diagnostics-01MA6XKS",
+  "mission_type": "",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 6,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89SQY9CHKQB0TZWCPD99KE",
+      "last_transition_at": "2026-12-19T23:22:09.737830+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP01-adapter-input-contract/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP01-adapter-input-contract/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 23040,
+      "shell_pid_created_at": "1797710716.4518764"
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89SVE3MZFRHK987Q53APPZ",
+      "last_transition_at": "2026-12-19T23:22:13.315257+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP02-adapter-unavailable-classification/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP02-adapter-unavailable-classification/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 22056,
+      "shell_pid_created_at": "1797711610.4154053"
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89SSQR5AVS2VK6N5QPWRC2",
+      "last_transition_at": "2026-12-19T23:22:11.576108+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP03-repo-mode-pin/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP03-repo-mode-pin/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 22876,
+      "shell_pid_created_at": "1797710891.583433"
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89SX4ASNQBJCQDC66YGDMR",
+      "last_transition_at": "2026-12-19T23:22:15.050244+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP04-cli-rendering-and-transport/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP04-cli-rendering-and-transport/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 20920,
+      "shell_pid_created_at": "1797712380.813148"
+    },
+    "WP05": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89SYV6FB6XG5R1NNX1Y8Y3",
+      "last_transition_at": "2026-12-19T23:22:16.806580+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP05-cli-process-and-boundary-guards/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP05-cli-process-and-boundary-guards/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 3852,
+      "shell_pid_created_at": "1797713352.1362765"
+    },
+    "WP06": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "lane": "done",
+      "last_event_id": "01MA89T0KQSYTEWZ79RBGT77Y7",
+      "last_transition_at": "2026-12-19T23:22:18.615475+00:00",
+      "review_result": {
+        "feedback_path": "kitty-specs/skprofile-input-diagnostics-01MA6XKS/tasks/WP06-docs-help-and-mission-gate/review-cycle-1.md",
+        "reference": "review-cycle://skprofile-input-diagnostics-01MA6XKS/WP06-docs-help-and-mission-gate/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "shell_pid": 7392,
+      "shell_pid_created_at": "1797714052.6974332"
+    }
+  }
+}

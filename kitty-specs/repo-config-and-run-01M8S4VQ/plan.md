@@ -1,0 +1,18 @@
+# Repository run and discovery plan
+
+## Technical Context
+
+**Language/Version**: TypeScript 6.0.3 strict on Node 22.23.5.
+**Primary Dependencies**: Existing frozen pnpm 10.27.0 lockfile and Vitest 4.1.9. No new runtime dependency.
+
+Language/Version: strict TypeScript ESM, Node 22.12+; pinned pnpm workspace. Dependencies: existing YAML, Ajv, Commander, ReportV1 renderer/validator, native manifest readers, shared request-budget and file publishing primitives. Storage: named repository config and native inputs, temporary contained data snapshots, ordinary per-layer JSON reports and a #94 merged JSON. Testing: Vitest, frozen CLI corpus, native loader probes, real packed tarball, docs/site and CI. Performance: sequential bounded layer dispatch; visit selected source closure only; sorting by portable key/path, never OS enumeration order. No runtime dependency, public export, registry, workflow or deployment change.
+
+## Implementation concerns
+
+1. **IC-01 / WP01** fixes schema, registry, layer path/policy constraints and the scoped root/regular-file capture primitive. Structural validation precedes actual IO. Test the schema itself with malformed configs and unknown nested data. Strict top-level config refs; nested native refs retain their own resolution rules. Own config and custody utilities and tests only.
+2. **IC-02 / WP02** owns the registration-independent native context bridge. Supply repository-root path projection, trustworthy closure, native parser-backed inventories, source controls, truthful skips, shared RequestBudget and effective/native report capture. First prove an inactive native-localhost route and a mixed static/behavioral manifest before extending dispatch. Decline an unsupported unbounded loader form explicitly before native access. Use dependency injection into existing endpoints/report finalizer paths only where necessary. Keep direct caller defaults unchanged. Publish an internal typed dispatch function reusable by WP04; never call a second grading pass to obtain reports.
+3. **IC-04 / WP04** owns both command registrations, sequential iteration, verified one-publication-per-layer, aggregate and max exit. Key by stable real native basename; preflight duplicate logical destinations. Continue after per-layer validation/execution/IO failures, preserve native reports with nonzero statuses. Distinguish invalid global config, incomplete cohort and reportable actual layer failures.
+4. **IC-03 / WP03** owns the independent init module, deterministic discovery, static template generation and exclusive config-last publication. Reuse WP01 root/path policy. Generate CTS/Skills/Tools only on proven native inputs, and directly configure supported single files/directories. Native forms with insufficient source data need existing manifests. Empty init and rerun are specified in contracts/files.md.
+5. **IC-05 / WP05** owns reusable example, quick start, CLI reference, release note, old-byte parity and installable package evidence. Verify report identities and example results from different roots, including one real native failure and a separate externally waived finding. Use existing tools; validate the shipped schema by relative tarball path without adding a package export.
+
+Dependency graph: WP01 → (WP02 native bridge ∥ WP03 independent init module) → WP04 shared CLI registration and run → WP05. WP02 and WP03 have disjoint ownership and can run in parallel. Stage WP01 separately, then merge approved native bridge before registering run. Keep one integration PR against dev; preserve other wave additions and numeric-only canonical citation anchor repairs when reproducibly necessary. No operator credentials needed for design, implementation, proofs or hosted checks.

@@ -1,0 +1,79 @@
+{
+  "mission_slug": "cassette-integrity-01M9XE8E",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "18 enumerated plain-Error/SyntaxError sites converted to typed CassetteIntegrityError; clean exit-2 mapping",
+      "proof_type": "automated_test",
+      "evidence": "commit 12e713f; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review MassiveUnicorn",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:20.627562+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "exchangeDigest = sha256(canonicalJson(exchange minus durationMs/exchangeDigest)) stamped at four writer choke points",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:21.969127+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "verify at load on all three seam families; tamper tests pinned (reason digest, case+exchange naming, durationMs positive control)",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:23.284413+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "23 fixture files migrated by idempotent script; 7 non-cassettes untouched; IC-04 (a)-(c) verified",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:24.628482+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "v1 rejection message with surface's re-record invocation on all three seams; SCHEMA_VERSION 2",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:25.982389+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "integrity-binding.test.ts pins cassette-role observations sha256 == on-disk files",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:27.281129+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    },
+    {
+      "criterion_id": "FR-007",
+      "description": "guide section 7 integrity/threat-model with line-verified file:line cites",
+      "proof_type": "automated_test",
+      "evidence": "commit 607b7c6; gates: pnpm test 3333 passed/0 failed, pnpm build, pnpm typecheck:tests green; independent review OriginalMastodon",
+      "pass_fail": "pass",
+      "verified_by": "orchestrator",
+      "verified_at": "2026-12-16T04:57:28.584370+00:00",
+      "notes": "TODO: replace with a real acceptance criterion"
+    }
+  ],
+  "negative_invariants": []
+}

@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "mission_slug": "memory-recall-grading-01M9ZMH4",
+  "mission_id": "01M9ZMH4GCN6JSKQ93P64BTW85",
+  "mission_branch": "kitty/mission-memory-recall-grading-01M9ZMH4",
+  "target_branch": "feat/memory-recall-grading",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "tests/unit/memory/recall.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/adapters/memory-utilization/index.ts",
+        "src/adapters/memory-utilization/manifest.ts",
+        "tests/adapters/memory-utilization/index.test.ts",
+        "tests/adapters/memory-utilization/manifest.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "examples/memory-utilization/MEMORY.md",
+        "examples/memory-utilization/labels.json",
+        "examples/memory-utilization/manifest.json",
+        "fixtures/report/memory-utilization.json",
+        "fixtures/report/memory-utilization.junit.xml",
+        "fixtures/report/memory-utilization.md",
+        "fixtures/report/memory-utilization.sarif",
+        "fixtures/report/merged/stack.json",
+        "fixtures/report/merged/stack.junit.xml",
+        "fixtures/report/merged/stack.sarif",
+        "tests/fixtures/memory-utilization/suite.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    },
+    {
+      "lane_id": "lane-d",
+      "wp_ids": [
+        "WP05"
+      ],
+      "write_scope": [
+        "docs/guides/spec-kitty-conformance.md",
+        "tests/report/**"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-c"
+      ],
+      "parallel_group": 3
+    }
+  ],
+  "computed_at": "2026-12-16T20:09:20.462142+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "00f171018c9ab978e0175f106d15343ef23c23c4"
+}

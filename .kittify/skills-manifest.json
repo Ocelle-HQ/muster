@@ -1,28 +1,18 @@
 {
   "version": 1,
   "created_at": "2026-07-08T22:03:38.602362+00:00",
-  "updated_at": "2026-07-08T22:03:38.654642+00:00",
+  "updated_at": "2026-12-13T11:20:59.783942+00:00",
   "spec_kitty_version": "3.2.0rc35",
   "entries": [
-    {
-      "skill_name": "ad-hoc-profile-load",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/ad-hoc-profile-load/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:1c911da5f7cc90d9b820b478446a080a5553291e8add83f9511f347a1073e87f",
-      "installed_at": "2026-07-08T22:03:38.603512+00:00",
-      "delivery_mode": "symlink"
-    },
     {
       "skill_name": "adversarial-squad",
       "source_file": "SKILL.md",
       "installed_path": ".claude/skills/adversarial-squad/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:34140c1d36dbf1e31afe25d75c3a623c94d19379b783d7a7267fbfe04b6b22d1",
+      "content_hash": "sha256:d4bdc5ec57c390da4f4a1eb44dfe5ecd7e634a26b3c30009babef278c2fbdd4c",
       "installed_at": "2026-07-08T22:03:38.604662+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty",
@@ -30,49 +20,9 @@
       "installed_path": ".claude/skills/spec-kitty/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:3cc9ad33b2f8dbc1852e7531cf21aa8a19a1ca337017bd47cf2d2da3292dc2dc",
+      "content_hash": "sha256:fa6b252f0b38146fc2b55a5577ff7ca5fde0c0b149bbff8e2e6537e8e4038b82",
       "installed_at": "2026-07-08T22:03:38.605642+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-bulk-edit-classification",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spec-kitty-bulk-edit-classification/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:c9adb97ab2fe7a6cb4d8af4c1d5a32ac6073fe6cb7501a5c4e7661756ac3347c",
-      "installed_at": "2026-07-08T22:03:38.606605+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-charter-doctrine",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spec-kitty-charter-doctrine/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:6b078d47404a54366793719fd10d0435ef9dd7ac6807dbce78958f84e7ce568b",
-      "installed_at": "2026-07-08T22:03:38.608097+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-charter-doctrine",
-      "source_file": "references/charter-command-map.md",
-      "installed_path": ".claude/skills/spec-kitty-charter-doctrine/references/charter-command-map.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:fc6bc50e49fc02cbcfa7a08ba1c44dc8ab73990c11bc75ca1390ab8380e7381e",
-      "installed_at": "2026-07-08T22:03:38.608097+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-charter-doctrine",
-      "source_file": "references/doctrine-artifact-structure.md",
-      "installed_path": ".claude/skills/spec-kitty-charter-doctrine/references/doctrine-artifact-structure.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:407195b2f9906fae3cd3a4681469e0ccdbc9a876c1cf8d1650f0e515232f56e4",
-      "installed_at": "2026-07-08T22:03:38.608097+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-git-workflow",
@@ -80,9 +30,9 @@
       "installed_path": ".claude/skills/spec-kitty-git-workflow/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:d93fa7371dc719bbee27192d384bbd88773ff6d82023992bfd630aa032610622",
+      "content_hash": "sha256:d63be269554efcbe951e0ee2e26cef993039c6b8482d82f7652bee1cb403dbb0",
       "installed_at": "2026-07-08T22:03:38.610078+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-git-workflow",
@@ -90,39 +40,9 @@
       "installed_path": ".claude/skills/spec-kitty-git-workflow/references/git-operations-matrix.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:f5496be4802402a8fb6f41e5ed70392b4b0e68a26004711512a25d99fe5bae6a",
+      "content_hash": "sha256:25a129832c74febb62773822573118912a4d100132596bd8d97a3438f17c5972",
       "installed_at": "2026-07-08T22:03:38.610078+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-glossary-context",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spec-kitty-glossary-context/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:e9592a088d2d6d2e2ecf65eaa6a8d31f0dbe1e6f4236d5747d6fe26ea980e89e",
-      "installed_at": "2026-07-08T22:03:38.612093+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-glossary-context",
-      "source_file": "references/glossary-field-guide.md",
-      "installed_path": ".claude/skills/spec-kitty-glossary-context/references/glossary-field-guide.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:9cddfccd64773976cf97450fa983dc8cc3aa7354a6002d763a7fa3ac65ff9ace",
-      "installed_at": "2026-07-08T22:03:38.612093+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-glossary-context",
-      "source_file": "references/semantic-drift-examples.md",
-      "installed_path": ".claude/skills/spec-kitty-glossary-context/references/semantic-drift-examples.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:d2df36b399316d12d05b10b36dab19a3eb330ed9c502b9b0fa2bb35ecf8341c4",
-      "installed_at": "2026-07-08T22:03:38.612093+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-implement-review",
@@ -130,9 +50,9 @@
       "installed_path": ".claude/skills/spec-kitty-implement-review/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:c5a5449b7692904ace5585a6ccad4a271c5ac72259e5c7d5700a0ab285df15bd",
+      "content_hash": "sha256:85b7dfde6ec4bc3c3504cb88b1250a4758840df4e6a2f9dc583316e0828bbfd3",
       "installed_at": "2026-07-08T22:03:38.614362+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-implement-review",
@@ -140,9 +60,9 @@
       "installed_path": ".claude/skills/spec-kitty-implement-review/references/agent-dispatch-matrix.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:d99ceb8ca16cdc42827c1dc0ae6e00f6de7a9b5fa30b8367c2a84a2205f75681",
+      "content_hash": "sha256:6c7ed1fc9d4746b07e4167b2ce413442cbbb17b36f7bf01aa69f510e7ffee734",
       "installed_at": "2026-07-08T22:03:38.614362+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-implement-review",
@@ -150,9 +70,9 @@
       "installed_path": ".claude/skills/spec-kitty-implement-review/references/rejection-loop-checklist.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:dcf6ffa8a173a5ea937a74fd1af4c0427f595008a00d91b5a7970a13f2e202ab",
+      "content_hash": "sha256:9a584e5f86a6737e6885814eb3427056968d844b26032d967b6afe61620b48d7",
       "installed_at": "2026-07-08T22:03:38.614362+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-mission-review",
@@ -160,9 +80,9 @@
       "installed_path": ".claude/skills/spec-kitty-mission-review/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:d185bfcfc1d1b9cdb22358ec5ee3cf785cb5904fd09f8a6c767f3f640c9c230b",
+      "content_hash": "sha256:2251dfad032663269a3a5dc71e5fcd72246de06f2c0e3f746d16e8f3ea5363de",
       "installed_at": "2026-07-08T22:03:38.616300+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-mission-review",
@@ -172,7 +92,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:4ae2391cd2e4c3bdb32a25e7a8476612fb1b94d156a4250701c9f537e011f0fd",
       "installed_at": "2026-07-08T22:03:38.616300+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-mission-system",
@@ -180,9 +100,9 @@
       "installed_path": ".claude/skills/spec-kitty-mission-system/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:e72970d6929ab2d833d12b37378d04633739ddc5849ede4f48bccd3bc1db1c43",
+      "content_hash": "sha256:d2c1ef90a365c51050a01fa7bd36c618ed115481c65706613bde59c4813d6f0f",
       "installed_at": "2026-07-08T22:03:38.618347+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-mission-system",
@@ -190,9 +110,9 @@
       "installed_path": ".claude/skills/spec-kitty-mission-system/references/mission-comparison-matrix.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:9942d27336957053a25f99ab3606b319b2c010c01f36f3926f4660eacb9eaf95",
+      "content_hash": "sha256:d654ad1d4f07086e26e805a2c4fac22b3a91b6ebe4448b68bc231302ee69772b",
       "installed_at": "2026-07-08T22:03:38.618347+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-orchestrator-api-operator",
@@ -200,9 +120,9 @@
       "installed_path": ".claude/skills/spec-kitty-orchestrator-api-operator/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:ac22bccc1e14560b03a2568285d7e337192965ab84ebfc049ee05cf130e16010",
+      "content_hash": "sha256:4e08c82dcbed5300f0189c3b4b1e10f6abd9b5aa21be9f22dbfaec84f0dfa8cd",
       "installed_at": "2026-07-08T22:03:38.620070+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-orchestrator-api-operator",
@@ -210,9 +130,9 @@
       "installed_path": ".claude/skills/spec-kitty-orchestrator-api-operator/references/host-boundary-rules.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:f9f0e26519c2a69ad1beae7c2982300565abc5209e978ece1c8ca5ac6eff93c4",
+      "content_hash": "sha256:12cad258802acb44dcee7b37da2985a649e566cf1b43686b3fadca934bdeaebb",
       "installed_at": "2026-07-08T22:03:38.620070+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-orchestrator-api-operator",
@@ -220,9 +140,9 @@
       "installed_path": ".claude/skills/spec-kitty-orchestrator-api-operator/references/orchestrator-api-contract.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:4c3798b88ad1e34dc0ce234c391c88667b73db423c2a2c8c2255166cfb85c22e",
+      "content_hash": "sha256:f1d81084d7fa16aa67d7693f41ca4b88b64a210aadb80f0f12d5ebb278b099b8",
       "installed_at": "2026-07-08T22:03:38.620070+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-program-orchestrate",
@@ -230,9 +150,9 @@
       "installed_path": ".claude/skills/spec-kitty-program-orchestrate/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:6048eb97b30159e9748fa83077f09f578b71df51988d7783d9523678e466cf80",
+      "content_hash": "sha256:915df7a0a99758e56401d16a7521f63ec1b0468c17f053a7237fcd940ef7574e",
       "installed_at": "2026-07-08T22:03:38.622309+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-runtime-next",
@@ -240,9 +160,9 @@
       "installed_path": ".claude/skills/spec-kitty-runtime-next/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:17a40207297b37567fcae9bc758f5a00ed9ee73f38baa9302541e2e5c010eef5",
+      "content_hash": "sha256:08f4207556dfc1463ad043a161f9e8d4ba183c1e688cc51767488f8b633dfb8e",
       "installed_at": "2026-07-08T22:03:38.624171+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-runtime-next",
@@ -252,7 +172,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:0ff7709a8eaec348e7aee4cd9f1f62226e6c88d3e2f4a84d5c761a4607071179",
       "installed_at": "2026-07-08T22:03:38.624171+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-runtime-next",
@@ -262,7 +182,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:e1386311442d926b1b5e17646cb56cf1f06cbabc474a95c4120794091b900c8b",
       "installed_at": "2026-07-08T22:03:38.624171+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-runtime-review",
@@ -270,9 +190,9 @@
       "installed_path": ".claude/skills/spec-kitty-runtime-review/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:c06d9fabb0ba6837efd7c44bfc6a222c34e91fd2aafa95a1e77227474eb2ca3c",
+      "content_hash": "sha256:254b52d52296aeb1ded110cb5205c9af8a14122f58801228f63b6878a3e6d6c2",
       "installed_at": "2026-07-08T22:03:38.625818+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-runtime-review",
@@ -280,9 +200,9 @@
       "installed_path": ".claude/skills/spec-kitty-runtime-review/references/review-checklist.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:9279016c3b96e71fbd5d06cbaedf719307fd4497afe1673af7a613a4e38b93ab",
+      "content_hash": "sha256:0be01fa5f8d9fa68f08abe73f8ecf75cbb3a93fef554634bc3e032218e74c6f6",
       "installed_at": "2026-07-08T22:03:38.625818+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-setup-doctor",
@@ -290,9 +210,9 @@
       "installed_path": ".claude/skills/spec-kitty-setup-doctor/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:0bd689abc3c5583bf44501485c6ad26733454676a259935271131b7cf763e69e",
+      "content_hash": "sha256:cf094ebb3a6d6ec37d0c82e80613b5c7d37847519b0b577fe2730228c9d78d8e",
       "installed_at": "2026-07-08T22:03:38.627442+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-setup-doctor",
@@ -300,9 +220,9 @@
       "installed_path": ".claude/skills/spec-kitty-setup-doctor/references/agent-path-matrix.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:aaf30ca564850325fab2a04f79d6cfb4522ed2cab7d07547a4730cb4ed8d6a8b",
+      "content_hash": "sha256:910489879b01b485ea343167b82d002e89c5542715b1d0a440ce49f58b431eb6",
       "installed_at": "2026-07-08T22:03:38.627442+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spec-kitty-setup-doctor",
@@ -310,19 +230,9 @@
       "installed_path": ".claude/skills/spec-kitty-setup-doctor/references/common-failure-signatures.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:442a96b1ffd48b51e68e98995564dd7a7ce24403b53b30f8029c2f0b5e17c476",
+      "content_hash": "sha256:d98026da13fa383bedfbd622ecd8bb23d24aa98d402ddaee698bb5c7d4b7a82b",
       "installed_at": "2026-07-08T22:03:38.627442+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spec-kitty-spdd-reasons",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spec-kitty-spdd-reasons/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:0af4323f4cc121dc8ffa5997d0b98edca8401f2c4076ef5fbde9ac1d7cdffc74",
-      "installed_at": "2026-07-08T22:03:38.628931+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-admin-agent-config",
@@ -330,29 +240,9 @@
       "installed_path": ".claude/skills/spk-admin-agent-config/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:775d48a832a40756a83b5b2380217044a07d3343ac00cb5e8a8bb00f1319e7c7",
+      "content_hash": "sha256:6a7ce635036e42e69cbbd8226d7499265cef62b3635b54e9fd4cf5c107f1f4af",
       "installed_at": "2026-07-08T22:03:38.629464+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-admin-dashboard",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-admin-dashboard/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:215eafd3ae4c8eb0bb1b20bfc0dc74264519fb37405087b1595bb951060b255b",
-      "installed_at": "2026-07-08T22:03:38.630249+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-admin-dashboard",
-      "source_file": "references/dashboard-daemon.md",
-      "installed_path": ".claude/skills/spk-admin-dashboard/references/dashboard-daemon.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:8cfb152041d1c23388b9018c65ce7dabd45d95c2a0096a94fcdeedad129010f8",
-      "installed_at": "2026-07-08T22:03:38.630249+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-admin-git-workflow",
@@ -362,7 +252,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:14d25df8010b9cbea3d3d331a7e97d72725e88ca71c3c2559a66cb02c35c1dea",
       "installed_at": "2026-07-08T22:03:38.630955+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-admin-setup-doctor",
@@ -370,9 +260,9 @@
       "installed_path": ".claude/skills/spk-admin-setup-doctor/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:9a0be9f102262144ea88c40738add99d608d429806ba8a877e97f9b75bca4ea7",
+      "content_hash": "sha256:f26d22c5f3cc1646b8694b4cb9498ae3e53f3c03a2fec61cfc6084a8c6e619a2",
       "installed_at": "2026-07-08T22:03:38.631492+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-admin-upgrade",
@@ -382,67 +272,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:b7a55e9e2b34615dbed3423890e9ec0bef0c2327525cb31310e2e331fffe61bf",
       "installed_at": "2026-07-08T22:03:38.632014+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-bulk-edit",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-bulk-edit/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:6ff391973da8c312833a25b2f47cc9a7ac16ab7ae3e90f61e0eb4e20eb24b243",
-      "installed_at": "2026-07-08T22:03:38.632545+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-charter",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-charter/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:4aa5bacce79f17941a5b6f659c743bb47a1836a483d4c5fb8b0930555946de62",
-      "installed_at": "2026-07-08T22:03:38.633066+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-glossary",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-glossary/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:5865af59913b63c48abe6058a5c96eeae2695d28bfdc1a98b52c0ac8a656d2af",
-      "installed_at": "2026-07-08T22:03:38.633591+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-profile-load",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-profile-load/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:39d9c571cbc895f4a75122a81dd6d861bcfc7532ccf37b308ccd4fc57713bd57",
-      "installed_at": "2026-07-08T22:03:38.634138+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-semantic-compression",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-semantic-compression/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:396e0c56e4adf6ef27008a5bcf758dc8efdca9a5b13acaf351ba3992ca9adcfb",
-      "installed_at": "2026-07-08T22:03:38.634660+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-doctrine-spdd-reasons",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-doctrine-spdd-reasons/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:9edcd544867d95d3de98cc884e1e2d3d9e61b4d24cf8468f5cb586772794eb94",
-      "installed_at": "2026-07-08T22:03:38.635192+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-gate-accept",
@@ -450,19 +280,9 @@
       "installed_path": ".claude/skills/spk-gate-accept/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:6c674d1639103fc84478d69a25f5d35005b44160e9fb1738f067051d1eaf006a",
+      "content_hash": "sha256:7cfca6240817848954ad812c68708aa323a5721cb638ca5bf2996cd224c7cb1a",
       "installed_at": "2026-07-08T22:03:38.635723+00:00",
-      "delivery_mode": "symlink"
-    },
-    {
-      "skill_name": "spk-gate-merge",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-gate-merge/SKILL.md",
-      "installation_class": "native-root-required",
-      "agent_key": "claude",
-      "content_hash": "sha256:9066c7b7f505f3d2b8e8f54372679c97f91caa02b55e4bc79b5aaefcf1400ba8",
-      "installed_at": "2026-07-08T22:03:38.636253+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-gate-mission-review",
@@ -472,7 +292,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:93ce4915ef305cd79db59de591c72da02b0bf686865ab803236c2f3cd5f95dcb",
       "installed_at": "2026-07-08T22:03:38.636810+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-gate-retrospective",
@@ -482,7 +302,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:70c650dd350dc68d7f5d2461d4e55157991e671affa7f4b898491f8f398d4ffc",
       "installed_at": "2026-07-08T22:03:38.637362+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-integrate-orchestrator-api",
@@ -490,9 +310,9 @@
       "installed_path": ".claude/skills/spk-integrate-orchestrator-api/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:a7ecaa827b48932286bd94c685e95617bfa0491a8ca46beea4d5c0d31a71c9ca",
+      "content_hash": "sha256:d45480e90ccfadf36c6db45539adc7e69bda1867865407f985b9584ac7906105",
       "installed_at": "2026-07-08T22:03:38.637926+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-meta-skill-authoring",
@@ -500,9 +320,9 @@
       "installed_path": ".claude/skills/spk-meta-skill-authoring/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:cc28813302d88051da162e6e53af82daca91e5563ff41fb60c82148dc3f19f10",
+      "content_hash": "sha256:8779188f00b09c5e926d2e6e8de37770291613ecccba65f3bf8eafbb7b105320",
       "installed_at": "2026-07-08T22:03:38.638489+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-meta-skill-map",
@@ -510,9 +330,9 @@
       "installed_path": ".claude/skills/spk-meta-skill-map/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:4c3d416b3923061c64f58bd77f279e1e04c31d7680280b07bc5bfdf43110e161",
+      "content_hash": "sha256:72c20a8753ea5101eeb006dd8994a62dcb462352658edd84336c0c6cfeccbce2",
       "installed_at": "2026-07-08T22:03:38.639395+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-meta-skill-map",
@@ -520,9 +340,9 @@
       "installed_path": ".claude/skills/spk-meta-skill-map/references/spk-skill-map.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:e5003be1506496672b1f5f5b2f67d44cd4cd5da8a81af5084ffa2bf83f93390f",
+      "content_hash": "sha256:83fee1d5b69a1c97a3874fb749e5592fe1226936ef0f394b1fc66923e2f002e2",
       "installed_at": "2026-07-08T22:03:38.639395+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-documentation",
@@ -530,9 +350,9 @@
       "installed_path": ".claude/skills/spk-mission-documentation/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:806032aed42b95e16f13aa119d644ad5896f954965e1ef9b0e63dd0c71c5dacd",
+      "content_hash": "sha256:b4bee948bbe1e51c13eadf66ee693aeceebd1d735434790d0c5da6306f77f8ab",
       "installed_at": "2026-07-08T22:03:38.640123+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-plan",
@@ -540,9 +360,9 @@
       "installed_path": ".claude/skills/spk-mission-plan/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:6daafc7db930481349d4796fa42b5f8850d06c6b7bf1698b1cdd3a033f366af0",
+      "content_hash": "sha256:9bb81613aee58eeabe2bd9c1660d9bc8f4189827968f47d5f534da39613da3c1",
       "installed_at": "2026-07-08T22:03:38.640678+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-research",
@@ -550,9 +370,9 @@
       "installed_path": ".claude/skills/spk-mission-research/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:b3e82611f3dcee368c249013ef0ca4cddecf166d67e2563c92209b84af0a9071",
+      "content_hash": "sha256:6a724a57f747c5bf9528eade11041e5c8826f0addbd1bf8c863d00f179a9bfdd",
       "installed_at": "2026-07-08T22:03:38.641218+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-specify",
@@ -560,9 +380,9 @@
       "installed_path": ".claude/skills/spk-mission-specify/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:a86a6e3c887521bd82ae00e19dbe214945c1d7534798a72cbee37e6bd6bb82c5",
+      "content_hash": "sha256:93b442d536dfcddbd1164361a9bff3b2cdbe2103999455a23ecb32614af7800a",
       "installed_at": "2026-07-08T22:03:38.641785+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-tasks",
@@ -572,7 +392,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:ffb48b9750702cd1025f83a23212809c45268748c6f042ae22c291daab0f8f7a",
       "installed_at": "2026-07-08T22:03:38.642332+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-mission-types",
@@ -582,7 +402,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:22365265b08b80842473b5f2f801eb5e609e0293ada65e91cf390465451987f3",
       "installed_at": "2026-07-08T22:03:38.642866+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-run-blocked-recovery",
@@ -590,9 +410,9 @@
       "installed_path": ".claude/skills/spk-run-blocked-recovery/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:ccf960cf27f5b3e77c2c6736eae0912fe539f3e147700eaa3235491d78279247",
+      "content_hash": "sha256:21805266e64e6aa335d0a83b3b7aafce0f8387a3f013f94ce0df7407402b2205",
       "installed_at": "2026-07-08T22:03:38.643393+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-run-implement-review",
@@ -600,9 +420,9 @@
       "installed_path": ".claude/skills/spk-run-implement-review/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:34d6a08406e0baef0c2d492133dd0282794914b8b12cd6b98fde2abd6116464b",
+      "content_hash": "sha256:81823b6a616a2d2b773e03d7ba35d98cd1b876eb43cf04085d8c21e1fc262501",
       "installed_at": "2026-07-08T22:03:38.643961+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-run-next",
@@ -612,7 +432,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:52a766928bd8dffc657b243bce0ea9e01f6a0679bfe48cddad996841e84eaa38",
       "installed_at": "2026-07-08T22:03:38.644503+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-run-program-orchestrate",
@@ -622,7 +442,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:d2a3eb9cffa38e4e3dde914da448b13d27813b05845b1d274efdfd8629211d7a",
       "installed_at": "2026-07-08T22:03:38.645034+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-run-review-wp",
@@ -630,9 +450,9 @@
       "installed_path": ".claude/skills/spk-run-review-wp/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:0f12f35abb4dc86c0d674cafd94f8f85263c35dcda9daf8d62cc16a45bc194b1",
+      "content_hash": "sha256:b8379d6cbffda5e09cae87288078c80354fe8f14bbf402ba329092021080879a",
       "installed_at": "2026-07-08T22:03:38.645607+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-start-agent-surface",
@@ -642,7 +462,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:22e09ee2309ab45f9cb0e18d5d903f0ed489509bca5d38ef3767822350624a19",
       "installed_at": "2026-07-08T22:03:38.646145+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-start-command-map",
@@ -650,9 +470,9 @@
       "installed_path": ".claude/skills/spk-start-command-map/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:d8c94122c25f61a048ca417df1e1efd813a943943f40227ef620d3c1d9818116",
+      "content_hash": "sha256:0f2ea66ead836cac0dad78392a4618a57133bb0a49149c2cd62855c053a1e31e",
       "installed_at": "2026-07-08T22:03:38.646945+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-start-command-map",
@@ -660,9 +480,9 @@
       "installed_path": ".claude/skills/spk-start-command-map/references/command-map.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:1f8bed16b2bbcc86dbe54973fc8ed2b10cc96e12541eabd219ff143f046e1e37",
+      "content_hash": "sha256:2f2cbcb758bc028e94c4ef3b352c8e2c6a1a16346a043f7bafa8d567a7af88b8",
       "installed_at": "2026-07-08T22:03:38.646945+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-start-first-feature",
@@ -672,7 +492,7 @@
       "agent_key": "claude",
       "content_hash": "sha256:4dca2ebb1a910ad8afea393d6b65c44a496f0a2991d9c893d17166d4a844b187",
       "installed_at": "2026-07-08T22:03:38.647661+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
       "skill_name": "spk-start-here",
@@ -680,49 +500,249 @@
       "installed_path": ".claude/skills/spk-start-here/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:c7556425f808f9ff537466c17fae27e6b8892d39dee4263054403420cc28097a",
+      "content_hash": "sha256:7a67b6ea1c2ed408e4bf7a5206fdd40b7ba5674cace74ce47d591a3a3395bdb9",
       "installed_at": "2026-07-08T22:03:38.648264+00:00",
-      "delivery_mode": "symlink"
+      "delivery_mode": "copy"
     },
     {
-      "skill_name": "spk-team-auth",
+      "skill_name": "spk-charter-glossary",
       "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-team-auth/SKILL.md",
+      "installed_path": ".claude/skills/spk-charter-glossary/SKILL.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:695f10211c79069f4f76294ce0276948aca0670475eea794452b164d67b11af9",
-      "installed_at": "2026-07-08T22:03:38.648843+00:00",
-      "delivery_mode": "symlink"
+      "content_hash": "sha256:2ad512f9a9e164c4809f16bd0ba9d48b90f5e0e841c7cf4538d465f08290d7de",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
     },
     {
-      "skill_name": "spk-team-connectors",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-team-connectors/SKILL.md",
+      "skill_name": "spk-charter-glossary",
+      "source_file": "references/glossary-field-guide.md",
+      "installed_path": ".claude/skills/spk-charter-glossary/references/glossary-field-guide.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:2eaf4f80e7b0b2390327f383f6a03f5ac3b9590e5848ee6cfa98a43b4b0ded5f",
-      "installed_at": "2026-07-08T22:03:38.649408+00:00",
-      "delivery_mode": "symlink"
+      "content_hash": "sha256:9cddfccd64773976cf97450fa983dc8cc3aa7354a6002d763a7fa3ac65ff9ace",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
     },
     {
-      "skill_name": "spk-team-sync",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-team-sync/SKILL.md",
+      "skill_name": "spk-charter-glossary",
+      "source_file": "references/glossary-workflow.md",
+      "installed_path": ".claude/skills/spk-charter-glossary/references/glossary-workflow.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:5edfff458df8cc99c61a45af1e15a44f8741f47644e69dcb7072f0edd10c10c7",
-      "installed_at": "2026-07-08T22:03:38.649941+00:00",
-      "delivery_mode": "symlink"
+      "content_hash": "sha256:f6672fd1ea9d341872b5b6175c8b255470ec015fe8d1c4525f64ecf3ad8530f6",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
     },
     {
-      "skill_name": "spk-team-tracker",
-      "source_file": "SKILL.md",
-      "installed_path": ".claude/skills/spk-team-tracker/SKILL.md",
+      "skill_name": "spk-charter-glossary",
+      "source_file": "references/semantic-drift-examples.md",
+      "installed_path": ".claude/skills/spk-charter-glossary/references/semantic-drift-examples.md",
       "installation_class": "native-root-required",
       "agent_key": "claude",
-      "content_hash": "sha256:3723263b469b74a5f74771e4cb6f19f168f73faa0e03f149ddd6fe2f6f015eb9",
-      "installed_at": "2026-07-08T22:03:38.650499+00:00",
-      "delivery_mode": "symlink"
+      "content_hash": "sha256:d2df36b399316d12d05b10b36dab19a3eb330ed9c502b9b0fa2bb35ecf8341c4",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-governance",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-charter-governance/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:f2ad879eb8a7625b7cac7e006151aafa6fe8fb6686d2be43669767c326acc9d5",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-governance",
+      "source_file": "references/charter-artifact-structure.md",
+      "installed_path": ".claude/skills/spk-charter-governance/references/charter-artifact-structure.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:9b2156b41e4f85f6d287df7cc5bff26e314d3459528425e4121d7ce5493accc9",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-governance",
+      "source_file": "references/charter-command-map.md",
+      "installed_path": ".claude/skills/spk-charter-governance/references/charter-command-map.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:32a278b52e54f4d586bfd37da0b1b5abaf5278142880f4b672f2e597457f5aaf",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-governance",
+      "source_file": "references/charter-governance-workflow.md",
+      "installed_path": ".claude/skills/spk-charter-governance/references/charter-governance-workflow.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:fd1ae2f0625d4e5a7a9d05a564851a3b006b4467ee64644da55c8c881c324015",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-profile-load",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-charter-profile-load/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:8e2149adcc858a7d1a74513262f222be482ede489c0092264d4c6ba81d51e516",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-profile-load",
+      "source_file": "references/profile-load-mechanics.md",
+      "installed_path": ".claude/skills/spk-charter-profile-load/references/profile-load-mechanics.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:769f1d39af43303ec697f9130ba93bf6e354b4c74601749d897e1cbad0a7e773",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-spdd-reasons",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-charter-spdd-reasons/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:99e9853f5b46f53bd0cbd09db1aa634ae7f3e6a9f4cea5012a2211790c407ea2",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-charter-spdd-reasons",
+      "source_file": "references/reasons-canvas-workflow.md",
+      "installed_path": ".claude/skills/spk-charter-spdd-reasons/references/reasons-canvas-workflow.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:936390bf3d4701717060f3b6af3cea2d6a127c2078d3a2d262b9baa456b3087b",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-gate-consolidate",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-gate-consolidate/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:979bb2fdae468a6048fa1e819846c1cee0e019c67329fdc7dfcc0b3aeae507e9",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-bulk-edit",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-practice-bulk-edit/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:151d7d73e1eb8eb605ca78953f53046cafc5c2550e364b37df7a2b7f7971f510",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-bulk-edit",
+      "source_file": "references/bulk-edit-workflow.md",
+      "installed_path": ".claude/skills/spk-practice-bulk-edit/references/bulk-edit-workflow.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:e6886d6bd384f9aba3627e64365ba98757c384aba65aedca09b3d32a4ccc284c",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-semantic-compression",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-practice-semantic-compression/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:bfd3e8e5e6dd89f4143cb2d6a49e0a4d56bf0e84676d1db7918313fe7da89f01",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:6f73f8f90f12eb382f8dc41ce012561f9bad3a05e064deb75e512c97179ba459",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "assets/MERMAID_DIAGRAMMING.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/assets/MERMAID_DIAGRAMMING.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:ec87bcad76c3d2d1beaabcdbc0bfe631ac6ad5f6999d5204852a4b9471740bf4",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "assets/PLANTUML_DIAGRAMMING.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/assets/PLANTUML_DIAGRAMMING.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:2abe26ed70df8a2d71d02eb80e7037a1282005be3693c5e2df4db411056cec34",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "assets/mermaid-theme-bluegray-conversation-template.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/assets/mermaid-theme-bluegray-conversation-template.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:d0dfd495ed1aaa11ad638e6c07c5487163d0f52bf4de64a969514ecf1134f5ef",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "assets/mermaid-theme-common-template.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/assets/mermaid-theme-common-template.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:15aee12ab3d7302c88db47a31f2c3d0d865cb016be10138d3eeb0fa62ebaf645",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "references/humanlayer-origin-and-license.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/references/humanlayer-origin-and-license.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:fc0909ee648e1af31555305c40d66ca12367e87100d1481c59604bd6445a4a32",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-practice-show-me",
+      "source_file": "references/spec-kitty-diagram-sources.md",
+      "installed_path": ".claude/skills/spk-practice-show-me/references/spec-kitty-diagram-sources.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:d9f6216f0270fb768ae1b94580d087bdf96158a7c1775c743d0764a16527e2fe",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
+    },
+    {
+      "skill_name": "spk-run-verdict-capture",
+      "source_file": "SKILL.md",
+      "installed_path": ".claude/skills/spk-run-verdict-capture/SKILL.md",
+      "installation_class": "native-root-required",
+      "agent_key": "claude",
+      "content_hash": "sha256:751d641521368cf1066afb440a943a60989cee03cdab805999f4f90af69cc789",
+      "installed_at": "2026-12-13T11:20:59.783942+00:00",
+      "delivery_mode": "copy"
     }
   ]
 }

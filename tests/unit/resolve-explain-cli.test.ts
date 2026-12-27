@@ -1,11 +1,15 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { runCli } from "../../src/cli/index.js";
 
 const dir = await mkdtemp(join(tmpdir(), "muster-explain-"));
-afterAll(() => rm(dir, { recursive: true, force: true }));
+beforeAll(() => { vi.stubEnv("MUSTER_SOUL_ROOT", dir); });
+afterAll(async () => {
+  vi.unstubAllEnvs();
+  await rm(dir, { recursive: true, force: true });
+});
 const minimal = await readFile("cts/fixtures/minimal/valid/Soul.md", "utf8");
 async function file(name: string, contents = minimal) {
   const path = join(dir, name);

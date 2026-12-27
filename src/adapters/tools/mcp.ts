@@ -1,5 +1,5 @@
+import { readReportInput } from "../../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { canonicalJson } from "../../core/canonical-json.js";
 
 const MCP_TOOL_SCHEMA = "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/f5ccad944fdf2b7d9cc70cf817f66ca5a8aa03a4/schema/2025-06-18/schema.json";
@@ -187,7 +187,7 @@ export type McpRunFinding = McpFinding | McpPinFinding;
 
 /** Match the pin writer's strict decoding without changing legacy descriptor reads. */
 export async function readMcpJson(path: string): Promise<unknown> {
-  const bytes = await readFile(path);
+  const bytes = await readReportInput(path, "fixture");
   const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
   return JSON.parse(text);
 }

@@ -1,8 +1,8 @@
 /**
  * A2A Agent Card parser, discovery-URI lint, and structural sanity checks.
  *
- * Implements FR-002 (parse), FR-003 (well-known URI check), FR-005 (structural
- * sanity + delegation note), and NFR-001 (byte-stable deterministic output).
+ * Implements FR-001 (boundary parse verdict), FR-002 (parse), FR-003 (well-known URI check),
+ * FR-005 (structural sanity + delegation note), and NFR-001 (byte-stable deterministic output).
  *
  * Hard rules:
  * - parse NEVER throws on a structurally-odd card — it returns findings.
@@ -166,29 +166,60 @@ function parseSignaturesList(obj: Record<string, unknown>): JwsSignature[] | und
   return sigs;
 }
 
+// ---------------------------------------------------------------------------
+// M51 — boundary parse result (contracts/a2a-card-parse.md rules 1–4)
+// ---------------------------------------------------------------------------
+
+/** Why content at the adapter boundary could not be read as a card (PD-3). */
+export type AgentCardParseReason =
+  | "empty-file" // content empty or whitespace-only
+  | "malformed-json" // JSON.parse throws
+  | "non-object-top-level"; // parsed value is null, an array, or a scalar
+
 /**
- * Parse raw Agent Card JSON into a typed AgentCard.
+ * The explicit parse verdict at the adapter boundary: a card built from a
+ * readable JSON object, or a classified invalid input. `raw` is the parsed
+ * top-level value for `non-object-top-level`; `null` for `empty-file` and
+ * `malformed-json`.
+ */
+export type AgentCardParseResult =
+  | { status: "parsed"; card: AgentCard }
+  | {
+      status: "invalid-input";
+      reason: AgentCardParseReason;
+      discoveredFrom: string;
+      raw: unknown;
+    };
+
+/**
+ * Parse raw Agent Card JSON into an explicit boundary verdict. Never throws:
+ * content that is not a readable JSON object is classified, not raised.
  *
- * Never throws on a structurally-odd card — parse failures are surfaced as
- * empty skills/securitySchemes; the caller (lint) surfaces the finding.
- *
- * `raw` is retained verbatim for downstream JWS verification (WP02).
- *
- * @param rawJson   - The raw JSON string to parse.
+ * @param rawJson        - The raw JSON string to parse.
  * @param discoveredFrom - The URI or file path the card was loaded from.
  */
-export function parseAgentCard(rawJson: string, discoveredFrom: string): AgentCard {
+export function parseAgentCardResult(
+  rawJson: string,
+  discoveredFrom: string
+): AgentCardParseResult {
+  if (rawJson.trim() === "") {
+    return { status: "invalid-input", reason: "empty-file", discoveredFrom, raw: null };
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson) as unknown;
   } catch {
-    // JSON parse failure: return a minimal card with empty arrays.
-    // The caller (checkStructure / checkDiscoveryUri) will surface lint findings.
-    return emptyCard(discoveredFrom, null);
+    return { status: "invalid-input", reason: "malformed-json", discoveredFrom, raw: null };
   }
 
-  if (typeof parsed !== "object" || parsed === null) {
-    return emptyCard(discoveredFrom, parsed);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {
+      status: "invalid-input",
+      reason: "non-object-top-level",
+      discoveredFrom,
+      raw: parsed,
+    };
   }
 
   const obj = parsed as Record<string, unknown>;
@@ -207,7 +238,42 @@ export function parseAgentCard(rawJson: string, discoveredFrom: string): AgentCa
     card.signatures = signatures;
   }
 
-  return card;
+  return { status: "parsed", card };
+}
+
+/**
+ * Parse raw Agent Card JSON into a typed AgentCard.
+ *
+ * Delegates to {@link parseAgentCardResult} and discards the verdict status,
+ * keeping the pre-M51 observable behavior byte-identical (C-003): never throws
+ * on a structurally-odd card; unparseable input falls back to `emptyCard`
+ * with `raw` preserved for non-object top levels (JWS, signature.ts).
+ *
+ * @param rawJson   - The raw JSON string to parse.
+ * @param discoveredFrom - The URI or file path the card was loaded from.
+ */
+export function parseAgentCard(rawJson: string, discoveredFrom: string): AgentCard {
+  const result = parseAgentCardResult(rawJson, discoveredFrom);
+  if (result.status === "invalid-input") {
+    return emptyCard(discoveredFrom, result.raw);
+  }
+  return result.card;
+}
+
+/** The published rubric cited by every invalid-card diagnostic. */
+const A2A_CARD_INPUT_RUBRIC = "docs/rubric/a2a-card-input.md";
+
+/**
+ * Build the deterministic diagnostic string for an invalid card input
+ * (contracts/a2a-card-parse.md rule 4): names the reason class, carries the
+ * fixture path, and cites the rubric. No Date, no random, no localeCompare —
+ * byte-stable across runs.
+ */
+export function formatInvalidCardDiagnostic(
+  reason: AgentCardParseReason,
+  discoveredFrom: string
+): string {
+  return `invalid agent card input (${reason}): ${discoveredFrom}; see ${A2A_CARD_INPUT_RUBRIC}`;
 }
 
 // ---------------------------------------------------------------------------

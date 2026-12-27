@@ -1,0 +1,79 @@
+{
+  "mission_slug": "baseline-and-waivers-01M8RT5M",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Explicitly generate a deterministic JSON baseline of sorted unique actionable static fingerprints with scheme muster-finding-v2. Validate shape and scheme before use. Reject incompatible scheme at exit 2 with regeneration guidance.",
+      "proof_type": "automated_test",
+      "evidence": "Baseline serialization is sorted and deterministic, and the same existing RFC fingerprint remains stable. Incompatible policy scheme fails with regeneration guidance.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:58:47.373327+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Apply a supplied baseline to present eligible findings. Keep their evidence, tag new/unchanged and gate only uncovered findings plus independent native failures. No synthetic absent/updated findings.",
+      "proof_type": "automated_test",
+      "evidence": "Static projection controls exercise attribution for each native route. Covered findings and independent native residual failures remain distinct, including Tools descriptor early returns.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:18:52.028145+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Load external YAML with exactly one selector per entry and mandatory owner, reason and valid expiry. Reject malformed, ambiguous or prohibited selectors at exit 2 before applying any entry or writing any artifact.",
+      "proof_type": "automated_test",
+      "evidence": "Strict YAML parser rejects malformed dates and metadata, overlap, duplicate selectors, unknown targets where required and behavioral or errored targets.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:58:47.373327+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Accept --as-of YYYY-MM-DD or sample UTC today once at the CLI boundary. Date before as-of is expired; equality remains active. Identify stale entries and fail normal evaluation. Explicit prune removes exactly expired/unmatched entries.",
+      "proof_type": "automated_test",
+      "evidence": "Fixed-clock controls verify expiry, explicit prune, no rewrite on incomplete/narrowed RFC scans, alias protection and output preservation.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:35:09.541448+00:00",
+      "notes": "See reviews/WP03-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Write the #144 suppression fields and waivedFindings counts with no hidden findings or rewritten native case/trial status. Preserve behavior and native diagnostics with flags absent.",
+      "proof_type": "automated_test",
+      "evidence": "Published CLI example and consumer tests verify visible suppression and unchanged native fail/exit, plus a schema-valid merged report with one waived finding.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:40:47.377629+00:00",
+      "notes": "See reviews/WP04-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Deliver guide, runnable static example and #96 SARIF mapping. Support direct static checks and actually static parts of mixed manifests selected through an existing provably offline path. Reject policy modes before dispatch if the selected invocation can execute a live or replay transport. Behavioral grading, errored outcomes, skipped runs, crashes and independent causes are never waived.",
+      "proof_type": "automated_test",
+      "evidence": "The guide and offline example ran with no transport calls and document downstream SARIF mapping. Native report fixtures stay byte-identical with policy flags absent.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:40:47.377629+00:00",
+      "notes": "See reviews/WP04-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Deterministic output and diagnostics, no evaluator wall clock, protect privacy, safe explicit file mutation, Node >=22 compatible without a new dependency unless justified.",
+      "evidence": "Policy exits, output and writes use fixed-date deterministic, passive routes. Report write failure and narrowing controls preserve source policy files.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:35:09.541448+00:00",
+      "notes": "See reviews/WP03-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

@@ -1,0 +1,180 @@
+{
+  "event_count": 30,
+  "last_event_id": "01MA6M7GGCRRNQ7Q5NZMY3FYVW",
+  "materialized_at": "2026-12-19T07:45:57.772677+00:00",
+  "mission_number": "",
+  "mission_slug": "privacy-probe-validation-01MA38K0",
+  "mission_type": "software-dev",
+  "schema_version": 2,
+  "summary": {
+    "approved": 5,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6CDSJ2X94EKVXV1DSA8R4Y",
+      "last_transition_at": "2026-12-19T05:29:35.042621+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T05:20:53Z – omp – shell_pid=23742 – WP01 implemented (c045155): resolvePrivateFacts + PrivacyProbeInputError in privacy.ts; 14-test validation matrix; red-first 14F; scoped 14/14; full suite 3402P|4S.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean, gates green (14/14 scoped, 3402P|4S full), no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://privacy-probe-validation-01MA38K0/WP01-shared-validity-rule/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
+    },
+    "WP02": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6E7C8QVTDTETANB800JZ8F",
+      "last_transition_at": "2026-12-19T06:01:01.975046+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T05:54:15Z – omp – shell_pid=23742 – WP02 implemented (0a4c0f3): resolvePrivateFacts wired into runPrivacyCase (pre-startCase) + validateCapturedProbes privacy branch; 17-test entry-validation matrix; red-first 13F|4P; full suite 3419P|4S; goldens untouched.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean, gates green (17/17 scoped, 3419P|4S full), both deviations accepted, no blockers"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://privacy-probe-validation-01MA38K0/WP02-entry-path-wiring/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done"
+      }
+    },
+    "WP03": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6HVS0CWX4APEQXPQ55K908",
+      "last_transition_at": "2026-12-19T07:04:36.108034+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T06:56:53Z – omp – shell_pid=23742 – WP03 implemented (8008a93): zero-shift edits (5+/5-, no net line change; recorded-gaps anchors exact); red-first 3F|1P -> 4/4; full suite 3423P|4S; PD-1 probe: --report still publishes on manifest-read failure.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean (3 owned files), zero-shift verified, gates green (4/4 scoped, 3423P|4S), PD-1 probe re-run; INFO wording note only"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://privacy-probe-validation-01MA38K0/WP03-cli-diagnostics/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      }
+    },
+    "WP04": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6K6NBHXEKEJV28EVH4MXX3",
+      "last_transition_at": "2026-12-19T07:28:01.393771+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T07:21:58Z – omp – shell_pid=23742 – WP04 implemented (fabbc76): 10 fixture files + 12-test evidence matrix; red-first 11F|1P -> 12/12; quickstart §2/§3 verbatim green; full suite 3435P|4S.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean (11 new files), matrix independently verified, 12/12 scoped, 3435P|4S; INFO only"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://privacy-probe-validation-01MA38K0/WP04-evidence-matrix/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T013": "done",
+        "T014": "done",
+        "T015": "done"
+      }
+    },
+    "WP05": {
+      "actor": "reviewer-renata",
+      "agent": "reviewer-renata",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "implementer_of_record": "omp",
+      "lane": "approved",
+      "last_event_id": "01MA6M7GGCRRNQ7Q5NZMY3FYVW",
+      "last_transition_at": "2026-12-19T07:45:57.772677+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "- 2026-12-19T07:40:15Z – omp – shell_pid=23742 – WP05 implemented (0ae555a): docs/memory-cassettes.md +2 lines (invalid-probe abort paragraph); T017 cross-check no divergence; checker OK + 20/20; full suite 3435P|4S.",
+        "Ready for review",
+        "Reviewer APPROVE: scope clean (+2 lines), all claims verified vs HEAD, gates green (20/20, 3435P|4S); no findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://privacy-probe-validation-01MA38K0/WP05-docs-sync/review-cycle-1.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 23742,
+      "shell_pid_created_at": "1797641383.14",
+      "subtasks": {
+        "T016": "done",
+        "T017": "done",
+        "T018": "done"
+      }
+    }
+  }
+}

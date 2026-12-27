@@ -11,7 +11,7 @@
  * C-006: SOPFile.content is verbatim, never modified.
  */
 
-import { readFile } from "node:fs/promises";
+import { readReportInput } from "../../core/report/binding.js";
 import AjvModule from "ajv";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv = (AjvModule as any).default ?? AjvModule;
@@ -256,7 +256,7 @@ const SOP_RULE_MANIFEST_SCHEMA = {
  * Zero network I/O; deterministic (NFR-001).
  */
 export async function readSOPFile(filePath: string): Promise<SOPFile> {
-  const content = await readFile(filePath, "utf-8");
+  const content = (await readReportInput(filePath, "checked-file")).toString("utf-8");
   const byteLength = Buffer.byteLength(content, "utf8");
   return { path: filePath, content, byteLength };
 }
@@ -268,7 +268,7 @@ export async function readSOPFile(filePath: string): Promise<SOPFile> {
  * Zero network I/O; deterministic (NFR-001).
  */
 export async function loadAndValidateManifest(manifestPath: string): Promise<SOPRuleManifest> {
-  const raw = await readFile(manifestPath, "utf-8");
+  const raw = (await readReportInput(manifestPath, "manifest")).toString("utf-8");
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const parsed: unknown = parseYaml(raw);
 

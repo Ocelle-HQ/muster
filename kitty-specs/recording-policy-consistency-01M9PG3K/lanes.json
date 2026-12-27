@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "mission_slug": "recording-policy-consistency-01M9PG3K",
+  "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+  "mission_branch": "kitty/mission-recording-policy-consistency-01M9PG3K",
+  "target_branch": "feat/recording-policy-consistency",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/cli/cassette-publication.ts"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02",
+        "WP03"
+      ],
+      "write_scope": [
+        "src/cli/index.ts",
+        "src/cli/memory-cassette.ts",
+        "src/cli/skill-heartbeat-cassette.ts",
+        "src/cli/sop-crosslayer-cassette.ts",
+        "src/crosslayer/manifest-runner.ts",
+        "src/crosslayer/rule-survival.ts",
+        "tests/cassette/crosslayer.test.ts",
+        "tests/cassette/memory-utilization.test.ts",
+        "tests/cassette/memory.test.ts",
+        "tests/cassette/skills.test.ts",
+        "tests/cassette/sop.test.ts",
+        "tests/crosslayer/unit/rule-survival.test.ts",
+        "tests/integration/capped-record.test.ts",
+        "tests/unit/cli.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "app-shell",
+        "legacy-cleanup",
+        "tracker-integration"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP04"
+      ],
+      "write_scope": [
+        "docs/guides/cassette-format.md",
+        "docs/guides/skills-heartbeat-cassettes.md",
+        "docs/memory-cassettes.md",
+        "docs/sop-crosslayer-cassettes.md"
+      ],
+      "predicted_surfaces": [
+        "api"
+      ],
+      "depends_on_lanes": [
+        "lane-b"
+      ],
+      "parallel_group": 2
+    }
+  ],
+  "computed_at": "2026-12-15T00:25:33.701732+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "281e823b8d2a1c55c48644391ebaf8dce9fd1158",
+  "collapse_report": {
+    "events": [
+      {
+        "wp_a": "WP02",
+        "wp_b": "WP03",
+        "rule": "write_scope_overlap",
+        "evidence": "overlapping globs: 'src/cli/index.ts' vs 'src/cli/index.ts', 'tests/cassette/crosslayer.test.ts' vs 'tests/cassette/crosslayer.test.ts'; WP03 depends on WP02"
+      }
+    ],
+    "total_merges": 1,
+    "independent_wps_collapsed": 0,
+    "by_rule": {
+      "write_scope_overlap": 1
+    }
+  }
+}

@@ -1,13 +1,13 @@
 # muster
 
 [![CI](https://github.com/Ocelle-HQ/muster/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ocelle-HQ/muster/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@garrison-hq/muster.svg)](https://www.npmjs.com/package/@garrison-hq/muster)
+[![npm (existing release)](https://img.shields.io/npm/v/@garrison-hq/muster.svg)](https://www.npmjs.com/package/@garrison-hq/muster)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)](https://nodejs.org/)
 [![Soul.md RFC-1](https://img.shields.io/badge/Soul.md-RFC--1%20(1.0.0--rc1)-8a2be2.svg)](https://github.com/rokoss21/soul.md)
 [![Docs](https://img.shields.io/badge/docs-ocelle--hq.github.io%2Fmuster-blue.svg)](https://ocelle-hq.github.io/muster/)
 
-**muster** (`@garrison-hq/muster`) is a conformance harness for the agent-file
+**muster** is a conformance harness for the agent-file
 stack, the growing set of plain-text files that define how an AI agent behaves.
 A modern agent is not one persona file. It is a persona, a set of skills, a
 standard operating procedure, a tool manifest, a memory store, a heartbeat
@@ -48,15 +48,54 @@ attempts a behavioral check without a source.
 | Agent Profiles | Spec Kitty `*.agent.yaml` | schema conformance against a SHA-pinned upstream schema; handoff-graph resolution and symmetry, doctrine-reference resolution, context-source integrity, profile-id filename legality, projection-drift verification (static-only) | `skprofile run` |
 | Cross-layer | composition of the above | precedence, contradiction, and rule survival across a full layer stack | `crosslayer run` |
 
+## v2 highlights
+
+- `muster init` discovers existing inputs and writes `muster.yaml`.
+- `muster run` runs the configured layers sequentially, saving one JSON report
+  per layer and a merged report.
+- `muster attest` emits an unsigned in-toto Statement v1 for an existing
+  report, binding artifact digests.
+- `muster claude-subagent check` validates subagent front matter; duplicate
+  names are errors, unknown fields are warnings.
+- `muster cursor-rules check` validates Cursor project rules, reporting each
+  file's activation type and glob legality.
+- `muster memory-utilization run` measures the effect of memory by comparing
+  paired responses with memory, without memory, and with scrambled memory.
+- `muster report merge` combines JSON reports written by CI steps;
+  `muster report diff` compares two saved reports offline.
+
+Flag families: `--report*` writes versioned JSON/Markdown/JUnit/SARIF reports.
+Cassette flags `--cassette`, `--record`, `--replay` record live-endpoint
+exchanges and replay them offline. `--rule-pack` applies a declarative rule
+pack to a check. The `--baseline`/`--waivers` family (including
+`--write-baseline`) gates on new static findings. `--as-of` evaluates waivers
+on a fixed UTC date. `--prune-waivers` removes expired and unmatched waivers.
+
+For full detail on every command and flag, see the
+[CLI reference](https://ocelle-hq.github.io/muster/reference/cli/).
+
 ## Install
 
-Requires Node 22 or newer.
+Version 2.0.0 requires Node 22.12.0 or later. Until the first public release under the new scope
+has been verified, install the existing npm package.
 
 ```bash
-# As a CLI tool
 npm install -g @garrison-hq/muster
 muster --help
 ```
+
+After the first public [`@ocelle/muster` release](https://www.npmjs.com/package/@ocelle/muster)
+has been verified, use the new scope.
+[![npm (new scope after verification)](https://img.shields.io/npm/v/@ocelle/muster.svg)](https://www.npmjs.com/package/@ocelle/muster)
+
+```bash
+npm install -g @ocelle/muster
+muster --help
+```
+
+If you installed the old package globally, remove it before installing the new
+one so the `muster` command resolves to the new package. The command name stays
+`muster`.
 
 Or run from source with [pnpm](https://pnpm.io):
 
@@ -69,6 +108,10 @@ pnpm test           # the full offline suite: unit, CTS, and adapters
 
 From a source checkout, run the CLI with `node dist/cli/index.js …` or
 `pnpm dev …` instead of the global `muster` binary.
+
+### Versioned CLI container
+
+Starting with release 2.0.0, a verified npm release can also publish the Linux AMD64 CLI at `ghcr.io/ocelle-hq/muster:<released-version>`. The 2.0.0 release remains on hold. After the corresponding image has been published, pull its exact version and run the offline check with a read-only input mount and a separate report directory writable by UID/GID 65532. The Node package requires Node 22.12.0 or later. [Container usage and release recovery](https://ocelle-hq.github.io/muster/getting-started/#versioned-cli-container)
 
 ## Quickstart
 
@@ -184,6 +227,10 @@ MUSTER_A2A_ENDPOINT=https://my-agent.example.com muster a2a run examples/a2a/man
 | `heartbeat` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `default` |
 | `crosslayer` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
 | `a2a` | `MUSTER_A2A_ENDPOINT` (+ `MUSTER_A2A_TOKEN`) | n/a | n/a |
+| `skills` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `sop` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o-mini` |
+| `tools` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `gpt-4o` |
+| `memory-utilization` | `MUSTER_ENDPOINT` | `MUSTER_MODEL` | `llama3.2` |
 
 The API key is read from `MUSTER_API_KEY` (fallback `OPENAI_API_KEY`) at request
 time, and A2A reads from its own isolated namespace. There is deliberately no
@@ -240,6 +287,10 @@ Soul.md RFC-1 text is vendored at `.kittify/reference/soul-spec.md` (see
 [`NOTICE`](./NOTICE) for its attribution; it remains the property of its upstream
 author) and is the single source of truth for every RFC-1 check. Each test cites
 the section it enforces.
+
+## Troubleshooting
+
+`muster check` and `muster resolve` refuse an input outside the trusted Soul root. The trusted root is the working directory by default; a non-repository invocation can set an absolute `MUSTER_SOUL_ROOT` to choose another directory, while the repository runner always uses the captured repository root. See [`SECURITY.md`](./SECURITY.md) for the trust model and the [CLI reference](https://ocelle-hq.github.io/muster/reference/cli/) for every command and flag.
 
 ## Contributing
 

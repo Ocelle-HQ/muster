@@ -1,5 +1,5 @@
 {
-  "event_count": 29,
+  "event_count": 33,
   "last_event_id": "01KTYMYHSX08NZYQWK3H6TCFFX",
   "materialized_at": "2026-06-12T19:29:09.949868+00:00",
   "mission_number": "3",
@@ -19,31 +19,76 @@
   "work_packages": {
     "WP01": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KTYJAJR29XSZQ0CSGWFFJCZF",
-      "last_transition_at": "2026-06-12T18:43:18.402249+00:00"
+      "last_transition_at": "2026-06-12T18:43:18.402249+00:00",
+      "review_result": null,
+      "shell_pid": 1099268,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done",
+        "T007": "done"
+      }
     },
     "WP02": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 1,
       "lane": "approved",
       "last_event_id": "01KTYK92Q0BDV2STVDTN5D0KZY",
-      "last_transition_at": "2026-06-12T18:59:57.792665+00:00"
+      "last_transition_at": "2026-06-12T18:59:57.792665+00:00",
+      "review_result": null,
+      "shell_pid": 1157557,
+      "subtasks": {
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      }
     },
     "WP03": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 2,
       "lane": "approved",
       "last_event_id": "01KTYMEPCEAXR4WX0SMTRNAMWX",
-      "last_transition_at": "2026-06-12T19:20:30.350568+00:00"
+      "last_transition_at": "2026-06-12T19:20:30.350568+00:00",
+      "review_result": null,
+      "shell_pid": 1253104,
+      "subtasks": {
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done",
+        "T018": "done",
+        "T019": "done"
+      }
     },
     "WP04": {
       "actor": "user",
+      "agent": "claude:opus:reviewer:reviewer",
       "force_count": 2,
       "lane": "approved",
       "last_event_id": "01KTYMYHSX08NZYQWK3H6TCFFX",
-      "last_transition_at": "2026-06-12T19:29:09.949868+00:00"
+      "last_transition_at": "2026-06-12T19:29:09.949868+00:00",
+      "review_result": null,
+      "shell_pid": 1287534,
+      "subtasks": {
+        "T020": "done",
+        "T021": "done",
+        "T022": "done",
+        "T023": "done",
+        "T024": "done",
+        "T025": "done"
+      }
     }
   }
 }

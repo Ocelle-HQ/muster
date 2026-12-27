@@ -22,11 +22,24 @@ The docs site lives in `site/` and is built separately:
 cd site && pnpm install && pnpm build
 ```
 
+## Branch model
+
+`main` holds released versions only; `dev` reaches it exclusively through a
+release PR **merged with a merge commit**, which is what cuts a release —
+semantic-release then reads the conventional history on `main`, not the
+release PR title. PRs into `dev` **squash-merge**: the PR title becomes the
+commit. Hotfixes branch off `main`, PR to `main` (cutting the patch release),
+then merge into `dev`. Dependabot reads its config from the default branch,
+so keep `.github/dependabot.yml`'s `target-branch: dev` in sync on `main` as
+well.
+
 ## Commits and releases
 
 Commits use [Conventional Commits](https://www.conventionalcommits.org/). Pull
-requests are squash-merged, so the PR title becomes the commit on `main` and is
-what `semantic-release` reads to decide the next version.
+requests into `dev` are squash-merged, so the PR title becomes the commit that
+integration history is made of. A release merges `dev` into `main` with a
+merge commit; `semantic-release` then reads the conventional commits on
+`main` to decide the next version.
 
 What each type does on `main`:
 
@@ -34,10 +47,20 @@ What each type does on `main`:
 - `fix:` and `perf:` cut a patch release.
 - `docs:`, `ci:`, `chore:`, `test:`, `refactor:`, `style:` do not release.
 
+The release workflow targets `@ocelle/muster`. Its first public release requires a manual
+dispatch from reviewed main with its full SHA, successful CI and the exact
+version predicted by the configured analyzer. The bootstrap publish step alone maps a short-lived granular
+`NPM_BOOTSTRAP_TOKEN` to npm authentication and requests provenance. Verify
+the signed provenance, published tarball, installed CLI, Git tag and GitHub
+release before removing the credential and configuring the new package’s
+trusted publisher for this repository and `.github/workflows/release.yml`.
+Subsequent releases authenticate with npm OIDC. A conflicting tag or partial
+publication requires operator reconciliation before any further publish.
+
 ### Scope changes to the site and blog so they do not release
 
 The npm package ships only what the `files` whitelist in `package.json` lists:
-`dist`, `src`, `cts`, `souls`, `behave/voice-frontdesk.yaml`, `examples`,
+`dist`, `schemas`, `fixtures/report`, `src`, `cts`, `souls`, `behave/voice-frontdesk.yaml`, `examples`,
 `README.md`, `LICENSE`, `NOTICE`. The docs site (`site/`) and the blog
 (`blog/`) are not in the package, so a change to them never changes what npm
 publishes.

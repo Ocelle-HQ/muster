@@ -34,7 +34,7 @@ Exit 0 means the inputs passed or skipped. Exit 1 means a conformance failure an
 
 ## Regenerate the published stack
 
-From a built source checkout, regenerate `fixtures/report/merged/stack.json` using the same command as downstream workflows. The twelve top-level sources include four failed cases, so successful regeneration of this particular artifact returns 1. The control and merged subdirectories are ignored. The temporary file stays outside the inputs.
+From a built source checkout, regenerate `fixtures/report/merged/stack.json` using the same command as downstream workflows. The thirteen top-level sources include five failed cases, so successful regeneration of this particular artifact returns 1. The control and merged subdirectories are ignored. The temporary file stays outside the inputs.
 
 ```sh
 scratch=$(mktemp -d)
@@ -45,3 +45,10 @@ cp "$scratch/stack.json" fixtures/report/merged/stack.json
 ```
 
 The package also ships four literal test controls in fixtures/report/merged/control. The k-of-n and errored-case inputs are valid. The bad-counts and dangling-rule inputs intentionally fail the semantic validator at a counter and a nested rule reference, respectively.
+
+
+### Source bindings in merged reports
+
+The top-level tool name and version identify the merger. Each originating suite keeps its own input ID, producer name and version, artifact digests, execution observations and rule revisions when present. An execution's zero-based case index still addresses the same position in its suite after merging, including a second merge. Cases skipped before dispatch have no execution observation.
+
+Historical v1 inputs can be merged with newly generated reports. A historical suite with no binding retains that absence. Shared rule IDs must still have identical catalog definitions. Different source revisions can coexist in the suite bindings. A merged waiver total is available only when every contributing suite supplies a waiver count.

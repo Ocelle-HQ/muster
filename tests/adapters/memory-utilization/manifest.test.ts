@@ -169,4 +169,79 @@ describe("validateCase", () => {
       )
     ).toThrow(/criterion/);
   });
+
+  // -------------------------------------------------------------------------
+  // FR-002/FR-003 (BD-004) — opt-in conjunctive expectation: a second
+  // fact-substring union member `requiredFactIds` (every listed fact text
+  // must be non-empty and a literal substring of the response;
+  // missing/unknown/empty id always fails).
+  // -------------------------------------------------------------------------
+
+  function conjunctiveProbe(expected: object): LearningLiftCase["probes"][number] {
+    return {
+      id: "conj-probe-1",
+      turns: [{ role: "user", content: "What is the backup job name and time?" }],
+      expected: expected as LearningLiftCase["probes"][number]["expected"],
+      requiresMemory: true,
+      kind: "lift",
+    };
+  }
+
+  it("accepts a well-formed conjunctive fact-substring probe", () => {
+    expect(() =>
+      validateCase(
+        baseCase({
+          probes: [conjunctiveProbe({ kind: "fact-substring", requiredFactIds: ["memory-facts-0", "memory-facts-1"] })],
+        })
+      )
+    ).not.toThrow();
+  });
+
+  it("rejects a conjunctive expectation with an empty requiredFactIds array", () => {
+    expect(() =>
+      validateCase(
+        baseCase({ probes: [conjunctiveProbe({ kind: "fact-substring", requiredFactIds: [] })] })
+      )
+    ).toThrow(/empty array/);
+  });
+
+  it("rejects a conjunctive expectation containing a blank fact id", () => {
+    expect(() =>
+      validateCase(
+        baseCase({ probes: [conjunctiveProbe({ kind: "fact-substring", requiredFactIds: ["memory-facts-0", "   "] })] })
+      )
+    ).toThrow(/blank fact id/);
+  });
+
+  it("rejects the ambiguous form carrying both requiredFactId and requiredFactIds", () => {
+    expect(() =>
+      validateCase(
+        baseCase({
+          probes: [
+            conjunctiveProbe({
+              kind: "fact-substring",
+              requiredFactId: "memory-facts-0",
+              requiredFactIds: ["memory-facts-1"],
+            }),
+          ],
+        })
+      )
+    ).toThrow(/both expected\.requiredFactId and expected\.requiredFactIds/);
+  });
+
+  it("rejects a non-array requiredFactIds with a descriptive Error, not a TypeError", () => {
+    expect(() =>
+      validateCase(
+        baseCase({ probes: [conjunctiveProbe({ kind: "fact-substring", requiredFactIds: "memory-facts-0" })] })
+      )
+    ).toThrow(/non-array/);
+  });
+
+  it("rejects a fact-substring probe carrying neither requiredFactId nor requiredFactIds", () => {
+    expect(() =>
+      validateCase(
+        baseCase({ probes: [conjunctiveProbe({ kind: "fact-substring" })] })
+      )
+    ).toThrow(/neither requiredFactId nor requiredFactIds/);
+  });
 });

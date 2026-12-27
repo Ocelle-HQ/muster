@@ -57,6 +57,85 @@ function contentWords(text: string): Set<string> {
   return new Set(words);
 }
 
+// ---------------------------------------------------------------------------
+// Evidence gate (mission memory-contradiction-precision #235, FR-002;
+// contracts/contradiction-classification.md §2–§3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Parsed assertion evidence for one fact's text (data-model.md
+ * §AssertionEvidence).
+ */
+interface AssertionEvidence {
+  /** Which supported pattern matched — contract §2 precedence: copula first. */
+  pattern: "copula" | "assignment";
+  /**
+   * `contentWords` of the subject/key, sorted and space-joined; empty when
+   * the subject reduces to nothing but stopwords/short words (contract §7).
+   */
+  subjectKey: string;
+  /** Everything after the copula/colon, trailing period stripped (lowercased). */
+  value: string;
+}
+
+/**
+ * Contract §2 supported patterns, parsed on the lowercased, trimmed text.
+ * Copula: subject = group 1 (optional leading "the"), value = group 2 up to
+ * the optional trailing period; present tense only. Assignment: key =
+ * group 1, value = group 2. Precedence: the copula is tried first; the
+ * assignment pattern applies only when the copula does not match.
+ */
+const COPULA_PATTERN = /^(?:the\s+)?(.+?)\s+(?:is|are)\s+(.+?)\.?$/; // NOSONAR - contract §2 pins the pattern verbatim; facts are bounded single lines, so the backtracking bound is linear in fact length.
+const ASSIGNMENT_PATTERN = /^([^:]+):\s*(.+?)\.?$/; // NOSONAR - contract §2 pins the pattern verbatim; facts are bounded single lines, so the backtracking bound is linear in fact length.
+
+/**
+ * Parse one fact's text into an assertion (contract §2). Returns undefined
+ * when neither supported pattern matches — an ambiguous fact (contract §3).
+ * Pure and deterministic (NFR-001): no clock, randomness or locale collation.
+ */
+function parseAssertion(text: string): AssertionEvidence | undefined {
+  const lower = text.toLowerCase().trim();
+  const copula = COPULA_PATTERN.exec(lower);
+  if (copula) {
+    return {
+      pattern: "copula",
+      subjectKey: [...contentWords(copula[1])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" "),
+      value: copula[2],
+    };
+  }
+  const assignment = ASSIGNMENT_PATTERN.exec(lower);
+  if (assignment) {
+    return {
+      pattern: "assignment",
+      subjectKey: [...contentWords(assignment[1])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" "),
+      value: assignment[2],
+    };
+  }
+  return undefined;
+}
+
+/**
+ * Evidence gate for a topic-related pair (contract §1 condition 4). A
+ * finding requires both facts to parse, both normalized subject keys to be
+ * non-empty, the key sets to be equal, and the values to differ (lowercased
+ * string inequality — negation is handled by value inequality; no separate
+ * polarity detector). Ambiguous pairs — unparseable fact, empty normalized
+ * key, or differing keys — yield no finding: precision-first, fail-closed
+ * (contract §3).
+ *
+ * Normative substance: the BRIEF.md `## Memory layer` section (§3.2,
+ * BRIEF.md#memory-layer — the anchor RUBRIC_CITATION already cites; the
+ * section is created by WP03 in the same mission PR, so the citation
+ * resolves at merge).
+ */
+function evidenceGateHolds(textA: string, textB: string): boolean {
+  const a = parseAssertion(textA);
+  const b = parseAssertion(textB);
+  if (a === undefined || b === undefined) return false;
+  if (a.subjectKey === "" || b.subjectKey === "") return false;
+  return a.subjectKey === b.subjectKey && a.value !== b.value;
+}
+
 /**
  * Return the count of shared words between two Sets.
  */
@@ -168,16 +247,21 @@ function classifyPair(
 
   // Contradiction check: topic-related, not a supersession, and texts differ.
   if (factA.text !== factB.text) {
-    contradictionFindings.push({
-      kind: "contradiction",
-      factAId: factA.id,
-      factBId: factB.id,
-      factASource: factA.source,
-      factBSource: factB.source,
-      factAText: factA.text,
-      factBText: factB.text,
-      rubricCitation: RUBRIC_CITATION,
-    });
+    // Evidence gate (contract §1 condition 4): emit only when both facts
+    // parse to assertions with equal non-empty normalized subject keys and
+    // differing values; ambiguous pairs fail closed with no finding (§3).
+    if (evidenceGateHolds(factA.text, factB.text)) {
+      contradictionFindings.push({
+        kind: "contradiction",
+        factAId: factA.id,
+        factBId: factB.id,
+        factASource: factA.source,
+        factBSource: factB.source,
+        factAText: factA.text,
+        factBText: factB.text,
+        rubricCitation: RUBRIC_CITATION,
+      });
+    }
   }
 }
 

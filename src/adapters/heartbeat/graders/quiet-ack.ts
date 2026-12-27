@@ -18,7 +18,7 @@
  * within the SpecAdapter boundary (src/adapters/heartbeat/).
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../../core/report/binding.js";
 import type { IntervalConfig, SimulatedTick } from "../tick.js";
 import { buildIntervalConfig } from "../tick.js";
 
@@ -239,7 +239,7 @@ export function loadIntervalConfig(
 
   let raw: string;
   try {
-    raw = readFileSync(configPath, "utf-8");
+    raw = readReportInputSync(configPath, "fixture").toString("utf8");
   } catch {
     // File absent or unreadable — use the assumed default (30m).
     return buildIntervalConfig();

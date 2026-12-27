@@ -82,7 +82,7 @@ describe("report options", () => {
     expect(readReportOptions(opted)).toEqual({ directory, formats: ["json"], includeTiming: true, includeTranscripts: false });
   });
 
-  it.each(["", "JUNIT", "junit,junit", "sarif", "json,sarif", "json,", "md,md", "json,json", "md, json"])("rejects unsupported format list %j", (format) => {
+  it.each(["", "JUNIT", "junit,junit", "SARIF", "json,SARIF", "json,", "md,md", "json,json", "md, json"])("rejects unsupported format list %j", (format) => {
     const command = program();
     expect(() => command.parse(["--report", directory, "--report-format", format], { from: "user" })).toThrow();
   });
@@ -93,6 +93,7 @@ describe("report options", () => {
   });
 
   it.each([
+    ["sarif", ["sarif"]], ["sarif,json", ["json", "sarif"]],
     ["junit", ["junit"]],
     ["json,junit", ["json", "junit"]], ["junit,json", ["json", "junit"]],
     ["md,junit", ["md", "junit"]], ["junit,md", ["md", "junit"]],

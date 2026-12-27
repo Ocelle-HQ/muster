@@ -1,0 +1,137 @@
+{
+  "rows": {
+    "#154": {
+      "evidence_ref": "plan.md:114 / tasks.md:114: WP3 sweeps guides later (coordination note only); post-merge follow-up, documented not a WP \u2014 Follow-up: #154",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#203": {
+      "evidence_ref": "spec.md BD-001: wave 2 started before the release gate on operator instruction; the include-in-2.0.0-vs-fast-follow decision is deferred to landing \u2014 Follow-up: #203",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "feat!: release muster 2.0.0 under the @ocelle npm scope (draft PR)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#204": {
+      "evidence_ref": "spec.md mission-source paragraph: M44 of wave 2; the programme tracker stays open until all wave missions land \u2014 Follow-up: #204",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[Programme] muster v2.0.0 release readiness \u2014 tracking (M37\u2013M45)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#206": {
+      "evidence_ref": "spec.md mission-source paragraph: wave-1 sibling cited for programme sequencing only; no file overlap \u2014 Follow-up: #206",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M38] secure-dependencies (wave-1 sibling)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#210": {
+      "evidence_ref": "spec.md C-004: M44 and M42 edit disjoint REGIONS of src/cli/index.ts (M44 \u2248 :887-969/:1046/:1397-1399/:2941-2955); tracked in mission #210",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M42] cli-output-accuracy (sibling mission)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#211": {
+      "evidence_ref": "spec.md C-003 + post-merge follow-ups: M43 WP1 throw site memory-cassette.ts:56 hunk-adjacent to optionalFile deletion; coordination only if M43 picks digest/binding \u2014 Follow-up: #211",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M43] cassette-integrity (sibling mission)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#212": {
+      "evidence_ref": "this mission: branch feat/recording-policy-consistency; the mission PR will carry Closes #212; verdict flips to `fixed` at merge",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M44] recording-policy-consistency - re-recording a cassette follows one rule everywhere",
+      "verdict": "in-mission",
+      "wp": null
+    },
+    "#213": {
+      "evidence_ref": "spec.md mission-source paragraph: wave-2 sibling; no file overlap, tracked in mission #213",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M45] examples-docs (sibling mission)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#217": {
+      "evidence_ref": "research.md:32: M40 draft PR #217 index.ts deprecation-notice region \u2014 disjoint from all M44 surfaces (context citation)",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#218": {
+      "evidence_ref": "merged to dev 2026-12-12 (cbdfb18); spec.md baseline-evidence header re-verified every cited site on the mission branch after #218 landed",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "feat: [M37] stable-test-gate \u2014 deterministic test suite (merged PR)",
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#98": {
+      "evidence_ref": "spec.md C-004: the conventions stay as they are; referenced as context for the region-disjointness check, no action in this mission \u2014 Follow-up: #98",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "crosslayer/sop missing-endpoint conventions",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    }
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,79 @@
+{
+  "mission_slug": "attest-statement-01M8RT5M",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Add top-level `muster attest --report <file> --subject <name>@sha256:<hex> [--subject ...] [--output <file>]`. Help explains unsigned output. --report is this command’s required input.",
+      "proof_type": "automated_test",
+      "evidence": "The installed public CLI exposes unsigned help, a required report, repeatable subjects and optional output. The original CLI has no attest command.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:05:21.093434+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Read the report into one Buffer, hash those exact bytes and validate that same JSON with the shipped structural and semantic report-v1 validator. Accept valid failing, skipped, errored, legacy and merged inputs.",
+      "proof_type": "automated_test",
+      "evidence": "Independent raw-byte SHA-256 comparison matched ordinary and merged inputs. A parsed-byte hash mutation failed. Invalid counters and malformed reports exit 2. Valid nonpassing reports still attest.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:05:21.093434+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Emit an in-toto Statement v1 with the approved predicate type and named SHA-256 ResourceDescriptors. Produce sorted unique subject pairs and canonical UTF-8 output according to the contract.",
+      "proof_type": "automated_test",
+      "evidence": "Golden and independent stock Ajv checks cover canonical statements and sorted unique subject pairs. All 15 valid shipped reports produced schema-valid predicates.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:57:02.953754+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Publish a closed Draft 7 predicate schema and a human-readable page at the approved URI. Include actual producer versions, report schema identifier, raw report digest, all five counters, source-suite method and only observed model records. Preserve unknown/mixed provenance and source suite boundaries.",
+      "proof_type": "automated_test",
+      "evidence": "The closed predicate preserves observed source versions, counts and method under static, unknown and mixed evidence. The shipped schema matches the built site route.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T12:57:02.953754+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Write a complete result to stdout or a named new file. A valid statement exits 0 independently of the underlying grading exit. Invalid arguments, invalid report or output failure exit 2 with useful stderr and empty stdout; preserve the input and existing destinations.",
+      "proof_type": "automated_test",
+      "evidence": "Independent native CLI tests reproduced named and stdout equality, safe alias and existing destination handling, concurrent publication and no partial result on failure.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:05:21.093434+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Document external Cosign whole-statement blob signing and GitHub Actions custom predicate mode, plus independent verifier steps. Explicitly distinguish caller-supplied subject digest, report digest, signing identity and verifier policy.",
+      "proof_type": "automated_test",
+      "evidence": "Built docs distinguish Cosign whole-statement handling and GitHub custom predicates. External verification uses the expected artifact identity, raw report digest, schema and trusted signer identity.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:05:21.093434+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "NFR-001",
+      "proof_type": "automated_test",
+      "description": "Identical report bytes and logical subject set yield identical output, independent of subject order, checkout path, cwd, time or credentials. Read no key, perform no network operation and add no runtime dependency.",
+      "evidence": "The installed CLI ran in an unrelated directory with a misleading schema and outbound Node traffic blocked. It produced deterministic output without invoking a signer or reading credentials.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T13:05:21.093434+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

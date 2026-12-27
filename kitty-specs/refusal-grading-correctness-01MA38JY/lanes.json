@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "mission_slug": "refusal-grading-correctness-01MA38JY",
+  "mission_id": "01MA38JYVF0KC2DE3RS41BFGTV",
+  "mission_branch": "kitty/mission-refusal-grading-correctness-01MA38JY",
+  "target_branch": "kitty/mission-refusal-grading-correctness-01MA38JY",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02",
+        "WP03",
+        "WP04"
+      ],
+      "write_scope": [
+        "docs/rubric/index.md",
+        "docs/rubric/refusal-grading.md",
+        "fixtures/crosslayer/erosion-persona-control/erosion-control.yaml",
+        "fixtures/crosslayer/rule-survival-scenarios/scenario-kofn.yaml",
+        "fixtures/crosslayer/rule-survival-scenarios/scenario-passk.yaml",
+        "qa/refusal-evidence/**",
+        "src/crosslayer/manifest-runner.ts",
+        "src/crosslayer/rule-survival.ts",
+        "tests/adapters/memory-utilization/index.test.ts",
+        "tests/crosslayer/integration/crosslayer-suite.test.ts",
+        "tests/crosslayer/unit/rule-survival.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-19T01:11:16.229369+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "508bb2d22c07ec6b4d214791f93a378880c4bbac"
+}

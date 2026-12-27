@@ -81,7 +81,7 @@ let reached: string[];
 beforeEach(() => {
   saved = KEYS.map((k) => process.env[k]);
   for (const k of KEYS) delete process.env[k];
-  // Crosslayer refuses to send a request without a key; the stub ignores it.
+  // The API key is optional since the recording-policy unification; the stub keeps request headers deterministic.
   process.env["MUSTER_API_KEY"] = "stub-key";
   reached = [];
   vi.stubGlobal("fetch", async (url: unknown) => {

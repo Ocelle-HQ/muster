@@ -1,0 +1,506 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Muster repository configuration v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cts": {
+          "$ref": "#/definitions/path"
+        },
+        "skills": {
+          "$ref": "#/definitions/path"
+        },
+        "heartbeat": {
+          "$ref": "#/definitions/path"
+        },
+        "tools": {
+          "$ref": "#/definitions/path"
+        },
+        "memory": {
+          "$ref": "#/definitions/path"
+        },
+        "behave": {
+          "$ref": "#/definitions/path"
+        },
+        "memory-utilization": {
+          "$ref": "#/definitions/path"
+        },
+        "sop": {
+          "$ref": "#/definitions/path"
+        },
+        "crosslayer": {
+          "$ref": "#/definitions/path"
+        },
+        "a2a": {
+          "$ref": "#/definitions/path"
+        },
+        "skprofile": {
+          "$ref": "#/definitions/path"
+        },
+        "rfc1": {
+          "$ref": "#/definitions/path"
+        },
+        "markdown": {
+          "$ref": "#/definitions/path"
+        },
+        "heartbeat-check": {
+          "$ref": "#/definitions/path"
+        },
+        "a2a-check": {
+          "$ref": "#/definitions/path"
+        },
+        "claude-subagent": {
+          "$ref": "#/definitions/path"
+        },
+        "cursor-rules": {
+          "$ref": "#/definitions/path"
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseUrlEnv": {
+          "const": "MUSTER_ENDPOINT"
+        }
+      },
+      "required": [
+        "baseUrlEnv"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "maxRequests": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cts": {
+          "$ref": "#/definitions/policy"
+        },
+        "skills": {
+          "$ref": "#/definitions/policy"
+        },
+        "heartbeat": {
+          "$ref": "#/definitions/policy"
+        },
+        "tools": {
+          "$ref": "#/definitions/policy"
+        },
+        "memory": {
+          "$ref": "#/definitions/policy"
+        },
+        "crosslayer": {
+          "$ref": "#/definitions/policy"
+        },
+        "a2a": {
+          "$ref": "#/definitions/policy"
+        },
+        "skprofile": {
+          "$ref": "#/definitions/policy"
+        },
+        "rfc1": {
+          "$ref": "#/definitions/packPolicy"
+        },
+        "markdown": {
+          "$ref": "#/definitions/packPolicy"
+        },
+        "heartbeat-check": {
+          "$ref": "#/definitions/policy"
+        },
+        "a2a-check": {
+          "$ref": "#/definitions/policy"
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "layers"
+  ],
+  "definitions": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![A-Za-z][A-Za-z0-9+.-]*:)(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\\\u0000-\\u001f\\u007f])(?!.*\\/\\s*$).+$"
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/definitions/path"
+        },
+        "waivers": {
+          "$ref": "#/definitions/path"
+        }
+      },
+      "minProperties": 1
+    },
+    "packPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/definitions/path"
+        },
+        "waivers": {
+          "$ref": "#/definitions/path"
+        },
+        "rulePack": {
+          "$ref": "#/definitions/path"
+        }
+      },
+      "minProperties": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "markdown"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "markdown"
+            ],
+            "properties": {
+              "markdown": {
+                "type": "object",
+                "required": [
+                  "rulePack"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "cts"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "cts"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "skills"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "skills"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "heartbeat"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "heartbeat"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "tools"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "tools"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "memory"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "memory"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "crosslayer"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "crosslayer"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "a2a"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "a2a"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "skprofile"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "skprofile"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "rfc1"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "rfc1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "markdown"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "markdown"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "heartbeat-check"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "heartbeat-check"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "policies"
+        ],
+        "properties": {
+          "policies": {
+            "type": "object",
+            "required": [
+              "a2a-check"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "layers": {
+            "type": "object",
+            "required": [
+              "a2a-check"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

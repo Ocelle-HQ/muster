@@ -60,26 +60,19 @@ trust boundaries and are where security review is most welcome:
 
 ### Reference resolution (`src/core/pipeline.ts`)
 
-A Soul document's `composition.extends` / `composition.mixins` entries are
-**references that muster reads from the filesystem with the invoking user's
-permissions.** Checking an *untrusted* soul is therefore a trust boundary: a
-hostile document can name `../../../../etc/passwd` (or an absolute path) and
-muster will attempt to read it; the file's content may surface in a parse-error
-diagnostic.
+For the RFC-1 paths of `muster check` and `muster resolve`, the invocation's
+working directory is the default trusted root for the positional document
+and recursive composition inputs. The host can set an absolute
+`MUSTER_SOUL_ROOT` to choose another trusted directory. Relative positional
+arguments still resolve from the working directory. Contained filesystem
+aliases are accepted through their canonical paths. Use `--restrict-refs`
+only to narrow reference loading within the trusted root.
 
-Mitigations already in place (see the README "Reference resolution" section):
-
-- URI-scheme references (`https://`, `file://`, …) are rejected, not fetched.
-- `--restrict-refs [dir]` confines resolution to a base directory; references
-  that escape it (checked lexically, including absolute paths) are refused.
-- Diagnostics from *referenced* documents are sanitized — position information
-  is kept, raw source excerpts are withheld.
-
-Known limitation: the containment check is **lexical**, so a symlink inside the
-restricted directory that points outside it is not caught. Treat
-`--restrict-refs` as defense-in-depth, not a sandbox, when checking fully
-untrusted input. Reports of containment bypasses, additional disclosure
-channels, or symlink-based escapes are in scope and welcome.
+The repository runner supplies a private input snapshot to its RFC checks.
+Rule pack definitions, report destinations, and policy files follow their
+own handling. Filesystem access still uses the invoking user's permissions,
+and this scope does not provide a sandbox. Referenced-document parse
+diagnostics retain positions and withhold raw source excerpts.
 
 ### Behavioral endpoint / credential handling (`src/core/behavioral/client.ts`)
 
@@ -97,8 +90,7 @@ the endpoint.)
 
 Send these to a normal issue, not the security channel:
 
-- "muster reads the file named in `extends`" — yes; that is the documented
-  behavior. Use `--restrict-refs` for untrusted input.
+- Reading a reference inside the documented trust scope is expected behavior.
 - "muster sends my key to the `--base-url` I gave it" — that is the operator's
   chosen endpoint, a trust boundary by design.
 - Resource use proportional to a large but well-formed input.

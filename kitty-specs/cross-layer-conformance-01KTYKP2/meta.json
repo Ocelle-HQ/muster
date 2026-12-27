@@ -6,6 +6,7 @@
   "mission_slug": "cross-layer-conformance-01KTYKP2",
   "mission_type": "software-dev",
   "slug": "cross-layer-conformance-01KTYKP2",
-  "target_branch": "main",
-  "source_description": "Cross-layer test class: static contradiction/precedence lint across composed layers plus behavioral rule-survival (persona-vs-SOP erosion, pass^k). The headline feature. v1-extended layer 3 of 3."
+  "source_description": "Cross-layer test class: static contradiction/precedence lint across composed layers plus behavioral rule-survival (persona-vs-SOP erosion, pass^k). The headline feature. v1-extended layer 3 of 3.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

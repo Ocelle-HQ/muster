@@ -7,7 +7,7 @@
  * All output is deterministic and byte-stable: no Date, no random, no locale sorts.
  */
 
-import { readFileSync } from "node:fs";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { resolve as resolvePath, dirname } from "node:path";
 
 // ---------------------------------------------------------------------------
@@ -139,7 +139,7 @@ export function loadManifest(manifestPath: string): A2aManifest {
 
   let rawContent: string;
   try {
-    rawContent = readFileSync(absPath, "utf-8");
+    rawContent = readReportInputSync(absPath, "manifest").toString("utf-8");
   } catch (err) {
     throw new Error(
       `A2A manifest: cannot read file at ${absPath}: ${String(err)}`

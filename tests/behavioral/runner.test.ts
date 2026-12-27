@@ -5,7 +5,7 @@ import { isAbsolute, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkSoul, type CheckResult } from "../../src/core/pipeline.js";
 import { rfc1Adapter } from "../../src/adapters/rfc1/index.js";
-import { EmptyResponseError, makeClient } from "../../src/core/behavioral/client.js";
+import { EmptyResponseError, makeClient, makeClientWithTools } from "../../src/core/behavioral/client.js";
 import {
   isBehavioralManifestError,
   loadBehavioralManifest,
@@ -1021,4 +1021,34 @@ describe("FR-013 stale verdict propagation (cassette replay miss)", () => {
     expect(verdict.passed).toBe(true);
     expect(verdict.passCount).toBe(1);
   });
+});
+
+describe("tool request authorization redaction", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it.each(["sample-key", "\u00a0sample-key\u00a0", "\nsample-key\n"])(
+    "redacts wire and raw forms while trimming only HTTP SP and HTAB from %j",
+    async key => {
+      vi.stubEnv("MUSTER_API_KEY", " \t" + key + "\t ");
+      vi.stubGlobal("fetch", vi.fn(async () => okResponse("hello")));
+      const client = makeClientWithTools({
+        baseUrl: "http://localhost:9999/v1",
+        model: "test-model",
+        apiKeyEnv: "MUSTER_API_KEY",
+      });
+
+      const observer = vi.fn<(redact: (value: string) => string) => void>();
+      expect(await client.chatWithToolsResult([], [], observer)).toMatchObject({ kind: "payload" });
+      expect(observer).toHaveBeenCalledOnce();
+      const redact = observer.mock.calls[0]![0];
+      expect(redact("[Bearer  \t" + key + "\t ]")).toBe("[[redacted]]");
+      expect(redact("[Bearer  \t" + key + "]")).toBe("[[redacted]]");
+      expect(redact("[ \t" + key + "\t ]")).toBe("[[redacted]]");
+      expect(redact("[" + key + "]")).toBe("[[redacted]]");
+      if (key !== "sample-key") expect(redact("sample-key")).toBe("sample-key");
+    },
+  );
 });

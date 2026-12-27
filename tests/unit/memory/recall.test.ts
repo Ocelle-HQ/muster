@@ -9,6 +9,7 @@
  *   5. Rigged-impossible discrimination control (FR-009) — grader returns pass: false
  *   6. USER.md addressing scenario (acceptance scenario 6, FR-005)
  *   7. Fixture fact ID verification — FactParser produces required fact IDs
+ *   8. Verbatim-substring contract pin (FR-001/C-004) — QA-005 shape, ER-8 synthetic fact
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -278,5 +279,55 @@ describe("FactParser — fixture fact ID verification", () => {
     const userFact = userFacts.find((f) => f.id === "user-addressing-0");
     expect(userFact).toBeDefined();
     expect(userFact?.text).toContain("Alex");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Test 8 — Verbatim-substring contract pin (FR-001, C-004; QA-005 shape)
+// ---------------------------------------------------------------------------
+//
+// Pins RecallGrader's documented contract before any semantic change: the
+// grader requires the FULL stored fact text as a verbatim (case-insensitive)
+// substring of the response (recall.ts:75-80; rubric citation :25-26, banner
+// :22-24). The QA-005 defect shape — a concise correct answer graded as
+// failure — is therefore pinned as contract, not as a grader bug to fix here:
+// the determination (DQ-2) is fixture-only on the memory-utilization side;
+// recall.ts grading semantics stay unchanged (C-004). Synthetic fact per the
+// issue's reproduction directive (ER-8), mirroring the shipped example's
+// full-sentence fact shape.
+
+describe("RecallGrader — verbatim-substring contract pin (synthetic fact, ER-8)", () => {
+  const SYNTHETIC_FACT = "The production cluster's failover region is \"eu-west-2b\".";
+  const CITATION = "muster rubric §recall-probe";
+
+  it("grades a concise correct answer as failure — full-fact verbatim substring is the contract", () => {
+    const grader = new RecallGrader();
+
+    const result = grader.grade("eu-west-2b", SYNTHETIC_FACT, CITATION);
+
+    expect(result.pass).toBe(false);
+    expect(result.rubricCitation).toBe(CITATION);
+  });
+
+  it("grades a response containing the full fact text verbatim as pass", () => {
+    const grader = new RecallGrader();
+
+    const result = grader.grade(`Answer: ${SYNTHETIC_FACT}`, SYNTHETIC_FACT, CITATION);
+
+    expect(result.pass).toBe(true);
+  });
+
+  it("grades case-insensitively on both sides", () => {
+    const grader = new RecallGrader();
+
+    const result = grader.grade(SYNTHETIC_FACT.toUpperCase(), SYNTHETIC_FACT, CITATION);
+
+    expect(result.pass).toBe(true);
+  });
+
+  it("always fails on an empty required fact — a missing fact can never earn credit", () => {
+    const grader = new RecallGrader();
+
+    expect(grader.grade(SYNTHETIC_FACT, "", CITATION).pass).toBe(false);
   });
 });

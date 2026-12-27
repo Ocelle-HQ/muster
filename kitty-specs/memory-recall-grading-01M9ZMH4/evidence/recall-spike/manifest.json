@@ -1,0 +1,9 @@
+{
+  "cases": [],
+  "recallCases": [
+    {
+      "id": "recall-spike-synthetic",
+      "probePath": "recall.yaml"
+    }
+  ]
+}

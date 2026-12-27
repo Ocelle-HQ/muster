@@ -6,6 +6,7 @@
   "mission_slug": "tools-adapter-01KTYMCB",
   "mission_type": "software-dev",
   "slug": "tools-adapter-01KTYMCB",
-  "target_branch": "main",
-  "source_description": "Tools adapter: TOOLS.md static lint, drift checks (documented tools vs live MCP/tool-registry descriptor: missing/undocumented/schema-mismatch), and behavioral tool-selection probes. Introduces the drift test class. v1-extended."
+  "source_description": "Tools adapter: TOOLS.md static lint, drift checks (documented tools vs live MCP/tool-registry descriptor: missing/undocumented/schema-mismatch), and behavioral tool-selection probes. Introduces the drift test class. v1-extended.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

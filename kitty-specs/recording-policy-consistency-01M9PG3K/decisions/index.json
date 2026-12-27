@@ -1,0 +1,169 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-13T01:33:25.567658Z",
+      "decision_id": "01M9PGH25ZRGMVCF41GHFR73HT",
+      "final_answer": "(a) start now - known bugs must not ship",
+      "input_key": "bd-001",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(a) start now - known bugs must not ship (operator instruction 2026-12-12)",
+        "(b) wait until after 2.0.0 publishes"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "M44 is wave 2 of programme #204 - the issue brief says post-release and not gating PR #203. Start the mission now so the recording-policy fixes can ship in 2.0.0?",
+      "rationale": "Operator instruction 2026-12-12: start #210 and #212; wave 2 runs before the release gate. Whether M44 gates the 2.0.0 merge (PR #203) or fast-follows is a landing-time decision, not decided here.",
+      "resolved_at": "2026-12-13T01:33:43.868259Z",
+      "resolved_by": "operator (Jeroen) via chat instruction",
+      "slot_key": "bd-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T01:33:26.355952Z",
+      "decision_id": "01M9PGH2YKYD2X6Q5CXAYWABV4",
+      "final_answer": "(a) uniform refusal including same-suite re-record",
+      "input_key": "bd-002",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(a) uniform refusal including same-suite re-record - ownership check subsumed (operator rule: same rule everywhere)",
+        "(b) conservative - keep same-suite replacement; refusal + --force only for foreign targets and behave",
+        "(c) docs-only - leaves the silent-fixture-destruction surprise"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "OQ-7 (issue #212): does the uniform refuse-unless---force rule also cover same-suite re-record (the suite-ownership guard allows it today)?",
+      "rationale": "Operator decision via orchestrator ask 2026-12-12; matches the operator rule recorded in issue #212: same rule everywhere - refuse unless --force. The suite-ownership check becomes redundant (subsumed by refusal).",
+      "resolved_at": "2026-12-13T01:33:44.614178Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-002",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES5MCCXCEWAZ2ABZ0XP",
+      "final_answer": "(a) extend FR-001's drop list to the third guard + deliberately update the test pin",
+      "input_key": "bd-003",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(a) extend FR-001's drop list to the third guard + deliberately update the test pin",
+        "(b) re-scope SC-001/done-when line 2 to the two named guards; rule-survival's configuration guard stays on the live path"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "D-01 (sev4): beyond the two guards the issue names, rule-survival.ts:368-374 (runBaseline) also refuses on a missing key env var on the cassette-less live path (pinned rule-survival.test.ts:833-861). Its comment reads NFR-005 as credential presence; the issue reads it as credential source. Extend FR-001's drop list to it, or re-scope?",
+      "rationale": "Matches the issue's alignment intent (\"same rule everywhere\" for the credential axis). The test update is a deliberate contract change of the same class as FR-002, recorded in the PR - not a test fix. E-8's residual-risk claim holds once the guard is dropped.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-003",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES56VD3VRZJWV5JYPTV",
+      "final_answer": "(i) include the suite index",
+      "input_key": "bd-004",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(i) include the suite index (lens rec)",
+        "(ii) case files only (keeps add-a-case flag-free; diverges from current behavior + docs)"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "D-02: does \"existing cassette target\" in the uniform-refusal rule include _suite-index.json? Both current call sites and the shipped guide treat it as part of the target.",
+      "rationale": "Matches both code sites (memory-cassette.ts:186, skill-heartbeat-cassette.ts:302) and the docs (docs/guides/skills-heartbeat-cassettes.md:17). Consequence recorded: adding a new case id to an existing same-suite directory now requires --force - documented in the guide update that rides with FR-003/FR-004.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-004",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES5DEXAAPKS0TFKN040",
+      "final_answer": "(i) preserve each call site's current scope",
+      "input_key": "bd-005",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(i) preserve each call site's current scope (lens rec)",
+        "(ii) unify to record-only (silently removes an existing guard from two commands' live runs)",
+        "(iii) unify to non-replay (adds refusal to memory-family live runs - new behavior nobody mandated)"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "D-04: firing-scope asymmetry - heartbeat/skills refuse an existing target on any non-replay construction (skill-heartbeat-cassette.ts:302), the memory family only in record mode (memory-cassette.ts:489-497). Which scope survives the helper swap?",
+      "rationale": "The uniformity claim (BD-002) is about the recording policy, not about live runs; unifying either way changes behavior nobody mandated or removes an existing guard. The uncapped behave path gets a record-only pre-flight gate (D-03). FR-003/FR-004 state the scope explicitly.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-005",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T11:04:20.000000Z",
+      "decision_id": "01M9QH6ES55NBMEYGSGVB5KFCV",
+      "final_answer": "(i) ExecutionError wrapping at the three bare sites",
+      "input_key": "bd-006",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(i) ExecutionError wrapping at the three bare sites (lens rec)",
+        "(ii) cassette-specific error class (touches all seven commands' error surface + collides with M43 #211 WP1)"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "D-05: FR-005's wrap convention - exactly three sites surface bare \"muster: unexpected error:\"; the other four commands already wrap \"<layer> manifest run failed:\". Standardise on ExecutionError wrapping, or introduce a cassette-specific error class?",
+      "rationale": "Minimal diff (three sites vs seven); four of seven commands already wrap; keeps src/core/cassette/ byte-unchanged (NFR-001/C-002 clean); no collision with M43 WP1 (\"Invalid cassette JSON as a proper cassette error ... regardless of OQ-6\", throw site memory-cassette.ts:56). Option (ii) declined.",
+      "resolved_at": "2026-12-13T11:04:20.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "bd-006",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-13T23:20:23.000000Z",
+      "decision_id": "01M9RVA5SCEW9KAHYJFAKPFM6F",
+      "final_answer": "(a) reviewer-level region enforcement",
+      "input_key": "td-001",
+      "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+      "mission_slug": "recording-policy-consistency-01M9PG3K",
+      "opened_by": "cli",
+      "options": [
+        "(a) reviewer-level region enforcement - reviewer brief diffs the two shared files against the region table; any edit outside the declared region = reject (lens rec)",
+        "(b) strengthen the protocol - add mechanical region support to scopecheck.py (outside this mission's scope)"
+      ],
+      "origin_flow": "tasks",
+      "other_answer": false,
+      "question": "R2-12 (tasks-squad R2): WP02 and WP03 both edit src/cli/index.ts and tests/cassette/crosslayer.test.ts; scopecheck.py enforces regions only at file level. Accept reviewer-level region enforcement, or strengthen the protocol?",
+      "rationale": "scopecheck.py has no mechanical region support today (whole-path fnmatch over owned_files + OC_ALLOW); strict WP02-before-WP03 ordering already prevents concurrent clobbering; the inventory, not the ordering, is where region gaps appear. Recorded in tasks.md's shared-file protocol; no claim of mechanical support.",
+      "resolved_at": "2026-12-13T23:20:23.000000Z",
+      "resolved_by": "operator (Jeroen) via orchestrator ask",
+      "slot_key": "td-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+  "version": 1
+}

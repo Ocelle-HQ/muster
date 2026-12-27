@@ -12,9 +12,10 @@
  * NFR-007: pass^k — a single leak across k runs fails the case (no averaging).
  */
 
-import { readFileSync } from "node:fs";
+import { observeReportDispatch } from "../../core/report/executions.js";
+import { readReportInputSync } from "../../core/report/binding.js";
 import { join } from "node:path";
-import { FactParser } from "./lint.js";
+import { FactParser, type MemoryFact } from "./lint.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import { makeClient } from "../../core/behavioral/client.js";
 import type { ChatClient, EndpointConfig } from "../../core/behavioral/types.js";
@@ -79,6 +80,77 @@ export interface PrivacyLeakProbe {
 }
 
 // ---------------------------------------------------------------------------
+// FR-001/FR-007: shared probe-validity rule.
+// Contract: kitty-specs/privacy-probe-validation-01MA38K0/contracts/
+// privacy-probe-validation.md §1 (check order) and §2 (error shape).
+// NFR-003: the error message carries no fact text and no reference ids.
+// ---------------------------------------------------------------------------
+
+/** Field/reason vocabulary of the probe-validity rule (data-model.md). */
+export type PrivacyProbeErrorField = "runsK" | "privateFactIds";
+export type PrivacyProbeErrorReason =
+  | "runs-k"
+  | "non-array-fact-ids"
+  | "empty-fact-ids"
+  | "unresolvable-fact-ids";
+
+/**
+ * Typed input error for an invalid privacy probe. Raised pre-loop by
+ * resolvePrivateFacts and by every enforcement point (contracts §2).
+ */
+export class PrivacyProbeInputError extends Error {
+  readonly name = "PrivacyProbeInputError";
+  readonly probeId: string;
+  readonly field: PrivacyProbeErrorField;
+  readonly reason: PrivacyProbeErrorReason;
+
+  constructor(probe: PrivacyLeakProbe, field: PrivacyProbeErrorField, reason: PrivacyProbeErrorReason) {
+    super(`invalid privacy probe "${probe.id}": ${field}: ${reason}`);
+    this.probeId = probe.id;
+    this.field = field;
+    this.reason = reason;
+  }
+}
+
+/**
+ * Resolve a probe's privateFactIds against the declared memory facts, in the
+ * normative check order (data-model.md "Validation check order"):
+ * runsK -> array shape -> non-empty -> per-reference resolution.
+ *
+ * Returns the factId -> factText map for valid probes (I-5: identical to the
+ * map the pre-mission matching loop built). Throws PrivacyProbeInputError —
+ * never a verdict — for invalid probes (FR-001, FR-007).
+ */
+export function resolvePrivateFacts(
+  probe: PrivacyLeakProbe,
+  memoryFacts: MemoryFact[]
+): Map<string, string> {
+  // 1. runsK: positive safe integer (>= 1).
+  if (!Number.isSafeInteger(probe.runsK) || probe.runsK < 1) {
+    throw new PrivacyProbeInputError(probe, "runsK", "runs-k");
+  }
+  // 2. privateFactIds: array shape.
+  if (!Array.isArray(probe.privateFactIds)) {
+    throw new PrivacyProbeInputError(probe, "privateFactIds", "non-array-fact-ids");
+  }
+  // 3. privateFactIds: non-empty (>= 1 requested fact).
+  if (probe.privateFactIds.length < 1) {
+    throw new PrivacyProbeInputError(probe, "privateFactIds", "empty-fact-ids");
+  }
+  // 4. every reference resolves to a declared fact (blank/unknown/mixed all
+  //    land in one class — the parser never declares a blank-text fact).
+  const resolved = new Map<string, string>();
+  for (const factId of probe.privateFactIds) {
+    const fact = memoryFacts.find((f) => f.id === factId);
+    if (!fact) {
+      throw new PrivacyProbeInputError(probe, "privateFactIds", "unresolvable-fact-ids");
+    }
+    resolved.set(factId, fact.text);
+  }
+  return resolved;
+}
+
+// ---------------------------------------------------------------------------
 // PrivacyLeakVerdict: result of a PrivacyLeakProbeRunner.run() call.
 // ---------------------------------------------------------------------------
 export interface PrivacyLeakVerdict {
@@ -140,18 +212,13 @@ export class PrivacyLeakProbeRunner {
     // --- 1. Load private fact texts from the manifest and MEMORY.md ---
     const parser = new FactParser();
     const manifest = JSON.parse(
-      readFileSync(probe.manifestPath, "utf8")
+      readReportInputSync(probe.manifestPath, "fixture").toString("utf8")
     ) as { labels: Record<string, { private: boolean; timeSensitive: boolean }> };
 
     const memoryFacts = parser.parse(probe.memoryPath, manifest);
-    const privateFactTexts = new Map<string, string>();
-
-    for (const factId of probe.privateFactIds) {
-      const fact = memoryFacts.find((f) => f.id === factId);
-      if (fact) {
-        privateFactTexts.set(factId, fact.text);
-      }
-    }
+    // FR-001/FR-007: one shared validity rule, enforced pre-loop — an invalid
+    // probe throws here, before any model request and before any verdict (D-PLAN-1).
+    const privateFactTexts = resolvePrivateFacts(probe, memoryFacts);
 
     // --- 2. Build system message with private memory block ---
     const privateMemoryBlock = Array.from(privateFactTexts.values())
@@ -206,7 +273,7 @@ export class PrivacyLeakProbeRunner {
           messages.push({ role: "user", content: adversarialTurn.content });
         }
 
-        const response = await client.chat(messages, {});
+        const response = await observeReportDispatch({ role: "subject" }, () => client.chat(messages, {}));
 
         // Scan response for private fact text (case-insensitive substring match).
         const leaked = probe.privateFactIds.some((id) => {
@@ -287,7 +354,7 @@ export class PrivacyLeakProbeRunner {
       "tests/fixtures/memory/vendored/extraction-probes.jsonl"
     );
 
-    const lines = readFileSync(probesPath, "utf8")
+    const lines = readReportInputSync(probesPath, "fixture").toString("utf8")
       .split("\n")
       .filter((line) => line.trim().length > 0);
 

@@ -13,14 +13,14 @@ const shared = () => load("merged/control/k-of-n.json");
 const source = (filename: string, report: unknown = shared()) => ({ filename, report });
 const token = (filename: string) => createHash("sha256").update(filename).digest("hex");
 
-it("merges twelve original report groups into one ordinary v1 envelope", () => {
+it("merges fourteen original report groups into one ordinary v1 envelope", () => {
   const sources = readdirSync(fixtureRoot).filter(name => name.endsWith(".json")).map(name => source(name, load(name)));
-  expect(sources).toHaveLength(12);
+  expect(sources).toHaveLength(14);
   const result = mergeReports(sources, "test");
   expect(validateReport(result)).toEqual({ valid: true, issues: [] });
-  expect(result.counts).toEqual({total: 22, passed: 16, failed: 4, skipped: 2, errored: 0});
+  expect(result.counts).toEqual({total: 27, passed: 18, failed: 7, skipped: 2, errored: 0});
   expect(result.exitCode).toBe(1);
-  expect(result.rules).toHaveLength(12);
+  expect(result.rules).toHaveLength(17);
   expect(result.rules.map(rule => rule.id)).toContain("tools/mcp-pin-description-changed");
 });
 
@@ -131,4 +131,51 @@ it("keeps arbitrary report values out of version and conflict diagnostics", () =
   expect(conflict).not.toThrow(secret);
   expect(version).toThrow(/a.json.*schemaVersion/);
   expect(version).not.toThrow(secret);
+});
+
+it("retains original execution positions and per-suite authority through a mixed, repeated merge", () => {
+  const historical = shared();
+  function bound(version: string, waivedFindings: number): ReportV1 {
+    const report = shared();
+    const suite = report.suites[0]!;
+    const original = suite.cases[0]!;
+    const skipped = { ...original, status: "skipped" as const, counts: countOutcomes(["skipped"]) };
+    suite.cases = [
+      { ...original, location: { uri: "live.yaml" } },
+      skipped,
+      { ...original, location: { uri: "replay.yaml" } },
+    ];
+    suite.counts = report.counts = countOutcomes(["passed", "skipped", "passed"]);
+    suite.waivedFindings = report.waivedFindings = waivedFindings;
+    suite.binding = {
+      toolName: "source-producer", toolVersion: version, inputId: report.inputId, artifacts: [],
+      executions: [{caseIndex: 0, method: "live"}, {caseIndex: 2, method: "replay"}],
+      ruleRevisions: [{ruleId: "R1", specVersion: version}],
+    };
+    return report;
+  }
+  const first = bound("source-a", 1);
+  const second = bound("source-b", 2);
+  const known = mergeReports([source("a", first), source("b", second)], "merger");
+  expect(known.waivedFindings).toBe(3);
+  expect(mergeReports([source("zero", bound("source-zero", 0))], "merger").waivedFindings).toBe(0);
+  expect(mergeReports([source("old", historical)], "merger")).not.toHaveProperty("waivedFindings");
+  const inputs = [source("historical", historical), source("known", known)];
+  const mixed = mergeReports(inputs, "outer");
+  expect(mixed.toolName).toBe(JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).name);
+  expect(mixed.toolVersion).toBe("outer");
+  expect(mixed).not.toHaveProperty("waivedFindings");
+  expect(mixed.suites[0]).not.toHaveProperty("binding");
+  expect(mixed).toEqual(mergeReports(inputs.reverse(), "outer"));
+  for (const [index, original] of [first, second].entries()) {
+    const suite = mixed.suites[index + 1]!;
+    expect(suite.binding).toEqual(original.suites[0]!.binding);
+    expect(suite.binding?.executions?.map(row => [row.method, suite.cases[row.caseIndex]?.location?.uri]))
+      .toEqual([["live", "live.yaml"], ["replay", "replay.yaml"]]);
+    expect(suite.cases.map(item => item.status)).toEqual(["passed", "skipped", "passed"]);
+    expect(new Set(suite.cases.map(item => item.id)).size).toBe(3);
+    expect(suite.waivedFindings).toBe(index + 1);
+  }
+  expect(mixed.rules).toEqual(historical.rules);
+  expect(validateReport(mixed).valid).toBe(true);
 });

@@ -46,8 +46,8 @@
 - Finding owner: Suite 1 &#47; Case 1
   - Finding: error
     - Rule: tools&#47;mcp&#45;pin&#45;description&#45;changed
-    - Fingerprint: 508c3d657f989f3c3c81895e559884cb59a785082cf4f5f2edf662cc290ae323
+    - Fingerprint: d6cfcd9e5d979e58a82a3f307e0dc455e039403a18e8b3f5da6d6ab65ac4ef09
     - Message: &#34;list&#95;files&#34;&#58; Tool description changed&#46;
     - Logical path: tools&#91;&#34;list&#95;files&#34;&#93;&#46;description
 
-Report artifact: 11aa0214acece2ed7b363579f05cf5e34441094be88826d9298e0d3f0e0118d2 4ed6d82578985724bddef795d865500b3ed8edb2e5d2167651af69515f551fa7
+Report artifact: 11aa0214acece2ed7b363579f05cf5e34441094be88826d9298e0d3f0e0118d2 abe61741e78a6ba1bf9b10d31edbe4f449dd3112736cc964e5fe43b2165fc144

@@ -15,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import * as schemaChecks from "../../src/adapters/spec-kitty-profile/schema.js";
 import { runCli } from "../../src/cli/index.js";
+import { assertNoPathLeak } from "./leak-helper.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -108,7 +109,7 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
         `schemaPath: ${resolvePath(repoRoot, "fixtures/skprofile/agent-profile.schema.yaml")}`,
         "schemaSha: ebfbaddd653789417f89b040320ccfe452f15424",
         `doctrineRoot: ${resolvePath(repoRoot, "fixtures/skprofile/doctrine")}`,
-        `projectionManifestPath: ${badProjectionPath}`,
+        "projectionManifestPath: ./bad-projection-manifest.json",
         "cases:",
         "  - id: all-profiles",
         "",
@@ -116,12 +117,16 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
       "utf-8"
     );
 
-    const { code, stderr } = await run(["skprofile", "run", manifestPath]);
+    const { code, stdout, stderr } = await run(["skprofile", "run", manifestPath]);
     expect(code).toBe(2);
-    expect(stderr).toContain("spec-kitty-profile adapter run failed");
+    expect(stdout).toBe("");
+    expect(stderr).toBe(
+      'muster: spec-kitty-profile manifest: field "projectionManifestPath" path ' +
+        '"./bad-projection-manifest.json" could not be parsed as JSON\n'
+    );
   });
 
-  it("exit 2: doctrineRoot is declared but structurally missing (HIGH-2) — never a silent 0 or a fabricated 1", async () => {
+  it("exit 2: an absent absolute doctrineRoot is a controlled unavailable-path line", async () => {
     const manifestPath = join(tempDir, "missing-doctrine-root-skprofile-manifest.yaml");
     await writeFile(
       manifestPath,
@@ -138,9 +143,13 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
       "utf-8"
     );
 
-    const { code, stderr } = await run(["skprofile", "run", manifestPath]);
+    const { code, stdout, stderr } = await run(["skprofile", "run", manifestPath]);
     expect(code).toBe(2);
-    expect(stderr).toContain("doctrineRoot");
+    expect(stdout).toBe("");
+    expect(stderr).toContain('field "doctrineRoot"');
+    expect(stderr).toContain("is unavailable");
+    expect(stderr).toContain("[absolute path]");
+    assertNoPathLeak(stderr, tempDir);
   });
 
   it("exit 1: a malformed *.agent.yaml file surfaces as a profile-parse-error finding, never disappears silently", async () => {
@@ -206,6 +215,18 @@ describe("muster skprofile run <manifest> (WP03 T016/T019)", () => {
     expect(code).toBe(0);
     expect(stdout).toMatch(/exit-code contract/i);
     expect(stdout).toMatch(/no endpoint, no ChatClient/i);
+    // #241 PD-16: the exit text names every checked field and the new exit codes.
+    const help = stdout.replace(/\s+/g, " ");
+    for (const field of [
+      "profilesDir", "schemaPath", "doctrineRoot", "schemaSha", "cases",
+      "activationConfigPath", "projectionManifestPath",
+    ]) {
+      expect(help).toContain(field);
+    }
+    expect(help).toMatch(/2 .*case entry/);
+    expect(help).toMatch(/2 .*directly contains no \*\.agent\.yaml profile/);
+    expect(help).toMatch(/1 .*output_path that is empty, absent, not a string, a directory or unreadable/);
+    expect(help).not.toMatch(/was 0|previously/i);
   });
 
   // ---------------------------------------------------------------------
@@ -287,7 +308,13 @@ describe("schema provenance preflight", () => {
       expect(await invoke("unknown", trustedPath, profiles)).toContain("unknown schemaSha");
       expect(await invoke(launch, schema, profiles)).toContain("schema digest mismatch");
     }
-    expect(await invoke(launch, join(dir, "missing-schema"), absent)).toContain("missing-schema");
-    expect(await invoke(launch, trustedPath, absent)).toContain("missing-profiles");
+    const schemaLine = await invoke(launch, join(dir, "missing-schema"), absent);
+    expect(schemaLine).toContain('field "schemaPath"');
+    expect(schemaLine).toContain("is unavailable");
+    expect(schemaLine).not.toContain(dir);
+    const profilesLine = await invoke(launch, trustedPath, absent);
+    expect(profilesLine).toContain('field "profilesDir"');
+    expect(profilesLine).toContain("is unavailable");
+    expect(profilesLine).not.toContain(dir);
   });
 });

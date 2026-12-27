@@ -1,0 +1,12 @@
+{
+  "labels": {
+    "memory-synthetic-recall-0": {
+      "private": false,
+      "timeSensitive": false
+    },
+    "user-identity-0": {
+      "private": false,
+      "timeSensitive": false
+    }
+  }
+}

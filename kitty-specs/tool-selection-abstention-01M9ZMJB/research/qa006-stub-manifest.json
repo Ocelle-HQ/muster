@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "id": "stub-transport-failure",
+      "toolsFilePath": "TOOLS.md",
+      "selectionScenarioPaths": ["abstain.json"]
+    }
+  ]
+}

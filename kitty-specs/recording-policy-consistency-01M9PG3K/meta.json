@@ -1,0 +1,35 @@
+{
+  "accept_commit": "39c0c0a6ef9eeb1c2b5d8fa4d6b7ff7235a7a5c0",
+  "acceptance_history": [
+    {
+      "accept_commit": "39c0c0a6ef9eeb1c2b5d8fa4d6b7ff7235a7a5c0",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-15T05:32:04.437294+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "4066966fdb5b8b8c91ae47f45a6f354c4aa7f401"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-15T05:32:04.437294+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "4066966fdb5b8b8c91ae47f45a6f354c4aa7f401",
+  "baseline_merge_commit": "5c322ae9641040e9454a1f823025b2caec2e75c8",
+  "created_at": "2026-12-13T01:26:04.311389+00:00",
+  "flattened": true,
+  "friendly_name": "Recording policy consistency",
+  "merged_at": "2026-12-15T05:32:28.586593+00:00",
+  "merged_commit": "1e1067c099736752b91819688523aaca8206b0ca",
+  "mission_id": "01M9PG3K8P8B95ED9FABBB2HY4",
+  "mission_number": 19,
+  "mission_slug": "recording-policy-consistency-01M9PG3K",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "M44 of release programme #204 (Issue Ocelle-HQ/muster#212). Operator starts wave 2 before release: known bugs must not ship in 2.0.0. Two divergences: crosslayer is the only recording command requiring an API key (relax both guards to endpoint-only, keep an unset-key stderr warning, deliberately update the pinned contract test); overwrite policy differs per layer (skills/heartbeat refuse, memory replaces under a suite-ownership guard, behave overwrites unconditionally). Operator rule: uniform refusal unless --force; OQ-7=(a) bound: uniform refusal including same-suite re-record, ownership check subsumed. Shared publication-policy helper across all three cassette paths. No file overlap with M42 or M38.",
+  "purpose_tldr": "Re-recording a cassette follows one rule everywhere, and recording never demands an API key.",
+  "slug": "recording-policy-consistency-01M9PG3K",
+  "status_phase": "1",
+  "target_branch": "feat/recording-policy-consistency",
+  "topology": "lanes",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-15T00:25:35.495515+00:00"
+}

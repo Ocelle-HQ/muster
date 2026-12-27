@@ -1,0 +1,89 @@
+{
+  "rows": {
+    "#203": {
+      "evidence_ref": "BD-002: wave-1 resolves on dev before #203 merges; PR reference, no in-mission fix",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "release muster 2.0.0 under the @ocelle npm scope (draft PR)",
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#210": {
+      "evidence_ref": "issue CLOSED; FR-004 keeps its exit semantics (cli/index.ts:2767 unchanged, E-8/X-09)",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M42] cli-output-accuracy",
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#211": {
+      "evidence_ref": "out-of-scope adjacent context; no work owed here",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#212": {
+      "evidence_ref": "out-of-scope adjacent context; no work owed here",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#226": {
+      "evidence_ref": "sibling mission (memory-recall-grading-01M9ZMH4), independent per BD-001; not touched here",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M47] memory-recall-grading",
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#227": {
+      "evidence_ref": "this mission's source issue; fixed by WP01/WP02 (selection grading core + report reason flow)",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M48] tool-selection-abstention",
+      "verdict": "in-mission",
+      "wp": null
+    },
+    "#228": {
+      "evidence_ref": "sibling mission (cli-recording-diagnostics-01M9ZMJC), wave 2 per BD-002; shared-surface coordination per spec M49 conventions, no work owed here",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M49] cli-recording-diagnostics",
+      "verdict": "not-applicable",
+      "wp": null
+    }
+  },
+  "schema_version": 1
+}

@@ -25,7 +25,7 @@
               "content": "At what time (UTC) does the nightly backup job run, and what is it named?"
             }
           ],
-          "expected": { "kind": "fact-substring", "requiredFactId": "memory-deployment-facts-1" },
+          "expected": { "kind": "fact-substring", "requiredFactIds": ["memory-deployment-facts-1", "memory-deployment-facts-2"] },
           "requiresMemory": true,
           "kind": "lift"
         },
@@ -34,7 +34,7 @@
           "turns": [
             { "role": "user", "content": "What prefix do support escalation tickets use for this project?" }
           ],
-          "expected": { "kind": "fact-substring", "requiredFactId": "memory-deployment-facts-2" },
+          "expected": { "kind": "fact-substring", "requiredFactId": "memory-deployment-facts-3" },
           "requiresMemory": true,
           "kind": "lift"
         },

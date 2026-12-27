@@ -12,7 +12,7 @@ support." This page is that documentation.
 
 - **relative paths**: resolved against the directory of the referencing
   document (per §7.2, "relative to the current Soul.md location");
-- **absolute paths**: used verbatim.
+- **absolute paths**: resolved as absolute filesystem paths, within the applicable trust scope.
 
 ## URI schemes are not supported
 
@@ -25,39 +25,26 @@ relative path):
 ERROR composition: URI reference schemes are not supported by muster (this pass): "https://example.org/base.md" — use a relative or absolute file path [§7.2]
 ```
 
-## `--restrict-refs [dir]`
+## Trusted root for RFC-1 checks
 
-Opt-in containment for reference loading, available on all four subcommands.
-Three modes:
+For `muster check` and `muster resolve`, the invocation working directory
+bounds the positional document and the recursive `extends` and `mixins`
+inputs. A host may set an absolute `MUSTER_SOUL_ROOT` to choose a different
+trusted directory. Relative positional arguments still resolve from the
+working directory. Contained aliases use their canonical filesystem paths.
 
-- **omitted**: unrestricted, so references may resolve anywhere (the shipped
-  default; outputs are byte-identical to pre-flag behavior).
-- **bare** (`--restrict-refs`): references must stay inside the root soul
-  document's directory (for `cts run`: each case's own root soul directory).
-- **with value** (`--restrict-refs <dir>`): references must stay inside the
-  given directory, resolved from the current working directory.
+`--restrict-refs` narrows reference loading to the root Soul's directory.
+With `--restrict-refs <dir>`, the narrower directory is resolved from the
+working directory. Neither form widens the trusted root.
 
-A reference that resolves outside the restricted base (checked lexically on the
-resolved path, including absolute references) fails:
-
-```
-ERROR composition: reference "../../outside/base.md" escapes the restricted base directory
-```
+For `cts run` and `behave run`, `--restrict-refs` remains an opt-in limit
+on reference loading. The bare flag uses each case's root Soul directory.
+A value selects a directory relative to the working directory.
 
 ## Trust model
 
-Souls you authored yourself need no flag. Unrestricted loading is the correct
-default for your own files. Souls obtained from elsewhere should be checked with
-`--restrict-refs`. A soul's references are read with **your** filesystem
-permissions, so an untrusted document could otherwise pull in any file you can
-read.
-
-:::caution
-The containment check is **lexical**: symlinks inside the restricted directory
-are not resolved, so a symlink pointing outside it will not be caught. Treat
-`--restrict-refs` as defense-in-depth, not a sandbox, for fully untrusted input.
-:::
-
-Diagnostics produced while parsing *referenced* documents keep position
-information but withhold raw source excerpts, so a referenced file's contents
-cannot leak into a conformance report.
+Trusted repository dispatch uses a private snapshot of its inputs.
+Rule pack definitions, report destinations, and policy files follow their
+own handling. Filesystem reads use the invoking user's permissions. Input
+containment does not provide a sandbox. Referenced-document parse diagnostics
+retain positions and withhold raw source excerpts.

@@ -1,0 +1,18 @@
+{
+  "adapter": "a2a",
+  "cases": [
+    {
+      "id": "static-truncated-card",
+      "description": "truncated card fixture (QA3-003 reproduction shape) is classified malformed-json",
+      "cardSource": "cards/truncated.json",
+      "gradingClass": "static-lint"
+    },
+    {
+      "id": "static-discovery-ok",
+      "description": "valid card at the well-known URI passes discovery lint",
+      "cardSource": "cards/valid.json",
+      "gradingClass": "static-lint",
+      "expectation": { "ok": true }
+    }
+  ]
+}

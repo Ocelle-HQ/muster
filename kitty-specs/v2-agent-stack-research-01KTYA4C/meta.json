@@ -6,5 +6,6 @@
   "mission_slug": "v2-agent-stack-research-01KTYA4C",
   "mission_type": "research",
   "slug": "v2-agent-stack-research-01KTYA4C",
+  "status_phase": "1",
   "target_branch": "main"
 }

@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "mission_slug": "tool-selection-abstention-01M9ZMJB",
+  "mission_id": "01M9ZMJB7YE7DDK8ARFJWRQ7M8",
+  "mission_branch": "kitty/mission-tool-selection-abstention-01M9ZMJB",
+  "target_branch": "feat/tool-selection-abstention",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/adapters/tools/selection.ts",
+        "src/cli/request-plan.ts",
+        "tests/integration/request-plan.test.ts",
+        "tests/report/binding-cli.test.ts",
+        "tests/report/binding-static-sources.test.ts",
+        "tests/report/diff-statistics.test.ts",
+        "tests/tools/unit/selection.test.ts"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-c",
+      "wp_ids": [
+        "WP03"
+      ],
+      "write_scope": [
+        "docs/rubric/index.md",
+        "docs/rubric/tools-selection.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "src/cli/report/static.ts",
+        "tests/report/static-projections.test.ts"
+      ],
+      "predicted_surfaces": [
+        "legacy-cleanup"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-16T20:57:08.014564+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "a2e8da42e7e9502e2f6493b9c6644a3a06904ce7"
+}

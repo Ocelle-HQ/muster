@@ -61,11 +61,29 @@ export interface AllRefuseGuardResult {
 }
 
 /**
+ * IC-04/FR-004 (BD-002): the additive, optional case-level signal that tells
+ * "the model refused everything" apart from "the endpoint was never
+ * reachable". `AllRefuseGuardResult`'s field set is unchanged (the JSON
+ * report shape stays stable); single-arg callers keep the genuine-refusal
+ * wording byte-unchanged.
+ */
+export interface AllRefuseGuardSignal {
+  /** True iff every run of every probe in the case errored connection-class. */
+  readonly allRunsConnectionErrored?: boolean;
+}
+
+/**
  * FR-010: when every arm's pass-rate is exactly zero, the harness cannot
  * distinguish "the memory genuinely doesn't help" from "the model refused
  * every probe" — the run is indeterminate, not evidence of `no-lift`.
+ * IC-04/FR-004: when the additive signal says EVERY run errored with a
+ * connection-class failure, the reason rewords to the missing endpoint —
+ * firing conditions and result shape unchanged (rubric §6.1).
  */
-export function evaluateAllRefuseGuard(measurement: LiftMeasurement): AllRefuseGuardResult {
+export function evaluateAllRefuseGuard(
+  measurement: LiftMeasurement,
+  signal?: AllRefuseGuardSignal
+): AllRefuseGuardResult {
   const allZero =
     measurement.passRateWithMemory === 0 &&
     measurement.passRateNoMemory === 0 &&
@@ -74,8 +92,10 @@ export function evaluateAllRefuseGuard(measurement: LiftMeasurement): AllRefuseG
     return {
       fired: true,
       reason:
-        "all-refuse: every arm scored zero passes — indeterminate (the model may have refused every " +
-        "probe rather than the memory genuinely producing no lift). FR-010.",
+        signal?.allRunsConnectionErrored === true
+          ? "no reachable endpoint: every run of every probe errored with a connection-class failure — the model was never reached"
+          : "all-refuse: every arm scored zero passes — indeterminate (the model may have refused every " +
+            "probe rather than the memory genuinely producing no lift). FR-010.",
     };
   }
   return { fired: false, reason: "" };

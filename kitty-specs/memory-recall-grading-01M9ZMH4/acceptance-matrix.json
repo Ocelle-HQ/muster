@@ -1,0 +1,59 @@
+{
+  "mission_slug": "memory-recall-grading-01M9ZMH4",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Regression tests cover both adapters and show the original failure before the correction.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 review (red-first recall + utilization, both adapters)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:32:43.702430+00:00",
+      "notes": "Acceptance text verbatim from issue #226. Red-first: original failure captured before the correction; synthetic-fact recall probe exercised separately (research.md §1); contract pins cover both adapters."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Answer-oriented examples credit the concise correct value and the full answer. Wrong, empty, partial multi-part and control responses fail as intended.",
+      "proof_type": "automated_test",
+      "evidence": "WP03 review (concise-value credit + 6 regression cases)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:32:45.720208+00:00",
+      "notes": "Acceptance text verbatim from issue #226. All four value probes credit the concise value and the full answer via BD-004 conjunctive requiredFactIds; wrong/empty/partial/control probes fail as intended."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Existing literal, refusal and judge contracts remain covered. A missing fact cannot earn credit.",
+      "proof_type": "automated_test",
+      "evidence": "WP02/WP03 reviews (literal/refusal/judge pins green; missing-fact controls fail)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:32:47.689649+00:00",
+      "notes": "Acceptance text verbatim from issue #226. Literal/refusal/judge pins green; empty-fact and cap-of-zero guards preserved; suite.test.ts coupling checks every fact id at both sites."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Attach sanitised live and replay evidence for both adapters, including per-arm scores, aggregate lift and exit codes. Document the matching rule.",
+      "proof_type": "evidence_review",
+      "evidence": "evidence/ (live Spark record + offline replay, per-arm scores, lift, exit codes, matching rule, hand-calc ALL OK)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:32:49.706948+00:00",
+      "notes": "Acceptance text verbatim from issue #226. 90+3 sanitised cassettes (0 secret-pattern matches); results numbers reproduce handcalc-check.py ALL OK; matching rule documented in evidence/README.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "The full offline suite passes.",
+      "proof_type": "automated_test",
+      "evidence": "pnpm test 191 files 3351 green; legacy rows byte-identical (WP05 review)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T00:32:52.109539+00:00",
+      "notes": "Acceptance text verbatim from issue #226. 191 files / 3351 passed on the mission branch; legacy report rows byte-identical."
+    }
+  ],
+  "negative_invariants": []
+}

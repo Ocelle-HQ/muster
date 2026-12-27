@@ -1,5 +1,6 @@
+import { readReportInputSync } from "../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { linkSync, lstatSync, mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { InvalidArgumentError, type Command } from "commander";
 import type { ToolChatClient } from "../core/behavioral/client.js";
@@ -7,14 +8,16 @@ import { budgetClient, type RequestBudget } from "../core/behavioral/request-bud
 import type { ChatClient, EndpointConfig } from "../core/behavioral/types.js";
 import { canonicalJson } from "../core/canonical-json.js";
 import {
-  CassetteMissError, computeRequestHash, makeCassetteClient, SCHEMA_VERSION,
+  CassetteIntegrityError, CassetteMissError, computeExchangeDigest, computeRequestHash, isExchangeDigestFormatValid, makeCassetteClient, SCHEMA_VERSION, verifyExchangeDigest,
   type CassetteCaseFile, type CassetteExchange, type CassetteSuiteIndex,
 } from "../core/cassette/index.js";
 import { resolveExecutionSource } from "../core/execution-source.js";
+import {assertCassetteTargets, fileName, forceDescription, forceDiscipline, indexName} from "./cassette-publication.js";
 
 export interface SkillHeartbeatCassetteOptions {
   budget?: RequestBudget;
   cassette?: string;
+  force?: boolean;
   record?: boolean;
   replay?: boolean;
   runs?: number;
@@ -22,8 +25,9 @@ export interface SkillHeartbeatCassetteOptions {
 
 export function registerSkillHeartbeatCassette(command: Command): Command {
   return command.option("--cassette <dir>", "directory for behavioral exchanges")
-    .option("--record", "record behavioral exchanges to fresh cassette targets")
+    .option("--record", "record behavioral exchanges to cassette targets; with no eligible cases, the command records nothing, prints one stderr diagnostic and preserves the verdict and exit code")
     .option("--replay", "replay behavioral exchanges offline")
+    .option("--force", forceDescription)
     .option("--runs <n>", "set runs per behavioral input", (value: string) => {
       const runs = Number(value);
       if (!/^\d+$/.test(value) || !positive(runs)) throw new InvalidArgumentError("expected a positive safe integer");
@@ -39,44 +43,56 @@ export function validateSkillHeartbeatCassette(opts: SkillHeartbeatCassetteOptio
   if (opts.runs !== undefined && (!opts.cassette || !positive(opts.runs))) {
     throw new Error("--runs requires cassette mode and a positive safe integer");
   }
+  if (opts.force && !opts.record) throw new Error(forceDiscipline);
 }
 
-const indexName = "_suite-index.json";
-const fileName = (id: string) => id.replace(/[^A-Za-z0-9._-]/g, "_") + ".json";
 const positive = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** Version errors name the failing surface's re-record invocation; this seam's
+ *  loaders serve the heartbeat family (`heartbeat run` / `skills run`). */
+function versionError(got: unknown): CassetteIntegrityError {
+  return new CassetteIntegrityError("version",
+    `unsupported cassette schema version "${got}": expected "${SCHEMA_VERSION}"; this cassette predates digest support — re-record with the surface's --record (e.g. "heartbeat run --record"; add --force for an existing directory)`);
+}
+
 function validateIds(ids: string[]): void {
   const names = new Set([indexName]);
   for (const id of ids) {
     const name = fileName(id).toLowerCase();
-    if (!id || names.has(name)) throw new Error("Ambiguous cassette case identity");
+    if (!id || names.has(name)) throw new CassetteIntegrityError("shape", "Ambiguous cassette case identity");
     names.add(name);
   }
 }
 
 function readOptional(path: string): unknown {
+  let data: Buffer;
   try {
     const stat = lstatSync(path, {throwIfNoEntry:false});
     if (stat === undefined) return undefined;
-    if (!stat.isFile()) throw new Error("Not a regular file");
-    return JSON.parse(new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readFileSync(path)));
-  } catch {
-    throw new Error("Cannot read valid cassette metadata");
+    if (!stat.isFile()) throw new CassetteIntegrityError("io", `Cannot read cassette metadata: ${path}`);
+    data = readReportInputSync(path,"cassette");
+  } catch (error) {
+    if (error instanceof CassetteIntegrityError) throw error;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw new CassetteIntegrityError("io", `Cannot read cassette metadata: ${path}`);
   }
+  try { return JSON.parse(new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(data)); }
+  catch { throw new CassetteIntegrityError("corrupt", `Cannot read valid cassette metadata: ${path}`); }
 }
 
 function loadCounts(directory: string): Map<string, number> {
   const index = readOptional(join(directory, indexName));
   if (index === undefined) return new Map();
-  if (!object(index) || index.schemaVersion !== SCHEMA_VERSION || typeof index.suiteId !== "string" ||
-      typeof index.recordedAt !== "string" || !Number.isFinite(Date.parse(index.recordedAt)) ||
-      !Array.isArray(index.cases)) throw new Error("Invalid cassette suite index");
+  if (!object(index)) throw new CassetteIntegrityError("shape", "Invalid cassette suite index");
+  if (index.schemaVersion !== SCHEMA_VERSION) throw versionError(index.schemaVersion);
+  if (typeof index.suiteId !== "string" || typeof index.recordedAt !== "string" || !Number.isFinite(Date.parse(index.recordedAt)) ||
+      !Array.isArray(index.cases)) throw new CassetteIntegrityError("shape", "Invalid cassette suite index");
   const entries: [string, number][] = [];
   for (const item of index.cases) {
-    if (!object(item) || typeof item.id !== "string" || !positive(item.runs)) throw new Error("Invalid cassette case count");
+    if (!object(item) || typeof item.id !== "string" || !positive(item.runs)) throw new CassetteIntegrityError("shape", "Invalid cassette case count");
     entries.push([item.id, item.runs]);
   }
   validateIds(entries.map(([id]) => id));
@@ -106,17 +122,21 @@ function isExchange(item: unknown, kind: CassetteExchange["kind"]): item is Cass
 function loadExchanges(directory: string, id: string, kind: CassetteExchange["kind"]): CassetteExchange[] {
   const data = readOptional(join(directory, fileName(id)));
   if (data === undefined) return [];
-  if (!object(data) || data.schemaVersion !== SCHEMA_VERSION || data.caseId !== id || !Array.isArray(data.exchanges)) {
-    throw new Error("Invalid cassette case metadata");
-  }
+  if (!object(data)) throw new CassetteIntegrityError("shape", "Invalid cassette case metadata");
+  if (data.schemaVersion !== SCHEMA_VERSION) throw versionError(data.schemaVersion);
+  if (data.caseId !== id || !Array.isArray(data.exchanges)) throw new CassetteIntegrityError("shape", "Invalid cassette case metadata");
   const exchanges: CassetteExchange[] = [];
   const keys = new Set<string>();
   for (const item of data.exchanges) {
-    if (!isExchange(item, kind)) throw new Error("Invalid cassette exchange");
+    if (!isExchange(item, kind)) throw new CassetteIntegrityError("shape", "Invalid cassette exchange");
+    if (!isExchangeDigestFormatValid(item.exchangeDigest)) throw new CassetteIntegrityError("shape", "Missing or malformed cassette exchange digest");
     const key = item.requestHash + ":" + item.ordinal;
-    if (keys.has(key)) throw new Error("Duplicate cassette exchange ordinal");
+    if (keys.has(key)) throw new CassetteIntegrityError("shape", "Duplicate cassette exchange ordinal");
     keys.add(key);
     exchanges.push(item);
+  }
+  for (const [index, exchange] of exchanges.entries()) {
+    verifyExchangeDigest(exchange, { caseId: id, index });
   }
   return exchanges;
 }
@@ -159,12 +179,6 @@ function inspectDirectory(directory: string): void {
   if (parent !== directory) inspectDirectory(parent);
   const item = lstatSync(directory, {throwIfNoEntry:false});
   if (item && !item.isDirectory()) throw new Error("Unsafe cassette directory");
-}
-
-function checkTargets(directory: string, names: string[]): void {
-  for (const name of names) {
-    if (lstatSync(join(directory, name), {throwIfNoEntry:false})) throw new Error("Cassette target already exists");
-  }
 }
 
 function unlinkOwned(staged: string, target: string): void {
@@ -214,6 +228,7 @@ function publish(directory: string, entries: [string, string][], warn: (message:
     }
     for (const [name] of entries) {
       checkCustody();
+      rmSync(join(directory, name), {force:true});
       linkSync(join(stage, name), join(directory, name));
       published.push(name);
     }
@@ -298,7 +313,7 @@ export class SkillHeartbeatCassette {
       const population = readSkillHeartbeatPopulation(this.directory, inputs, kind, opts);
       this.counts = population.counts;
       this.exchanges = population.exchanges;
-      if (!this.replayed) checkTargets(this.directory, [...inputs.map(item => fileName(item.id)), indexName]);
+      if (!this.replayed) assertCassetteTargets(this.directory, [...inputs.map(item => fileName(item.id)), indexName], this.opts.force === true);
     } catch (error) {
       if (error instanceof Error && !("code" in error)) throw error;
       throw new Error("Cannot prepare cassette");
@@ -338,6 +353,9 @@ export class SkillHeartbeatCassette {
     if (this.recorded.size === 0) return;
     const files: CassetteCaseFile[] = Array.from(this.recorded, ([caseId, exchanges]) =>
       ({schemaVersion:SCHEMA_VERSION, caseId, exchanges}));
+    // Stamp at the serialization choke point (data-model "Writer seams"):
+    // in place, before canonicalJson serializes; idempotent.
+    for (const file of files) for (const exchange of file.exchanges) exchange.exchangeDigest = computeExchangeDigest(exchange);
     const index: CassetteSuiteIndex = {
       schemaVersion:SCHEMA_VERSION, suiteId:this.suiteId, recordedAt:new Date().toISOString(),
       cases:files.map(({caseId}) => ({id:caseId, runs:this.counts.get(caseId)!})),

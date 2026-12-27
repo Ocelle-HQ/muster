@@ -1,0 +1,49 @@
+{
+  "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Missing config diagnostics identify the input under the agreed privacy policy. Tests cover absolute and relative paths and confirm reports stay redacted.",
+      "proof_type": "automated_test",
+      "evidence": "WP01 review (99aa1b0, 41/41, red-first fold reproduction + mutation plants)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:54:57.107659+00:00",
+      "notes": "See tasks/WP01-config-path-diagnostics/review-cycle-1.md; tests/repo/run.test.ts pins absolute + relative missing-config forms and the redaction-retention probe."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Policy read and parse failures name the relevant option and safe input identifier. Machine-readable stdout remains parseable.",
+      "proof_type": "automated_test",
+      "evidence": "WP02 review (a8bdfda, 51/51, labelled-option reproduction)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:54:58.984627+00:00",
+      "notes": "See tasks/WP02-policy-input-labelling/review-cycle-1.md; tests/report/finding-policy-cli.test.ts pins labelled inputs; R-8 adds the corrupt-encoding decode case."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "An explicit record request with no eligible cases produces an actionable diagnostic and cannot create, truncate or replace a cassette, even with --force.",
+      "proof_type": "automated_test",
+      "evidence": "WP03+WP04 reviews (77f9f13/cb7a31c, 75/75 + mission gate 3336 green, behave zero-case exit 2)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:55:00.784763+00:00",
+      "notes": "See tasks/WP03-record-gate-no-eligible-diagnostic/review-cycle-1.md; tests/cassette/ pins the diagnostic on all five inventoried commands."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Mixed and live suites retain #212 overwrite protection and #211 integrity checks. CLI help or operator guidance explains the chosen behaviour.",
+      "proof_type": "mixed",
+      "evidence": "WP04 review (cb7a31c, mission gate 3336 green, C-004 + anchors verified)",
+      "pass_fail": "pass",
+      "verified_by": "omp",
+      "verified_at": "2026-12-17T01:55:02.564530+00:00",
+      "notes": "See tasks/WP04-recording-guidance/review-cycle-1.md; retention half pin-covered (K1/K2), guidance half review-verified - no automated test for help/docs text."
+    }
+  ],
+  "negative_invariants": []
+}

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { runCli } from "../../src/cli/index.js";
-import { computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
+import { computeExchangeDigest, computeRequestHash, type CassetteCaseFile, type CassetteSuiteIndex } from "../../src/core/cassette/index.js";
 import type { ChatClient } from "../../src/core/behavioral/types.js";
 import { validateReport, type ReportV1 } from "../../src/core/report/index.js";
 
@@ -86,6 +86,7 @@ it("uses case-local recorded provenance and redacts hostnames case-insensitively
       e.provenance={hostname:"recorded-"+i+".invalid:8443",model:"model-"+i};
       if(e.request.messages.at(-1)!.content.startsWith("Answer "))e.response="PASS RECORDED-"+i+".INVALID model-"+i;
     }
+    for(const e of data.exchanges)e.exchangeDigest=computeExchangeDigest(e);
     write(path,data);
   }
   const directory=join(root,"v1");
@@ -149,7 +150,7 @@ it("aborts an unsafe SOP recording without changing a valid earlier suite", asyn
   expect((await cli(flags("--record"),source)).exit).toBe(0);
   const snapshot=()=>readdirSync(tape).map(name=>[name,readFileSync(join(tape,name))]);
   const original=snapshot();
-  const result=await cli(flags("--record"),()=>({chat:async()=>"synthetic-sop-credential"}));
+  const result=await cli([...flags("--record"),"--force"],()=>({chat:async()=>"synthetic-sop-credential"}));
   expect(result).toMatchObject({exit:2,stdout:""});
   expect(result.stderr).not.toContain("synthetic-sop-credential");
   expect(snapshot()).toEqual(original);
@@ -161,9 +162,11 @@ it("validates every recorded host and port before dispatching the first replay c
   const firstPath=file(ids[0]!.id), first=read<CassetteCaseFile>(firstPath);
   const secondPath=file(ids[1]!.id), second=read<CassetteCaseFile>(secondPath);
   for (const e of first.exchanges) e.provenance.hostname = "qa-host.example.test:8443";
+  for (const e of first.exchanges) e.exchangeDigest = computeExchangeDigest(e);
   write(firstPath, first);
   for (const host of ["[2001:db8::1]", "[::1]:443", "localhost", "127.0.0.1:65535"]) {
     for (const e of second.exchanges) e.provenance.hostname = host;
+    for (const e of second.exchanges) e.exchangeDigest = computeExchangeDigest(e);
     write(secondPath, second);
     const replay=await cli(flags("--replay"));
     expect(replay.exit,replay.stderr).toBe(0);
@@ -177,6 +180,7 @@ it("validates every recorded host and port before dispatching the first replay c
   try {
     for (const host of ["recorded.invalid:not-a-port", "host.invalid:65536", "[bad-ipv6]", "foo%2Finvalid", "host.invalid:"]) {
       for (const e of second.exchanges) e.provenance.hostname = host;
+      for (const e of second.exchanges) e.exchangeDigest = computeExchangeDigest(e);
       write(secondPath,second);
       const rejected=await cli(flags("--replay"));
       expect(rejected).toMatchObject({exit:2,stdout:"",stderr:expect.stringContaining("recorded case provenance")});
@@ -198,4 +202,21 @@ it.each(["model_server:8000", "local..service:8001"])("replays an untouched reco
   expect(replay.exit, replay.stderr).toBe(0);
   expect(JSON.parse(replay.stdout)).toEqual({...JSON.parse(recorded.stdout), replayed:true});
   expect(forbidden).not.toHaveBeenCalled();
+});
+
+it("explains an empty recording on an enroll-zero manifest without creating a tape",async()=>{
+  write(manifest,fixture([]));
+  const absent=await cli(flags("--record"));
+  expect(absent.exit,absent.stderr).toBe(0);
+  expect(absent.stderr).toContain("no eligible cases");
+  expect(readdirSync(root)).not.toContain("recording");
+  mkdirSync(tape);
+  writeFileSync(file("keep"),"foreign data");
+  for(const extra of [[],["--force"]]){
+    const populated=await cli([...flags("--record"),...extra]);
+    expect(populated.exit,populated.stderr).toBe(0);
+    expect(populated.stderr).toContain("no eligible cases");
+    expect(readdirSync(tape)).toEqual(["keep.json"]);
+    expect(readFileSync(file("keep"),"utf8")).toBe("foreign data");
+  }
 });

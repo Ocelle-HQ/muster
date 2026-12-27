@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "mission_slug": "examples-docs-01MA8GBH",
+  "mission_id": "01MA8GBH2CQXXRYY1KGCTH936S",
+  "mission_branch": "dev",
+  "target_branch": "dev",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02"
+      ],
+      "write_scope": [
+        "examples/README.md",
+        "tests/scripts/examples-readme.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-20T12:01:58.469849+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "427a780cba0b24c86e2ed68e53cbdb9a42ed874b"
+}

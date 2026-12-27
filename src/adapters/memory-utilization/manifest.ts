@@ -43,6 +43,11 @@ export interface MemoryFixtureRef {
  */
 export type ProbeExpectation =
   | { readonly kind: "fact-substring"; readonly requiredFactId: string }
+  // BD-004 (FR-002/FR-003): opt-in conjunctive form — every listed fact
+  // text must be non-empty and a literal substring of the response;
+  // missing/unknown/empty id always fails (empty-fact guard survives).
+  // Exactly one of the two forms is required (validateProbeExpectations).
+  | { readonly kind: "fact-substring"; readonly requiredFactIds: readonly string[] }
   | { readonly kind: "abstain" }
   | { readonly kind: "judge"; readonly criterion: string };
 
@@ -176,6 +181,54 @@ function validateProbeExpectations(kase: LearningLiftCase): void {
         `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares expected.kind ` +
           '"judge" with an empty criterion — a judge probe must carry a non-empty natural-language criterion'
       );
+    }
+    // Untrusted JSON: a fact-substring probe must carry exactly one id
+    // form. Neither form passes every check below and then crashes grading
+    // with an opaque TypeError — fail fast with a descriptive Error instead.
+    if (
+      probe.expected.kind === "fact-substring" &&
+      !("requiredFactId" in probe.expected) &&
+      !("requiredFactIds" in probe.expected)
+    ) {
+      throw new Error(
+        `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares ` +
+          'expected.kind "fact-substring" with neither requiredFactId nor requiredFactIds — ' +
+          "exactly one of the two id fields is required"
+      );
+    }
+    if (probe.expected.kind === "fact-substring" && "requiredFactIds" in probe.expected) {
+      if ("requiredFactId" in probe.expected) {
+        throw new Error(
+          `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares both ` +
+            "expected.requiredFactId and expected.requiredFactIds — the conjunctive form is opt-in " +
+            "and mutually exclusive with the single-fact form"
+        );
+      }
+      // Manifests are untrusted JSON: guard Array.isArray before any array
+      // op so a non-array form (e.g. a bare string) raises a descriptive
+      // Error, not a TypeError.
+      if (!Array.isArray(probe.expected.requiredFactIds)) {
+        throw new Error(
+          `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares ` +
+            `expected.requiredFactIds as a non-array value (${typeof probe.expected.requiredFactIds}) — ` +
+            "the conjunctive form requires a string array"
+        );
+      }
+      if (probe.expected.requiredFactIds.length === 0) {
+        throw new Error(
+          `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares ` +
+            "expected.requiredFactIds as an empty array — the conjunctive form requires at least one fact id"
+        );
+      }
+      for (const factId of probe.expected.requiredFactIds) {
+        if (typeof factId !== "string" || factId.trim().length === 0) {
+          throw new Error(
+            `memory-utilization manifest: case "${kase.id}" probe "${probe.id}" declares ` +
+              `expected.requiredFactIds containing a blank fact id (${JSON.stringify(factId)}) — ` +
+              "every id must be a non-blank string"
+          );
+        }
+      }
     }
   }
 }

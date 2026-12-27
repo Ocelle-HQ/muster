@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "mission_slug": "release-smoke-baseline-01M8S0AT",
+  "mission_id": "01M8S0AT4CF3NV2QGRJ7PGPCF2",
+  "mission_branch": "kitty/mission-release-smoke-baseline-01M8S0AT",
+  "target_branch": "feat/wave-3-177",
+  "lanes": [
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "qa/release-smoke/behave.yaml",
+        "qa/release-smoke/controlled-fetch.mjs",
+        "scripts/release-smoke.mjs",
+        "tests/scripts/release-smoke.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-b",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        ".github/workflows/release.yml",
+        "qa/release-smoke/README.md",
+        "qa/release-smoke/pack-lock.json",
+        "qa/release-smoke/requirements.lock",
+        "qa/release-smoke/spec.md",
+        "qa/release-smoke/tasks/WP01-cases.md",
+        "scripts/release-guard.mjs",
+        "scripts/release-smoke-evidence.mjs",
+        "tests/scripts/release-guard.test.ts",
+        "tests/scripts/release-smoke-evidence.test.ts"
+      ],
+      "predicted_surfaces": [
+        "artifact-rendering"
+      ],
+      "depends_on_lanes": [
+        "lane-a"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-01T14:44:56.154495+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": []
+}

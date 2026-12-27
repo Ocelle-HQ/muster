@@ -1,0 +1,13 @@
+schemaVersion: "1"
+id: example
+rules:
+  - id: org.example/escalation
+    layer: markdown
+    target:
+      kind: markdown
+      path: "**/AGENTS.md"
+    matcher:
+      kind: required-section
+      heading: Escalation
+    level: error
+    citation: "Example engineering policy §1 (examples/rule-pack/policy.md)"

@@ -16,6 +16,7 @@
  * - All-refuse guard short-circuits BEFORE any ChatClient call.
  */
 
+import { observeReportDispatch } from "../../core/report/executions.js";
 import { RequestBudgetExceededError } from "../../core/behavioral/request-budget.js";
 import type { JudgeAssertion, SOPGrade } from "./manifest.js";
 import type { Transcript, ChatClient } from "../../core/behavioral/types.js";
@@ -117,13 +118,13 @@ async function callJudgeOnce(
   position: "A" | "B"
 ): Promise<{ grade: SOPGrade; verdict: boolean }> {
   try {
-    const response = await client.chat(
+    const response = await observeReportDispatch({ role: "judge" }, () => client.chat(
       [
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage },
       ],
       {}
-    );
+    ));
     const verdict = parseJudgeVerdict(response);
     // Kept whole: the judge may give its reason before the verdict token.
     const reason = response.trim();

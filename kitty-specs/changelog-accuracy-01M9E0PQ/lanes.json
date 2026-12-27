@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "mission_slug": "changelog-accuracy-01M9E0PQ",
+  "mission_id": "01M9E0PQXBJSXEK11J1K6FTZZH",
+  "mission_branch": "kitty/mission-changelog-accuracy-01M9E0PQ",
+  "target_branch": "feat/changelog-accuracy",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP03"
+      ],
+      "write_scope": [
+        "kitty-specs/changelog-accuracy-01M9E0PQ/decisions/issue-207-correction.md",
+        "kitty-specs/changelog-accuracy-01M9E0PQ/research/classification.md"
+      ],
+      "predicted_surfaces": [
+        "planning"
+      ],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    },
+    {
+      "lane_id": "lane-a",
+      "wp_ids": [
+        "WP02"
+      ],
+      "write_scope": [
+        "CHANGELOG.md"
+      ],
+      "predicted_surfaces": [
+        "api",
+        "app-shell",
+        "legacy-cleanup",
+        "workspace"
+      ],
+      "depends_on_lanes": [
+        "lane-planning"
+      ],
+      "parallel_group": 1
+    }
+  ],
+  "computed_at": "2026-12-09T19:13:34.997069+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [
+    "WP01",
+    "WP03"
+  ],
+  "planning_commit_sha": "88cb05e53a828b593df90b06d45a0a89b7c8e2b8"
+}

@@ -1,0 +1,65 @@
+{
+  "rows": {
+    "#203": {
+      "evidence_ref": "Draft release PR (open); this mission does not gate it. Follow-up: the v2.0.0 release itself, tracked under programme #204.",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<fill at WP-implementation time>",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#204": {
+      "evidence_ref": "Release-programme tracking issue (open); this mission adds no release work. Follow-up: v2.0.0 readiness continues under the programme and draft PR #203.",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<fill at WP-implementation time>",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#210": {
+      "evidence_ref": "Issue CLOSED. This mission follows its portableDiagnosticText fold and builds no new redaction mechanism.",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<fill at WP-implementation time>",
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#228": {
+      "evidence_ref": "Issue CLOSED. This mission follows its stderr prefix, exit-code and stream conventions unchanged.",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<fill at WP-implementation time>",
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#236": {
+      "evidence_ref": "Fixed by WP01-WP06 on this mission; all six WP reviews approved; Linux full suite green (3602 passed).",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": "spec.md",
+      "title": "<fill at WP-implementation time>",
+      "verdict": "fixed",
+      "wp": "WP04"
+    }
+  },
+  "schema_version": 1
+}

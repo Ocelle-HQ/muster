@@ -244,7 +244,7 @@ it("preflights the declared Tools selection population and both recall early-sto
       selectionScenarioPaths:["selection-scenarios/correct-tool.json","selection-scenarios/abstain.json"]}]}));
     const selected = await plan("tools","run",toolPath);
     const expected = ["correct-tool","abstain"].reduce((sum,id)=>sum+JSON.parse(readFileSync(join(where,"selection-scenarios",id+".json"),"utf8")).runs,0);
-    expect(JSON.parse(selected.stdout).totals.tool).toEqual({min:expected,max:expected});
+    expect(JSON.parse(selected.stdout).totals.tool).toEqual({min:expected,max:expected+2}); // probe allowance: ≤1 per scenario entry (2 scenarios)
     rmSync(join(where,"selection-scenarios/abstain.json"));
     expect((await plan("tools","run",toolPath)).code).toBe(2);
 

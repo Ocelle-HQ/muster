@@ -1,5 +1,5 @@
 {
-  "event_count": 12,
+  "event_count": 16,
   "last_event_id": "01KV0P15FGTZDK2RQ6P7BS0A0D",
   "materialized_at": "2026-06-13T14:26:33.072323+00:00",
   "mission_number": "",
@@ -19,31 +19,70 @@
   "work_packages": {
     "WP01": {
       "actor": "claude:sonnet:implementer:implementer",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01KV0P10QY7GQXD7THFFTES7R4",
-      "last_transition_at": "2026-06-13T14:26:28.222648+00:00"
+      "last_transition_at": "2026-06-13T14:26:28.222648+00:00",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done",
+        "T006": "done",
+        "T007": "done"
+      }
     },
     "WP02": {
       "actor": "claude:sonnet:implementer:implementer",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01KV0P12CSQPRAKMX737SAWNZ3",
-      "last_transition_at": "2026-06-13T14:26:29.913436+00:00"
+      "last_transition_at": "2026-06-13T14:26:29.913436+00:00",
+      "subtasks": {
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done"
+      }
     },
     "WP03": {
       "actor": "claude:sonnet:implementer:implementer",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01KV0P13ZM8X24G02BCCP3Y32J",
-      "last_transition_at": "2026-06-13T14:26:31.540033+00:00"
+      "last_transition_at": "2026-06-13T14:26:31.540033+00:00",
+      "subtasks": {
+        "T013": "done",
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done"
+      }
     },
     "WP04": {
       "actor": "claude:sonnet:implementer:implementer",
+      "agent": "claude:sonnet:implementer:implementer",
+      "assignee": "claude",
       "force_count": 1,
       "lane": "in_progress",
       "last_event_id": "01KV0P15FGTZDK2RQ6P7BS0A0D",
-      "last_transition_at": "2026-06-13T14:26:33.072323+00:00"
+      "last_transition_at": "2026-06-13T14:26:33.072323+00:00",
+      "subtasks": {
+        "T018": "done",
+        "T019": "done",
+        "T020": "done",
+        "T021": "done",
+        "T022": "done",
+        "T023": "done"
+      }
     }
   }
 }

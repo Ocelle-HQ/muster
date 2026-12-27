@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ocelle-hq.github.io/muster/attestation/report/v1/schema.json",
+  "title": "Muster report attestation predicate v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report",
+    "toolVersion",
+    "counts",
+    "method",
+    "suites"
+  ],
+  "properties": {
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "sha256"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "https://ocelle-hq.github.io/muster/schemas/report-v1.json"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "toolName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "toolVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "skipped",
+        "errored"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errored": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "method": {
+      "$ref": "#/definitions/method"
+    },
+    "suites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/suite"
+      }
+    }
+  },
+  "definitions": {
+    "method": {
+      "enum": [
+        "static",
+        "live",
+        "replay",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "method"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "$ref": "#/definitions/method"
+        },
+        "toolName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toolVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "executions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/execution"
+          }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caseIndex",
+        "method"
+      ],
+      "properties": {
+        "caseIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "method": {
+          "enum": [
+            "static",
+            "live",
+            "replay"
+          ]
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/model"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "method": {
+            "const": "static"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "models"
+          ],
+          "properties": {
+            "models": {}
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "requestedModel"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "subject",
+            "judge"
+          ]
+        },
+        "requestedModel": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

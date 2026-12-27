@@ -25,6 +25,7 @@
  *   extra lifecycle methods a caller would need to remember to invoke.
  */
 
+import { observeReportReplayLookup } from "../report/executions.js";
 import type { ChatClient, ChatMessage } from "../behavioral/types.js";
 import { hostnameOf, type ToolChatClient } from "../behavioral/client.js";
 import { computeRequestHash } from "./hash.js";
@@ -213,6 +214,7 @@ export function makeCassetteClient(
       const requestHash = computeRequestHash(request);
       const ordinal = nextOrdinal(counter, requestHash);
       const hit = findChatExchange(replaySource, requestHash, ordinal);
+      observeReportReplayLookup(caseId,hit?.provenance,typeof hit?.request.opts.temperature === "number" ? hit.request.opts.temperature : undefined);
       if (hit === undefined) {
         throw new CassetteMissError(caseId, requestHash, ordinal, "chat");
       }
@@ -228,6 +230,7 @@ export function makeCassetteClient(
       const requestHash = computeRequestHash(request);
       const ordinal = nextOrdinal(counter, requestHash);
       const hit = findToolExchange(replaySource, requestHash, ordinal);
+      observeReportReplayLookup(caseId,hit?.provenance);
       if (hit === undefined) {
         throw new CassetteMissError(caseId, requestHash, ordinal, "chatWithTools");
       }

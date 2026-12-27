@@ -14,6 +14,11 @@ B1–B5** — its input names must match B5's env vars (`MUSTER_A2A_ENDPOINT` /
 
 ## 1. Problem statement
 
+This briefing describes the proposed Action at the time of writing. Keep the
+existing package pin until the first public `@ocelle/muster` release and clean
+install have been verified. The new-scope examples below apply after that
+verification and a separate Action update.
+
 muster today has only **internal** CI (`.github/workflows/ci.yml`, `release.yml`,
 `site.yml`, `devto-crosspost.yml`). There is **no consumer-facing Action**. A downstream
 repo that wants to gate PRs on agent-file conformance must hand-roll: install Node, install
@@ -26,7 +31,7 @@ What the CLI already gives the Action (verified against `src/cli/index.ts`):
   internal error. The Action can gate purely on exit code with zero glue.
 - **`--json` on every command** (check, cts, behave, memory, crosslayer, a2a, heartbeat,
   skills, sop, tools) — machine output to stdout, human to stderr, already pipe-friendly.
-- **npm-distributable:** `@garrison-hq/muster`, bin `muster`, `engines.node >=22`, dist
+- **npm distribution after cutover:** `@ocelle/muster`, bin `muster`, `engines.node >=22`, dist
   built on publish (not committed) — so the Action installs from npm at a pinned version.
 
 ---
@@ -35,7 +40,7 @@ What the CLI already gives the Action (verified against `src/cli/index.ts`):
 
 | # | Decision | Recommendation |
 |---|----------|----------------|
-| D1 | **Action type:** composite vs Docker vs JS. | **Composite.** `setup-node` + `npx @garrison-hq/muster@<version>` + run the requested command. Cheapest, transparent, no container/GHCR publish, pins to the npm version. Docker buys cold-start speed at the cost of image publishing; a JS action buys tight annotation integration but forces bundling muster as a dep with `ncc`. Start composite; revisit only if node-setup cost bites. |
+| D1 | **Action type:** composite vs Docker vs JS. | **Composite.** `setup-node` + `npx @ocelle/muster@<version>` after verification + run the requested command. Cheapest, transparent, no container/GHCR publish, pins to the npm version. Docker buys cold-start speed at the cost of image publishing; a JS action buys tight annotation integration but forces bundling muster as a dep with `ncc`. Start composite; revisit only if node-setup cost bites. |
 | D2 | **Home:** in-repo (`action.yml` under `garrison-hq/muster`) vs dedicated `garrison-hq/muster-action` repo. | **Dedicated repo** — Marketplace listing wants `action.yml` at the repo root with its own tag/release flow, and decouples Action versioning from the npm release train (`release.yml` already drives semantic-release for npm). |
 | D3 | **PR feedback surface (SARIF / annotations).** muster emits exit-code + `--json` only; **no SARIF anywhere** (`resolve` has canonical-json/json/yaml; nothing emits SARIF). A failed case shows as a red ✗ with no inline "this turn over-verbosed." | Put `--format sarif` **in the muster CLI**, not the Action wrapper — it is a core capability reusable beyond CI, and keeps the Action a thin shell. The Action uploads it via `github/codeql-action/upload-sarif` (or emits `::error file=…::` from `--json` as a fallback before SARIF lands). **This is the one item that may grow B5's scope — flag it.** |
 | D4 | **Behavioral readiness wait.** Boot-in-CI (a2a briefing §4) means the endpoint may not be up when the step starts. | Offer optional `health-url` + `health-timeout` inputs; the Action polls until 200 before invoking muster, so consumers don't each re-implement the agent-card wait. |
@@ -52,7 +57,7 @@ inputs:
     required: true
   args:           # positional target(s): manifest path, file glob, etc.
     required: false
-  version:        # npm version/range of @garrison-hq/muster to run (default: a pinned, tested version)
+  version:        # verified @ocelle/muster version/range after cutover (default: a pinned, tested version)
     required: false
   endpoint:       # → MUSTER_A2A_ENDPOINT (behavioral a2a only; absent ⇒ skip)
     required: false
@@ -140,8 +145,8 @@ during B5 so they ship together.
 
 ## 6. Five-bullet summary
 
-- **D1 — composite Action** wrapping `npx @garrison-hq/muster@<version> <command>`; gate on
-  exit code.
+- **D1 — composite Action** wrapping `npx @ocelle/muster@<version> <command>` after
+  verification; gate on exit code.
 - **D2 — dedicated `garrison-hq/muster-action` repo** for a clean Marketplace listing and
   independent versioning.
 - **D3 — add `--format sarif` to the muster CLI** (may grow B5) so the Action surfaces inline

@@ -1,0 +1,55 @@
+{
+  "event_count": 3,
+  "last_event_id": "6TSXK2PXR0K660KJGV6CQTH2GV",
+  "materialized_at": "2026-12-01T15:00:10+00:00",
+  "mission_number": "",
+  "mission_slug": "release-smoke-baseline-01M8S0AT",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 2,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "migration:backfill_runtime_state",
+      "agent": "codex",
+      "force_count": 0,
+      "lane": "claimed",
+      "last_event_id": "6F27NASXE8GP1B2S72WYYB23QE",
+      "last_transition_at": "2026-12-01T14:32:24.973912+00:00",
+      "review_result": {
+        "reference": "review-cycle://release-smoke-baseline-01M8S0AT/WP01-packaged-smoke/review-cycle-2.md",
+        "reviewer": "reviewer-renata",
+        "verdict": "approved"
+      },
+      "shell_pid": 631993,
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done"
+      }
+    },
+    "WP02": {
+      "actor": "migration:backfill_runtime_state",
+      "agent": "codex",
+      "force_count": 0,
+      "lane": "claimed",
+      "last_event_id": "2TGVBZ12H8BPRKQ3VTWFW42MPA",
+      "last_transition_at": "2026-12-01T14:32:24.973912+00:00",
+      "shell_pid": 649288,
+      "subtasks": {
+        "T004": "done",
+        "T005": "done",
+        "T006": "done",
+        "T007": "done"
+      }
+    }
+  }
+}

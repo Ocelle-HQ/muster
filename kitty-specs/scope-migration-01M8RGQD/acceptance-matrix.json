@@ -1,0 +1,69 @@
+{
+  "mission_slug": "scope-migration-01M8RGQD",
+  "mission_number": "",
+  "mission_type": "software-dev",
+  "overall_verdict": "pass",
+  "criteria": [
+    {
+      "criterion_id": "FR-001",
+      "description": "Change only the root npm package identity. Keep public access, bin target, repository URL, versioning policy and pack contents.",
+      "proof_type": "automated_test",
+      "evidence": "Two built tarballs match all 699 relative paths and all 46 report fixture bytes. The external offline consumer validates the new package name and unchanged muster executable.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:08:40.452775+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-002",
+      "description": "Update current install/import and example-package lookup references, badge, site and briefing examples. Preserve historical GitHub citations and identify historical old-name context explicitly.",
+      "proof_type": "automated_test",
+      "evidence": "Twelve owned paths only. Reviewer inspected conditional new-name guidance on current install surfaces, historical examples, and unchanged private site package.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:08:40.452775+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-003",
+      "description": "Document the migration and ordered operational handoff. No new old-scope publication, no unpublish or transfer; verify new package before deprecating the old one.",
+      "proof_type": "automated_test",
+      "evidence": "Conditional public installation guidance and migration instructions point to the working package while the unverified replacement is pending. Registry cutover and deprecation remain tracked in issue 154.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:08:40.452775+00:00",
+      "notes": "See reviews/WP01-review.md."
+    },
+    {
+      "criterion_id": "FR-004",
+      "description": "Enforce exact new package name and reviewed source in the release workflow, one explicit manual bootstrap of the owner-approved analyzer version with provenance and a dedicated short-lived granular credential; ordinary main releases use direct npm OIDC with no bootstrap credential.",
+      "proof_type": "automated_test",
+      "evidence": "Offline guards require the exact new target, approved main SHA, successful push CI and configured analyzer version. Only explicit bootstrap receives the short-lived credential. Signed registry publication remains pending in issue 143.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:16:01.823203+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-005",
+      "description": "Use the configured analyzer and distinguish older superseded CI heads, intentional no-release commits and independently verified retries from a silent current-head nonpublish, which must fail visibly. Verify version/tag/latest, artifact integrity and signed provenance.",
+      "proof_type": "automated_test",
+      "evidence": "Nine offline controls verify stale and current no-op treatment, retry and prior publication proof. Three red-first cases reject missing GitHub Release, absent signed provenance or incorrect signed source.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:16:01.823203+00:00",
+      "notes": "See reviews/WP02-review.md."
+    },
+    {
+      "criterion_id": "FR-006",
+      "description": "Document release auth and actual shipped roots. Verify each pending registry, provenance, deprecation and normal-follow-on gate independently under its owning issue.",
+      "proof_type": "automated_test",
+      "evidence": "AGENTS and workflow document the owned auth and shipped roots. Version-sensitive tests pass both source and prospective release versions. Actual bootstrap, public provenance and first ordinary OIDC release remain follow-ups.",
+      "pass_fail": "pass",
+      "verified_by": "Independent Codex reviewer (reviewer-renata)",
+      "verified_at": "2026-12-01T10:16:01.823203+00:00",
+      "notes": "See reviews/WP02-review.md."
+    }
+  ],
+  "negative_invariants": []
+}

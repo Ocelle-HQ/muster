@@ -3,7 +3,8 @@ export type Outcome = "passed" | "failed" | "skipped" | "errored";
 export type Counts = Record<Outcome | "total", number>;
 export type Level = "error" | "warning" | "note";
 export type ReportLayer = "rfc1" | "cts" | "behave" | "memory" | "memory-utilization"
-  | "crosslayer" | "a2a" | "heartbeat" | "skills" | "sop" | "tools" | "skprofile";
+  | "crosslayer" | "a2a" | "heartbeat" | "skills" | "sop" | "tools" | "skprofile"
+  | "claude-subagent" | "cursor-rules" | "rule-pack";
 
 export interface ReportLocation {
   uri?: string;
@@ -29,6 +30,8 @@ export interface Finding {
   fingerprint: string;
   message: string;
   location?: ReportLocation;
+  baselineState?: "new" | "unchanged" | "updated" | "absent";
+  suppression?: { owner: string; reason: string; expires: string };
   /** Only present for native cross-layer contradictions. */
   contradiction?: {
     type: string; layers: [string, string]; clauseA: string; clauseB: string;
@@ -107,13 +110,54 @@ export type ReportEvidence = CommonEvidence & (
   | { layer: "skills"; runGroups?: [ObservedGroup<"composed"> | AggregateGroup] }
   | { layer: "crosslayer"; runGroups?: [ObservedGroup<"baseline">, ObservedGroup<"composed">, ObservedGroup<"adversarial"> | UnavailableGroup]; survival?: SurvivalEvidence }
   | { layer: "a2a" | "heartbeat" | "sop" | "tools" | "memory-utilization"; trials?: Trial[] }
-  | { layer: "rfc1" | "cts" | "memory" | "skprofile" }
+  | { layer: "rfc1" | "cts" | "memory" | "skprofile" | "claude-subagent" | "cursor-rules" | "rule-pack" }
 );
+
+export type ExecutionMethod = "static" | "live" | "replay";
+
+export interface ReportArtifact {
+  role: "manifest" | "fixture" | "checked-file" | "cassette" | "rule-pack";
+  id: string;
+  sha256: string;
+}
+
+export interface ReportExecutionModel {
+  role: "subject" | "judge";
+  requestedModel?: string;
+  sampling?: { temperature?: number; topP?: number; seed?: number };
+}
+
+export interface ReportExecution {
+  /** Zero-based index into the containing suite's final case array. */
+  caseIndex: number;
+  method: ExecutionMethod;
+  cassetteSha256?: string;
+  models?: ReportExecutionModel[];
+}
+
+export interface ReportRuleRevision {
+  ruleId: string;
+  specVersion?: string;
+  rubricSha256?: string;
+  schemaSha256?: string;
+  rulePackSha256?: string;
+}
+
+export interface ReportSuiteBinding {
+  inputId: string;
+  toolName: string;
+  toolVersion: string;
+  artifacts: ReportArtifact[];
+  method?: ExecutionMethod;
+  executions?: ReportExecution[];
+  ruleRevisions?: ReportRuleRevision[];
+}
 
 export interface ReportCase {
   id: string;
   status: Outcome;
   counts: Counts;
+  reason?: string;
   location?: ReportLocation;
   evidence: ReportEvidence;
 }
@@ -124,11 +168,14 @@ export interface ReportSuite {
   counts: Counts;
   cases: ReportCase[];
   findings?: Finding[];
+  binding?: ReportSuiteBinding;
+  waivedFindings?: number;
 }
 
 export interface ReportV1 {
   location?: ReportLocation;
   schemaVersion: "1";
+  toolName?: string;
   toolVersion: string;
   command: string;
   inputId: string;
@@ -139,6 +186,7 @@ export interface ReportV1 {
   rules: Rule[];
   suites: ReportSuite[];
   counts: Counts;
+  waivedFindings?: number;
   /** Entries address the measured case/group/trial by stable, caller-defined identity. */
   nondeterministic?: { observations: { subject: string; timestamp?: string; durationMs?: number; hostname?: string }[] };
 }

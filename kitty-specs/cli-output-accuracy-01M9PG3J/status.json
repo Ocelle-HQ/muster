@@ -1,0 +1,224 @@
+{
+  "event_count": 42,
+  "last_event_id": "01M9W2KRNSDR2MRDJHF2FGPCR6",
+  "materialized_at": "2026-12-15T05:25:40.665690+00:00",
+  "mission_number": "19",
+  "mission_slug": "cli-output-accuracy-01M9PG3J",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 6,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "M42RevWP01",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KNP5R259Z87DH14JPX9K",
+      "last_transition_at": "2026-12-15T05:25:37.605500+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: gates green (3270 passed), red-first + regression evidence recorded",
+        "Reviewer APPROVE (M42RevWP01): gates + red-first drill re-run green (3270 passed; drill 4 failed/69 passed on intended assertions); exact bound lines verified; scope 5 owned + recorded out-of-map register anchors (+7); key confinement clean; no blocking findings"
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP01-cts-manifest-errors/review-cycle-1.md",
+        "reviewer": "M42RevWP01",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done",
+        "T005": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "M42RevWP02",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KQFRXGJ2WHZ9G881X1X7",
+      "last_transition_at": "2026-12-15T05:25:39.448904+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: display-path threading, pins green, red-first recorded",
+        "Approved: display threading verified (7 failure() sites in inspect/checkRepoPath/readRepoFile use display; emitter :12-14 byte-identical; read still keyed on root+basename(full); repo-init callers keep default path form). Red-first/green/abs drills re-run on scratch copy: base names basename-only exit 2; lane names quoted given path; absolute path rewrites to [absolute path] per IC-02 ruling (redactor untouched). Weakened plant (drop display arg) reverts drill to basename-only. Pins config.test.ts:27/:32 green 23/23; typecheck clean; full suite 183 files, 3267 passed | 4 skipped = baseline. Scope: owned files only, lane clean."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP02-repo-config-path/review-cycle-1.md",
+        "reviewer": "M42RevWP02",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T006": "done",
+        "T007": "done",
+        "T008": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "M42RevWP03",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KR2MMBZ67MV9HZ0AZ3DN",
+      "last_transition_at": "2026-12-15T05:25:40.052767+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: probe counts in behavioral summary, static-only byte-identical",
+        "Independent review (M42RevWP03): red-first re-run 3F|2P with D3 defect for the right reason; mutation weakening caught by all plants (pure-probe string, mixed separator, NFR-001 gate removal, failure-path wording via memory-suite :390-400); static-only byte-identity holds (probeCount===0 branch returns the pre-change string verbatim); bound strings match plan IC-03; failure path untouched; corpus pins untouched vs base (empty diff); commit 3ac2217 touches only owned_files; baseline 59/59 pre-edit and full gates 3272|4 re-run green; recorded interpretations judged sound. Approved."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP03-probe-count-summary/review-cycle-1.md",
+        "reviewer": "M42RevWP03",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T009": "done",
+        "T010": "done",
+        "T011": "done",
+        "T012": "done",
+        "T013": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    },
+    "WP04": {
+      "actor": "merge",
+      "agent": "M42RevWP04",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KPA0K1DVK62CRKETX6FE",
+      "last_transition_at": "2026-12-15T05:25:38.240716+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: endpoint attribution; known R2-01 parity failure until WP06 re-pin",
+        "Independent review PASS (945e29a, lane-a): gates re-run green (typecheck + typecheck:tests; pnpm test 3275/1/4 — sole failure = allowed R2-01 parity row legacy-compatibility memory-utilization.human stdout bytes, legacy-expected.json:135-142, corpus untouched); red-first drill re-run on scratch (4F|2P, right reasons, no ESM-link masking); BD-004 scoping verified with own plants — HTTP-status over-classification caught solely by the BD-004 pin, dropped capture solely by the unreachable pin, unconditional reword caught by genuine/HTTP/mixed/guard pins; index.ts confined to the two recorded line-count-neutral docstring regions (plan anchors :1342-1352/:1427-1446 → parent :1349-1359/:1433, shift logged; doCtsRun + formatters untouched); taxonomy addition wording-only, frontmatter stays v2.0.0 (no bump); FR-009 counting unchanged; tally covers all arms + abstention, judge grading excluded; message byte-invariance holds (unit/cli.test.ts pin green); real-process d4 after-run re-verified (bound reason, verdict=baseline-invalid, exit 1). No blocking findings."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP04-endpoint-attribution/review-cycle-1.md",
+        "reviewer": "M42RevWP04",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T014": "done",
+        "T015": "done",
+        "T016": "done",
+        "T017": "done",
+        "T018": "done",
+        "T019": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    },
+    "WP05": {
+      "actor": "merge",
+      "agent": "M42RevWP05",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KPWF59PEW7H8GFVV9DFQ",
+      "last_transition_at": "2026-12-15T05:25:38.831297+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: control counts in human summaries; sole red is the tolerated parity row",
+        "Independent review PASS. Gates re-run in lane: typecheck green; 186 files, 3282 passed | 1 failed | 4 skipped — sole red is the allowed legacy-compatibility memory-utilization.human parity row until WP06 (matrix order verified: memory-utilization row 14 precedes skills-alias/both 35/36; corpus untouched by this WP, note accurate). Red-first reproduced on scratch copy (clause neutralized -> 2 failed | 5 passed, exact old-format strings). Zero-omission plant (guard removed) caught by 12 tests incl. byte-exact cli.test pins. Held conjunctions exactly as bound (skills isControl&&controlDiscriminated&&passed&&not-skipped; a2a controlInverted&&passed); denominator total-skipped unchanged; held clause mid-line with skippedSuffix following; recorded-gaps re-anchor line-only with anchors verified (:2069/:2441/:2581); new test file sole test delta; help texts additive-only; BD-005 clean; guide stdout claims verified in code."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP05-control-counts/review-cycle-1.md",
+        "reviewer": "M42RevWP05",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T020": "done",
+        "T021": "done",
+        "T022": "done",
+        "T023": "done",
+        "T024": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    },
+    "WP06": {
+      "actor": "merge",
+      "agent": "M42RevWP06",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "done",
+      "last_event_id": "01M9W2KRNSDR2MRDJHF2FGPCR6",
+      "last_transition_at": "2026-12-15T05:25:40.665690+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "Ready for review: corpus re-pinned (4 rows), parity fully green, revision=mission handle pending landing SHA",
+        "Independent review (M42RevWP06) PASSED. Re-captured all 76 rows via captureLegacy: HEAD corpus churn 0/76 (4 re-pinned rows byte-exact vs live src); base-corpus scan churns exactly the 4 mission rows (memory-utilization.human/.json, skills-alias/skills-both.human), zero #217 rows. T025 path decision verified: #217 unmerged (dev tip cbdfb18=#218; fix/208 branch 5ebcd24 unmerged; tree keeps dev wording), hand-edit path binding, #217 stderr rows + heartbeat pin :187 untouched and consistent. Gates green in lane: parity 1 passed (76 cases x 4 modes); full suite 186 files, 3283 passed | 0 failed | 4 skipped. Red-first + both plants reproduced on scratch: base state -> parity exit 1 memory-utilization.human stdout bytes @:33; controls.ts:95->false -> same failure; index.ts:2459 held>0->false -> skills-alias.human stdout bytes; restore -> green. Scope: owned_files only; recorded-gaps allowance disclosed + recorded in WP05 log; key confinement clean (0 token replacements in churned rows). Revision value (mission handle, gate requires equality only): acceptable; landing PR may swap in the real landing SHA per repo convention (non-blocking follow-up). Issue-matrix: #109 row was missing at review time (contrary to contract note); filled as not-applicable (provenance-only citation)."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "reference": "review-cycle://cli-output-accuracy-01M9PG3J/WP06-corpus-regeneration/review-cycle-1.md",
+        "reviewer": "M42RevWP06",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 87737,
+      "shell_pid_created_at": "1797250161.86",
+      "subtasks": {
+        "T025": "done",
+        "T026": "done",
+        "T027": "done",
+        "T028": "done",
+        "T029": "done"
+      },
+      "tracker_refs": [
+        "#210"
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-16T14:38:29.574463Z",
+      "decision_id": "01M9ZMMQ660BZ5AVRAK5J5Y9AF",
+      "final_answer": "three missions, one per issue (planner Priti's carve-out, delegated by operator)",
+      "input_key": "bd-001",
+      "mission_id": "01M9ZMJCC7DZK3QW7TDQ5MK09Q",
+      "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+      "opened_by": "cli",
+      "options": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "How should issues #226/#227/#228 be carved into missions?",
+      "rationale": "Operator delegated the split to planner Priti (2026-12-16); her verified plan: disjoint surfaces, waves gate PR #203 differently.",
+      "resolved_at": "2026-12-16T14:38:52.929815Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-001",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-16T14:38:30.937966Z",
+      "decision_id": "01M9ZMMRGSNQBYYQ8VSJXY3X37",
+      "final_answer": "dev",
+      "input_key": "bd-002",
+      "mission_id": "01M9ZMJCC7DZK3QW7TDQ5MK09Q",
+      "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+      "opened_by": "cli",
+      "options": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Which branch do the missions base on?",
+      "rationale": "Wave 1 must resolve on dev before PR #203 merges; operator confirmed dev as the base.",
+      "resolved_at": "2026-12-16T14:38:54.261281Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-002",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-16T16:17:22.185950Z",
+      "decision_id": "01M9ZT9RR9Y2D76WFYCD4PKSV0",
+      "final_answer": "a \u2014 add an empty-recorded publish-skip to MemoryCassette.finish mirroring skill-heartbeat-cassette.ts:353; makes the acceptance property (cannot create/truncate/replace a cassette on a no-eligible record request) true everywhere",
+      "input_key": "bd-004",
+      "mission_id": "01M9ZMJCC7DZK3QW7TDQ5MK09Q",
+      "mission_slug": "cli-recording-diagnostics-01M9ZMJC",
+      "opened_by": "cli",
+      "options": [
+        "a mirror publish-skip in MemoryCassette.finish",
+        "b narrow spec + separate defect"
+      ],
+      "origin_flow": "specify",
+      "other_answer": false,
+      "question": "Y-01: memory-family record with zero eligible cases creates an index-only cassette \u2014 mirror the heartbeat no-op or narrow the spec?",
+      "rationale": "Operator choice 2026-12-16; R3 verified the memory guard never fires under --record and zero-case record creates an index-only cassette, exit 0, documented usage shape",
+      "resolved_at": "2026-12-16T16:17:31.078631Z",
+      "resolved_by": "operator",
+      "slot_key": "bd-004",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01M9ZMJCC7DZK3QW7TDQ5MK09Q",
+  "version": 1
+}

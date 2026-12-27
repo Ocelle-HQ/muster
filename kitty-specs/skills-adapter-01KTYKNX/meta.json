@@ -6,6 +6,7 @@
   "mission_slug": "skills-adapter-01KTYKNX",
   "mission_type": "software-dev",
   "slug": "skills-adapter-01KTYKNX",
-  "target_branch": "main",
-  "source_description": "Skills adapter behind muster's core: static SKILL.md frontmatter/layout conformance (agentskills.io) plus behavioral trigger conformance (should-fire/near-miss, k-of-n) against BYOM endpoints. v1-extended layer 1 of 3."
+  "source_description": "Skills adapter behind muster's core: static SKILL.md frontmatter/layout conformance (agentskills.io) plus behavioral trigger conformance (should-fire/near-miss, k-of-n) against BYOM endpoints. v1-extended layer 1 of 3.",
+  "status_phase": "1",
+  "target_branch": "main"
 }

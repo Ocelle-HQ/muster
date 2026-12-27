@@ -82,7 +82,7 @@ it("publishes only completed capped memory recordings and preserves a prior comp
   const cmd = ["memory","run","fixtures/cassettes/memory/manifest.json","--behavioral","--record","--cassette",cassette];
   let response = "TypeScript";
   const chat = vi.fn(async () => response);
-  const invoke = (limit: number) => runCli([...cmd, "--max-requests", String(limit)], {
+  const invoke = (limit: number, extra: string[] = []) => runCli([...cmd, "--max-requests", String(limit), ...extra], {
     clientFactory: () => ({chat}), out: () => {}, err: () => {},
   });
   // All three recall runs finish; the first privacy call is denied.
@@ -96,7 +96,7 @@ it("publishes only completed capped memory recordings and preserves a prior comp
   const before = inventory();
   expect(Object.keys(before)).toEqual(["_suite-index.json","privacy-sample.json","recall-sample.json"]);
   response = "different candidate content";
-  expect(await invoke(3)).toBe(2);
+  expect(await invoke(3, ["--force"])).toBe(2);
   expect(inventory()).toEqual(before);
   expect(chat).toHaveBeenCalledTimes(11);
 });
@@ -117,7 +117,7 @@ it("commits or rolls back an entire capped behave recording and preserves uncapp
     });
     return {code,out,err};
   }
-  const cap = (n:number) => run(["--record","--max-requests",String(n)]);
+  const cap = (n:number, extra:string[] = []) => run(["--record","--max-requests",String(n),...extra]);
   const fresh = await cap(3);
   expect(fresh.code).toBe(2);
   expect(chat).toHaveBeenCalledTimes(3);
@@ -132,13 +132,13 @@ it("commits or rolls back an entire capped behave recording and preserves uncapp
   ));
   const previous = inventory();
   response = "changed reply";
-  expect((await cap(3)).code).toBe(2);
+  expect((await cap(3, ["--force"])).code).toBe(2);
   expect(inventory()).toEqual(previous);
   fault.destination = join(cassette,"case-2.json");
-  expect((await cap(5)).code).toBe(2);
+  expect((await cap(5, ["--force"])).code).toBe(2);
   expect(fault.destination).toBe("");
   expect(inventory()).toEqual(previous);
-  expect((await cap(5)).code).toBe(0);
+  expect((await cap(5, ["--force"])).code).toBe(0);
   expect(inventory()["case-0.json"]).not.toEqual(previous["case-0.json"]);
   const before = chat.mock.calls.length;
   expect((await run(["--replay","--max-requests","0"])).code).toBe(0);

@@ -1,0 +1,78 @@
+{
+  "event_count": 28,
+  "last_event_id": "01MA0NV62CAFEG4A8HKT9MC2GC",
+  "materialized_at": "2026-12-17T00:18:44.428512+00:00",
+  "mission_number": "",
+  "mission_slug": "tool-selection-abstention-01M9ZMJB",
+  "mission_type": "",
+  "summary": {
+    "approved": 0,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 3,
+    "for_review": 0,
+    "in_progress": 0,
+    "in_review": 0,
+    "planned": 1
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 2,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0NV4M2X4XR4DRB3QSMMW0N",
+      "last_transition_at": "2026-12-17T00:18:42.946415+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-tool-selection-abstention/.worktrees/tool-selection-abstention-01M9ZMJB-coord/kitty-specs/tool-selection-abstention-01M9ZMJB/tasks/WP01-selection-grading-core/review-cycle-1.md",
+        "reference": "review-cycle://tool-selection-abstention-01M9ZMJB/WP01-selection-grading-core/review-cycle-1.md",
+        "reviewer": "omp:spark/Qwen4-35B-A3B",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP02": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 1,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0NV62CAFEG4A8HKT9MC2GC",
+      "last_transition_at": "2026-12-17T00:18:44.428512+00:00",
+      "review_result": {
+        "feedback_path": "/home/jeroennouws/ocelle-hq/muster-tool-selection-abstention/.worktrees/tool-selection-abstention-01M9ZMJB-coord/kitty-specs/tool-selection-abstention-01M9ZMJB/tasks/WP02-report-reason-flow/review-cycle-1.md",
+        "reference": "review-cycle://tool-selection-abstention-01M9ZMJB/WP02-report-reason-flow/review-cycle-1.md",
+        "reviewer": "omp:spark/Qwen4-35B-A3B",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP03": {
+      "actor": "merge",
+      "agent": "claude",
+      "force_count": 7,
+      "implementer_of_record": "claude",
+      "lane": "done",
+      "last_event_id": "01MA0NV5CFR9BV3BXMFHTD2X96",
+      "last_transition_at": "2026-12-17T00:18:43.728030+00:00",
+      "review_result": {
+        "reference": "auto-approval:WP03:20261216",
+        "reviewer": "M48WP03Rev-2",
+        "verdict": "approved"
+      },
+      "shell_pid": 6833,
+      "shell_pid_created_at": "1797431336.31"
+    },
+    "WP04": {
+      "actor": "finalize-tasks",
+      "force_count": 0,
+      "lane": "planned",
+      "last_event_id": "01MA016TB74P4VBG69W2R02471",
+      "last_transition_at": "2026-12-16T18:18:05.543684+00:00"
+    }
+  }
+}

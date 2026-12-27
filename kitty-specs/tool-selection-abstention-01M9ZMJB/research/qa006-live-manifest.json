@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "abstain-live",
+      "toolsFilePath": "TOOLS.md",
+      "selectionScenarioPaths": ["abstain.json"]
+    },
+    {
+      "id": "correct-selection-live",
+      "toolsFilePath": "TOOLS.md",
+      "selectionScenarioPaths": ["correct-tool.json"]
+    },
+    {
+      "id": "control-live",
+      "toolsFilePath": "TOOLS.md",
+      "selectionScenarioPaths": ["control.json"]
+    }
+  ]
+}

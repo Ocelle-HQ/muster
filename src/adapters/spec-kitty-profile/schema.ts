@@ -15,12 +15,18 @@
  * file is read as a plain local file, never fetched over the network.
  */
 
+import { readReportInputSync } from "../../core/report/binding.js";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { parse as parseYaml } from "yaml";
 
 import { err, type SkProfileFinding } from "./findings.js";
+import {
+  classifyFsError,
+  SkProfileManifestValueError,
+  SkProfilePathUnavailableError,
+  SkProfileSchemaDigestError,
+} from "./input-errors.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Ajv2020 = (Ajv2020Module as any).default ?? Ajv2020Module;
@@ -61,29 +67,39 @@ const trustedDigests: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 ]);
 
 export type ProfileSchemaCheck = (
-  rawProfileYaml: unknown, filePath: string, profileId: string
+  rawProfileYaml: unknown, label: string, profileId: string
 ) => SkProfileFinding[];
 
-/** Verify and compile one immutable snapshot for this adapter invocation. */
+/**
+ * Verify and compile one immutable snapshot for this adapter invocation.
+ *
+ * #236: an unavailable schema file throws `SkProfilePathUnavailableError`
+ * (`schemaPath`, reason from `classifyFsError(…, "file")`) and an untrusted
+ * digest throws `SkProfileSchemaDigestError`. Neither message carries the
+ * path; the native error stays on `cause`.
+ */
 export function prepareProfileSchema(schemaPath: string, schemaSha: string): ProfileSchemaCheck {
   const accepted = trustedDigests.get(schemaSha);
-  if (accepted === undefined) throw new Error(`unknown schemaSha: ${schemaSha}; use a supported upstream commit`);
-  const bytes = readFileSync(schemaPath);
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  if (!accepted.has(digest)) {
-    throw new Error(`schema digest mismatch at ${schemaPath}: SHA-256 ${digest} is not trusted for ${schemaSha}`);
+  if (accepted === undefined) throw new SkProfileManifestValueError("unknown-schema-sha", [schemaSha]);
+  let bytes: Buffer;
+  try {
+    bytes = readReportInputSync(schemaPath, "fixture");
+  } catch (error) {
+    throw new SkProfilePathUnavailableError("schemaPath", classifyFsError(error, "file"), { cause: error });
   }
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (!accepted.has(digest)) throw new SkProfileSchemaDigestError(digest, schemaSha);
   const ajv = new Ajv2020({ allErrors: true, strict: false }) as AjvInstance;
-  const validate = ajv.compile(parseYaml(bytes.toString("utf8")));
+  const validate = ajv.compile(parseYaml(bytes.toString("utf8"), { logLevel: "error" }));
   const normative = schemaNormativeSource(schemaSha);
-  return (rawProfileYaml, filePath, profileId) => {
+  return (rawProfileYaml, label, profileId) => {
     if (validate(rawProfileYaml)) return [];
     return (validate.errors ?? []).map((ajvError) =>
       err(
         "schema-conformance-violation",
         profileId,
         ajvError.instancePath.trim().length > 0 ? ajvError.instancePath.trim() : "(root)",
-        `${filePath}: ${ajvError.message ?? "schema validation failed"}`,
+        `${label}: ${ajvError.message ?? "schema validation failed"}`,
         normative
       )
     );

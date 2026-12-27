@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "mission_slug": "memory-contradiction-precision-01MA8EMD",
+  "mission_id": "01MA8EMDA7P3PX466Q9G7DEW32",
+  "mission_branch": "dev",
+  "target_branch": "dev",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01",
+        "WP02",
+        "WP03"
+      ],
+      "write_scope": [
+        "BRIEF.md",
+        "CHANGELOG.md",
+        "qa/memory-contradiction-evidence/**",
+        "src/adapters/memory/contradiction.ts",
+        "tests/fixtures/memory/README.md",
+        "tests/fixtures/memory/contradiction-corpus/**",
+        "tests/unit/memory/contradiction-precision.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-20T13:13:53.601921+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "bff19c26db8410e38c9e8c1b427b464edeac71a2"
+}

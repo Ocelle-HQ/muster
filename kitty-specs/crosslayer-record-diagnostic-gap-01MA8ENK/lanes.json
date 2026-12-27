@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mission_slug": "crosslayer-record-diagnostic-gap-01MA8ENK",
+  "mission_id": "01MA8ENKSGXZHBKHMKV0E1T5RB",
+  "mission_branch": "dev",
+  "target_branch": "dev",
+  "lanes": [
+    {
+      "lane_id": "lane-planning",
+      "wp_ids": [
+        "WP01"
+      ],
+      "write_scope": [
+        "src/cli/index.ts",
+        "tests/cassette/crosslayer.test.ts"
+      ],
+      "predicted_surfaces": [],
+      "depends_on_lanes": [],
+      "parallel_group": 0
+    }
+  ],
+  "computed_at": "2026-12-20T09:38:27.304320+00:00",
+  "computed_from": "dependency_graph+ownership",
+  "planning_artifact_wps": [],
+  "planning_commit_sha": "a00baba25b6773d0239779398aac1a39d71c623b"
+}

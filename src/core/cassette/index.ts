@@ -16,7 +16,9 @@ export { SCHEMA_VERSION } from "./types.js";
 
 export { computeRequestHash } from "./hash.js";
 
-export { CassetteMissError } from "./errors.js";
+export { computeExchangeDigest, verifyExchangeDigest, isExchangeDigestFormatValid } from "./digest.js";
+
+export { CassetteMissError, CassetteIntegrityError, type CassetteIntegrityReason } from "./errors.js";
 
 export {
   writeCassetteCase,

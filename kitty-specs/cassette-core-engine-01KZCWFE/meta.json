@@ -23,6 +23,7 @@
   "purpose_context": "This mission advances cassette core engine on main so stakeholders can track the work from mission creation onward.",
   "purpose_tldr": "cassette core engine",
   "slug": "cassette-core-engine-01KZCWFE",
+  "status_phase": "1",
   "target_branch": "main",
   "topology": "coord"
 }

@@ -1,0 +1,77 @@
+{
+  "rows": {
+    "#204": {
+      "evidence_ref": "Programme tracking remains in #204; this mission resolves on `dev` before PR #203 merges (Branch Contract)",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "Release programme (wave 1 context)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#226": {
+      "evidence_ref": "kitty-specs/refusal-grading-correctness-01MA38JY/issue-matrix.md",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#227": {
+      "evidence_ref": "kitty-specs/refusal-grading-correctness-01MA38JY/issue-matrix.md",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#233": {
+      "evidence_ref": "kitty-specs/refusal-grading-correctness-01MA38JY/issue-matrix.md",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    },
+    "#234": {
+      "evidence_ref": "Owning WPs WP01-WP04 (`tasks.md` Requirements Coverage Summary); acceptance evidence lands with WP04 (`qa/refusal-evidence/**`); terminal verdict (`fixed`) owed at mission review post-merge",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M52] refusal-grading-correctness \u2014 recognise genuine abstentions and explicit block tokens across both graders",
+      "verdict": "in-mission",
+      "wp": null
+    },
+    "#237": {
+      "evidence_ref": "kitty-specs/refusal-grading-correctness-01MA38JY/issue-matrix.md",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    }
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,65 @@
+{
+  "rows": {
+    "#203": {
+      "evidence_ref": "Follow-up: #204 programme tracking; PR #203 merge gate",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#204": {
+      "evidence_ref": "Programme tracking remains in #204; this mission resolves on `dev` before PR #203 merges (C-005, spec.md Mission Source)",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "Release programme (wave 1 context)",
+      "verdict": "deferred-with-followup",
+      "wp": null
+    },
+    "#211": {
+      "evidence_ref": "Shipped via PR #225 (mission cassette-integrity-01M9XE8E); preserved untouched by C-004 \u2014 no WP edits `src/core/cassette/**` or `src/cli/memory-cassette.ts`",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "Cassette-integrity checks (preserve)",
+      "verdict": "verified-already-fixed",
+      "wp": null
+    },
+    "#237": {
+      "evidence_ref": "Owning WPs WP01-WP05 (`tasks.md` Requirements Coverage Summary); acceptance evidence lands with WP04 (`tests/integration/memory/invalid-probe-evidence.test.ts` + `tests/fixtures/memory/privacy-invalid/**`); terminal verdict (`fixed`) owed at mission review post-merge",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": "[M55] privacy-probe-validation \u2014 prevent a passing privacy verdict when private facts cannot be resolved",
+      "verdict": "in-mission",
+      "wp": null
+    },
+    "#3469": {
+      "evidence_ref": "kitty-specs/privacy-probe-validation-01MA38K0/issue-matrix.md",
+      "fr": null,
+      "nfr": null,
+      "repo": null,
+      "sc": null,
+      "scope": null,
+      "source_file": null,
+      "title": null,
+      "verdict": "not-applicable",
+      "wp": null
+    }
+  },
+  "schema_version": 1
+}

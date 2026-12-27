@@ -1,0 +1,34 @@
+{
+  "accept_commit": "907c7129fd9662b6062d97b60f991ec39f462125",
+  "acceptance_history": [
+    {
+      "accept_commit": "907c7129fd9662b6062d97b60f991ec39f462125",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-15T05:24:34.815126+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "eda1de9e9e0bb30d1a2e171af94a5a3fee12486a"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-15T05:24:34.815126+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "eda1de9e9e0bb30d1a2e171af94a5a3fee12486a",
+  "baseline_merge_commit": "dee95bef4cda572568d62037b11ced746793d7e1",
+  "created_at": "2026-12-13T01:26:03.315147+00:00",
+  "flattened": true,
+  "friendly_name": "CLI output accuracy",
+  "merged_at": "2026-12-15T05:25:43.436438+00:00",
+  "merged_commit": "1b1e4536b9a961d1caa19f9b78bc40d14a8c530b",
+  "mission_id": "01M9PG3J9JZF5B2ACQZPER6R0Z",
+  "mission_number": 19,
+  "mission_slug": "cli-output-accuracy-01M9PG3J",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "M42 of release programme #204 (Issue Ocelle-HQ/muster#210). Operator starts wave 2 before release: known bugs must not ship in 2.0.0. Five reproduced output-accuracy defects: cts run read failures funneled into F.1 validation violations; run --config reports the missing config by basename only; memory behavioral replay summary says all 0 case(s) passed while probes ran; memory-utilization without endpoint misattributes to model refusal (operator decision OQ-5=(b): fix attribution, no FR-009 change); skills/a2a discrimination controls report passed:true with no control vocabulary in the human summary (round-2 finding 17). Soft coordination: M40 draft PR #217 touches a different region of src/cli/index.ts. No file overlap with M38 or M44.",
+  "purpose_tldr": "Make what the CLI says when a run fails or finishes accurate, consistent, and correctly attributed.",
+  "slug": "cli-output-accuracy-01M9PG3J",
+  "status_phase": "1",
+  "target_branch": "feat/cli-output-accuracy",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-15T00:16:49.579799+00:00"
+}

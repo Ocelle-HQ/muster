@@ -132,7 +132,7 @@ it("keeps a rigged cap and ordinary judge transport failure distinct from replay
   const replay=await cli("--replay");
   expect(replay.stderr).toBe("");
   expect(JSON.parse(replay.stdout)).toEqual({...outcome,replayed:true});
-  const transportError=await cli("--record",[],()=>scripted(()=>{throw new Error("synthetic judge transport failure");}));
+  const transportError=await cli("--record",["--force"],()=>scripted(()=>{throw new Error("synthetic judge transport failure");}));
   expect(JSON.parse(transportError.stdout).cases[0]).not.toHaveProperty("stale");
 });
 

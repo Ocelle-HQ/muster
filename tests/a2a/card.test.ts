@@ -21,9 +21,12 @@ import { describe, it, expect } from "vitest";
 
 import {
   parseAgentCard,
+  parseAgentCardResult,
+  formatInvalidCardDiagnostic,
   checkDiscoveryUri,
   checkStructure,
   delegationNote,
+  type AgentCardParseReason,
 } from "../../src/adapters/a2a/card.js";
 
 import { loadManifest } from "../../src/adapters/a2a/types.js";
@@ -156,6 +159,149 @@ describe("parseAgentCard", () => {
     const cardA = parseAgentCard(raw, "/path");
     const cardB = parseAgentCard(raw, "/path");
     expect(JSON.stringify(cardA)).toBe(JSON.stringify(cardB));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M51 WP01 — parseAgentCardResult (contracts/a2a-card-parse.md rules 1–2)
+// ---------------------------------------------------------------------------
+
+describe("parseAgentCardResult", () => {
+  it("classifies empty content as empty-file with raw null", () => {
+    const result = parseAgentCardResult("", "/path/to/card.json");
+    expect(result).toEqual({
+      status: "invalid-input",
+      reason: "empty-file",
+      discoveredFrom: "/path/to/card.json",
+      raw: null,
+    });
+  });
+
+  it("classifies whitespace-only content as empty-file with raw null", () => {
+    const result = parseAgentCardResult("   \n\t ", "/path/to/card.json");
+    expect(result.status).toBe("invalid-input");
+    if (result.status === "invalid-input") {
+      expect(result.reason).toBe("empty-file");
+      expect(result.raw).toBeNull();
+    }
+  });
+
+  it("classifies malformed JSON as malformed-json with raw null", () => {
+    for (const raw of ["{bad json!!!", '{"name": "trunc']) {
+      const result = parseAgentCardResult(raw, "/path");
+      expect(result.status).toBe("invalid-input");
+      if (result.status === "invalid-input") {
+        expect(result.reason).toBe("malformed-json");
+        expect(result.raw).toBeNull();
+      }
+    }
+  });
+
+  it("classifies non-object top levels as non-object-top-level with raw = parsed value", () => {
+    const cases: Array<[string, unknown]> = [
+      ["null", null],
+      ["[1, 2, 3]", [1, 2, 3]],
+      ["42", 42],
+      ['"just a string"', "just a string"],
+    ];
+    for (const [raw, expected] of cases) {
+      const result = parseAgentCardResult(raw, "/path");
+      expect(result.status).toBe("invalid-input");
+      if (result.status === "invalid-input") {
+        expect(result.reason).toBe("non-object-top-level");
+        expect(result.raw).toEqual(expected);
+      }
+    }
+  });
+
+  it("parses a well-formed object to status parsed with the card built exactly as today", () => {
+    const raw = readFixture("valid.json");
+    const path = "/some/path/valid.json";
+    const result = parseAgentCardResult(raw, path);
+    expect(result.status).toBe("parsed");
+    if (result.status === "parsed") {
+      expect(result.card).toEqual(parseAgentCard(raw, path));
+    }
+  });
+
+  it("treats a readable-but-minimal {} object as parsed (rule 1)", () => {
+    const result = parseAgentCardResult("{}", "/path");
+    expect(result.status).toBe("parsed");
+    if (result.status === "parsed") {
+      expect(result.card.name).toBe("");
+      expect(result.card.skills).toEqual([]);
+      expect(result.card.securitySchemes).toEqual([]);
+      expect(result.card.raw).toEqual({});
+    }
+  });
+
+  it("never throws for any of the classified inputs (rule 2)", () => {
+    const inputs = [
+      "",
+      "   ",
+      "{bad json!!!",
+      '{"name": "trunc',
+      "null",
+      "[1, 2, 3]",
+      "42",
+      '"just a string"',
+      "{}",
+    ];
+    for (const raw of inputs) {
+      expect(() => parseAgentCardResult(raw, "/path")).not.toThrow();
+    }
+  });
+
+  it("carries discoveredFrom through unchanged on both variants", () => {
+    const path = "https://example.com/.well-known/agent-card.json";
+    const ok = parseAgentCardResult(readFixture("valid.json"), path);
+    expect(ok.status).toBe("parsed");
+    if (ok.status === "parsed") {
+      expect(ok.card.discoveredFrom).toBe(path);
+    }
+    const bad = parseAgentCardResult("{bad json!!!", path);
+    expect(bad.status).toBe("invalid-input");
+    if (bad.status === "invalid-input") {
+      expect(bad.discoveredFrom).toBe(path);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M51 WP01 — formatInvalidCardDiagnostic (contracts/a2a-card-parse.md rule 4)
+// ---------------------------------------------------------------------------
+
+describe("formatInvalidCardDiagnostic", () => {
+  const reasons: AgentCardParseReason[] = [
+    "empty-file",
+    "malformed-json",
+    "non-object-top-level",
+  ];
+
+  it("names the reason class in the diagnostic string", () => {
+    for (const reason of reasons) {
+      expect(formatInvalidCardDiagnostic(reason, "/path")).toContain(reason);
+    }
+  });
+
+  it("carries the fixture path (discoveredFrom) unchanged", () => {
+    const path = "tests/fixtures/a2a/cards/malformed.json";
+    expect(formatInvalidCardDiagnostic("malformed-json", path)).toContain(path);
+  });
+
+  it("cites the published rubric path", () => {
+    for (const reason of reasons) {
+      expect(formatInvalidCardDiagnostic(reason, "/path")).toContain(
+        "docs/rubric/a2a-card-input.md"
+      );
+    }
+  });
+
+  it("is byte-stable: two calls → identical string", () => {
+    const a = formatInvalidCardDiagnostic("non-object-top-level", "/path");
+    const b = formatInvalidCardDiagnostic("non-object-top-level", "/path");
+    expect(a).toBe(b);
+    expect(a.length).toBeGreaterThan(0);
   });
 });
 

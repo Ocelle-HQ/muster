@@ -1,0 +1,34 @@
+{
+  "accept_commit": "b974bbb8d1e218adae0f56c95a5d37eb103759f2",
+  "acceptance_history": [
+    {
+      "accept_commit": "b974bbb8d1e218adae0f56c95a5d37eb103759f2",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-17T00:16:33.002169+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "151e2e82e97aaefc01a7628d41371bac449836e5"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-17T00:16:33.002169+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "151e2e82e97aaefc01a7628d41371bac449836e5",
+  "baseline_merge_commit": "934f1bdd9dd8fa7800a4f23e509fd7c6598a5e77",
+  "created_at": "2026-12-16T14:37:11.806999+00:00",
+  "flattened": true,
+  "friendly_name": "tool selection abstention",
+  "merged_at": "2026-12-17T00:18:48.429271+00:00",
+  "merged_commit": "2ee2e32f7242df6a043c2786b8503bc95be9ca42",
+  "mission_id": "01M9ZMJB7YE7DDK8ARFJWRQ7M8",
+  "mission_number": 20,
+  "mission_slug": "tool-selection-abstention-01M9ZMJB",
+  "mission_type": "software-dev",
+  "purpose_context": "This mission advances tool selection abstention on feat/tool-selection-abstention so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "tool selection abstention",
+  "slug": "tool-selection-abstention-01M9ZMJB",
+  "status_phase": "1",
+  "target_branch": "feat/tool-selection-abstention",
+  "topology": "lanes",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-16T20:35:18.475838+00:00"
+}

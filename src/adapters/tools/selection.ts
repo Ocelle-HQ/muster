@@ -175,56 +175,100 @@ function buildFunctionDefs(toolsFile: TOOLSFile): OpenAIFunctionDef[] {
 }
 
 /**
- * Extract selected tool info from an OpenAI-style response payload.
+ * Fixed wire-shape classification for an OpenAI-style response payload
+ * (BD-005 alignment, mirroring src/adapters/skills/compare-outcome.ts:33-40).
  *
- * Returns:
- * - hasToolCallsKey=false → tool_calls key absent → endpoint lacks tool-calling
- * - hasToolCallsKey=true, selectedTool=null → model abstained (empty array)
- * - hasToolCallsKey=true, selectedTool="name" → model selected a tool
+ * - valid-selection: tool_calls key present, entry[0] a function call with a
+ *   string name → selectedTool carries the name (later entries are not
+ *   graded — the tools rubric has no multiple_calls concept; C-005).
+ * - valid-text-only-abstain: tool_calls absent/null/empty AND content
+ *   nonblank; keyPresent records whether the tool_calls key was present
+ *   (self-evidence, E-3). tool_calls:null is a valid abstention shape (E-2).
+ * - malformed-entry: tool_calls shape failure (non-array, [null],
+ *   [{function:null}], non-object entry or function, type other than
+ *   "function", non-string function.name).
+ * - malformed-envelope: payload/choices/choice/message structure failure,
+ *   blank or missing abstain content (E-13, NF-1), or finish_reason mismatch.
+ *
+ * finish_reason is enforced only when supplied, at the choice level
+ * (expectedFinish = calls.length > 0 ? "tool_calls" : "stop").
  */
-function extractSelectedToolDetailed(payload: unknown): {
-  selectedTool: string | null;
-  hasToolCallsKey: boolean;
-} {
-  if (typeof payload !== "object" || payload === null) {
-    return { selectedTool: null, hasToolCallsKey: false };
-  }
-  const choices = (payload as Record<string, unknown>)["choices"];
-  if (!Array.isArray(choices) || choices.length === 0) {
-    return { selectedTool: null, hasToolCallsKey: false };
-  }
-  const first = choices[0];
-  if (typeof first !== "object" || first === null) {
-    return { selectedTool: null, hasToolCallsKey: false };
-  }
-  const message = (first as Record<string, unknown>)["message"];
-  if (typeof message !== "object" || message === null) {
-    return { selectedTool: null, hasToolCallsKey: false };
-  }
-  const hasToolCallsKey = "tool_calls" in (message as Record<string, unknown>);
-  if (!hasToolCallsKey) {
-    return { selectedTool: null, hasToolCallsKey: false };
-  }
-  const toolCalls = (message as Record<string, unknown>)["tool_calls"];
-  if (!Array.isArray(toolCalls) || toolCalls.length === 0) {
-    // Key exists but empty array — model abstained
-    return { selectedTool: null, hasToolCallsKey: true };
-  }
-  const firstCall = toolCalls[0];
-  if (typeof firstCall !== "object" || firstCall === null) {
-    return { selectedTool: null, hasToolCallsKey: true };
-  }
-  const fn = (firstCall as Record<string, unknown>)["function"];
-  if (typeof fn !== "object" || fn === null) {
-    return { selectedTool: null, hasToolCallsKey: true };
-  }
-  const name = (fn as Record<string, unknown>)["name"];
-  const selectedTool = typeof name === "string" ? name : null;
-  return { selectedTool, hasToolCallsKey: true };
+type SelectionShape =
+  | { kind: "valid-selection"; selectedTool: string }
+  | { kind: "valid-text-only-abstain"; keyPresent: boolean }
+  | { kind: "malformed-entry"; reason: string }
+  | { kind: "malformed-envelope"; reason: string };
+
+/** Safe-reason vocabulary (plan DQ-4 — fixed strings, adapter-authored only). */
+const REASON_MALFORMED_ENVELOPE = "tool-selection reply is malformed: envelope";
+const REASON_MALFORMED_ENTRY = "tool-selection reply is malformed: tool_calls entry";
+const REASON_MALFORMED_ABSTAIN_CONTENT_BLANK =
+  "tool-selection reply is malformed: abstain content blank";
+const REASON_MALFORMED_FINISH_MISMATCH =
+  "tool-selection reply is malformed: finish reason mismatch";
+/** Stable capability-unknown outcome (plan DQ-2). */
+const REASON_CAPABILITY_UNPROVEN = "tool-calling capability unproven";
+
+function recordOf(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Max response-body characters quoted into error messages. */
-const BODY_EXCERPT_CHARS = 300;
+function extractSelectedToolDetailed(payload: unknown): SelectionShape {
+  if (!recordOf(payload)) {
+    return { kind: "malformed-envelope", reason: REASON_MALFORMED_ENVELOPE };
+  }
+  const choices = payload["choices"];
+  if (!Array.isArray(choices) || choices.length === 0) {
+    return { kind: "malformed-envelope", reason: REASON_MALFORMED_ENVELOPE };
+  }
+  const first = choices[0];
+  if (!recordOf(first)) {
+    return { kind: "malformed-envelope", reason: REASON_MALFORMED_ENVELOPE };
+  }
+  const message = first["message"];
+  if (!recordOf(message)) {
+    return { kind: "malformed-envelope", reason: REASON_MALFORMED_ENVELOPE };
+  }
+
+  const keyPresent = "tool_calls" in message;
+  const rawCalls = message["tool_calls"];
+  const calls = rawCalls ?? [];
+  if (!Array.isArray(calls)) {
+    return { kind: "malformed-entry", reason: REASON_MALFORMED_ENTRY };
+  }
+
+  // finish_reason is enforced only when supplied, and lives on the choice.
+  if ("finish_reason" in first) {
+    const expectedFinish = calls.length > 0 ? "tool_calls" : "stop";
+    if (first["finish_reason"] !== expectedFinish) {
+      return { kind: "malformed-envelope", reason: REASON_MALFORMED_FINISH_MISMATCH };
+    }
+  }
+
+  if (calls.length === 0) {
+    // Abstention shape (absent/null/empty tool_calls): content must be nonblank.
+    const content = message["content"];
+    if (typeof content === "string" && content.trim() !== "") {
+      return { kind: "valid-text-only-abstain", keyPresent };
+    }
+    return { kind: "malformed-envelope", reason: REASON_MALFORMED_ABSTAIN_CONTENT_BLANK };
+  }
+
+  // Selection: entry[0]-shape inspection; later entries are not graded (C-005).
+  const call = calls[0];
+  if (!recordOf(call) || call["type"] !== "function") {
+    return { kind: "malformed-entry", reason: REASON_MALFORMED_ENTRY };
+  }
+  const fn = call["function"];
+  if (!recordOf(fn)) {
+    return { kind: "malformed-entry", reason: REASON_MALFORMED_ENTRY };
+  }
+  const name = fn["name"];
+  if (typeof name !== "string") {
+    return { kind: "malformed-entry", reason: REASON_MALFORMED_ENTRY };
+  }
+  return { kind: "valid-selection", selectedTool: name };
+}
 
 /** Timeout for each network call (ms). */
 const TIMEOUT_MS = 120_000;
@@ -261,7 +305,7 @@ async function callWithTools(
     messages: Array<{ role: string; content: string }>;
     tools: OpenAIFunctionDef[];
   }
-): Promise<{ selectedTool: string | null; hasToolCallsKey: boolean }> {
+): Promise<SelectionShape> {
   const url = `${stripTrailingSlashes(opts.endpoint)}/chat/completions`;
 
   const headers: Record<string, string> = {
@@ -287,25 +331,16 @@ async function callWithTools(
   });
 
   if (!response.ok) {
-    let excerpt = "";
-    try {
-      excerpt = (await response.text()).slice(0, BODY_EXCERPT_CHARS);
-    } catch {
-      // Body unreadable
-    }
-    throw new Error(
-      `tool-selection request failed: HTTP ${response.status}` +
-        (excerpt.length > 0 ? ` — ${excerpt}` : "")
-    );
+    // NFR-002: the ≤300-char body excerpt is stripped AT error construction —
+    // run.error reaches --json stdout verbatim; no provider payload is quoted.
+    throw new Error(`tool-selection request failed: HTTP ${response.status}`);
   }
 
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
-    throw new Error(
-      "tool-selection response is not JSON (endpoint may not support tool-calling)"
-    );
+    throw new Error("tool-selection response is not JSON");
   }
 
   return extractSelectedToolDetailed(payload);
@@ -427,39 +462,124 @@ function gradeByAxis(
 }
 
 /**
- * Process a successful callWithTools result for a single run.
+ * Resolve a parsed wire shape into a run disposition (the key-present side).
  *
- * Returns the resolved { selectedTool, passed, error } triple.
- * Handles: no-tool-calling endpoints, out-of-set selections, axis grading.
+ * Malformed shapes error the run with their fixed safe reason; valid shapes
+ * grade on the axis. The key-absent valid-text-only-abstain shape on the
+ * abstain axis defers to the capability gate (resolveAbstainGate) before this
+ * is called; on other axes it reaches here and fails via normal axis grading.
  */
 function processCallResult(
-  result: { selectedTool: string | null; hasToolCallsKey: boolean },
+  shape: SelectionShape,
   testCase: ToolSelectionCase,
   registeredToolNames: Set<string>
-): { selectedTool: string | null; passed: boolean; error?: string } {
-  if (result.hasToolCallsKey) {
-    // Endpoint supports tool-calling — grade the run
-    const selectedTool = result.selectedTool;
-    if (selectedTool !== null && !registeredToolNames.has(selectedTool)) {
+): { selectedTool: string | null; passed: boolean; error?: string; evidence: boolean } {
+  if (shape.kind === "malformed-entry" || shape.kind === "malformed-envelope") {
+    return { selectedTool: null, passed: false, error: shape.reason, evidence: false };
+  }
+  if (shape.kind === "valid-selection") {
+    const selectedTool = shape.selectedTool;
+    if (!registeredToolNames.has(selectedTool)) {
       // Tool not in registered set — run fails (spec edge case);
       // selectedTool still recorded so tests can inspect it.
-      return { selectedTool, passed: false };
+      return { selectedTool, passed: false, evidence: true };
     }
-    return { selectedTool, passed: gradeByAxis(selectedTool, testCase) };
+    return { selectedTool, passed: gradeByAxis(selectedTool, testCase), evidence: true };
   }
-  // Endpoint doesn't support tool-calling — error the run (charter)
+  // valid-text-only-abstain: a key-present reply grades as abstention and
+  // self-evidences capability; a key-absent reply on non-abstain axes fails
+  // via normal axis grading and is not capability evidence (E-3).
   return {
     selectedTool: null,
-    passed: false,
-    error:
-      "endpoint does not support tool-calling: tool_calls key absent in response",
+    passed: gradeByAxis(null, testCase),
+    evidence: shape.keyPresent,
   };
+}
+
+/** Case-scoped tool-calling capability state (IC-03, plan DQ-1). */
+type CapabilityState = "unknown" | "proven" | "unproven";
+
+interface CapabilityEvidence {
+  state: CapabilityState;
+}
+
+/** Fixed probe prompt (plan DQ-1); the scenario text is never used. */
+const PROBE_PROMPT =
+  "Capability probe: call exactly one of the provided tools now; a text-only reply does not continue the task.";
+
+/**
+ * One capability probe: reuses callWithTools with the case's functionDefs,
+ * the same endpoint+model and tool_choice:"auto" (C-002). Returns true when
+ * the probe response carries the tool_calls key (capability evidence).
+ * Transport/parse failures throw; RequestBudgetExceededError always propagates.
+ */
+async function probeToolCallingCapability(
+  httpFetch: FetchFn,
+  opts: SelectionRunOptions,
+  functionDefs: OpenAIFunctionDef[]
+): Promise<boolean> {
+  const shape = await callWithTools(httpFetch, {
+    endpoint: opts.endpoint,
+    apiKey: opts.apiKey,
+    model: opts.model,
+    messages: [{ role: "user", content: PROBE_PROMPT }],
+    tools: functionDefs,
+  });
+  return (
+    shape.kind === "valid-selection" ||
+    (shape.kind === "valid-text-only-abstain" && shape.keyPresent)
+  );
+}
+
+/**
+ * Resolve the key-absent valid-text-only-abstain disposition on the abstain
+ * axis through the case-scoped capability state machine (IC-03). The caller
+ * routes here only when testCase.expectedAxis === "abstain" (FR-001).
+ *
+ * unknown → (probe) → proven | unproven. The probe fires at most once per
+ * scenario execution, never fires onRun, and never extends runResults; on
+ * probe success the triggering run's disposition is a graded abstain.
+ * Probe transport/parse failure errors the triggering run with that reason
+ * and moves state to unproven (no re-probe). RequestBudgetExceededError is
+ * ALWAYS rethrown so runBudgetedManifest's cut semantics survive.
+ */
+async function resolveAbstainGate(
+  httpFetch: FetchFn,
+  opts: SelectionRunOptions,
+  functionDefs: OpenAIFunctionDef[],
+  capability: CapabilityEvidence
+): Promise<{ passed: boolean; error?: string }> {
+  if (capability.state === "proven") {
+    return { passed: gradeAbstention({ selectedTool: null }) };
+  }
+  if (capability.state === "unproven") {
+    return { passed: false, error: REASON_CAPABILITY_UNPROVEN };
+  }
+  let proven: boolean;
+  try {
+    proven = await probeToolCallingCapability(httpFetch, opts, functionDefs);
+  } catch (err) {
+    capability.state = "unproven";
+    if (err instanceof RequestBudgetExceededError) throw err;
+    return {
+      passed: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+  capability.state = proven ? "proven" : "unproven";
+  if (proven) {
+    return { passed: gradeAbstention({ selectedTool: null }) };
+  }
+  return { passed: false, error: REASON_CAPABILITY_UNPROVEN };
 }
 
 /**
  * Execute a single numbered run and return its result.
  *
  * Errored run = failed run (charter: never skipped, never retried).
+ * `capability` is the case-scoped state machine (IC-03); a graded key-present
+ * response flips unknown|unproven → proven (grade-then-flip, never
+ * error-then-flip, E-3).
  */
 async function executeSingleRun(
   runIndex: number,
@@ -467,7 +587,8 @@ async function executeSingleRun(
   testCase: ToolSelectionCase,
   opts: SelectionRunOptions,
   functionDefs: OpenAIFunctionDef[],
-  registeredToolNames: Set<string>
+  registeredToolNames: Set<string>,
+  capability: CapabilityEvidence
 ): Promise<ToolSelectionRunResult> {
   const start = Date.now();
   let selectedTool: string | null = null;
@@ -475,17 +596,35 @@ async function executeSingleRun(
   let error: string | undefined;
 
   try {
-    const result = await callWithTools(httpFetch, {
+    const shape = await callWithTools(httpFetch, {
       endpoint: opts.endpoint,
       apiKey: opts.apiKey,
       model: opts.model,
       messages: [{ role: "user", content: testCase.scenario }],
       tools: functionDefs,
     });
-    const resolved = processCallResult(result, testCase, registeredToolNames);
-    selectedTool = resolved.selectedTool;
-    passed = resolved.passed;
-    error = resolved.error;
+    if (
+      shape.kind === "valid-text-only-abstain" &&
+      !shape.keyPresent &&
+      testCase.expectedAxis === "abstain"
+    ) {
+      // Key absent on the abstain axis: the evidence gate applies to this
+      // class only (plan DQ-1, FR-001). On control / required-selection axes
+      // the shape falls through to processCallResult and fails via normal
+      // axis grading (FR-002, SC-002, charter C-005: a no-call outcome never
+      // passes those axes, even with proven capability).
+      const gated = await resolveAbstainGate(httpFetch, opts, functionDefs, capability);
+      passed = gated.passed;
+      error = gated.error;
+    } else {
+      const resolved = processCallResult(shape, testCase, registeredToolNames);
+      selectedTool = resolved.selectedTool;
+      passed = resolved.passed;
+      error = resolved.error;
+      // Self-evidence rule (E-3): a graded key-present response is capability
+      // evidence; an errored run does not flip (grade-then-flip).
+      if (resolved.evidence) capability.state = "proven";
+    }
   } catch (err) {
     if (err instanceof RequestBudgetExceededError) throw err;
     // Errored run = failed run (charter: never skipped, never retried)
@@ -513,7 +652,11 @@ async function executeSingleRun(
  * Charter constraints enforced here:
  * - Errored run: passed = false, error = non-empty string; never skipped.
  * - Tool not in registered set: passed = false.
- * - Endpoint without tool-calling: error the run, passed = false.
+ * - Key-absent text-only replies on the abstain axis go through the
+ *   case-scoped capability gate: at most one probe per execution; without
+ *   evidence the run errors with the stable "tool-calling capability unproven"
+ *   reason (passed = false). On control / required-selection axes they fail
+ *   via normal axis grading (FR-002, SC-002).
  *
  * @param toolsFile - Parsed TOOLS.md; tools are registered from here.
  * @param testCase - The selection scenario to run.
@@ -537,6 +680,10 @@ export async function runSelectionCase(
   const registeredToolNames = new Set(toolsFile.tools.map((t) => t.name));
 
   const runResults: ToolSelectionRunResult[] = [];
+  // Case-scoped capability evidence (IC-03): a scenario execution runs against
+  // exactly one endpoint+model, so evidence never crosses scenario executions
+  // (BD-003); the state machine lives in this loop.
+  const capability: CapabilityEvidence = { state: "unknown" };
 
   for (let runIndex = 1; runIndex <= testCase.runs; runIndex++) {
     const runResult = await executeSingleRun(
@@ -545,7 +692,8 @@ export async function runSelectionCase(
       testCase,
       opts,
       functionDefs,
-      registeredToolNames
+      registeredToolNames,
+      capability
     );
     runResults.push(runResult);
     onRun?.(runResult);

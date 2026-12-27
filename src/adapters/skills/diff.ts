@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { outerJoin } from "../../core/outer-join.js";
 import type { DiffEvidence } from "./diff-evidence.js";
 
 export type SplitAssignment = { id: string; split: "tuning" | "held-out" };
@@ -116,10 +117,8 @@ function summarize(split: Split, queries: Row[]) {
 
 /** Inputs have been validated and their echoed counts reconstructed by parseDiffEvidence. */
 export function compareEvidence(baseline: DiffEvidence, revision: DiffEvidence, assignments: readonly SplitAssignment[] = []) {
-  const index = (e: DiffEvidence) => new Map(e.queries.map(q => [q.id, q]));
-  const before = index(baseline);
-  const after = index(revision);
-  const ids = new Set([...before.keys(), ...after.keys()]);
+  const aligned = outerJoin(baseline.queries, revision.queries, query => query.id);
+  const ids = new Set(aligned.map(row => row.key));
   const byId = new Map<string, Split>();
   for (const { id, split } of assignments) {
     if (!ids.has(id)) throw new Error("Unknown query ID in split assignments");
@@ -128,8 +127,8 @@ export function compareEvidence(baseline: DiffEvidence, revision: DiffEvidence, 
   }
   const { reasons, fingerprints } = controls(baseline, revision);
   const names = [...fingerprints.map(f => f.name), "none"];
-  const queries = [...ids].sort(compareStrings).map(id => compareRow(id, byId.get(id) ?? "unassigned",
-    observations(before.get(id)), observations(after.get(id)), names, reasons));
+  const queries = aligned.map(({ key, base, head }) => compareRow(key, byId.get(key) ?? "unassigned",
+    observations(base.at(-1)), observations(head.at(-1)), names, reasons));
   return { schemaVersion: 1 as const, settings: { baseline: baseline.settings, revision: revision.settings },
     fingerprints, reasons, queries, summaries: splits.map(split => summarize(split, queries)) };
 }
