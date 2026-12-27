@@ -22,11 +22,24 @@ The docs site lives in `site/` and is built separately:
 cd site && pnpm install && pnpm build
 ```
 
+## Branch model
+
+`main` holds released versions only; `dev` reaches it exclusively through a
+release PR **merged with a merge commit**, which is what cuts a release —
+semantic-release then reads the conventional history on `main`, not the
+release PR title. PRs into `dev` **squash-merge**: the PR title becomes the
+commit. Hotfixes branch off `main`, PR to `main` (cutting the patch release),
+then merge into `dev`. Dependabot reads its config from the default branch,
+so keep `.github/dependabot.yml`'s `target-branch: dev` in sync on `main` as
+well.
+
 ## Commits and releases
 
 Commits use [Conventional Commits](https://www.conventionalcommits.org/). Pull
-requests are squash-merged, so the PR title becomes the commit on `main` and is
-what `semantic-release` reads to decide the next version.
+requests into `dev` are squash-merged, so the PR title becomes the commit that
+integration history is made of. A release merges `dev` into `main` with a
+merge commit; `semantic-release` then reads the conventional commits on
+`main` to decide the next version.
 
 What each type does on `main`:
 

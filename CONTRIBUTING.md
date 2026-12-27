@@ -29,6 +29,25 @@ Read, in order:
 
 ---
 
+## Branch model
+
+- **`main`** carries released versions only. The only way `dev` reaches
+  `main` is a release PR merged with a **merge commit**, so `main` keeps the
+  full conventional history; a merge to `main` is what cuts a release
+  (semantic-release reads that history, not the release PR title).
+- **`dev`** is the integration branch — the unstable line, always ahead of
+  `main`. Feature, fix and chore PRs **squash-merge** into `dev` (the PR
+  title becomes the commit), and dependabot targets it.
+- **Feature branches** start from `dev` and merge back to `dev`.
+- **Hotfixes** that must ship without waiting for the next release start from
+  `main`, go to `main` as a PR (which cuts the patch release), and then merge
+  into `dev` so the integration branch does not keep the defect.
+- Small config-only fixes may also land directly on `main` as checked PRs
+  (the dependabot `target-branch` pin is the pattern); the release mechanics
+  live in [AGENTS.md](./AGENTS.md).
+
+---
+
 ## Open an issue first
 
 For anything beyond an obvious typo or a one-line bug fix, **open an issue
